@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/no_club_view.dart';
 
 /// Estado **vazio**: explica por que está vazio e oferece a ação seguinte.
 ///
@@ -70,6 +71,12 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Conta sem clube não é falha de carregamento: é um estado legítimo, com
+    // uma saída certa. O desvio mora aqui, e não em cada página, porque são
+    // doze as telas que dependem do clube atual — e a décima terceira também
+    // precisa acertar.
+    if (failure is NoClubForAccount) return const NoClubView();
+
     final theme = Theme.of(context);
     return Center(
       child: Padding(

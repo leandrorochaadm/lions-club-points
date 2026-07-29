@@ -27,11 +27,17 @@ Future<Result<T>> guard<T>(
 
   /// Traduz uma violação de unicidade na mensagem certa para o contexto.
   Failure Function(String? field)? onDuplicate,
+
+  /// Troca o "não encontrado" genérico por uma falha que explica o caso — e,
+  /// quando dá, diz o que fazer.
+  Failure Function()? onNotFound,
 }) async {
   try {
     return Result<T>.success(await body());
   } on AppException catch (e) {
-    return Result<T>.failure(_toFailure(e, notFoundLabel, year, onDuplicate));
+    return Result<T>.failure(
+      _toFailure(e, notFoundLabel, year, onDuplicate, onNotFound),
+    );
   }
 }
 
@@ -40,8 +46,9 @@ Failure _toFailure(
   String? notFoundLabel,
   String? year,
   Failure Function(String? field)? onDuplicate,
+  Failure Function()? onNotFound,
 ) => switch (e) {
-  NotFoundException() => NotFound(notFoundLabel),
+  NotFoundException() => onNotFound?.call() ?? NotFound(notFoundLabel),
   PermissionDeniedException() => const PermissionDenied(),
   YearClosedException() => YearClosed(year ?? 'selecionado'),
   ClubBlockedException() => const ClubBlocked(),

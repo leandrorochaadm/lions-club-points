@@ -234,6 +234,33 @@ void main() {
     );
   });
 
+  group('sessão sem clube', () {
+    test('vira um tipo próprio, não o "não encontrado" genérico', () async {
+      // Quem toca em "Entrar com o Google" antes de ligar o Google ao acesso
+      // recebe uma conta nova, sem clube. O tipo é o que importa: é por ele
+      // que o `ErrorView` desvia para a `NoClubView`, que explica o caso e
+      // oferece a saída. A mensagem daqui é só o rótulo curto.
+      final result = await guard<void>(
+        () async => throw const NotFoundException(),
+        notFoundLabel: 'o seu clube',
+        onNotFound: () => const NoClubForAccount(),
+      );
+
+      final failure = result.failureOrNull!;
+      expect(failure, isA<NoClubForAccount>());
+      expect(failure.message, isNot(contains('não encontr')));
+    });
+
+    test('sem onNotFound, continua o "não encontrado" de sempre', () async {
+      final result = await guard<void>(
+        () async => throw const NotFoundException(),
+        notFoundLabel: 'a atividade',
+      );
+
+      expect(result.failureOrNull, isA<NotFound>());
+    });
+  });
+
   group('falhas que apontam campo', () {
     test('validação e duplicidade sabem qual campo destacar', () {
       const validation = ValidationFailure('Confira', field: 'note');

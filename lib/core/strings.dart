@@ -286,6 +286,21 @@ abstract final class S {
       'Escolha uma senha que você lembre. O sistema não envia e-mail: se '
       'esquecer, quem resolve é a outra pessoa com acesso ao clube.';
 
+  // ── Conta sem clube ──────────────────────────────────────────────────────
+  static const String noClubTitle = 'Esta conta não está ligada a um clube';
+  static const String noClubExplanation =
+      'Você entrou com uma conta do Google que o seu clube ainda não conhece. '
+      'Quem lança presença entra com o número de WhatsApp cadastrado pelo '
+      'presidente.';
+  static const String noClubWhatToDo =
+      'Saia desta conta, entre com o seu número de WhatsApp e, na tela '
+      'seguinte, escolha "Usar a minha conta Google". Depois disso você entra '
+      'pelo Google sempre que quiser.';
+  static const String noClubSignOut = 'Sair e entrar com o meu WhatsApp';
+  static const String noClubFootnote =
+      'Se você não lança presença, não precisa entrar: peça o endereço do '
+      'ranking a alguém do clube.';
+
   static const String grantAccess = 'Dar acesso';
   static const String grantAccessWhatsAppHint =
       'É com este número que a pessoa vai entrar. Ele serve como usuário e '

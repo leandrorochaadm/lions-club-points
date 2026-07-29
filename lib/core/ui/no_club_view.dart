@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+
+/// A conta entrou, mas não está ligada a clube nenhum.
+///
+/// O caso real é quase sempre o mesmo: a pessoa tocou em "Entrar com o Google"
+/// antes de ligar o Google ao acesso dela, e o provedor criou uma conta nova
+/// com o e-mail do Gmail.
+///
+/// **Não é uma falha de carregamento.** Por isso o `ErrorView` desvia para cá
+/// em vez de montar o erro comum: ali o título seria "Não foi possível
+/// carregar" e a única ação, "Tentar de novo" — que repete o que já não
+/// funcionou. Aqui o estado é legítimo e tem uma saída certa, então a tela
+/// mostra o caminho em vez de um erro.
+///
+/// Quem exibe é o `ErrorView`, não cada página: assim o desvio vale para as
+/// doze telas que dependem do clube atual, e não só para o ranking.
+///
+/// É `Material`, e não `Scaffold`, porque entra no lugar do **conteúdo** de uma
+/// tela que já tem o seu — dois `Scaffold` empilhados dariam duas barras.
+class NoClubView extends ConsumerWidget {
+  const NoClubView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: theme.colorScheme.surface,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppTheme.maxContentWidth,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTheme.space32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(
+                    Icons.group_off_outlined,
+                    size: 40,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: AppTheme.space16),
+                  Text(
+                    S.noClubTitle,
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppTheme.space16),
+                  Text(S.noClubExplanation, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: AppTheme.space12),
+                  Text(S.noClubWhatToDo, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: AppTheme.space32),
+                  // A ação que resolve, e não um "tentar de novo" que repete o
+                  // mesmo caminho: sair desta conta e entrar pela que tem o
+                  // clube.
+                  ElevatedButton(
+                    onPressed: () async {
+                      await ref.read(authRepositoryProvider).signOut();
+                      if (context.mounted) context.go(Routes.home);
+                    },
+                    child: const Text(S.noClubSignOut),
+                  ),
+                  const SizedBox(height: AppTheme.space16),
+                  Text(
+                    S.noClubFootnote,
+                    style: theme.textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

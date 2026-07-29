@@ -32,6 +32,22 @@ class NotFound extends Failure {
       : 'Não encontramos $what.';
 }
 
+/// A conta entrou, mas não está ligada a clube nenhum.
+///
+/// O caso real é quase sempre o mesmo: a pessoa tocou em "Entrar com o Google"
+/// antes de ligar o Google ao acesso dela. O provedor cria uma conta nova, com
+/// o e-mail do Gmail, que não tem vínculo com clube — e uma mensagem de "não
+/// encontrado" a deixaria sem saber o que fazer.
+class NoClubForAccount extends Failure {
+  const NoClubForAccount();
+
+  /// Curta de propósito: quem explica o caso ao usuário é a `NoClubView`, para
+  /// onde o `ErrorView` desvia antes de chegar a montar esta mensagem. Ter o
+  /// texto longo nos dois lugares só criaria duas redações para desencontrar.
+  @override
+  String get message => 'Esta conta não está ligada a um clube.';
+}
+
 /// A operação existe, mas quem pediu não pode executá-la.
 class PermissionDenied extends Failure {
   const PermissionDenied();
