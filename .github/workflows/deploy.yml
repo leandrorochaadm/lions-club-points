@@ -6,7 +6,7 @@ name: Publicar
 on:
   workflow_run:
     workflows: [CI]
-    branches: [master]
+    branches: [main]
     types: [completed]
   # Permite publicar à mão pelo painel do GitHub, sem precisar de um commit.
   workflow_dispatch:
