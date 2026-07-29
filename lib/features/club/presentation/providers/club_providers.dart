@@ -8,7 +8,9 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
+import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -41,8 +43,18 @@ RegisterClub registerClub(Ref ref) {
     ref.watch(slugGeneratorProvider),
     auth.signUpWithPassword,
     auth.signInWithPassword,
+    auth.createAccountFor,
   );
 }
+
+@riverpod
+BuildAccessMessage buildAccessMessage(Ref ref) => const BuildAccessMessage();
+
+@riverpod
+GrantAccess grantAccess(Ref ref) => GrantAccess(
+  ref.watch(clubAccessRepositoryProvider),
+  ref.watch(authRepositoryProvider).createAccountFor,
+);
 
 @riverpod
 CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));

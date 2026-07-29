@@ -11,6 +11,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/attendance_page.dart';
 import 'package:lions_club_points/features/admin/presentation/admin_page.dart';
+import 'package:lions_club_points/features/auth/presentation/change_password_page.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entries_page.dart';
 import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entry_form_page.dart';
@@ -38,6 +39,12 @@ GoRouter appRouter(Ref ref) {
   // Entrar e sair precisa reavaliar o redirecionamento.
   final signedIn = ref.watch(isSignedInProvider);
 
+  // A senha inicial é o próprio WhatsApp da pessoa — número que circula no
+  // grupo do clube. Enquanto ela não for trocada, nenhum outro endereço é
+  // alcançável: é o que impede a senha fraca de virar permanente.
+  final mustChangePassword =
+      signedIn && ref.watch(authRepositoryProvider).mustChangePassword;
+
   return GoRouter(
     initialLocation: Routes.home,
     redirect: (context, state) {
@@ -51,6 +58,20 @@ GoRouter appRouter(Ref ref) {
       // retomar depois de entrar.
       if (!signedIn && !isPublic) {
         return '${Routes.home}?destino=${Uri.encodeComponent(state.uri.toString())}';
+      }
+
+      // A troca da senha inicial não tem saída: qualquer endereço volta para
+      // ela. O ranking público continua aberto — ele não depende de sessão, e
+      // quem só quer ver a pontuação não deve esbarrar nisto.
+      if (mustChangePassword &&
+          path != Routes.newPassword &&
+          !path.startsWith('/c/')) {
+        return Routes.newPassword;
+      }
+
+      // Trocada a senha, ninguém fica preso na tela de troca.
+      if (!mustChangePassword && path == Routes.newPassword) {
+        return signedIn ? Routes.club : Routes.home;
       }
 
       // Quem já entrou não fica na tela de entrada: vai direto ao ranking do
@@ -72,6 +93,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.registerClub,
         builder: (context, state) => const RegisterClubPage(),
+      ),
+      GoRoute(
+        path: Routes.newPassword,
+        builder: (context, state) => const ChangePasswordPage(),
       ),
 
       // ── Público, por slug ─────────────────────────────────────────────────

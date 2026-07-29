@@ -271,8 +271,53 @@ abstract final class S {
   static const String accessFootnote =
       'Só duas pessoas podem lançar. Na troca da diretoria, passe o acesso '
       'por aqui.';
+  static const String newPasswordTitle = 'Crie a sua senha';
+  static const String newPasswordHint =
+      'Você entrou com o seu número de WhatsApp. Agora escolha uma senha só '
+      'sua — é ela que garante que ninguém lance presença no seu lugar.';
+  static const String useGoogleInstead = 'Usar a minha conta Google';
+  static const String useGoogleHint =
+      'Se você já usa o Google no celular, entra por ali e não precisa '
+      'lembrar de senha nenhuma.';
+  static const String newPassword = 'Nova senha';
+  static const String confirmPassword = 'Digite a senha de novo';
+  static const String savePassword = 'Salvar minha senha';
+  static const String newPasswordFootnote =
+      'Escolha uma senha que você lembre. O sistema não envia e-mail: se '
+      'esquecer, quem resolve é a outra pessoa com acesso ao clube.';
+
+  static const String grantAccess = 'Dar acesso';
+  static const String grantAccessWhatsAppHint =
+      'É com este número que a pessoa vai entrar. Ele serve como usuário e '
+      'como senha na primeira vez.';
+  static const String copyAccessMessage = 'Copiar para o WhatsApp';
+  static const String accessMessageCopied =
+      'Mensagem copiada. Cole na conversa com essa pessoa.';
+  static const String accessCreatedLater = 'Depois';
+  static const String accessCreatedHint =
+      'Copie a mensagem abaixo e cole na conversa do WhatsApp. Ela já explica '
+      'como entrar.';
+  static const String accessCreatedFootnote =
+      'Na primeira vez que entrar, o sistema pede que ela escolha uma senha '
+      'só dela.';
+
+  /// Título do aviso mostrado logo depois de criar o acesso.
+  static String accessCreatedTitle(String firstName) =>
+      '$firstName já pode entrar';
   static const String changePerson = 'Trocar pessoa';
-  static const String resetPassword = 'Redefinir senha';
+  static const String chooseMember = 'Qual associado é essa pessoa?';
+  static const String resetPassword = 'Devolver o acesso';
+
+  /// Título da confirmação de devolução de acesso.
+  static String resetAccessQuestion(String memberName) =>
+      'Devolver o acesso a $memberName?';
+
+  /// O que acontece, em linguagem para leigo — sem "redefinir credencial".
+  static String resetAccessWarning(String memberName) =>
+      'A senha volta a ser o WhatsApp de $memberName, e o sistema vai pedir '
+      'que ela escolha uma senha nova assim que entrar.\n\n'
+      'Use isto quando ela esquecer a senha ou perder a conta do Google. '
+      'A senha atual deixa de funcionar.';
   static const String noAccessYet = 'Ninguém com acesso ainda';
 
   /// Título do diálogo de concessão de acesso.

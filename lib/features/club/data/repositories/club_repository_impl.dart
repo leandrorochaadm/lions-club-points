@@ -23,14 +23,22 @@ class ClubRepositoryImpl implements ClubRepository {
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   }) {
-    final name = Member.splitFullName(presidentMemberName);
+    final president = Member.splitFullName(presidentMemberName);
+    final secretary = Member.splitFullName(secretaryMemberName);
     return guard(
       () async {
         final created = await _remote.register(
           club: ClubModel.fromDraft(draft, slug),
-          presidentFirstName: name?.firstName ?? presidentMemberName,
-          presidentLastName: name?.lastName ?? '',
+          presidentFirstName: president?.firstName ?? presidentMemberName,
+          presidentLastName: president?.lastName ?? '',
+          // Sem sobrenome, o associado não é criado: o banco exige os dois, e
+          // é o presidente quem completa depois, pela lista de associados.
+          secretaryFirstName: secretary?.firstName ?? '',
+          secretaryLastName: secretary?.lastName ?? '',
+          secretaryAuthUserId: secretaryAuthUserId,
         );
         return created.toEntity();
       },
@@ -141,20 +149,10 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
   );
 
   @override
-  Future<Result<void>> resetPassword({
-    required String authUserId,
-    required String newPassword,
-  }) async =>
-      // Sem envio de e-mail na 1ª versão, a redefinição depende de um recurso
-      // administrativo do Supabase que não pode ser chamado do cliente com a
-      // chave anônima. Fica explicitamente indisponível até existir uma função
-      // de borda para isso — melhor recusar do que fingir que salvou.
-      const Result<void>.failure(
-        ValidationFailure(
-          'A redefinição de senha ainda não está disponível. '
-          'Peça ao administrador da plataforma.',
-        ),
-      );
+  Future<Result<String>> resetAccess(ClubRole role) => guard(
+    () => _remote.resetAccess(role.value),
+    notFoundLabel: 'esse acesso',
+  );
 
   ClubAccess _toEntity(Map<String, dynamic> row) {
     final member = row['member'] as Map<String, dynamic>?;

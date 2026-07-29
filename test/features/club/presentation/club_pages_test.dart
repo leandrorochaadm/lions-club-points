@@ -13,6 +13,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
+import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
@@ -44,6 +45,38 @@ const _club = Club(
   slug: 'lions-ji-parana-7k2m',
 );
 
+/// Registra a concessão de acesso, para o teste conferir o que foi pedido.
+class _SpyAccessRepository implements ClubAccessRepository {
+  ({ClubRole role, String memberId, String authUserId})? granted;
+  ClubRole? resetFor;
+
+  @override
+  Future<Result<String>> resetAccess(ClubRole role) async {
+    resetFor = role;
+    return const Result<String>.success('69999990002');
+  }
+
+  @override
+  Future<Result<void>> grant({
+    required String clubId,
+    required ClubRole role,
+    required String memberId,
+    required String authUserId,
+  }) async {
+    granted = (role: role, memberId: memberId, authUserId: authUserId);
+    return const Result<void>.success(null);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+Future<Result<String>> _createAccountOk({
+  required String username,
+  required String password,
+}) async => Result<String>.success('user-$username');
+
 /// Portas de autenticação que sempre dão certo: o foco do teste é o clube.
 Future<Result<void>> _signUpOk({
   required String username,
@@ -58,6 +91,8 @@ class _DuplicateRegisterClub implements ClubRepository {
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   }) async {
     calls++;
     return const Result<Club>.failure(
@@ -88,8 +123,6 @@ Future<void> _fillClubForm(WidgetTester tester) async {
     '69999990001',
     'Carlos Souza',
     '69999990002',
-    'maria',
-    'segredo123',
   ];
   for (var i = 0; i < values.length; i++) {
     await tester.enterText(fields.at(i), values[i]);
@@ -146,7 +179,13 @@ void main() {
           container: ProviderContainer(
             overrides: [
               registerClubProvider.overrideWithValue(
-                RegisterClub(repo, SlugGenerator(), _signUpOk, _signUpOk),
+                RegisterClub(
+                  repo,
+                  SlugGenerator(),
+                  _signUpOk,
+                  _signUpOk,
+                  _createAccountOk,
+                ),
               ),
             ],
           ),
@@ -222,6 +261,227 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Confirmar'), findsOneWidget);
+    });
+  });
+
+  group('conceder acesso a quem ainda não tem conta', () {
+    ProviderContainer container(_SpyAccessRepository accesses) =>
+        ProviderContainer(
+          overrides: [
+            currentClubProvider.overrideWith((ref) async => _club),
+            clubAccessRepositoryProvider.overrideWithValue(accesses),
+            clubAccessesProvider('c1').overrideWith((ref) async => const []),
+            clubMembersProvider('c1').overrideWith(
+              (ref) async => const [
+                Member(
+                  id: 'm2',
+                  clubId: 'c1',
+                  firstName: 'Carlos',
+                  lastName: 'Souza',
+                ),
+              ],
+            ),
+            grantAccessProvider.overrideWith(
+              (ref) => GrantAccess(accesses, _createAccountOk),
+            ),
+          ],
+        );
+
+    testWidgets('cargo sem ninguém oferece dar acesso', (tester) async {
+      // Antes, a tela só informava que não havia acesso — e não havia caminho
+      // nenhum para criar o do secretário, que é quem mais usa o sistema.
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(_SpyAccessRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ninguém com acesso ainda'), findsNWidgets(2));
+      expect(find.text('Dar acesso'), findsNWidgets(2));
+    });
+
+    testWidgets('pede o associado e o WhatsApp, e avisa antes de confirmar', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dar acesso').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Carlos Souza'));
+      await tester.pumpAndSettle();
+
+      // Um campo só: o número é o login e também a senha inicial. Não há
+      // usuário nem senha a inventar.
+      expect(find.text('Acesso de Carlos Souza'), findsOneWidget);
+      expect(find.byType(TextFormField), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '(69) 99999-0002');
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      // O aviso exigido pelo requisito, antes de qualquer escrita.
+      expect(
+        find.textContaining('sai do ranking e não concorre ao prêmio'),
+        findsOneWidget,
+      );
+      expect(accesses.granted, isNull);
+
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(accesses.granted?.role, ClubRole.president);
+      expect(accesses.granted?.memberId, 'm2');
+    });
+
+    testWidgets('depois de criar, oferece a mensagem pronta para o WhatsApp', (
+      tester,
+    ) async {
+      // O sistema não avisa ninguém: quem avisa é o presidente, e sem a
+      // mensagem pronta ele sai sem saber o que dizer.
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dar acesso').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Carlos Souza'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '69999990002');
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos já pode entrar'), findsOneWidget);
+      expect(find.text('Copiar para o WhatsApp'), findsOneWidget);
+      // A credencial fica à vista, porque também é ditada por telefone.
+      expect(find.text('69999990002'), findsNWidgets(2));
+    });
+
+    testWidgets('telefone incompleto não cria acesso nenhum', (tester) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dar acesso').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Carlos Souza'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField), '99999');
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Telefone inválido.'), findsOneWidget);
+      expect(accesses.granted, isNull);
+    });
+  });
+
+  group('devolver o acesso a quem perdeu a senha', () {
+    ProviderContainer container(_SpyAccessRepository accesses) =>
+        ProviderContainer(
+          overrides: [
+            currentClubProvider.overrideWith((ref) async => _club),
+            clubAccessRepositoryProvider.overrideWithValue(accesses),
+            clubAccessesProvider('c1').overrideWith(
+              (ref) async => const [
+                ClubAccess(
+                  id: 'ac1',
+                  clubId: 'c1',
+                  role: ClubRole.secretary,
+                  memberId: 'm2',
+                  memberName: 'Carlos Souza',
+                  authUserId: 'u2',
+                ),
+              ],
+            ),
+            clubMembersProvider('c1').overrideWith((ref) async => const []),
+          ],
+        );
+
+    Future<void> abrirMenu(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Devolver o acesso').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('explica o que vai acontecer antes de confirmar', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await abrirMenu(tester);
+
+      expect(find.text('Devolver o acesso a Carlos Souza?'), findsOneWidget);
+      expect(
+        find.textContaining('A senha volta a ser o WhatsApp'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('A senha atual deixa de funcionar'),
+        findsOneWidget,
+      );
+      // Nada acontece sem o segundo toque.
+      expect(accesses.resetFor, isNull);
+    });
+
+    testWidgets('voltar não devolve acesso nenhum', (tester) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await abrirMenu(tester);
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(accesses.resetFor, isNull);
+    });
+
+    testWidgets('confirmado, devolve e oferece a mensagem para o WhatsApp', (
+      tester,
+    ) async {
+      // O presidente sai daqui com o texto pronto: o sistema não avisa
+      // ninguém, e sem isso ele teria de explicar por conta própria.
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await abrirMenu(tester);
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(accesses.resetFor, ClubRole.secretary);
+      expect(find.text('Carlos já pode entrar'), findsOneWidget);
+      expect(find.text('Copiar para o WhatsApp'), findsOneWidget);
     });
   });
 

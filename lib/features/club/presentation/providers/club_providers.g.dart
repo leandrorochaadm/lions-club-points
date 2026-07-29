@@ -226,7 +226,96 @@ final class RegisterClubProvider
   }
 }
 
-String _$registerClubHash() => r'5a632837bb12b7fda8091461776388c0298c95de';
+String _$registerClubHash() => r'735766024c4da495e72673582d266808352bc122';
+
+@ProviderFor(buildAccessMessage)
+final buildAccessMessageProvider = BuildAccessMessageProvider._();
+
+final class BuildAccessMessageProvider
+    extends
+        $FunctionalProvider<
+          BuildAccessMessage,
+          BuildAccessMessage,
+          BuildAccessMessage
+        >
+    with $Provider<BuildAccessMessage> {
+  BuildAccessMessageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'buildAccessMessageProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$buildAccessMessageHash();
+
+  @$internal
+  @override
+  $ProviderElement<BuildAccessMessage> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BuildAccessMessage create(Ref ref) {
+    return buildAccessMessage(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BuildAccessMessage value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BuildAccessMessage>(value),
+    );
+  }
+}
+
+String _$buildAccessMessageHash() =>
+    r'8065fafeb8860281e3817057efee71eb72c4160c';
+
+@ProviderFor(grantAccess)
+final grantAccessProvider = GrantAccessProvider._();
+
+final class GrantAccessProvider
+    extends $FunctionalProvider<GrantAccess, GrantAccess, GrantAccess>
+    with $Provider<GrantAccess> {
+  GrantAccessProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'grantAccessProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$grantAccessHash();
+
+  @$internal
+  @override
+  $ProviderElement<GrantAccess> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GrantAccess create(Ref ref) {
+    return grantAccess(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GrantAccess value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GrantAccess>(value),
+    );
+  }
+}
+
+String _$grantAccessHash() => r'621354e0fc3679b44a0886a3248e37921801a119';
 
 @ProviderFor(closeYear)
 final closeYearProvider = CloseYearProvider._();

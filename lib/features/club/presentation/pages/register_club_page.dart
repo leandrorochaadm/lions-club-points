@@ -9,7 +9,9 @@ import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/club/presentation/widgets/access_created_dialog.dart';
 
 /// Cadastro do clube.
 ///
@@ -37,14 +39,15 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
   final _presidentPhone = TextEditingController();
   final _secretaryName = TextEditingController();
   final _secretaryPhone = TextEditingController();
-  final _username = TextEditingController();
-  final _password = TextEditingController();
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
   /// Preenchido quando a falha aponta um campo — o CNPJ já cadastrado é o caso
   /// real aqui, e ele merece destaque no campo, não uma faixa genérica.
   String? _cnpjError;
+
+  /// Guardado para a tela de sucesso poder mostrar o acesso do secretário.
+  RegisteredClub? _registered;
 
   @override
   void dispose() {
@@ -60,8 +63,6 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
       _presidentPhone,
       _secretaryName,
       _secretaryPhone,
-      _username,
-      _password,
     ]) {
       controller.dispose();
     }
@@ -88,14 +89,11 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
       secretaryWhatsApp: _secretaryPhone.text,
     );
 
+    // Não há credencial a preencher: o login de cada um é o próprio WhatsApp,
+    // que o formulário acima já pediu.
     final state = await AsyncValue.guard(
-      () => ref
-          .read(registerClubProvider)(
-            draft,
-            username: _username.text.trim(),
-            password: _password.text,
-          )
-          .unwrap(),
+      () async =>
+          _registered = await ref.read(registerClubProvider)(draft).unwrap(),
     );
 
     if (mounted) setState(() => _submitting = state);
@@ -215,41 +213,10 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               validator: Validators.whatsApp,
             ),
             const SizedBox(height: AppTheme.space24),
-            Text(S.accessSection, style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppTheme.space4),
-            Text(S.accessSectionHint, style: theme.textTheme.bodySmall),
-            const SizedBox(height: AppTheme.space12),
-            TextFormField(
-              controller: _username,
-              decoration: const InputDecoration(
-                labelText: S.username,
-                helperText: S.usernameHint,
-              ),
-              autofillHints: const [AutofillHints.newUsername],
-              validator: (value) {
-                final username = (value ?? '').trim();
-                if (username.isEmpty) return S.requiredField;
-                // O nome de usuário vira endereço técnico no provedor de
-                // login: espaço e acento o tornariam inválido.
-                if (!RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(username)) {
-                  return S.invalidUsername;
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: AppTheme.space12),
-            TextFormField(
-              controller: _password,
-              decoration: const InputDecoration(labelText: S.password),
-              obscureText: true,
-              autofillHints: const [AutofillHints.newPassword],
-              validator: (value) {
-                if ((value ?? '').isEmpty) return S.requiredField;
-                if ((value ?? '').length < 6) return S.passwordTooShort;
-                return null;
-              },
-            ),
-            const SizedBox(height: AppTheme.space24),
+            // Nenhum campo de usuário ou senha: o login das duas pessoas é o
+            // próprio WhatsApp, já informado acima. Pedir credenciais aqui
+            // seria fazer o presidente inventar dois dados que ninguém vai
+            // lembrar — e é onde um leigo trava.
             Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),
           ],
         ),
@@ -260,9 +227,22 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
         onSubmit: _submit,
         // Falha que aponta campo não vira faixa: destaca o campo.
         onFieldError: (failure) => setState(() => _cnpjError = failure.message),
-        onSuccess: () {
+        onSuccess: () async {
           ref.invalidate(currentClubProvider);
-          context.go(Routes.club);
+          final registered = _registered;
+          // O presidente precisa sair daqui sabendo como avisar o secretário.
+          // Sem esta parada, ele cai no ranking e não descobre sozinho que o
+          // secretário já tem acesso, nem com que dados.
+          if (registered != null && registered.secretaryIsReady) {
+            await showAccessCreatedDialog(
+              context,
+              ref,
+              memberName: registered.club.secretaryName,
+              clubName: registered.club.name,
+              login: registered.secretaryLogin!,
+            );
+          }
+          if (context.mounted) context.go(Routes.club);
         },
       ),
     );

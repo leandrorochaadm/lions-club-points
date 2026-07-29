@@ -8,7 +8,7 @@ verdade pela primeira vez.
 
 | Item | Situação |
 |---|---|
-| Migrations `0001` a `0005` | aplicadas |
+| Migrations `0001` a `0008` | aplicadas |
 | Massa de teste (`seed.sql`) | aplicada — dois clubes fictícios |
 | RLS | ativa nas 12 tabelas, 19 políticas |
 | Gatilhos | 22, todos verificados um a um |
@@ -98,6 +98,49 @@ Sequência verificada contra o projeto real:
 | `register_club` | clube, associado presidente, acesso, 3 tipos padrão e mandato |
 | Segunda tentativa da mesma conta | `42501` — uma conta pertence a um clube |
 | CNPJ repetido, conta nova | `23505`, com o campo, que a tela destaca |
+
+## Entrada no sistema — como ficou
+
+**O login é o WhatsApp da pessoa**, e a senha inicial é o mesmo número. Não há
+credencial a inventar: o formulário de cadastro já pede os dois números, e cada
+um sabe o próprio de cor. O presidente sai do cadastro com uma **mensagem
+pronta para colar no WhatsApp** do secretário.
+
+O preço dessa simplicidade é que o número circula — está no grupo do clube e na
+agenda de dezenas de associados. **Decisão consciente**, e o que a sustenta é a
+troca obrigatória no primeiro acesso:
+
+- a tela de troca **não tem saída**: o roteador devolve para ela qualquer
+  endereço, e o gesto de voltar não fecha;
+- a senha nova **não pode ser o telefone** — nem com máscara, nem ao contrário,
+  nem com algo colado (ver `PasswordPolicy`, 12 testes);
+- quem preferir pode ligar a **conta do Google** em vez de criar senha. Nesse
+  caso a senha é trocada por uma aleatória de 40 caracteres: ligar o Google não
+  invalida a senha antiga, e sem essa troca escolher Google seria a porta de
+  fuga da regra.
+
+O ranking público fica fora disso: quem só quer ver a pontuação não esbarra em
+tela de senha nenhuma.
+
+### Devolver o acesso — `reset_club_access`
+
+Cobre os dois casos de perda: esqueceu a senha, ou perdeu a conta do Google
+(cuja senha aleatória ninguém conhece, de propósito).
+
+A senha volta a ser o login — o WhatsApp — e a conta é remarcada como senha
+inicial, o que obriga a trocá-la já na entrada. O presidente não comunica nada
+além do que a pessoa já sabe, e é isso que permite resolver "no mesmo dia" sem
+acionar o administrador da plataforma.
+
+Está no banco, e não em função de borda, porque redefinir a senha de outra
+pessoa exige privilégio que o aplicativo não tem — a chave publicável é
+pública. Verificado contra o projeto real: o presidente devolve o acesso; a
+senha antiga do secretário deixa de valer; conta sem vínculo com clube e
+visitante anônimo são recusados com `42501`, **sem alterar senha nenhuma**.
+
+**Armadilha registrada:** a `pgcrypto` mora no schema `extensions` no Supabase.
+Uma função `security definer` com `search_path` só em `public` falha com
+`gen_salt(unknown) does not exist`. O caminho precisa incluir `extensions`.
 
 ## Verificações feitas contra o banco
 

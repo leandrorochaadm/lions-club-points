@@ -31,6 +31,9 @@ class ClubRemoteDataSource with RemoteDataSource {
     required ClubModel club,
     required String presidentFirstName,
     required String presidentLastName,
+    required String secretaryFirstName,
+    required String secretaryLastName,
+    String? secretaryAuthUserId,
   }) => run(() async {
     final row = await _client.rpc<Map<String, dynamic>>(
       'register_club',
@@ -49,6 +52,9 @@ class ClubRemoteDataSource with RemoteDataSource {
         'p_slug': club.slug,
         'p_president_first_name': presidentFirstName,
         'p_president_last_name': presidentLastName,
+        'p_secretary_first_name': secretaryFirstName,
+        'p_secretary_last_name': secretaryLastName,
+        'p_secretary_auth_user_id': secretaryAuthUserId,
       },
     );
     return ClubModel.fromJson(row);
@@ -167,6 +173,15 @@ class ClubRemoteDataSource with RemoteDataSource {
       'created_by': _userId,
     }, onConflict: 'club_id, role');
   });
+
+  /// Devolve o acesso: a senha volta a ser o login — o WhatsApp da pessoa — e
+  /// a conta é remarcada como senha inicial. Devolve esse login.
+  ///
+  /// Sai por função no banco porque redefinir a senha de outra pessoa exige
+  /// privilégio que o aplicativo não tem.
+  Future<String> resetAccess(String role) => run(
+    () => _client.rpc<String>('reset_club_access', params: {'p_role': role}),
+  );
 
   Future<void> transferAccess({
     required String accessId,

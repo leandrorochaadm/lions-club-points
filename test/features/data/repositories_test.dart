@@ -393,6 +393,9 @@ void main() {
           club: any(named: 'club'),
           presidentFirstName: any(named: 'presidentFirstName'),
           presidentLastName: any(named: 'presidentLastName'),
+          secretaryFirstName: any(named: 'secretaryFirstName'),
+          secretaryLastName: any(named: 'secretaryLastName'),
+          secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
         ),
       ).thenThrow(const DuplicateException(field: 'cnpj'));
 
@@ -400,6 +403,7 @@ void main() {
         draft: _draft,
         slug: 'lions-ji-parana-7k2m',
         presidentMemberName: 'Maria Silva',
+        secretaryMemberName: 'Carlos Souza',
       );
 
       expect(result.failureOrNull!.message, contains('já está na plataforma'));
@@ -416,6 +420,9 @@ void main() {
             club: any(named: 'club'),
             presidentFirstName: any(named: 'presidentFirstName'),
             presidentLastName: any(named: 'presidentLastName'),
+            secretaryFirstName: any(named: 'secretaryFirstName'),
+            secretaryLastName: any(named: 'secretaryLastName'),
+            secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
           ),
         ).thenAnswer((_) async => _clubModel);
 
@@ -423,6 +430,7 @@ void main() {
           draft: _draft,
           slug: 'lions-ji-parana-7k2m',
           presidentMemberName: 'Vera Lúcia do Prado',
+          secretaryMemberName: 'Tiago Melo',
         );
 
         verify(
@@ -430,6 +438,9 @@ void main() {
             club: any(named: 'club'),
             presidentFirstName: 'Vera',
             presidentLastName: 'Lúcia do Prado',
+            secretaryFirstName: 'Tiago',
+            secretaryLastName: 'Melo',
+            secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
           ),
         ).called(1);
       },
@@ -491,19 +502,34 @@ void main() {
       expect(access.memberName, 'Maria Silva');
     });
 
-    test(
-      'a redefinição de senha é recusada com explicação, não em silêncio',
-      () async {
-        // Sem envio de e-mail nesta versão, o cliente não tem como redefinir a
-        // senha de outra pessoa. Recusar é melhor do que fingir que salvou.
-        final result = await ClubAccessRepositoryImpl(
-          _MockClubDataSource(),
-        ).resetPassword(authUserId: 'u2', newPassword: 'x');
+    test('devolver o acesso responde com o login da pessoa', () async {
+      // A senha volta a ser o WhatsApp dela, e é esse número que a tela mostra
+      // na mensagem pronta — o presidente não precisa comunicar mais nada.
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.resetAccess('secretary'),
+      ).thenAnswer((_) async => '69999990002');
 
-        expect(result.failureOrNull, isA<ValidationFailure>());
-        expect(result.failureOrNull!.message, contains('administrador'));
-      },
-    );
+      final result = await ClubAccessRepositoryImpl(
+        remote,
+      ).resetAccess(ClubRole.secretary);
+
+      expect(result.valueOrNull, '69999990002');
+    });
+
+    test('cargo vago ao devolver acesso vira falha tipada', () async {
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.resetAccess('secretary'),
+      ).thenThrow(const NotFoundException());
+
+      final result = await ClubAccessRepositoryImpl(
+        remote,
+      ).resetAccess(ClubRole.secretary);
+
+      expect(result.failureOrNull, isA<NotFound>());
+      expect(result.failureOrNull!.message, contains('esse acesso'));
+    });
   });
 
   group('pontos avulsos', () {

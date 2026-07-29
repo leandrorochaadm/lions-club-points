@@ -101,6 +101,8 @@ class _FakeClubRepository implements ClubRepository {
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   }) async => const Result.success(_club);
 }
 

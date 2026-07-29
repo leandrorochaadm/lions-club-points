@@ -389,6 +389,9 @@ void main() {
         }),
         presidentFirstName: 'Maria',
         presidentLastName: 'Silva',
+        secretaryFirstName: 'Carlos',
+        secretaryLastName: 'Souza',
+        secretaryAuthUserId: 'u2',
       );
 
       expect(fake.calls.length, 1);
@@ -396,6 +399,10 @@ void main() {
       final body = fake.lastCall.body! as Map<String, dynamic>;
       expect(body['p_president_first_name'], 'Maria');
       expect(body['p_slug'], 'lions-clube-modelo-7k2m');
+      // O secretário sai pronto do cadastro: sem isso, quem fosse dar acesso
+      // a ele não o encontraria na lista de associados.
+      expect(body['p_secretary_first_name'], 'Carlos');
+      expect(body['p_secretary_auth_user_id'], 'u2');
     });
 
     test('o clube da sessão é buscado pelo vínculo, nunca pelo slug', () async {

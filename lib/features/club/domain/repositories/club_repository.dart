@@ -13,10 +13,15 @@ abstract interface class ClubRepository {
   /// O [slug] chega pronto: gerá-lo é decisão do domínio, não da consulta.
   /// [presidentMemberName] é o associado que o presidente representa — o
   /// vínculo que o tira do ranking do ano.
+  /// [secretaryAuthUserId] é a conta do secretário, criada antes desta
+  /// chamada. Nula quando não foi possível criar — o clube é cadastrado do
+  /// mesmo jeito, e o acesso dele é concedido depois, pela tela.
   Future<Result<Club>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   });
 
   /// Clube da sessão, resolvido pelo vínculo do usuário — nunca pelo slug da
@@ -69,8 +74,15 @@ abstract interface class ClubAccessRepository {
 
   /// Redefine a senha da outra pessoa do clube, sem acionar o administrador da
   /// plataforma.
-  Future<Result<void>> resetPassword({
-    required String authUserId,
-    required String newPassword,
-  });
+  /// Devolve o acesso a quem perdeu a senha — ou perdeu a conta do Google.
+  ///
+  /// A senha volta a ser o **login da pessoa**, que é o WhatsApp dela, e a
+  /// conta é remarcada como senha inicial: ela entra com o número e o sistema
+  /// exige uma senha nova na hora. Devolve esse login, para a tela poder
+  /// mostrar a mensagem pronta.
+  ///
+  /// Não há nada a comunicar além do que a pessoa já sabe — e é isso que
+  /// permite ao clube resolver sozinho, "no mesmo dia", sem acionar o
+  /// administrador da plataforma.
+  Future<Result<String>> resetAccess(ClubRole role);
 }

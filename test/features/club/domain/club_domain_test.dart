@@ -15,22 +15,36 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockClubRepository extends Mock implements ClubRepository {}
 
-/// Portas de autenticação, registrando o que foi pedido.
+/// Portas de autenticação, registrando o que foi pedido de cada conta.
 class _Auth {
-  _Auth({this.signUpFails = false, this.signInFails = false});
+  _Auth({
+    this.signUpFails = false,
+    this.signInFails = false,
+    this.createAccountFails = false,
+  });
 
   final bool signUpFails;
   final bool signInFails;
+
+  /// O número do secretário já pertence a outra conta.
+  final bool createAccountFails;
+
   int signUpCalls = 0;
   int signInCalls = 0;
-  String? username;
+  int createAccountCalls = 0;
+
+  String? presidentLogin;
+  String? presidentPassword;
+  String? secretaryLogin;
+  String? secretaryPassword;
 
   Future<Result<void>> signUp({
     required String username,
     required String password,
   }) async {
     signUpCalls++;
-    this.username = username;
+    presidentLogin = username;
+    presidentPassword = password;
     return signUpFails
         ? const Result<void>.failure(Duplicate('já existe'))
         : const Result<void>.success(null);
@@ -41,14 +55,36 @@ class _Auth {
     required String password,
   }) async {
     signInCalls++;
+    presidentLogin = username;
+    presidentPassword = password;
     return signInFails
         ? const Result<void>.failure(AuthFailure())
         : const Result<void>.success(null);
   }
+
+  /// Conta de outra pessoa, criada sem trocar a sessão de quem está usando o
+  /// sistema.
+  Future<Result<String>> createAccountFor({
+    required String username,
+    required String password,
+  }) async {
+    createAccountCalls++;
+    secretaryLogin = username;
+    secretaryPassword = password;
+    return createAccountFails
+        ? const Result<String>.failure(Duplicate('número já usado'))
+        : const Result<String>.success('user-secretario');
+  }
 }
 
 RegisterClub _registerClub(ClubRepository repository, _Auth auth) =>
-    RegisterClub(repository, SlugGenerator(), auth.signUp, auth.signIn);
+    RegisterClub(
+      repository,
+      SlugGenerator(),
+      auth.signUp,
+      auth.signIn,
+      auth.createAccountFor,
+    );
 
 const _year = LionsYear(2026);
 
@@ -124,23 +160,90 @@ void main() {
   });
 
   group('cadastro do clube', () {
+    _MockClubRepository repositoryOk() {
+      final repository = _MockClubRepository();
+      when(
+        () => repository.register(
+          draft: any(named: 'draft'),
+          slug: any(named: 'slug'),
+          presidentMemberName: any(named: 'presidentMemberName'),
+          secretaryMemberName: any(named: 'secretaryMemberName'),
+          secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
+        ),
+      ).thenAnswer((_) async => const Result<Club>.success(_club));
+      return repository;
+    }
+
+    test('o login das duas pessoas é o WhatsApp, só com dígitos', () async {
+      // Nada a inventar nem a anotar: o número já está no formulário, e cada
+      // um sabe o próprio de cor.
+      final auth = _Auth();
+      await _registerClub(repositoryOk(), auth)(_draft);
+
+      expect(auth.presidentLogin, '69999990001');
+      expect(auth.secretaryLogin, '69999990002');
+    });
+
+    test('a senha inicial é o mesmo número', () async {
+      final auth = _Auth();
+      await _registerClub(repositoryOk(), auth)(_draft);
+
+      expect(auth.presidentPassword, auth.presidentLogin);
+      expect(auth.secretaryPassword, auth.secretaryLogin);
+    });
+
+    test('a sessão do presidente é aberta antes do cadastro', () async {
+      // Sem sessão o banco recusa: é ela que diz a quem dar o acesso.
+      final auth = _Auth();
+      final repository = repositoryOk();
+
+      await _registerClub(repository, auth)(_draft);
+
+      expect(auth.signUpCalls, 1);
+      verify(
+        () => repository.register(
+          draft: any(named: 'draft'),
+          slug: any(named: 'slug'),
+          presidentMemberName: any(named: 'presidentMemberName'),
+          secretaryMemberName: any(named: 'secretaryMemberName'),
+          secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
+        ),
+      ).called(1);
+    });
+
+    test('o secretário sai do cadastro pronto para entrar', () async {
+      final auth = _Auth();
+      final result = await _registerClub(repositoryOk(), auth)(_draft);
+
+      expect(result.valueOrNull!.secretaryIsReady, isTrue);
+      expect(result.valueOrNull!.secretaryLogin, '69999990002');
+    });
+
+    test('conta do secretário que falha não impede o cadastro', () async {
+      // Número já usado por outra conta não é motivo para o clube não
+      // existir: o presidente concede o acesso depois, pela tela.
+      final auth = _Auth(createAccountFails: true);
+      final result = await _registerClub(repositoryOk(), auth)(_draft);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull!.secretaryIsReady, isFalse);
+    });
+
+    test('mesma pessoa nos dois cargos não gera segunda conta', () async {
+      // Clube pequeno em que alguém acumula presidência e secretaria.
+      final auth = _Auth();
+      await _registerClub(repositoryOk(), auth)(
+        _draft.copyWith(secretaryWhatsApp: _draft.presidentWhatsApp),
+      );
+
+      expect(auth.createAccountCalls, 0);
+    });
+
     test(
       'guarda o CNPJ só com dígitos, para a máscara não duplicar clube',
       () async {
-        final repository = _MockClubRepository();
-        when(
-          () => repository.register(
-            draft: any(named: 'draft'),
-            slug: any(named: 'slug'),
-            presidentMemberName: any(named: 'presidentMemberName'),
-          ),
-        ).thenAnswer((_) async => const Result<Club>.success(_club));
-
-        await _registerClub(repository, _Auth())(
-          _draft,
-          username: 'maria',
-          password: 'segredo123',
-        );
+        final repository = repositoryOk();
+        await _registerClub(repository, _Auth())(_draft);
 
         final captured =
             verify(
@@ -148,6 +251,8 @@ void main() {
                     draft: captureAny(named: 'draft'),
                     slug: any(named: 'slug'),
                     presidentMemberName: any(named: 'presidentMemberName'),
+                    secretaryMemberName: any(named: 'secretaryMemberName'),
+                    secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
                   ),
                 ).captured.single
                 as ClubDraft;
@@ -156,80 +261,10 @@ void main() {
       },
     );
 
-    test('quem cadastra vira o associado presidente', () async {
-      final repository = _MockClubRepository();
-      when(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-        ),
-      ).thenAnswer((_) async => const Result<Club>.success(_club));
-
-      await _registerClub(repository, _Auth())(
-        _draft,
-        username: 'maria',
-        password: 'segredo123',
-      );
-
-      verify(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: 'Maria Silva',
-        ),
-      ).called(1);
-    });
-  });
-
-  group('a conta vem antes do clube', () {
-    _MockClubRepository repositoryOk() {
-      final repository = _MockClubRepository();
-      when(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-        ),
-      ).thenAnswer((_) async => const Result<Club>.success(_club));
-      return repository;
-    }
-
-    test('cria a conta e só então cadastra o clube', () async {
-      // Sem sessão o cadastro é recusado pela política do banco: é ela que diz
-      // a quem dar o acesso.
-      final auth = _Auth();
-      final repository = repositoryOk();
-
-      await _registerClub(repository, auth)(
-        _draft,
-        username: 'maria',
-        password: 'segredo123',
-      );
-
-      expect(auth.signUpCalls, 1);
-      expect(auth.username, 'maria');
-      verify(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-        ),
-      ).called(1);
-    });
-
     test('conta que já existe entra em vez de recusar', () async {
-      // Acontece quando uma tentativa anterior criou a conta e parou no CNPJ
-      // digitado errado. Recusar obrigaria a inventar outro usuário para
-      // corrigir um erro de digitação.
+      // Acontece quando uma tentativa anterior parou no CNPJ digitado errado.
       final auth = _Auth(signUpFails: true);
-      final repository = repositoryOk();
-
-      final result = await _registerClub(repository, auth)(
-        _draft,
-        username: 'maria',
-        password: 'segredo123',
-      );
+      final result = await _registerClub(repositoryOk(), auth)(_draft);
 
       expect(auth.signInCalls, 1);
       expect(result.isSuccess, isTrue);
@@ -241,11 +276,7 @@ void main() {
         final auth = _Auth(signUpFails: true, signInFails: true);
         final repository = _MockClubRepository();
 
-        final result = await _registerClub(repository, auth)(
-          _draft,
-          username: 'maria',
-          password: 'errada',
-        );
+        final result = await _registerClub(repository, auth)(_draft);
 
         expect(result.failureOrNull, isA<AuthFailure>());
         verifyNever(
@@ -253,12 +284,13 @@ void main() {
             draft: any(named: 'draft'),
             slug: any(named: 'slug'),
             presidentMemberName: any(named: 'presidentMemberName'),
+            secretaryMemberName: any(named: 'secretaryMemberName'),
+            secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
           ),
         );
       },
     );
   });
-
   group('encerramento do ano', () {
     test('encerra um ano aberto', () async {
       final repository = _MockClubRepository();

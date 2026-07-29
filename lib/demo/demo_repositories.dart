@@ -57,6 +57,8 @@ class DemoClubRepository implements ClubRepository {
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   }) async {
     final club = Club(
       id: _store.nextId('clube'),
@@ -181,11 +183,10 @@ class DemoClubAccessRepository implements ClubAccessRepository {
     return _ok<void>(null);
   }
 
+  /// Na demonstração o acesso nunca se perde: devolve o login de sempre.
   @override
-  Future<Result<void>> resetPassword({
-    required String authUserId,
-    required String newPassword,
-  }) => _ok<void>(null);
+  Future<Result<String>> resetAccess(ClubRole role) =>
+      _ok<String>('69999990002');
 }
 
 class DemoMemberRepository implements MemberRepository {

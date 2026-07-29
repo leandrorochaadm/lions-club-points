@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/club/presentation/widgets/access_created_dialog.dart';
+import 'package:lions_club_points/core/utils/validators.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -71,6 +74,98 @@ class _RoleSection extends ConsumerWidget {
   final List<Member> members;
   final String clubId;
 
+  /// Concede o acesso a quem ainda não tem conta — o caminho do secretário.
+  ///
+  /// Duas perguntas: **qual associado** é a pessoa e **qual o WhatsApp dela**.
+  /// Não se pede usuário nem senha, porque não há o que inventar: o número é o
+  /// login e também a senha inicial, que a própria pessoa troca ao entrar.
+  ///
+  /// O aviso de saída do ranking aparece antes de confirmar, como exige o
+  /// requisito, e a mensagem pronta para o WhatsApp aparece depois — sem ela o
+  /// presidente ficaria sem saber como avisar.
+  Future<void> _grant(BuildContext context, WidgetRef ref) async {
+    final member = await _pickMember(context, members);
+    if (member == null || !context.mounted) return;
+
+    final whatsApp = await askWhatsApp(context, member.fullName);
+    if (whatsApp == null || !context.mounted) return;
+
+    final confirmed = await confirmAction(
+      context,
+      title: S.grantAccessQuestion(role.label.toLowerCase(), member.fullName),
+      message: S.grantAccessWarning(member.fullName),
+      confirmLabel: S.confirm,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final login = Fmt.digits(whatsApp);
+    final result = await ref.read(grantAccessProvider)(
+      clubId: clubId,
+      role: role,
+      memberId: member.id,
+      username: login,
+      password: login,
+    );
+    if (!context.mounted) return;
+
+    switch (result) {
+      case Success():
+        ref
+          ..invalidate(clubAccessesProvider(clubId))
+          // O mandato do ano nasce daqui: quem recebeu o acesso sai do
+          // ranking.
+          ..invalidate(clubRankingProvider);
+        await showAccessCreatedDialog(
+          context,
+          ref,
+          memberName: member.fullName,
+          clubName: ref.read(currentClubProvider).value?.name ?? '',
+          login: login,
+        );
+      case Failed(:final failure):
+        showDone(context, failure.message);
+    }
+  }
+
+  /// Devolve o acesso a quem perdeu a senha — ou perdeu a conta do Google.
+  ///
+  /// Resolve dentro do clube, "no mesmo dia", sem acionar o administrador da
+  /// plataforma: a senha volta a ser o WhatsApp da pessoa, que ela já sabe, e
+  /// o sistema exige uma senha nova assim que ela entrar.
+  Future<void> _resetAccess(
+    BuildContext context,
+    WidgetRef ref,
+    ClubAccess current,
+  ) async {
+    final confirmed = await confirmAction(
+      context,
+      title: S.resetAccessQuestion(current.memberName),
+      message: S.resetAccessWarning(current.memberName),
+      confirmLabel: S.confirm,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final result = await ref
+        .read(clubAccessRepositoryProvider)
+        .resetAccess(role);
+    if (!context.mounted) return;
+
+    switch (result) {
+      case Success(value: final login):
+        // A mesma mensagem da concessão: o presidente sai daqui com o texto
+        // pronto para colar, em vez de ter que explicar por conta própria.
+        await showAccessCreatedDialog(
+          context,
+          ref,
+          memberName: current.memberName,
+          clubName: ref.read(currentClubProvider).value?.name ?? '',
+          login: login,
+        );
+      case Failed(:final failure):
+        showDone(context, failure.message);
+    }
+  }
+
   /// Troca a pessoa que ocupa o cargo.
   ///
   /// O aviso antes de confirmar é requisito: o associado escolhido **sai do
@@ -125,11 +220,23 @@ class _RoleSection extends ConsumerWidget {
         SectionHeader(role.label.toUpperCase()),
         if (current == null)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.screenPadding,
-              vertical: AppTheme.space8,
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.screenPadding,
+              AppTheme.space8,
+              AppTheme.screenPadding,
+              AppTheme.space8,
             ),
-            child: Text(S.noAccessYet, style: theme.textTheme.bodySmall),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(S.noAccessYet, style: theme.textTheme.bodySmall),
+                const SizedBox(height: AppTheme.space8),
+                OutlinedButton(
+                  onPressed: () => _grant(context, ref),
+                  child: const Text(S.grantAccess),
+                ),
+              ],
+            ),
           )
         else
           ListTile(
@@ -143,19 +250,7 @@ class _RoleSection extends ConsumerWidget {
                   await _changePerson(context, ref);
                   return;
                 }
-                // Sem envio de e-mail nesta versão, a redefinição depende de um
-                // recurso administrativo que o cliente não pode chamar. O
-                // repositório recusa com a mensagem certa em vez de fingir.
-                final result = await ref
-                    .read(clubAccessRepositoryProvider)
-                    .resetPassword(
-                      authUserId: current.authUserId,
-                      newPassword: '',
-                    );
-                if (!context.mounted) return;
-                if (result case Failed(:final failure)) {
-                  showDone(context, failure.message);
-                }
+                await _resetAccess(context, ref, current);
               },
               itemBuilder: (context) => [
                 const PopupMenuItem(
@@ -172,6 +267,57 @@ class _RoleSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Pede o WhatsApp da pessoa — o único dado necessário para criar o acesso.
+///
+/// O número é o login **e** a senha inicial. Não se pede usuário nem senha
+/// porque não há o que inventar: a pessoa já sabe o próprio número, e o
+/// presidente não precisa guardar nada. A senha vale só até o primeiro acesso,
+/// quando o sistema obriga a trocá-la.
+Future<String?> askWhatsApp(BuildContext context, String memberName) {
+  final phone = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('Acesso de $memberName'),
+      content: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              S.grantAccessWhatsAppHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppTheme.space16),
+            TextFormField(
+              controller: phone,
+              autofocus: true,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: S.whatsApp),
+              validator: Validators.whatsApp,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(S.back),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (!(formKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(phone.text);
+          },
+          child: const Text(S.confirm),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Escolhe o associado que passa a ocupar o cargo.

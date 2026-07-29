@@ -34,6 +34,8 @@ class _FailingClubRepository implements ClubRepository {
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
   }) async => Result<Club>.failure(failure);
 
   @override

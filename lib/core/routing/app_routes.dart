@@ -29,6 +29,10 @@ abstract final class Routes {
   static const String publicStatement = '/c/:slug/:ano/associado/:id';
 
   // ── Logado ───────────────────────────────────────────────────────────────
+  /// Troca obrigatória da senha inicial. Fica fora de `/clube` porque é
+  /// alcançada antes de qualquer dado do clube ser carregado.
+  static const String newPassword = '/nova-senha';
+
   static const String club = '/clube';
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
