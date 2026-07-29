@@ -1,0 +1,355 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
+import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
+
+/// Banco de demonstração em memória.
+///
+/// Existe para o app rodar **sem Supabase**, só para ver as telas. Não é
+/// mocktail nem parte do aplicativo publicado: nada em `lib/main.dart` importa
+/// este arquivo, e o entrypoint de demonstração é `lib/main_demo.dart`.
+///
+/// **Não é lugar de regra de negócio.** Ele ocupa a posição de `data/`: guarda
+/// linhas e responde consultas. As decisões continuam onde estavam — quem
+/// transforma pontuação em posição é `Ranking.from`, quem deriva o ano é
+/// `LionsYear.fromDate`. O que existe aqui de "regra" é apenas o que a consulta
+/// ao Postgres também faria: filtrar quem concorre e somar as linhas.
+class DemoStore {
+  DemoStore._(this.club);
+
+  /// Monta o clube de demonstração com dois anos leonísticos: o anterior já
+  /// encerrado (para a faixa de resultado oficial aparecer) e o atual aberto.
+  factory DemoStore.seed(DateTime now) {
+    final store = DemoStore._(
+      const Club(
+        id: 'club-1',
+        name: 'Lions Clube de Ji-Paraná',
+        city: 'Ji-Paraná',
+        state: 'RO',
+        division: 'C',
+        district: 'LD-6',
+        cnpj: '12345678000199',
+        address: 'Av. Marechal Rondon, 1000 — Centro',
+        presidentName: 'Antônio Ribeiro',
+        presidentWhatsApp: '69999990001',
+        secretaryName: 'Marta Nogueira',
+        secretaryWhatsApp: '69999990002',
+        slug: 'lions-ji-parana-7k2m',
+      ),
+    );
+    store._seed(now);
+    return store;
+  }
+
+  Club club;
+
+  final List<Member> members = [];
+  final List<ActivityType> activityTypes = [];
+  final List<Activity> activities = [];
+  final List<BonusReason> bonusReasons = [];
+  final List<BonusEntry> bonusEntries = [];
+  final List<ClubAccess> accesses = [];
+
+  /// Presença por atividade: ids dos associados marcados.
+  final Map<String, Set<String>> attendance = {};
+
+  /// Estado de cada ano leonístico, pelo ano de início.
+  final Map<int, YearStatus> yearStatuses = {};
+
+  /// Dirigentes por ano leonístico — o que os tira do ranking daquele ano.
+  /// No banco isto é a tabela `term`.
+  final Map<int, Set<String>> terms = {};
+
+  var _sequence = 0;
+
+  /// Ids legíveis e estáveis dentro da sessão: `atividade-7`.
+  String nextId(String prefix) => '$prefix-${++_sequence}';
+
+  // ── Leituras ─────────────────────────────────────────────────────────────
+
+  Member? memberById(String id) =>
+      members.where((member) => member.id == id).firstOrNull;
+
+  Activity? activityById(String id) {
+    final found = activities.where((activity) => activity.id == id).firstOrNull;
+    if (found == null) return null;
+    return found.copyWith(attendanceCount: attendance[id]?.length ?? 0);
+  }
+
+  List<Activity> activitiesOfYear(LionsYear year) =>
+      activities
+          .where((activity) => activity.lionsYear == year)
+          .map(
+            (activity) => activity.copyWith(
+              attendanceCount: attendance[activity.id]?.length ?? 0,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+
+  List<BonusEntry> bonusEntriesOfYear(LionsYear year) =>
+      bonusEntries.where((entry) => entry.lionsYear == year).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+
+  YearStatus statusOf(LionsYear year) =>
+      yearStatuses[year.startYear] ?? YearStatus.open(year);
+
+  /// Anos com atividade lançada — os únicos que o filtro oferece.
+  List<LionsYear> yearsWithActivity() {
+    final years = {
+      for (final activity in activities) activity.lionsYear.startYear,
+      for (final entry in bonusEntries) entry.lionsYear.startYear,
+    }.map(LionsYear.new).toList()..sort((a, b) => b.compareTo(a));
+    return years;
+  }
+
+  /// Pontuações apuradas do ano: quem concorre e quanto somou.
+  ///
+  /// Fica fora quem saiu do clube e quem era dirigente naquele ano — a mesma
+  /// elegibilidade que a consulta ao Postgres decide. Transformar isto em
+  /// posição é do domínio, não daqui.
+  List<MemberScore> scoresOf(LionsYear year) {
+    final officers = terms[year.startYear] ?? const <String>{};
+    final eligible = members.where(
+      (member) => member.active && !officers.contains(member.id),
+    );
+
+    return eligible.map((member) {
+      final entries = _entriesOf(member.id, year);
+      return MemberScore(
+        memberId: member.id,
+        fullName: member.fullName,
+        points: entries.fold(0, (sum, entry) => sum + entry.points),
+        participations: entries.length,
+      );
+    }).toList();
+  }
+
+  /// Extrato de qualquer associado — inclusive dirigente e quem saiu.
+  Statement? statementOf(String memberId, LionsYear year) {
+    final member = memberById(memberId);
+    if (member == null) return null;
+    return Statement(
+      memberId: member.id,
+      memberName: member.fullName,
+      year: year,
+      entries: _entriesOf(memberId, year),
+    );
+  }
+
+  /// Presenças em atividades que ainda valem, mais os lançamentos avulsos.
+  List<StatementEntry> _entriesOf(String memberId, LionsYear year) => [
+    for (final activity in activities)
+      if (activity.lionsYear == year &&
+          !activity.isCanceled &&
+          (attendance[activity.id] ?? const <String>{}).contains(memberId))
+        StatementEntry(
+          date: activity.date,
+          kind: ParticipationKind.attendance,
+          label: activity.name,
+          points: activity.points,
+        ),
+    for (final entry in bonusEntries)
+      if (entry.lionsYear == year && entry.memberId == memberId)
+        StatementEntry(
+          date: entry.date,
+          kind: ParticipationKind.bonus,
+          label: entry.reasonName,
+          points: entry.points,
+          note: entry.note,
+        ),
+  ];
+
+  // ── Semente ──────────────────────────────────────────────────────────────
+
+  void _seed(DateTime now) {
+    final current = LionsYear.fromDate(now);
+    final previous = current.previous;
+
+    const names = [
+      ('Antônio', 'Ribeiro'),
+      ('Marta', 'Nogueira'),
+      ('Carlos', 'Menezes'),
+      ('Beatriz', 'Alencar'),
+      ('Daniel', 'Furtado'),
+      ('Eliane', 'Prado'),
+      ('Fábio', 'Queiroz'),
+      ('Gabriela', 'Sampaio'),
+      ('Hélio', 'Barbosa'),
+      ('Isabel', 'Coutinho'),
+      ('João', 'Medeiros'),
+      ('Lúcia', 'Andrade'),
+      ('Marcos', 'Teixeira'),
+    ];
+    for (final (first, last) in names) {
+      members.add(
+        Member(
+          id: nextId('associado'),
+          clubId: club.id,
+          firstName: first,
+          lastName: last,
+        ),
+      );
+    }
+    // Quem saiu do clube: fica fora do ranking, mas o extrato continua.
+    members[12] = members[12].copyWith(active: false);
+
+    // Presidente e secretário do ano em andamento — fora do ranking de 2026.
+    terms[current.startYear] = {members[0].id, members[1].id};
+    // Na diretoria anterior eram outros dois: trocar a diretoria não altera o
+    // ranking de um ano já encerrado.
+    terms[previous.startYear] = {members[2].id, members[3].id};
+
+    accesses.addAll([
+      ClubAccess(
+        id: nextId('acesso'),
+        clubId: club.id,
+        role: ClubRole.president,
+        memberId: members[0].id,
+        memberName: members[0].fullName,
+        authUserId: 'user-presidente',
+        identity: 'antonio.ribeiro@gmail.com',
+      ),
+      ClubAccess(
+        id: nextId('acesso'),
+        clubId: club.id,
+        role: ClubRole.secretary,
+        memberId: members[1].id,
+        memberName: members[1].fullName,
+        authUserId: 'user-secretario',
+        identity: 'marta',
+      ),
+    ]);
+
+    for (final (name, points) in const [
+      ('Reunião ordinária', 10),
+      ('Evento', 20),
+      ('Campanha', 15),
+      ('Reunião de diretoria', 5),
+    ]) {
+      activityTypes.add(
+        ActivityType(
+          id: nextId('tipo'),
+          clubId: club.id,
+          name: name,
+          defaultPoints: points,
+        ),
+      );
+    }
+    // Tipo que o clube deixou de oferecer: some dos cadastros novos, continua
+    // nas atividades passadas.
+    activityTypes.add(
+      ActivityType(
+        id: nextId('tipo'),
+        clubId: club.id,
+        name: 'Visita a outro clube',
+        defaultPoints: 8,
+        archivedAt: DateTime(previous.startYear, 9, 3),
+      ),
+    );
+
+    for (final (name, points) in const [
+      ('Doação de sangue', 15),
+      ('Palestra em escola', 20),
+      ('Coordenação de comissão', 25),
+      ('Representação do clube', 10),
+    ]) {
+      bonusReasons.add(
+        BonusReason(
+          id: nextId('motivo'),
+          clubId: club.id,
+          name: name,
+          defaultPoints: points,
+        ),
+      );
+    }
+
+    _seedYear(current, monthsFrom: 7, count: 6);
+    // No máximo 12: `monthsFrom + i` passa de 12 e o `DateTime` rola para o ano
+    // civil seguinte — que é o certo para julho–junho, mas só até junho.
+    _seedYear(previous, monthsFrom: 7, count: 12);
+
+    // Ano anterior encerrado: o ranking dele é resultado oficial e a escrita
+    // está travada.
+    yearStatuses[previous.startYear] = YearStatus(
+      year: previous,
+      closedAt: DateTime(current.startYear, 7, 5),
+    );
+  }
+
+  /// Cria atividades espalhadas pelo ano, com presença variada — o suficiente
+  /// para haver empate no topo e gente com zero.
+  void _seedYear(
+    LionsYear year, {
+    required int monthsFrom,
+    required int count,
+  }) {
+    for (var i = 0; i < count; i++) {
+      final type = activityTypes[i % 4];
+      final month = monthsFrom + i;
+      final date = DateTime(year.startYear, month, 4 + (i * 3) % 20);
+      final activity = Activity(
+        id: nextId('atividade'),
+        clubId: club.id,
+        activityTypeId: type.id,
+        typeName: type.name,
+        name: '${type.name} de ${_monthName(date.month)}',
+        date: date,
+        points: type.defaultPoints,
+        // Uma cancelada por ano: o histórico fica, os pontos não contam.
+        canceledAt: i == count - 2 ? DateTime(year.endYear, 6, 28) : null,
+      );
+      activities.add(activity);
+
+      // Presença: os primeiros associados aparecem mais que os últimos, e o
+      // último da lista não aparece em nenhuma — o ranking mostra quem tem zero.
+      attendance[activity.id] = {
+        for (var m = 0; m < members.length - 1; m++)
+          if ((m + i) % (2 + m % 3) == 0) members[m].id,
+      };
+    }
+
+    for (var i = 0; i < 5; i++) {
+      final reason = bonusReasons[i % bonusReasons.length];
+      final member = members[(i * 2 + 3) % (members.length - 1)];
+      bonusEntries.add(
+        BonusEntry(
+          id: nextId('avulso'),
+          clubId: club.id,
+          bonusReasonId: reason.id,
+          reasonName: reason.name,
+          memberId: member.id,
+          memberName: member.fullName,
+          date: DateTime(year.startYear, monthsFrom + i * 2, 12),
+          points: reason.defaultPoints,
+          note: 'Lançado a partir da ata da reunião.',
+          createdByName: 'Marta Nogueira',
+          createdAt: DateTime(year.startYear, monthsFrom + i * 2, 12),
+        ),
+      );
+    }
+  }
+
+  static String _monthName(int month) => const [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ][month - 1];
+}

@@ -49,3 +49,6 @@ app.*.map.json
 # Documentos de trabalho (não versionados)
 temp/
 
+# Artefatos de golden que falhou — gerados pelo `flutter test`, nunca revisados
+failures/
+
