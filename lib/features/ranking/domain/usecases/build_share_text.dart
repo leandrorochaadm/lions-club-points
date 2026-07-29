@@ -7,16 +7,28 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 /// dentro do botão de copiar.
 ///
 /// Regras do requisito:
-/// - **só os dez primeiros**: a tela mostra todos, a mensagem não;
-/// - o rodapé traz o link e avisa, em linguagem para leigos, que qualquer um
-///   pode abrir e que **o link nunca muda**;
-/// - clube com dez associados ou menos recebe a lista completa, e a frase se
-///   ajusta.
+///
+/// - **cinco primeiras posições**, não cinco nomes: empatados na última
+///   posição entram todos (ver [Ranking.topPositions]);
+/// - **linguagem para leigo**: quem lê é o associado no grupo, não o
+///   secretário — a mensagem não usa `ranking`, `link`, `posição`, `app` nem
+///   `ano leonístico`;
+/// - **cada colocado separado por linha em branco**: em tela estreita o
+///   WhatsApp quebra a linha do associado em duas, e sem a separação as
+///   posições se misturam num bloco ilegível;
+/// - **o endereço vai com `https://` e sozinho na linha, sem ponto final** —
+///   é o que garante que o WhatsApp o transforme em algo tocável; sem o
+///   esquema a detecção depende do TLD (`.dev` costuma falhar) e pontuação
+///   colada no fim entra na URL e a quebra;
+/// - o rodapé avisa que o endereço **nunca muda** e que abre sem senha;
+/// - quando todos os associados cabem nas cinco primeiras posições, a lista
+///   já está completa na mensagem e a frase muda — dizer "veja a lista
+///   completa no endereço" seria mentira.
 class BuildShareText {
   const BuildShareText();
 
-  /// Quantos colocados a mensagem traz.
-  static const int limit = 10;
+  /// Quantas **posições** a mensagem traz.
+  static const int limit = 5;
 
   String call({
     required Ranking ranking,
@@ -24,27 +36,37 @@ class BuildShareText {
     required String link,
     required DateTime updatedAt,
   }) {
-    final complete = ranking.entries.length <= limit;
-    final shown = complete ? ranking.entries : ranking.top(limit);
+    final shown = ranking.topPositions(limit);
+    final complete = shown.length == ranking.entries.length;
 
     final lines = <String>[
       // O troféu está no modelo aprovado da mensagem. A regra "nada de emoji"
       // vale para a interface, onde existe `Icons.*` e o desenho precisa
       // acompanhar o tema; no WhatsApp não há ícone de tema a seguir.
-      '🏆 Ranking ${ranking.year.label} — $clubName',
+      '🏆 Pontos dos associados — ano ${ranking.year.label}',
+      clubName,
       'Atualizado em ${_dayMonth(updatedAt)}',
       '',
-      for (final entry in shown)
+      for (final entry in shown) ...[
         '${entry.position}º  ${entry.fullName} — ${entry.points} pontos '
             '(${entry.participations} '
             '${entry.participations == 1 ? 'participação' : 'participações'})',
+        '',
+      ],
+      if (complete) ...[
+        'Esta é a lista completa dos associados.',
+        'Os pontos mudam ao longo do ano. Para ver como está agora,',
+        'toque no endereço abaixo:',
+      ] else ...[
+        'Aqui estão os $limit primeiros lugares.',
+        'Para ver todos os associados e quantos pontos cada um tem,',
+        'toque no endereço abaixo. Ele abre a lista completa no seu celular:',
+      ],
       '',
-      complete
-          ? 'Veja o ranking atualizado quando quiser:'
-          : 'Veja a lista completa e o ranking atualizado quando quiser:',
       link,
       '',
-      'Este link é sempre o mesmo. Salve no celular.',
+      'Este endereço é sempre o mesmo. Pode guardar no seu celular',
+      'e voltar quando quiser, sem senha.',
     ];
 
     return lines.join('\n');

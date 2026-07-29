@@ -29,10 +29,12 @@ void main() {
   group('mensagem para o grupo do WhatsApp', () {
     const build = BuildShareText();
 
+    const link = 'https://lions-pontos.pages.dev/c/lions-ji-parana-7k2m';
+
     String textOf(int members) => build(
       ranking: _ranking(members),
       clubName: 'Lions Clube de Ji-Paraná',
-      link: 'lions-pontos.pages.dev/c/lions-ji-parana-7k2m',
+      link: link,
       updatedAt: DateTime(2026, 7, 28),
     );
 
@@ -43,27 +45,127 @@ void main() {
       expect(text, contains('28/07'));
     });
 
-    test('com 50 associados, lista só os dez primeiros', () {
+    test('com 50 associados, lista só os cinco primeiros lugares', () {
       final text = textOf(50);
 
-      expect(text, contains('10º'));
-      expect(text, isNot(contains('11º')));
-      // E avisa que a lista completa está no link.
-      expect(text, contains('Veja a lista completa'));
+      expect(text, contains('5º'));
+      expect(text, isNot(contains('6º')));
+      expect(text, contains('Aqui estão os 5 primeiros lugares.'));
+      expect(text, contains('toque no endereço abaixo'));
     });
 
-    test('com dez ou menos, a mensagem já é a lista completa', () {
-      final text = textOf(8);
+    test('empate na 5ª posição leva todos os empatados — o corte é por '
+        'posição, não por quantidade de nomes', () {
+      final text = build(
+        ranking: Ranking.from(
+          year: _year,
+          status: YearStatus.open(_year),
+          scores: const [
+            MemberScore(
+              memberId: 'm1',
+              fullName: 'Ana Costa',
+              points: 50,
+              participations: 5,
+            ),
+            MemberScore(
+              memberId: 'm2',
+              fullName: 'Bruno Dias',
+              points: 40,
+              participations: 4,
+            ),
+            MemberScore(
+              memberId: 'm3',
+              fullName: 'Carlos Souza',
+              points: 30,
+              participations: 3,
+            ),
+            MemberScore(
+              memberId: 'm4',
+              fullName: 'Diana Alves',
+              points: 20,
+              participations: 2,
+            ),
+            // Três empatados na 5ª posição: os três entram.
+            MemberScore(
+              memberId: 'm5',
+              fullName: 'Elena Rocha',
+              points: 10,
+              participations: 1,
+            ),
+            MemberScore(
+              memberId: 'm6',
+              fullName: 'Fábio Lima',
+              points: 10,
+              participations: 1,
+            ),
+            MemberScore(
+              memberId: 'm7',
+              fullName: 'Gustavo Melo',
+              points: 10,
+              participations: 1,
+            ),
+            // 8º — fora da mensagem.
+            MemberScore(
+              memberId: 'm8',
+              fullName: 'Helena Braga',
+              points: 5,
+              participations: 1,
+            ),
+          ],
+        ),
+        clubName: 'Lions Clube de Ji-Paraná',
+        link: link,
+        updatedAt: DateTime(2026, 7, 28),
+      );
 
-      expect(text, contains('8º'));
-      expect(text, isNot(contains('lista completa')));
-      expect(text, contains('Veja o ranking atualizado quando quiser'));
+      expect(text, contains('Elena Rocha'));
+      expect(text, contains('Fábio Lima'));
+      expect(text, contains('Gustavo Melo'));
+      expect(text, isNot(contains('Helena Braga')));
+      expect(text, isNot(contains('8º')));
     });
 
-    test('o rodapé traz o link e avisa que ele nunca muda', () {
-      final text = textOf(5);
-      expect(text, contains('lions-pontos.pages.dev/c/lions-ji-parana-7k2m'));
-      expect(text, contains('Este link é sempre o mesmo.'));
+    test('quando todos cabem nos cinco lugares, a frase muda — dizer que '
+        'falta lista mentiria', () {
+      final text = textOf(4);
+
+      expect(text, contains('4º'));
+      expect(text, contains('Esta é a lista completa dos associados.'));
+      expect(text, isNot(contains('Aqui estão os 5 primeiros lugares.')));
+    });
+
+    test('o rodapé traz o endereço e avisa que ele nunca muda', () {
+      final text = textOf(10);
+      expect(text, contains(link));
+      expect(text, contains('Este endereço é sempre o mesmo.'));
+    });
+
+    test('o endereço vai com https e sozinho na linha, sem ponto final', () {
+      final lines = textOf(10).split('\n');
+      expect(lines, contains(link));
+      expect(link, startsWith('https://'));
+    });
+
+    test('cada colocado é separado por uma linha em branco', () {
+      final lines = textOf(10).split('\n');
+      final first = lines.indexWhere((line) => line.startsWith('1º'));
+      expect(lines[first + 1], isEmpty);
+      expect(lines[first + 2], startsWith('2º'));
+    });
+
+    test('não usa jargão do sistema — quem lê é o associado no grupo', () {
+      final text = textOf(50).toLowerCase();
+      for (final word in const [
+        'ranking',
+        'link',
+        'posição',
+        'colocação',
+        'leonístico',
+        'pwa',
+        'pontuação',
+      ]) {
+        expect(text, isNot(contains(word)), reason: 'não pode conter "$word"');
+      }
     });
 
     test('cada linha traz posição, nome, pontos e participações', () {

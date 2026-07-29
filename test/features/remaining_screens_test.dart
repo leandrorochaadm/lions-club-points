@@ -429,8 +429,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.menu), findsOneWidget);
-      expect(find.text('Copiar'), findsOneWidget);
-      expect(find.text('Planilha'), findsOneWidget);
+      expect(find.text('Copiar ranking para o WhatsApp'), findsOneWidget);
+      expect(find.text('Baixar planilha'), findsOneWidget);
       expect(find.text('+ Nova reunião'), findsOneWidget);
     });
 
@@ -451,13 +451,45 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Copiar'));
+      await tester.tap(find.text('Copiar ranking para o WhatsApp'));
       await tester.pumpAndSettle();
 
-      expect(copied, contains('Ranking 2026-2027'));
+      expect(copied, contains('Pontos dos associados — ano 2026-2027'));
       expect(copied, contains('Maria Silva'));
-      expect(copied, contains('Este link é sempre o mesmo.'));
-      expect(find.text('Texto copiado. Cole no grupo.'), findsOneWidget);
+      expect(copied, contains('Este endereço é sempre o mesmo.'));
+      // A confirmação diz o próximo passo: o app não abre o WhatsApp.
+      expect(
+        find.text('Ranking copiado. Abra o WhatsApp e cole no grupo.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('navegador que bloqueia a cópia orienta a copiar à mão', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            throw PlatformException(code: 'permission-denied');
+          }
+          return null;
+        },
+      );
+
+      await pumpApp(tester, const ClubRankingPage(), container: container());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Copiar ranking para o WhatsApp'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Não foi possível copiar. Selecione o texto do ranking e copie '
+          'manualmente.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('nova reunião cria a atividade com tipo padrão e data de hoje', (

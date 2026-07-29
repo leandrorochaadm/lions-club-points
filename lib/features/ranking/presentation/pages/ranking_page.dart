@@ -234,8 +234,15 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
       link: Routes.shareLink(AppConfig.publicHost, widget.club.slug),
       updatedAt: ref.read(nowProvider),
     );
-    await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) showDone(context, S.copiedToClipboard);
+    // O navegador pode recusar a área de transferência (permissão negada,
+    // contexto não seguro). Não é falha de domínio: não há `Result` aqui, e o
+    // usuário precisa saber que resta copiar à mão.
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) showDone(context, S.copiedToClipboard);
+    } on Object {
+      if (mounted) showDone(context, S.copyFailed);
+    }
   }
 
   Future<void> _newMeeting() async {
@@ -273,31 +280,28 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: widget.ranking == null
-                          ? null
-                          : _copyToWhatsApp,
-                      child: const Text(S.copyShort),
-                    ),
-                  ),
-                  const SizedBox(width: AppTheme.space12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: widget.ranking == null
-                          ? null
-                          : () => exportYear(
-                              context,
-                              ref,
-                              widget.club,
-                              widget.year,
-                            ),
-                      child: const Text(S.downloadSheetShort),
-                    ),
-                  ),
-                ],
+              // O rótulo é o completo, não "Copiar": ele precisa dizer que a
+              // ação é copiar — não compartilhar nem enviar — e para onde o
+              // texto vai. Por isso os dois botões ficam empilhados: o rótulo
+              // inteiro não cabe ao lado da planilha em 360 px.
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: widget.ranking == null ? null : _copyToWhatsApp,
+                  icon: const Icon(Icons.content_copy),
+                  label: const Text(S.copyToWhatsApp),
+                ),
+              ),
+              const SizedBox(height: AppTheme.space8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: widget.ranking == null
+                      ? null
+                      : () =>
+                            exportYear(context, ref, widget.club, widget.year),
+                  child: const Text(S.downloadSheet),
+                ),
               ),
               const SizedBox(height: AppTheme.space12),
               SizedBox(

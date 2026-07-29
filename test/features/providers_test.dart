@@ -465,11 +465,11 @@ void main() {
       final text = container.read(buildShareTextProvider)(
         ranking: ranking,
         clubName: 'Lions Clube de Ji-Paraná',
-        link: 'exemplo/c/$_slug',
+        link: 'https://exemplo/c/$_slug',
         updatedAt: DateTime(2026, 9, 10),
       );
 
-      expect(text, contains('Ranking 2026-2027'));
+      expect(text, contains('Pontos dos associados — ano 2026-2027'));
     });
   });
 

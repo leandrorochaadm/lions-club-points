@@ -121,7 +121,14 @@ abstract class Ranking with _$Ranking {
   bool includes(String memberId) =>
       entries.any((entry) => entry.memberId == memberId);
 
-  /// Os [count] primeiros, para a mensagem compartilhada no WhatsApp. A tela
-  /// mostra todos; a mensagem, não.
-  List<RankingEntry> top(int count) => entries.take(count).toList();
+  /// Os associados das [count] primeiras **posições**, para a mensagem
+  /// compartilhada no WhatsApp. A tela mostra todos; a mensagem, não.
+  ///
+  /// **O corte é por posição, não por quantidade de nomes.** Como empatados
+  /// compartilham posição, três associados na 5ª posição entram todos numa
+  /// lista de cinco posições — que sai com sete nomes. Cortar por quantidade
+  /// deixaria de fora alguém empatado com quem entrou, o que o clube leria
+  /// como erro de apuração.
+  List<RankingEntry> topPositions(int count) =>
+      entries.where((entry) => entry.position <= count).toList();
 }

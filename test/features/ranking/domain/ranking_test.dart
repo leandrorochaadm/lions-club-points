@@ -203,14 +203,36 @@ void main() {
   });
 
   group('mensagem compartilhada', () {
-    test('traz só os dez primeiros', () {
+    test('traz só as cinco primeiras posições', () {
       final ranking = _rank([
         for (var i = 0; i < 50; i++)
           _score('Associado $i', points: 50 - i, participations: 1),
       ]);
 
-      expect(ranking.top(10).length, 10);
+      expect(ranking.topPositions(5).length, 5);
       expect(ranking.entries.length, 50);
+    });
+
+    test('o corte é por posição: empatados na última entram todos', () {
+      final ranking = _rank([
+        _score('Ana Costa', points: 50, participations: 5),
+        _score('Bruno Dias', points: 40, participations: 4),
+        _score('Carlos Souza', points: 30, participations: 3),
+        _score('Diana Alves', points: 20, participations: 2),
+        _score('Elena Rocha', points: 10, participations: 1),
+        _score('Fábio Lima', points: 10, participations: 1),
+        _score('Gustavo Melo', points: 10, participations: 1),
+        _score('Helena Braga', points: 5, participations: 1),
+      ]);
+
+      final shown = ranking.topPositions(5);
+      // Cinco posições, sete nomes — os três empatados em 5º.
+      expect(shown.length, 7);
+      expect(shown.last.position, 5);
+      expect(
+        shown.map((entry) => entry.fullName),
+        isNot(contains('Helena Braga')),
+      );
     });
   });
 }

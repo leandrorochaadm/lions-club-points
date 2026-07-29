@@ -4,7 +4,7 @@
 /// fvm flutter run -d chrome \
 ///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
 ///   --dart-define=SUPABASE_ANON_KEY=... \
-///   --dart-define=PUBLIC_HOST=lions-pontos.pages.dev
+///   --dart-define=PUBLIC_HOST=https://lions-pontos.pages.dev
 /// ```
 ///
 /// A chave anônima do Supabase é pública por natureza — quem protege os dados
@@ -17,9 +17,13 @@ abstract final class AppConfig {
   );
 
   /// Host usado para montar o link divulgável do ranking.
+  ///
+  /// **Vai com `https://`.** O endereço termina numa mensagem de WhatsApp, e
+  /// sem o esquema a detecção de link depende do TLD — `.dev` costuma não ser
+  /// reconhecido, e o associado recebe um texto que não dá para tocar.
   static const String publicHost = String.fromEnvironment(
     'PUBLIC_HOST',
-    defaultValue: 'lions-pontos.pages.dev',
+    defaultValue: 'https://lions-pontos.pages.dev',
   );
 
   /// `true` quando as duas chaves do Supabase foram informadas.

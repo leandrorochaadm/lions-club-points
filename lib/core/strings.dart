@@ -56,12 +56,24 @@ abstract final class S {
   // ── Tela 1 e 6 — Ranking ─────────────────────────────────────────────────
   static const String rankingTitle = 'Ranking';
   static const String pointsTable = 'Tabela de pontos';
-  static const String copyToWhatsApp = 'Copiar para o WhatsApp';
+
+  /// Diz "copiar", não "compartilhar" nem "enviar": o app não abre o WhatsApp
+  /// nem manda nada — quem cola é a pessoa.
+  static const String copyToWhatsApp = 'Copiar ranking para o WhatsApp';
   static const String copyShort = 'Copiar';
   static const String downloadSheet = 'Baixar planilha';
   static const String downloadSheetShort = 'Planilha';
   static const String newMeeting = '+ Nova reunião';
-  static const String copiedToClipboard = 'Texto copiado. Cole no grupo.';
+
+  /// A confirmação não pode ser só "copiado": o app não abre o WhatsApp, e o
+  /// secretário precisa saber que o próximo passo é dele.
+  static const String copiedToClipboard =
+      'Ranking copiado. Abra o WhatsApp e cole no grupo.';
+
+  /// Navegador que bloqueia a área de transferência — resta copiar à mão.
+  static const String copyFailed =
+      'Não foi possível copiar. Selecione o texto do ranking e copie '
+      'manualmente.';
   static const String rankingEmptyTitle = 'Nenhuma atividade neste ano';
   static const String rankingEmptyHint =
       'Cadastre a primeira atividade do ano para o ranking começar.';
