@@ -55,3 +55,7 @@ failures/
 
 # Ambiente local (chaves do Supabase)
 .env.local
+
+# Cloudflare (estado local do wrangler; `wrangler.jsonc` é versionado)
+.wrangler/
+node_modules/

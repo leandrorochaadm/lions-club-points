@@ -1,0 +1,25 @@
+{
+  // Hospedagem do PWA na Cloudflare: um Worker **só de assets** — não há
+  // `main`, porque não existe código de servidor. O backend é o Supabase,
+  // chamado direto do navegador sob RLS.
+  //
+  // O que a Cloudflare serve é o resultado de `flutter build web`, e é por isso
+  // que `directory` aponta para uma pasta que **não está versionada**: quem
+  // publica compila antes (ver `.github/workflows/deploy.yml`).
+  "name": "lions-pontos",
+  "compatibility_date": "2026-07-22",
+
+  "assets": {
+    "directory": "./build/web",
+
+    // O go_router usa `usePathUrlStrategy()`, ou seja, URLs sem `#`:
+    // `/c/lions-ji-parana-7k2m` é um caminho de verdade, e no servidor não
+    // existe arquivo nenhum nesse caminho. Sem este ajuste, o link que o
+    // associado recebe no WhatsApp abriria um 404 da Cloudflare em vez do app.
+    "not_found_handling": "single-page-application"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

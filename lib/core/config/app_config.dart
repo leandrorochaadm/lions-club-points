@@ -4,7 +4,7 @@
 /// fvm flutter run -d chrome \
 ///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
 ///   --dart-define=SUPABASE_ANON_KEY=... \
-///   --dart-define=PUBLIC_HOST=https://lions-pontos.pages.dev
+///   --dart-define=PUBLIC_HOST=https://lions-pontos.tektonsoftwares.workers.dev
 /// ```
 ///
 /// A chave anônima do Supabase é pública por natureza — quem protege os dados
@@ -23,7 +23,7 @@ abstract final class AppConfig {
   /// reconhecido, e o associado recebe um texto que não dá para tocar.
   static const String publicHost = String.fromEnvironment(
     'PUBLIC_HOST',
-    defaultValue: 'https://lions-pontos.pages.dev',
+    defaultValue: 'https://lions-pontos.tektonsoftwares.workers.dev',
   );
 
   /// `true` quando as duas chaves do Supabase foram informadas.

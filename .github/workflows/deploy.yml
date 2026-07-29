@@ -1,0 +1,55 @@
+name: Publicar
+
+# Publica o PWA na Cloudflare (Worker de assets estáticos) a cada push na
+# branch principal. Roda depois do CI passar: publicar código que não compila
+# nem passa nos testes é pior que não publicar.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [master]
+    types: [completed]
+  # Permite publicar à mão pelo painel do GitHub, sem precisar de um commit.
+  workflow_dispatch:
+
+env:
+  # Mesma versão de `.fvmrc` e do CI.
+  FLUTTER_VERSION: 3.44.8
+
+jobs:
+  publicar:
+    name: Compilar e publicar
+    runs-on: ubuntu-latest
+    # No gatilho `workflow_run` o CI pode ter falhado; aí não se publica. No
+    # `workflow_dispatch` não existe conclusão a conferir.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Compilar
+        # As chaves são públicas por natureza: quem protege os dados é a RLS no
+        # banco. Ainda assim entram por segredo, para não versionar o endereço
+        # do projeto.
+        run: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
+            --dart-define=PUBLIC_HOST=${{ vars.PUBLIC_HOST }}
+
+      - name: Publicar na Cloudflare
+        # `wrangler deploy` cria o Worker na primeira execução e sobe os
+        # arquivos de `build/web` conforme `wrangler.jsonc`.
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

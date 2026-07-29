@@ -29,4 +29,4 @@ fi
 exec fvm flutter run -d chrome "$@" \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-  --dart-define=PUBLIC_HOST="${PUBLIC_HOST:-lions-pontos.pages.dev}"
+  --dart-define=PUBLIC_HOST="${PUBLIC_HOST:-https://lions-pontos.tektonsoftwares.workers.dev}"
