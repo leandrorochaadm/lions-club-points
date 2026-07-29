@@ -2,6 +2,7 @@
 # Aplica o esquema no banco do Supabase, na ordem das migrations.
 #
 #   ./tool/db.sh migrate     # só as migrations
+#   ./tool/db.sh file X.sql  # um arquivo só
 #   ./tool/db.sh seed        # só a massa de dados de teste
 #   ./tool/db.sh reset       # apaga o esquema, aplica tudo e semeia
 #
@@ -48,6 +49,13 @@ migrate() {
 
 case "${1:-migrate}" in
   migrate) migrate ;;
+  # As migrations antigas não são idempotentes (`create type` falha na
+  # segunda vez), então reaplicar tudo para incluir uma nova não funciona num
+  # banco que já foi criado. Este é o caminho para aplicar só o que faltou.
+  file)
+    [[ -n "${2:-}" ]] || { echo 'uso: ./tool/db.sh file <arquivo.sql>' >&2; exit 1; }
+    run "$2"
+    ;;
   seed) run supabase/seed.sql ;;
   reset)
     # `reset` apaga o schema inteiro. Num banco que atende um clube de verdade
@@ -69,7 +77,7 @@ case "${1:-migrate}" in
     run supabase/seed.sql
     ;;
   *)
-    echo "uso: $0 [migrate|seed|reset]" >&2
+    echo "uso: $0 [migrate|seed|reset|file <arquivo.sql>]" >&2
     exit 1
     ;;
 esac

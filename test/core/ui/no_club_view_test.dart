@@ -12,20 +12,57 @@ import 'package:lions_club_points/core/ui/no_club_view.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
+
 import '../../helpers/pump_app.dart';
+
+/// Registra a ordem das chamadas — é a ordem que importa neste caso.
+class _FakeAuth implements AuthRepository {
+  _FakeAuth({this.limpezaFalha = false});
+
+  /// Simula a rede caindo bem na hora de apagar a conta órfã.
+  final bool limpezaFalha;
+  final List<String> calls = [];
+
+  @override
+  Future<Result<void>> deleteOrphanAccount() async {
+    calls.add('apagar');
+    if (limpezaFalha) {
+      return const Result<void>.failure(NetworkFailure());
+    }
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> signOut() async {
+    calls.add('sair');
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
 
 /// O Riverpod 3 reagenda sozinho um provider que falhou. Aqui a falha é o
 /// próprio objeto de teste — sem desligar a repetição, o teste termina com um
 /// temporizador pendente e o `pumpAndSettle` nunca assenta.
 Duration? _semRepetir(int count, Object error) => null;
 
-ProviderContainer _container(Object erro) => ProviderContainer(
-  retry: _semRepetir,
-  overrides: [
-    nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-    currentClubProvider.overrideWith((ref) async => throw erro),
-  ],
-);
+ProviderContainer _container(Object erro, {_FakeAuth? auth}) =>
+    ProviderContainer(
+      retry: _semRepetir,
+      overrides: [
+        nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+        currentClubProvider.overrideWith((ref) async => throw erro),
+        authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth()),
+      ],
+    );
 
 void main() {
   testWidgets('conta sem clube não vira tela de erro genérica', (tester) async {
@@ -125,6 +162,7 @@ void main() {
       retry: _semRepetir,
       overrides: [
         nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+        authRepositoryProvider.overrideWithValue(_FakeAuth()),
         currentClubProvider.overrideWith(
           (ref) async => const Club(
             id: 'c1',
@@ -172,11 +210,90 @@ void main() {
     await pumpApp(
       tester,
       const Scaffold(body: ErrorView(failure: NoClubForAccount())),
-      container: ProviderContainer(retry: _semRepetir),
+      container: ProviderContainer(
+        retry: _semRepetir,
+        overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())],
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(NoClubView), findsOneWidget);
     expect(find.text(S.errorTitle), findsNothing);
+  });
+
+  testWidgets('a conta órfã é apagada só de a tela aparecer', (tester) async {
+    // O caso que o toque no botão não cobriria: a pessoa lê e fecha a aba. A
+    // órfã continuaria dona da identidade Google, e o "Usar a minha conta
+    // Google" seria recusado semanas depois, sem ninguém ligar uma coisa à
+    // outra.
+    final auth = _FakeAuth();
+
+    await pumpApp(
+      tester,
+      const Scaffold(body: ErrorView(failure: NoClubForAccount())),
+      container: ProviderContainer(
+        retry: _semRepetir,
+        overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Apagou sem ninguém tocar em nada — e continua logada, para a explicação
+    // não sumir da tela antes de ser lida.
+    expect(auth.calls, ['apagar']);
+  });
+
+  testWidgets('sair tenta apagar de novo, antes de encerrar a sessão', (
+    tester,
+  ) async {
+    // Segunda tentativa, para o caso de a primeira ter caído na rede. A ordem
+    // importa: só há sessão para autorizar a exclusão enquanto ela existe.
+    final auth = _FakeAuth();
+
+    await pumpAppWithRouter(
+      tester,
+      const Scaffold(body: ErrorView(failure: NoClubForAccount())),
+      container: ProviderContainer(
+        retry: _semRepetir,
+        overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      ),
+      destinations: const ['/entrada'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(S.noClubSignOut));
+    await tester.pumpAndSettle();
+
+    expect(auth.calls, ['apagar', 'apagar', 'sair']);
+  });
+
+  testWidgets('limpeza que falha não estraga a tela nem a saída', (
+    tester,
+  ) async {
+    // O resultado é ignorado de propósito. Se a rede cair na hora de apagar, a
+    // pessoa ainda precisa ler a explicação e conseguir sair — e a
+    // `IdentityTaken` cobre o que sobrar mais tarde.
+    final auth = _FakeAuth(limpezaFalha: true);
+
+    await pumpAppWithRouter(
+      tester,
+      const Scaffold(body: ErrorView(failure: NoClubForAccount())),
+      container: ProviderContainer(
+        retry: _semRepetir,
+        overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      ),
+      destinations: const ['/entrada'],
+    );
+    await tester.pumpAndSettle();
+
+    // A explicação continua no ar, sem faixa de erro por cima.
+    expect(find.text(S.noClubTitle), findsOneWidget);
+    expect(find.text(S.errorTitle), findsNothing);
+
+    await tester.tap(find.text(S.noClubSignOut));
+    await tester.pumpAndSettle();
+
+    // E a saída acontece mesmo assim.
+    expect(auth.calls.last, 'sair');
   });
 }

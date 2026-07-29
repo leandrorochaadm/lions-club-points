@@ -128,6 +128,21 @@ class AuthFailure extends Failure {
   final String message;
 }
 
+/// A conta do Google escolhida já pertence a outro acesso.
+///
+/// Diferente de [AuthFailure], aqui nada foi digitado errado: o vínculo é que
+/// não pode ser feito. Por isso a mensagem diz o que fazer em vez de sugerir
+/// que a pessoa tente de novo com mais cuidado.
+class IdentityTaken extends Failure {
+  const IdentityTaken();
+
+  @override
+  String get message =>
+      'Esta conta do Google já está sendo usada por outro acesso. '
+      'Peça a alguém do clube para redefinir o seu acesso em '
+      '"Acessos" — depois disso você poderá ligar o Google de novo.';
+}
+
 /// Falha não prevista. É o caso que a tela reporta como "tente de novo".
 class UnexpectedFailure extends Failure {
   const UnexpectedFailure();

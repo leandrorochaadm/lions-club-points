@@ -31,7 +31,17 @@ AppException mapSupabaseError(Object error) {
     };
   }
 
-  if (error is sb.AuthException) return AuthenticationException(cause: error);
+  if (error is sb.AuthException) {
+    // Identidade já ligada a outra conta. É o resto do beco sem saída da conta
+    // órfã do Google: a partir da 0009 ela é apagada na saída, mas quem criou
+    // uma antes do conserto ainda esbarra aqui — e precisa de um texto que
+    // diga o que houve, não do "não foi possível entrar" genérico.
+    if (error.code == 'identity_already_exists' ||
+        error.message.toLowerCase().contains('identity is already linked')) {
+      return IdentityTakenException(cause: error);
+    }
+    return AuthenticationException(cause: error);
+  }
 
   return _byMessage(error, error.toString());
 }

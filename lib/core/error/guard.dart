@@ -61,5 +61,6 @@ Failure _toFailure(
     field: field,
   ),
   AuthenticationException() => const AuthFailure(),
+  IdentityTakenException() => const IdentityTaken(),
   UnexpectedException() => const UnexpectedFailure(),
 };

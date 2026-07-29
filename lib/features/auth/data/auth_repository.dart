@@ -209,6 +209,20 @@ class AuthRepository {
     }
   });
 
+  /// Apaga a conta que o Google criou sem querer, liberando o Gmail.
+  ///
+  /// Só funciona para conta sem vínculo com clube — a trava está na função do
+  /// banco, não aqui. Sem esta chamada, a conta órfã continuaria dona da
+  /// identidade Google, e o "Usar a minha conta Google" da tela de primeiro
+  /// acesso seria recusado depois. Ver `0009_delete_orphan_account.sql`.
+  Future<Result<void>> deleteOrphanAccount() => guard(() async {
+    try {
+      await _client.rpc<void>('delete_orphan_account');
+    } catch (error) {
+      throw mapSupabaseError(error);
+    }
+  });
+
   /// Transforma o login em endereço técnico.
   ///
   /// O login é o **WhatsApp** da pessoa: único no país, e ela sabe de cor —

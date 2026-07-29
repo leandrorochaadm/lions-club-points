@@ -22,9 +22,10 @@ class _FakeAuth {
     'chave-de-teste',
     httpClient: MockClient((request) async {
       urls.add(request.url);
-      if (request.body.isNotEmpty) {
-        calls.add(jsonDecode(request.body) as Map<String, dynamic>);
-      }
+      // Uma RPC sem argumentos envia o corpo `null` — que não é vazio e não
+      // é objeto. Sem esta guarda, o próprio auxiliar de teste estoura.
+      final sent = request.body.isEmpty ? null : jsonDecode(request.body);
+      if (sent is Map<String, dynamic>) calls.add(sent);
       return http.Response(
         jsonEncode(
           body ??
@@ -130,6 +131,51 @@ void main() {
 
     test('o fluxo de mudanças existe para o roteador escutar', () {
       expect(AuthRepository(_FakeAuth().client).changes, isNotNull);
+    });
+  });
+
+  group('conta órfã do Google', () {
+    test('apagar chama a função do banco, não uma tabela', () async {
+      // Apagar conta exige privilégio administrativo, que o aplicativo não
+      // tem — a chave publicável é pública. Quem apaga é a função
+      // `security definer` da 0009; o aplicativo só a invoca.
+      final fake = _FakeAuth(body: const {});
+
+      final result = await AuthRepository(fake.client).deleteOrphanAccount();
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        fake.urls.single.path,
+        endsWith('/rest/v1/rpc/delete_orphan_account'),
+      );
+    });
+
+    test('recusa do banco chega tipada, sem exceção crua', () async {
+      // A função recusa apagar conta ligada a clube, com 42501. É a trava que
+      // impede o presidente de apagar o próprio acesso por engano — e ela
+      // precisa chegar à tela como falha tipada.
+      final fake = _FakeAuth(
+        status: 403,
+        body: const {
+          'code': '42501',
+          'message':
+              'Esta conta está ligada a um clube e não pode ser apagada aqui.',
+        },
+      );
+
+      final result = await AuthRepository(fake.client).deleteOrphanAccount();
+
+      expect(result.failureOrNull, isA<PermissionDenied>());
+    });
+
+    test('rede caída não derruba a saída da tela', () async {
+      // A tela ignora este resultado de propósito: se a limpeza falhar, sair
+      // continua sendo o certo a fazer. O que não pode é a exceção escapar.
+      final fake = _FakeAuth(status: 500, body: const {'message': 'timeout'});
+
+      final result = await AuthRepository(fake.client).deleteOrphanAccount();
+
+      expect(result.failureOrNull, isA<Failure>());
     });
   });
 

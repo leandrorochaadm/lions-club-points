@@ -129,6 +129,11 @@ class DemoAuthRepository implements AuthRepository {
     return const Result<void>.success(null);
   }
 
+  /// Na demonstração não há conta órfã a apagar: nada é criado de verdade.
+  @override
+  Future<Result<void>> deleteOrphanAccount() async =>
+      const Result<void>.success(null);
+
   @override
   Future<Result<void>> signInWithGoogle() async {
     onSignIn();

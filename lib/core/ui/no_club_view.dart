@@ -23,11 +23,36 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 ///
 /// É `Material`, e não `Scaffold`, porque entra no lugar do **conteúdo** de uma
 /// tela que já tem o seu — dois `Scaffold` empilhados dariam duas barras.
-class NoClubView extends ConsumerWidget {
+class NoClubView extends ConsumerStatefulWidget {
   const NoClubView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NoClubView> createState() => _NoClubViewState();
+}
+
+class _NoClubViewState extends ConsumerState<NoClubView> {
+  @override
+  void initState() {
+    super.initState();
+    // A limpeza acontece **na detecção**, não quando a pessoa toca no botão.
+    //
+    // Depender do toque deixaria o furo aberto no caso mais provável: o
+    // usuário leigo lê a tela e fecha a aba. A conta órfã continuaria dona da
+    // identidade Google, e o "Usar a minha conta Google" da tela de primeiro
+    // acesso seria recusado semanas depois, sem ninguém ligar uma coisa à
+    // outra.
+    //
+    // **Sem deslogar aqui de propósito.** Apagar a conta no servidor não
+    // derruba o token que o navegador já tem, então a tela continua no ar para
+    // ser lida. Sair automaticamente faria o roteador levar embora a
+    // explicação antes de alguém terminar de ler.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(authRepositoryProvider).deleteOrphanAccount();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Material(
@@ -65,7 +90,16 @@ class NoClubView extends ConsumerWidget {
                   // clube.
                   ElevatedButton(
                     onPressed: () async {
-                      await ref.read(authRepositoryProvider).signOut();
+                      final auth = ref.read(authRepositoryProvider);
+                      // Segunda tentativa, para o caso de a primeira ter caído
+                      // na rede. Precisa vir antes do `signOut`: só há sessão
+                      // para autorizar a exclusão enquanto ela existe.
+                      //
+                      // O resultado é ignorado nos dois lugares: se a limpeza
+                      // falhar, sair continua sendo o certo a fazer, e a
+                      // `IdentityTaken` cobre o que sobrar.
+                      await auth.deleteOrphanAccount();
+                      await auth.signOut();
                       if (context.mounted) context.go(Routes.home);
                     },
                     child: const Text(S.noClubSignOut),
