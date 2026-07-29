@@ -94,18 +94,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Esta conta não está ligada a um clube'),
-      findsOneWidget,
-    );
+    expect(find.text('Esta conta não está ligada a um clube'), findsOneWidget);
     expect(
       find.textContaining('entre com o seu número de WhatsApp'),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('Usar a minha conta Google'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Usar a minha conta Google'), findsOneWidget);
   });
 
   testWidgets('a ação oferecida é a que resolve', (tester) async {
@@ -180,12 +174,13 @@ void main() {
             slug: 'lions-clube-modelo-7k2m',
           ),
         ),
-        clubYearsProvider('c1').overrideWith((ref) async => const [
-          LionsYear(2026),
-        ]),
-        clubRankingProvider('c1', const LionsYear(2026)).overrideWith(
-          (ref) async => throw const NetworkFailure(),
-        ),
+        clubYearsProvider(
+          'c1',
+        ).overrideWith((ref) async => const [LionsYear(2026)]),
+        clubRankingProvider(
+          'c1',
+          const LionsYear(2026),
+        ).overrideWith((ref) async => throw const NetworkFailure()),
       ],
     );
 
