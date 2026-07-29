@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lions_club_points/core/config/app_config.dart';
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/install_banner.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
+import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
+import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
+
+/// **O ranking é a tela principal do sistema**, logado ou não.
+///
+/// Não existe painel de entrada separado: quem entra cai no ranking do próprio
+/// clube, e as ações aparecem em volta dele. O visitante vê a mesma tela sem o
+/// menu, sem copiar, sem planilha e sem "nova reunião".
+class PublicRankingPage extends ConsumerWidget {
+  const PublicRankingPage({required this.slug, required this.year, super.key});
+
+  final String slug;
+  final LionsYear year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final club = ref.watch(publicClubProvider(slug));
+
+    return AsyncView(
+      value: club,
+      onRetry: () => ref.invalidate(publicClubProvider(slug)),
+      data: (club) => _RankingScaffold(
+        clubName: club.name,
+        year: year,
+        years: ref.watch(publicClubYearsProvider(slug)),
+        ranking: ref.watch(publicRankingProvider(slug, year)),
+        onRetry: () => ref.invalidate(publicRankingProvider(slug, year)),
+        onSelectYear: (selected) =>
+            context.go(Routes.toPublicRanking(slug, selected.label)),
+        onOpenPointsTable: () =>
+            context.go(Routes.toPublicPointsTable(slug, year.label)),
+        onTapMember: (entry) => context.go(
+          Routes.toPublicStatement(slug, year.label, entry.memberId),
+        ),
+      ),
+      loading: const _RankingLoading(),
+    );
+  }
+}
+
+/// Mesma tela, com as ações de quem lança.
+class ClubRankingPage extends ConsumerWidget {
+  const ClubRankingPage({this.year, super.key});
+
+  /// Ano escolhido no filtro. Sem valor, é o ano em andamento.
+  final LionsYear? year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final club = ref.watch(currentClubProvider);
+    final LionsYear selectedYear = year ?? ref.watch(currentLionsYearProvider);
+
+    return AsyncView(
+      value: club,
+      onRetry: () => ref.invalidate(currentClubProvider),
+      data: (club) => _RankingScaffold(
+        clubName: club.name,
+        year: selectedYear,
+        years: ref.watch(clubYearsProvider(club.id)),
+        ranking: ref.watch(clubRankingProvider(club.id, selectedYear)),
+        onRetry: () =>
+            ref.invalidate(clubRankingProvider(club.id, selectedYear)),
+        onSelectYear: (selected) =>
+            context.go('${Routes.club}?ano=${selected.label}'),
+        onOpenPointsTable: () => context.go(
+          Routes.toPublicPointsTable(club.slug, selectedYear.label),
+        ),
+        onTapMember: (entry) =>
+            context.go(Routes.toMemberStatement(entry.memberId)),
+        club: club,
+      ),
+      loading: const _RankingLoading(),
+    );
+  }
+}
+
+class _RankingScaffold extends ConsumerWidget {
+  const _RankingScaffold({
+    required this.clubName,
+    required this.year,
+    required this.years,
+    required this.ranking,
+    required this.onRetry,
+    required this.onSelectYear,
+    required this.onOpenPointsTable,
+    required this.onTapMember,
+    this.club,
+  });
+
+  final String clubName;
+  final LionsYear year;
+  final AsyncValue<List<LionsYear>> years;
+  final AsyncValue<Ranking> ranking;
+  final VoidCallback onRetry;
+  final ValueChanged<LionsYear> onSelectYear;
+  final VoidCallback onOpenPointsTable;
+  final void Function(RankingEntry entry) onTapMember;
+
+  /// Presente só no acesso logado — é o que revela as ações de lançamento.
+  final Club? club;
+
+  bool get _isSignedIn => club != null;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        title: RankingTitle(clubName: clubName, year: year),
+        automaticallyImplyLeading: false,
+        actions: [
+          YearSelector(
+            years: years.value ?? [year],
+            selected: year,
+            onChanged: onSelectYear,
+          ),
+          if (_isSignedIn)
+            Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Menu',
+                onPressed: Scaffold.of(context).openDrawer,
+              ),
+            ),
+        ],
+      ),
+      drawer: _isSignedIn ? const ClubMenu() : null,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+          child: AsyncView(
+            value: ranking,
+            onRetry: onRetry,
+            loading: const _RankingLoading(),
+            data: (ranking) => Column(
+              children: [
+                // O convite de instalação aparece no primeiro acesso pelo
+                // celular, na tela mais aberta do sistema.
+                const InstallBanner(),
+                YearStatusBanner(status: ranking.status),
+                Padding(
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: onOpenPointsTable,
+                      child: const Text(S.pointsTable),
+                    ),
+                  ),
+                ),
+                const Divider(),
+                Expanded(
+                  child: ranking.isEmpty
+                      ? const EmptyView(
+                          icon: Icons.emoji_events_outlined,
+                          title: S.rankingEmptyTitle,
+                          hint: S.rankingEmptyHint,
+                        )
+                      : RankingList(
+                          ranking: ranking,
+                          onTapMember: onTapMember,
+                          footer: Padding(
+                            padding: const EdgeInsets.all(
+                              AppTheme.screenPadding,
+                            ),
+                            child: Text(
+                              S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: _isSignedIn
+          ? _ClubActions(club: club!, year: year, ranking: ranking.value)
+          : null,
+    );
+  }
+}
+
+/// Ações de quem lança, na parte de baixo — ao alcance do polegar.
+///
+/// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
+/// inteira: um toque cria a atividade com o tipo padrão e a data de hoje e leva
+/// direto à presença.
+class _ClubActions extends ConsumerStatefulWidget {
+  const _ClubActions({required this.club, required this.year, this.ranking});
+
+  final Club club;
+  final LionsYear year;
+  final Ranking? ranking;
+
+  @override
+  ConsumerState<_ClubActions> createState() => _ClubActionsState();
+}
+
+class _ClubActionsState extends ConsumerState<_ClubActions> {
+  bool _creating = false;
+
+  Future<void> _copyToWhatsApp() async {
+    final ranking = widget.ranking;
+    if (ranking == null) return;
+
+    final text = ref.watch(buildShareTextProvider)(
+      ranking: ranking,
+      clubName: widget.club.name,
+      link: Routes.shareLink(AppConfig.publicHost, widget.club.slug),
+      updatedAt: ref.read(nowProvider),
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) showDone(context, S.copiedToClipboard);
+  }
+
+  Future<void> _newMeeting() async {
+    if (_creating) return;
+    setState(() => _creating = true);
+
+    final result = await ref.read(startQuickMeetingProvider)(
+      clubId: widget.club.id,
+      today: ref.read(nowProvider),
+    );
+
+    if (!mounted) return;
+    setState(() => _creating = false);
+
+    switch (result) {
+      case Success(:final value):
+        ref.invalidate(clubActivitiesProvider);
+        context.go(Routes.toAttendance(value.id));
+      case Failed(:final failure):
+        showDone(context, failure.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final closed = widget.ranking?.status.isClosed ?? false;
+
+    return Material(
+      elevation: 1,
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: widget.ranking == null
+                          ? null
+                          : _copyToWhatsApp,
+                      child: const Text(S.copyShort),
+                    ),
+                  ),
+                  const SizedBox(width: AppTheme.space12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: widget.ranking == null
+                          ? null
+                          : () => exportYear(
+                              context,
+                              ref,
+                              widget.club,
+                              widget.year,
+                            ),
+                      child: const Text(S.downloadSheetShort),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.space12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  // Ano encerrado desabilita o envio **antes** do toque, com o
+                  // motivo visível — o secretário não cria a reunião para só
+                  // então descobrir que o ano fechou.
+                  onPressed: closed || _creating ? null : _newMeeting,
+                  child: Text(closed ? S.yearClosedShort : S.newMeeting),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Esqueleto do ranking. A tela não "pula" quando os dados chegam.
+class _RankingLoading extends StatelessWidget {
+  const _RankingLoading();
+
+  @override
+  Widget build(BuildContext context) => const ListSkeleton(rows: 10);
+}

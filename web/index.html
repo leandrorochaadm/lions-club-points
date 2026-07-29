@@ -1,46 +1,91 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    Caminho base, substituído pelo argumento `--base-href` de `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Ranking de participação dos associados do clube. Veja a pontuação do ano leonístico sem precisar entrar.">
+  <meta name="theme-color" content="#0057A8">
 
-  <!-- iOS meta tags & icons -->
+  <!-- iOS -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="lions_club_points">
+  <meta name="apple-mobile-web-app-title" content="Pontos de participação">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>lions_club_points</title>
+  <title>Pontos de participação</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Tela de abertura em HTML puro.
+
+    Existe por causa de um risco documentado do projeto: a primeira abertura do
+    PWA baixa vários megabytes e, em conexão móvel ruim, isso vira segundos de
+    tela branca para um associado leigo, que não entende o que está
+    acontecendo. Esta tela aparece imediatamente, sem depender do Flutter, e
+    sai sozinha no primeiro quadro renderizado.
+  -->
+  <style>
+    body { margin: 0; background: #F5F6F8; }
+    #abertura {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-family: Roboto, -apple-system, system-ui, sans-serif;
+      color: #1C1C1E;
+      background: #F5F6F8;
+      transition: opacity .2s ease-out;
+    }
+    #abertura img { width: 96px; height: 96px; }
+    #abertura p { font-size: 16px; margin: 0; }
+    #abertura .barra {
+      width: 160px; height: 3px; border-radius: 2px;
+      background: #D9DCE1; overflow: hidden;
+    }
+    #abertura .barra span {
+      display: block; width: 40%; height: 100%; background: #0057A8;
+      animation: desliza 1.1s ease-in-out infinite;
+    }
+    @keyframes desliza {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="abertura">
+    <img src="icons/Icon-192.png" alt="">
+    <p>Pontos de participação</p>
+    <div class="barra"><span></span></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    // O navegador dispara este evento uma única vez, e antes de o Flutter
+    // terminar de carregar. Guardá-lo aqui é o que permite ao aplicativo
+    // oferecer o convite de instalação no momento certo.
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      window.conviteInstalacao = event;
+    });
+
+    window.addEventListener('flutter-first-frame', function () {
+      var abertura = document.getElementById('abertura');
+      if (!abertura) return;
+      abertura.style.opacity = '0';
+      setTimeout(function () { abertura.remove(); }, 200);
+    });
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

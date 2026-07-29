@@ -1,0 +1,172 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/guard.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
+import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+
+class ClubRepositoryImpl implements ClubRepository {
+  const ClubRepositoryImpl(this._remote);
+
+  final ClubRemoteDataSource _remote;
+
+  @override
+  Future<Result<Club>> register({
+    required ClubDraft draft,
+    required String slug,
+    required String presidentMemberName,
+  }) {
+    final name = Member.splitFullName(presidentMemberName);
+    return guard(
+      () async {
+        final created = await _remote.register(
+          club: ClubModel.fromDraft(draft, slug),
+          presidentFirstName: name?.firstName ?? presidentMemberName,
+          presidentLastName: name?.lastName ?? '',
+        );
+        return created.toEntity();
+      },
+      // CNPJ repetido avisa que o clube já está na plataforma e orienta a
+      // procurar quem tem o acesso dentro do próprio clube — sem revelar quem
+      // é.
+      onDuplicate: (field) => Duplicate(
+        S.clubAlreadyRegistered,
+        field: field == 'cnpj' ? 'cnpj' : field,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<Club>> currentClub() => guard(
+    () async => (await _remote.currentClub()).toEntity(),
+    notFoundLabel: 'o seu clube',
+  );
+
+  @override
+  Future<Result<Club>> bySlug(String slug) => guard(
+    () async => (await _remote.bySlug(slug)).toEntity(),
+    notFoundLabel: 'este clube',
+  );
+
+  @override
+  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) => guard(
+    () async =>
+        (await _remote.yearsWithActivity(clubId)).map(LionsYear.new).toList(),
+  );
+
+  @override
+  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) => guard(
+    () async => (await _remote.publicYearsWithActivity(
+      slug,
+    )).map(LionsYear.new).toList(),
+    notFoundLabel: 'este clube',
+  );
+
+  @override
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) =>
+      guard(() async {
+        final row = await _remote.yearStatus(clubId, year.startYear);
+        // Ano sem registro é ano aberto: a ausência de linha não é falta de
+        // dado, é o estado inicial.
+        if (row == null) return YearStatus.open(year);
+        return YearStatus(
+          year: year,
+          closedAt: row.closedAt,
+          reopenedAt: row.reopenedAt,
+        );
+      });
+
+  @override
+  Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year) =>
+      guard(() async {
+        final row = await _remote.publicYearStatus(slug, year.startYear);
+        if (row == null) return YearStatus.open(year);
+        return YearStatus(
+          year: year,
+          closedAt: row.closedAt,
+          reopenedAt: row.reopenedAt,
+        );
+      }, notFoundLabel: 'este clube');
+
+  @override
+  Future<Result<void>> closeYear(String clubId, LionsYear year) =>
+      guard(() => _remote.closeYear(clubId, year.startYear), year: year.label);
+}
+
+class ClubAccessRepositoryImpl implements ClubAccessRepository {
+  const ClubAccessRepositoryImpl(this._remote);
+
+  final ClubRemoteDataSource _remote;
+
+  @override
+  Future<Result<List<ClubAccess>>> list(String clubId) => guard(() async {
+    final rows = await _remote.accesses(clubId);
+    return rows.map(_toEntity).toList();
+  });
+
+  @override
+  Future<Result<void>> grant({
+    required String clubId,
+    required ClubRole role,
+    required String memberId,
+    required String authUserId,
+  }) => guard(
+    () => _remote.grantAccess(
+      clubId: clubId,
+      role: role.value,
+      memberId: memberId,
+      authUserId: authUserId,
+    ),
+  );
+
+  @override
+  Future<Result<void>> transfer({
+    required String accessId,
+    required String memberId,
+    required String authUserId,
+  }) => guard(
+    () => _remote.transferAccess(
+      accessId: accessId,
+      memberId: memberId,
+      authUserId: authUserId,
+    ),
+  );
+
+  @override
+  Future<Result<void>> resetPassword({
+    required String authUserId,
+    required String newPassword,
+  }) async =>
+      // Sem envio de e-mail na 1ª versão, a redefinição depende de um recurso
+      // administrativo do Supabase que não pode ser chamado do cliente com a
+      // chave anônima. Fica explicitamente indisponível até existir uma função
+      // de borda para isso — melhor recusar do que fingir que salvou.
+      const Result<void>.failure(
+        ValidationFailure(
+          'A redefinição de senha ainda não está disponível. '
+          'Peça ao administrador da plataforma.',
+        ),
+      );
+
+  ClubAccess _toEntity(Map<String, dynamic> row) {
+    final member = row['member'] as Map<String, dynamic>?;
+    return ClubAccess(
+      id: row['id'] as String,
+      clubId: row['club_id'] as String,
+      role: ClubRole.fromValue(row['role'] as String),
+      memberId: row['member_id'] as String,
+      memberName: member == null
+          ? ''
+          : '${member['first_name']} ${member['last_name']}',
+      authUserId: row['auth_user_id'] as String,
+    );
+  }
+}

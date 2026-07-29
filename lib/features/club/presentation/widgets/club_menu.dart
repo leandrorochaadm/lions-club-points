@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+
+/// Menu do clube.
+///
+/// O que é caminho de todo dia — atividades, associados, pontos avulsos — fica
+/// em cima; o que é configuração vem depois da divisória. "Nova reunião" **não**
+/// está aqui: é a ação principal e vive na parte de baixo do ranking, ao
+/// alcance do polegar.
+class ClubMenu extends ConsumerWidget {
+  const ClubMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+          children: [
+            const _Item(
+              icon: Icons.event,
+              label: S.activitiesTitle,
+              route: Routes.activities,
+            ),
+            const _Item(
+              icon: Icons.people_outline,
+              label: S.membersTitle,
+              route: Routes.members,
+            ),
+            const _Item(
+              icon: Icons.star_outline,
+              label: S.bonusTitle,
+              route: Routes.bonusEntries,
+            ),
+            const Divider(),
+            const _Item(
+              icon: Icons.label_outline,
+              label: S.activityTypesTitle,
+              route: Routes.activityTypes,
+            ),
+            const _Item(
+              icon: Icons.label_outline,
+              label: S.bonusReasonsTitle,
+              route: Routes.bonusReasons,
+            ),
+            const _Item(
+              icon: Icons.key_outlined,
+              label: S.accessTitle,
+              route: Routes.accesses,
+            ),
+            const _Item(
+              icon: Icons.lock_outline,
+              label: S.closeYear,
+              route: Routes.closeYear,
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text(S.signOut),
+              onTap: () async {
+                Navigator.of(context).pop();
+                await ref.read(authRepositoryProvider).signOut();
+                if (context.mounted) context.go(Routes.home);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item({required this.icon, required this.label, required this.route});
+
+  final IconData icon;
+  final String label;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    onTap: () {
+      Navigator.of(context).pop();
+      context.go(route);
+    },
+  );
+}

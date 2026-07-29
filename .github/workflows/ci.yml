@@ -1,0 +1,103 @@
+name: CI
+
+# Análise, testes e cobertura a cada push. A cobertura mínima de 80% barra o
+# build — é requisito de qualidade do projeto.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  # A versão é a mesma de `.fvmrc`. A resolução de dependências depende dela:
+  # o conjunto Freezed 3 + json_serializable + riverpod_generator só fecha
+  # numa faixa estreita.
+  FLUTTER_VERSION: 3.44.8
+
+jobs:
+  verificar:
+    name: Análise, testes e cobertura
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Baixar dependências
+        run: flutter pub get
+
+      - name: Conferir formatação
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Analisar
+        run: flutter analyze
+
+      - name: Conferir se o código gerado está atualizado
+        # Os arquivos gerados são versionados: clonar e rodar precisa
+        # funcionar sem etapa de geração. Se o gerador produzir algo diferente
+        # do que está no repositório, alguém esqueceu de commitar.
+        run: |
+          dart run build_runner build
+          git diff --exit-code -- '*.g.dart' '*.freezed.dart'
+
+      - name: Testar
+        # O golden do ranking roda sempre na mesma configuração: no Flutter Web
+        # a renderização varia entre ambientes, e diferença sem mudança de
+        # layout costuma ser o ambiente, não o código.
+        run: flutter test --coverage
+
+      - name: Conferir a cobertura mínima
+        run: dart run tool/check_coverage.dart
+
+      - name: Guardar o relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/lcov.info
+
+  compilar:
+    name: Compilar o PWA
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Compilar
+        # As chaves são públicas por natureza: quem protege os dados é a RLS
+        # no banco. Ainda assim entram por segredo, para não versionar o
+        # endereço do projeto.
+        run: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
+            --dart-define=PUBLIC_HOST=${{ vars.PUBLIC_HOST }}
+
+      - name: Guardar o site
+        uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web
+
+# ── Ainda por fazer ───────────────────────────────────────────────────────────
+#
+# **Teste de isolamento entre clubes contra o banco.** É critério de aceitação
+# ("um clube não vê dados de outro") e o tipo de garantia que ninguém verifica
+# à mão: uma refatoração de RLS a quebra em silêncio. O passo depende de um
+# projeto Supabase, que ainda não existe — ver `supabase/README.md`. Quando
+# existir, entra aqui como um job que sobe `supabase start`, aplica as
+# migrations e roda o caso automatizado: autenticado no clube A, tentar ler e
+# escrever dados do clube B, esperando falha em todos os caminhos, inclusive a
+# leitura anônima pelo slug errado.

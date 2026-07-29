@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
+
+/// Fronteira **notifier → widget, para leitura**.
+///
+/// Substitui a tela conforme o estado do [AsyncValue]. É o único lugar do
+/// aplicativo que faz `switch` sobre `AsyncValue` numa tela de leitura — se
+/// outro arquivo estiver escrevendo `value.when(...)`, deveria estar usando
+/// esta peça.
+///
+/// **Não use em formulário.** Trocar a tela por uma mensagem de erro leva
+/// junto o que o usuário digitou. Em escrita, a peça é `SubmitBar`: o estado do
+/// envio muda apenas o botão. `AsyncView` pode resolver o carregamento inicial
+/// de um formulário (semeando-o com `initial`), mas nunca pode ficar entre o
+/// usuário e o formulário depois que ele começou a preencher.
+class AsyncView<T> extends StatelessWidget {
+  const AsyncView({
+    required this.value,
+    required this.data,
+    this.onRetry,
+    this.loading,
+    super.key,
+  });
+
+  final AsyncValue<T> value;
+
+  /// Conteúdo da tela quando o dado chegou.
+  final Widget Function(T value) data;
+
+  /// Recarrega — quase sempre `() => ref.invalidate(algumProvider)`.
+  final VoidCallback? onRetry;
+
+  /// Esqueleto exibido no primeiro carregamento. Por padrão, lista.
+  final Widget? loading;
+
+  @override
+  Widget build(BuildContext context) {
+    // Atualização com valor em mãos mantém o conteúdo na tela. Sem isto, o
+    // ranking sumiria a cada atualização e o formulário semeado seria
+    // derrubado com o que já foi digitado.
+    if (value.isRefreshing && value.hasValue) {
+      return data(value.requireValue);
+    }
+
+    return switch (value) {
+      AsyncData<T>(:final value) => data(value),
+      AsyncError<T>(:final error) => ErrorView(
+        // `AsyncError.error` é sempre uma Failure: o único throw do
+        // aplicativo é `ResultX.unwrap()`, que só lança Failure. O ramo de
+        // fallback existe para o erro de programação — um throw que escapou
+        // de outro lugar — e não deve ser alcançável em produção.
+        failure: error is Failure ? error : const UnexpectedFailure(),
+        onRetry: onRetry,
+      ),
+      _ => loading ?? const ListSkeleton(),
+    };
+  }
+}

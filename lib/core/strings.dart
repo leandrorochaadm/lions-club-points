@@ -1,0 +1,301 @@
+/// Arquivo único de textos da interface.
+///
+/// Nenhum widget escreve texto direto. Dois motivos: manter o vocabulário do
+/// clube uniforme e permitir que outro clube ajuste termos sem caçar strings
+/// pelo código.
+///
+/// Vocabulário obrigatório — sem sinônimos:
+/// associado (nunca sócio/membro), atividade (nunca evento como termo geral),
+/// participação (nunca frequência), pontos avulsos (nunca bônus),
+/// ano leonístico (nunca temporada/exercício), tabela de pontos (nunca
+/// regulamento), associado mais atuante (nunca campeão/vencedor).
+///
+/// Tom: frases curtas, voz ativa, sem jargão de software. Nada de "usuário",
+/// "registro", "sistema indisponível", "sincronizar". Nada de emoji.
+library;
+
+/// Textos da interface, agrupados por tela.
+abstract final class S {
+  // ── Produto ──────────────────────────────────────────────────────────────
+  static const String appName = 'Pontos de participação';
+  static const String appDescription =
+      'Ranking de participação dos associados do clube.';
+
+  // ── Ações gerais ─────────────────────────────────────────────────────────
+  static const String back = 'Voltar';
+  static const String save = 'Salvar';
+  static const String cancel = 'Voltar';
+  static const String confirm = 'Confirmar';
+  static const String tryAgain = 'Tentar de novo';
+  static const String add = 'Adicionar';
+  static const String edit = 'Editar';
+  static const String points = 'pontos';
+  static const String pointsShort = 'pts';
+
+  /// '12 participações' — plural cuidado, porque 1 participação aparece muito.
+  static String participations(int count) =>
+      count == 1 ? '1 participação' : '$count participações';
+
+  /// '120 pontos' na forma longa; usada no extrato e no texto compartilhado.
+  static String pointsLabel(int value) =>
+      value == 1 ? '1 ponto' : '$value pontos';
+
+  /// '12 atividades'.
+  static String activitiesCount(int count) =>
+      count == 1 ? '1 atividade' : '$count atividades';
+
+  /// '5 associados'.
+  static String membersCount(int count) =>
+      count == 1 ? '1 associado' : '$count associados';
+
+  // ── Estados (vazio, carregando, erro) ────────────────────────────────────
+  static const String errorTitle = 'Não foi possível carregar';
+  static const String errorHint = 'Verifique sua conexão e tente de novo.';
+  static const String loading = 'Carregando';
+
+  // ── Tela 1 e 6 — Ranking ─────────────────────────────────────────────────
+  static const String rankingTitle = 'Ranking';
+  static const String pointsTable = 'Tabela de pontos';
+  static const String copyToWhatsApp = 'Copiar para o WhatsApp';
+  static const String copyShort = 'Copiar';
+  static const String downloadSheet = 'Baixar planilha';
+  static const String downloadSheetShort = 'Planilha';
+  static const String newMeeting = '+ Nova reunião';
+  static const String copiedToClipboard = 'Texto copiado. Cole no grupo.';
+  static const String rankingEmptyTitle = 'Nenhuma atividade neste ano';
+  static const String rankingEmptyHint =
+      'Cadastre a primeira atividade do ano para o ranking começar.';
+  static const String yearSelectorLabel = 'Ano leonístico';
+
+  /// Faixa do ano encerrado, logo abaixo do título do ranking.
+  static String officialResult(String date) =>
+      'Resultado oficial · encerrado em $date';
+
+  /// A informação de reabertura nunca some da faixa.
+  static String reopenedAt(String date) => 'Reaberto em $date';
+
+  static String updatedAt(String dateTime) => 'Atualizado em $dateTime';
+
+  static const String clubNotFoundTitle = 'Clube não encontrado';
+  static const String clubNotFoundHint =
+      'Confira o endereço com quem enviou o link.';
+
+  static String yearWithoutActivity(String year) =>
+      'Não há atividades no ano $year.';
+  static const String availableYears = 'Anos com atividade lançada:';
+
+  // ── Tela 2 — Tabela de pontos ────────────────────────────────────────────
+  static const String activitiesGroup = 'ATIVIDADES';
+  static const String otherContributionsGroup = 'OUTRAS CONTRIBUIÇÕES';
+  static const String pointsTableFootnote =
+      'Presença conta cheia, mesmo chegando atrasado.';
+
+  // ── Tela 3 — Extrato ─────────────────────────────────────────────────────
+  static const String statementTotal = 'Total';
+  static const String statementEmptyTitle = 'Nada lançado ainda';
+  static const String statementEmptyHint =
+      'As participações aparecem aqui assim que forem lançadas.';
+
+  static String rankPositionInYear(int position, String year) =>
+      '$positionº lugar em $year';
+
+  // ── Tela 4 — Login ───────────────────────────────────────────────────────
+  static const String signInWithGoogle = 'Entrar com o Google';
+  static const String or = 'ou';
+  static const String username = 'Usuário';
+  static const String password = 'Senha';
+  static const String signIn = 'Entrar';
+  static const String signOut = 'Sair';
+  static const String forgotPassword =
+      'Esqueceu a senha? Peça ao presidente ou ao secretário do seu clube.';
+  static const String registerMyClub = 'Cadastrar meu clube';
+
+  // ── Tela 5 — Cadastrar clube ─────────────────────────────────────────────
+  static const String clubName = 'Nome do clube';
+  static const String cnpj = 'CNPJ';
+  static const String city = 'Cidade';
+  static const String state = 'Estado';
+  static const String division = 'Divisão';
+  static const String district = 'Distrito';
+  static const String fullAddress = 'Endereço completo';
+  static const String presidentSection = 'PRESIDENTE';
+  static const String secretarySection = 'SECRETÁRIO';
+  static const String name = 'Nome';
+  static const String whatsApp = 'WhatsApp';
+  static const String registerClubFootnote =
+      'Você entrará como presidente e poderá dar acesso ao secretário depois.';
+  static const String registerAndStart = 'Cadastrar e começar';
+  static const String clubAlreadyRegistered =
+      'Este clube já está na plataforma. Procure quem tem o acesso dentro do '
+      'próprio clube.';
+
+  // ── Tela 7 — Instalar no celular ─────────────────────────────────────────
+  static const String installTitle = 'Instalar no celular';
+  static const String installHint =
+      'Coloque um ícone na tela inicial e abra direto, sem procurar o link.';
+  static const String installLater = 'Agora não';
+  static const String install = 'Instalar';
+
+  // ── Tela 8 — Associados ──────────────────────────────────────────────────
+  static const String membersTitle = 'Associados';
+  static const String outOfDisputeGroup = 'FORA DA DISPUTA';
+  static const String pasteNameList = 'Colar lista de nomes';
+  static const String pasteNameListHint =
+      'Um nome por linha, com nome e sobrenome:';
+  static const String registerAll = 'Cadastrar todos';
+  static const String viewStatement = 'Ver extrato';
+  static const String editName = 'Editar nome';
+  static const String markOutOfDispute = 'Marcar como fora da disputa';
+  static const String bringBackToDispute = 'Trazer de volta para a disputa';
+  static const String leftClub = '(saiu)';
+  static const String firstName = 'Nome';
+  static const String lastName = 'Sobrenome';
+  static const String membersEmptyTitle = 'Nenhum associado cadastrado';
+  static const String membersEmptyHint =
+      'Comece colando a lista de nomes do clube.';
+
+  /// '4 nomes reconhecidos' — contador vivo da tela de colar lista.
+  static String namesRecognized(int count) =>
+      count == 1 ? '1 nome reconhecido' : '$count nomes reconhecidos';
+
+  /// '48 ativos · 2 fora da disputa'
+  static String membersSummary(int active, int inactive) =>
+      '$active ativos · $inactive fora da disputa';
+
+  // ── Tela 9 — Atividades ──────────────────────────────────────────────────
+  static const String activitiesTitle = 'Atividades';
+  static const String newActivity = 'Nova atividade';
+  static const String activityName = 'Nome da atividade';
+  static const String activityType = 'Tipo de atividade';
+  static const String date = 'Data';
+  static const String activityPoints = 'Pontos';
+  static const String takeAttendance = 'Marcar presença';
+  static const String cancelActivity = 'Cancelar atividade';
+  static const String canceled = 'CANCELADA';
+  static const String activitiesEmptyTitle = 'Nenhuma atividade neste ano';
+  static const String activitiesEmptyHint =
+      'Cadastre as reuniões que já aconteceram para o ranking ficar completo.';
+  static const String confirmCancelActivity = 'Sim, cancelar';
+  static const String cancelKeepsHistory = 'A atividade continua no histórico.';
+
+  /// Título do diálogo de cancelamento.
+  static String cancelActivityQuestion(String name) => 'Cancelar "$name"?';
+
+  /// O aviso que dá peso ao segundo toque: quem perde e quanto.
+  static String cancelActivityImpact(int members, int points) =>
+      '${membersCount(members)} ${members == 1 ? 'vai' : 'vão'} perder '
+      '$points pontos cada.';
+
+  /// '10 pts · 38 presentes'
+  static String activitySubtitle(int points, int present) =>
+      '$points $pointsShort · $present presentes';
+
+  // ── Tela 10 — Marcar presença ────────────────────────────────────────────
+  static const String markAll = 'Marcar todos';
+  static const String unmarkAll = 'Desmarcar';
+  static const String saveAttendance = 'Salvar presença';
+  static const String attendanceSaved = 'Presença salva.';
+
+  /// '38 de 50 presentes' — conferência rápida com a sala.
+  static String attendanceCounter(int present, int total) =>
+      '$present de $total presentes';
+
+  // ── Tela 11 — Pontos avulsos ─────────────────────────────────────────────
+  static const String bonusTitle = 'Pontos avulsos';
+  static const String newBonusEntry = 'Novo lançamento avulso';
+  static const String bonusReason = 'Motivo';
+  static const String bonusNote = 'O que aconteceu?';
+  static const String bonusNoteRequired = '(obrigatório)';
+  static const String bonusNoteMissing = 'Escreva o que aconteceu.';
+  static const String bonusRecipients = 'Para quem';
+  static const String submitBonus = 'Lançar';
+  static const String bonusNoRecipients = 'Escolha pelo menos um associado.';
+  static const String bonusEmptyTitle = 'Nenhum lançamento avulso neste ano';
+  static const String bonusEmptyHint =
+      'Use os pontos avulsos para reconhecer quem contribui fora das '
+      'atividades.';
+
+  /// 'Vale 20 pontos (fixo)' — deixa claro que o campo não é editável.
+  static String bonusFixedValue(int points) => 'Vale $points pontos (fixo)';
+
+  /// '1 selecionado'
+  static String selectedCount(int count) =>
+      count == 1 ? '1 selecionado' : '$count selecionados';
+
+  /// 'por Secretário, 03/09'
+  static String byAuthorOn(String author, String date) => 'por $author, $date';
+
+  /// '7 lançamentos'
+  static String bonusCount(int count) =>
+      count == 1 ? '1 lançamento' : '$count lançamentos';
+
+  // ── Tela 12 — Tipos de atividade e motivos ───────────────────────────────
+  static const String activityTypesTitle = 'Tipos de atividade';
+  static const String bonusReasonsTitle = 'Motivos de pontos avulsos';
+  static const String defaultPoints = 'Valor padrão';
+  static const String activityTypesFootnote =
+      'Alterar o valor não muda as atividades já lançadas.';
+  static const String bonusReasonsFootnote =
+      'Alterar o valor não muda os lançamentos já feitos.';
+  static const String archive = 'Deixar de oferecer';
+  static const String archived = 'não é mais oferecido';
+
+  // ── Tela 13 — Quem tem acesso ────────────────────────────────────────────
+  static const String accessTitle = 'Quem tem acesso';
+  static const String president = 'Presidente';
+  static const String secretary = 'Secretário';
+  static const String presidentSectionTitle = 'PRESIDENTE';
+  static const String secretarySectionTitle = 'SECRETÁRIO';
+  static const String accessFootnote =
+      'Só duas pessoas podem lançar. Na troca da diretoria, passe o acesso '
+      'por aqui.';
+  static const String changePerson = 'Trocar pessoa';
+  static const String resetPassword = 'Redefinir senha';
+  static const String noAccessYet = 'Ninguém com acesso ainda';
+
+  /// Título do diálogo de concessão de acesso.
+  static String grantAccessQuestion(String role, String member) =>
+      'Dar acesso de $role a $member?';
+
+  /// O aviso exigido antes de confirmar: o associado sai do ranking.
+  static String grantAccessWarning(String member) =>
+      'Ao receber o acesso, $member sai do ranking e não concorre ao prêmio '
+      'de associado mais atuante deste ano.\n\n'
+      'As presenças dele continuam sendo registradas.';
+
+  // ── Tela 14 — Encerrar o ano ─────────────────────────────────────────────
+  static const String topMemberTitle = 'Associado mais atuante';
+  static const String closeYear = 'Encerrar o ano';
+  static const String closeYearWarning =
+      'Ao encerrar, ninguém mais lança nem altera nada deste ano leonístico. '
+      'O ranking passa a exibir a faixa de resultado oficial, com a data.\n\n'
+      'Para reabrir depois, será preciso falar com o administrador da '
+      'plataforma.';
+  static const String yearClosedDone = 'Ano encerrado.';
+
+  /// Rótulo do botão desabilitado quando o ano já foi encerrado.
+  static const String yearClosedShort = 'Ano encerrado';
+
+  static String closeYearTitle(String year) => 'Encerrar $year';
+
+  // ── Tela 15 — Administração ──────────────────────────────────────────────
+  static const String adminTitle = 'Administração';
+  static const String blockClub = 'Bloquear clube';
+  static const String unblockClub = 'Desbloquear clube';
+  static const String reopenYear = 'Reabrir ano encerrado';
+  static const String restoreAccess = 'Devolver acesso ao clube';
+  static const String blocked = 'BLOQUEADO';
+  static const String active = 'ativo';
+
+  /// '3 clubes'
+  static String clubsCount(int count) =>
+      count == 1 ? '1 clube' : '$count clubes';
+
+  // ── Validação de formulário ──────────────────────────────────────────────
+  static const String requiredField = 'Preencha este campo.';
+  static const String invalidCnpj = 'CNPJ inválido.';
+  static const String invalidWhatsApp = 'Telefone inválido.';
+  static const String fullNameRequired = 'Informe nome e sobrenome.';
+  static const String pointsMustBePositive =
+      'A pontuação precisa ser maior que zero.';
+}

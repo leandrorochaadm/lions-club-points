@@ -1,0 +1,99 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/core/error/guard.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
+import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
+
+class RankingRepositoryImpl implements RankingRepository {
+  const RankingRepositoryImpl(this._remote);
+
+  final RankingRemoteDataSource _remote;
+
+  @override
+  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) =>
+      guard(() async {
+        final rows = await _remote.scores(clubId, year.startYear);
+        return rows.map((row) => row.toEntity()).toList();
+      }, notFoundLabel: 'o ranking deste ano');
+
+  @override
+  Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) =>
+      guard(() async {
+        final rows = await _remote.publicScores(slug, year.startYear);
+        return rows.map((row) => row.toEntity()).toList();
+      }, notFoundLabel: 'este clube');
+
+  @override
+  Future<Result<Statement>> statement(String memberId, LionsYear year) =>
+      guard(() async {
+        final rows = await _remote.statement(memberId, year.startYear);
+        final name = await _remote.memberName(memberId);
+        return Statement(
+          memberId: memberId,
+          memberName: name,
+          year: year,
+          entries: rows.map((row) => row.toEntity()).toList(),
+        );
+      }, notFoundLabel: 'este associado');
+
+  @override
+  Future<Result<Statement>> publicStatement({
+    required String slug,
+    required LionsYear year,
+    required String memberId,
+  }) => guard(() async {
+    final header = await _remote.publicStatementHeader(
+      slug: slug,
+      year: year.startYear,
+      memberId: memberId,
+    );
+
+    // Cabeçalho vazio significa que o associado não aparece no ranking
+    // daquele ano: dirigente, quem saiu do clube, ou clube/slug que não
+    // existe. Todos respondem igual — o extrato de quem não concorre não
+    // é público.
+    if (header == null) throw const NotFoundException();
+
+    final rows = await _remote.publicStatement(
+      slug: slug,
+      year: year.startYear,
+      memberId: memberId,
+    );
+
+    return Statement(
+      memberId: memberId,
+      memberName: header.fullName,
+      year: year,
+      entries: rows.map((row) => row.toEntity()).toList(),
+      position: header.position,
+    );
+  }, notFoundLabel: 'este extrato');
+
+  @override
+  Future<Result<PointsTable>> pointsTable(String clubId) =>
+      guard(() async => _toTable(await _remote.pointsTable(clubId)));
+
+  @override
+  Future<Result<PointsTable>> publicPointsTable(String slug) => guard(
+    () async => _toTable(await _remote.publicPointsTable(slug)),
+    notFoundLabel: 'este clube',
+  );
+
+  /// Separa os dois grupos. A **ordem alfabética** dentro de cada um é
+  /// aplicada pelo domínio, em `PointsTable.from`.
+  PointsTable _toTable(List<PointsTableRowModel> rows) => PointsTable.from(
+    activityTypes: rows
+        .where((row) => row.isActivityType)
+        .map((row) => row.toEntity())
+        .toList(),
+    bonusReasons: rows
+        .where((row) => !row.isActivityType)
+        .map((row) => row.toEntity())
+        .toList(),
+  );
+}

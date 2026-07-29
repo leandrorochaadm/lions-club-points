@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/app_scaffold.dart';
+import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
+import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+
+/// Colar a lista de nomes — o primeiro uso do sistema.
+///
+/// De 21 a 50 nomes, um por linha, cadastrados de uma vez. O contador de nomes
+/// reconhecidos vem do domínio, que também é quem recusa a linha sem sobrenome.
+class PasteMembersPage extends ConsumerStatefulWidget {
+  const PasteMembersPage({super.key});
+
+  @override
+  ConsumerState<PasteMembersPage> createState() => _PasteMembersPageState();
+}
+
+class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
+  final _controller = TextEditingController();
+
+  ParsedMemberList _parsed = const ParsedMemberList(names: [], rejected: []);
+  AsyncValue<void> _submitting = const AsyncData(null);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reparse(String raw) =>
+      setState(() => _parsed = ref.read(parseMemberListProvider)(raw));
+
+  Future<void> _submit(String clubId) async {
+    setState(() => _submitting = const AsyncLoading());
+
+    final state = await AsyncValue.guard(() async {
+      await ref
+          .read(memberRepositoryProvider)
+          .addMany(clubId: clubId, names: _parsed.names)
+          .unwrap();
+      ref.invalidate(clubMembersProvider);
+      ref.invalidate(clubRankingProvider);
+    });
+
+    if (mounted) setState(() => _submitting = state);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final club = ref.watch(currentClubProvider);
+
+    return AppScaffold(
+      title: S.pasteNameList,
+      body: AsyncView(
+        value: club,
+        onRetry: () => ref.invalidate(currentClubProvider),
+        data: (club) => ListView(
+          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          children: [
+            Text(S.pasteNameListHint, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: AppTheme.space12),
+            TextField(
+              controller: _controller,
+              onChanged: _reparse,
+              minLines: 8,
+              maxLines: 16,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'Ana Costa\nCarlos Souza\nJoão Pereira',
+              ),
+            ),
+            const SizedBox(height: AppTheme.space12),
+            Text(
+              S.namesRecognized(_parsed.recognized),
+              style: theme.textTheme.bodySmall,
+            ),
+            // As linhas recusadas ficam visíveis, para o secretário corrigir
+            // sem recomeçar a colagem.
+            if (_parsed.rejected.isNotEmpty) ...[
+              const SizedBox(height: AppTheme.space8),
+              Text(
+                'Sem sobrenome, não cadastradas: '
+                '${_parsed.rejected.join(', ')}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottomBar: SubmitBar(
+        label: S.registerAll,
+        state: _submitting,
+        enabled: !_parsed.isEmpty,
+        onSubmit: () {
+          final clubId = club.value?.id;
+          if (clubId != null) _submit(clubId);
+        },
+        onSuccess: () => Navigator.of(context).maybePop(),
+      ),
+    );
+  }
+}

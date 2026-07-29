@@ -1,0 +1,75 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'ranking_models.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+MemberScoreModel _$MemberScoreModelFromJson(Map<String, dynamic> json) =>
+    MemberScoreModel(
+      memberId: json['member_id'] as String,
+      fullName: json['full_name'] as String,
+      points: (json['points'] as num).toInt(),
+      participations: (json['participations'] as num).toInt(),
+      position: (json['position'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$MemberScoreModelToJson(MemberScoreModel instance) =>
+    <String, dynamic>{
+      'member_id': instance.memberId,
+      'full_name': instance.fullName,
+      'points': instance.points,
+      'participations': instance.participations,
+      'position': instance.position,
+    };
+
+StatementEntryModel _$StatementEntryModelFromJson(Map<String, dynamic> json) =>
+    StatementEntryModel(
+      entryDate: DateTime.parse(json['entry_date'] as String),
+      kind: json['kind'] as String,
+      label: json['label'] as String,
+      points: (json['points'] as num).toInt(),
+      note: json['note'] as String?,
+    );
+
+Map<String, dynamic> _$StatementEntryModelToJson(
+  StatementEntryModel instance,
+) => <String, dynamic>{
+  'entry_date': instance.entryDate.toIso8601String(),
+  'kind': instance.kind,
+  'label': instance.label,
+  'note': instance.note,
+  'points': instance.points,
+};
+
+PointsTableRowModel _$PointsTableRowModelFromJson(Map<String, dynamic> json) =>
+    PointsTableRowModel(
+      kind: json['kind'] as String,
+      name: json['name'] as String,
+      points: (json['points'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$PointsTableRowModelToJson(
+  PointsTableRowModel instance,
+) => <String, dynamic>{
+  'kind': instance.kind,
+  'name': instance.name,
+  'points': instance.points,
+};
+
+YearStatusModel _$YearStatusModelFromJson(Map<String, dynamic> json) =>
+    YearStatusModel(
+      closedAt: json['closed_at'] == null
+          ? null
+          : DateTime.parse(json['closed_at'] as String),
+      reopenedAt: json['reopened_at'] == null
+          ? null
+          : DateTime.parse(json['reopened_at'] as String),
+    );
+
+Map<String, dynamic> _$YearStatusModelToJson(YearStatusModel instance) =>
+    <String, dynamic>{
+      'closed_at': instance.closedAt?.toIso8601String(),
+      'reopened_at': instance.reopenedAt?.toIso8601String(),
+    };

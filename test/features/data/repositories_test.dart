@@ -1,0 +1,578 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
+import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
+import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
+import 'package:lions_club_points/features/bonus/data/bonus_data.dart';
+import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
+import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
+import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/members/data/datasources/member_remote_data_source.dart';
+import 'package:lions_club_points/features/members/data/models/member_model.dart';
+import 'package:lions_club_points/features/members/data/repositories/member_repository_impl.dart';
+import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
+import 'package:lions_club_points/features/ranking/data/repositories/ranking_repository_impl.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockMemberDataSource extends Mock implements MemberRemoteDataSource {}
+
+class _MockActivityDataSource extends Mock
+    implements ActivityRemoteDataSource {}
+
+class _MockRankingDataSource extends Mock implements RankingRemoteDataSource {}
+
+class _MockClubDataSource extends Mock implements ClubRemoteDataSource {}
+
+class _MockBonusDataSource extends Mock implements BonusRemoteDataSource {}
+
+const _year = LionsYear(2026);
+
+const _memberModel = MemberModel(
+  id: 'm1',
+  clubId: 'c1',
+  firstName: 'Maria',
+  lastName: 'Silva',
+  active: true,
+);
+
+const _clubModel = ClubModel(
+  id: 'c1',
+  name: 'Lions Clube de Ji-Paraná',
+  city: 'Ji-Paraná',
+  state: 'RO',
+  division: 'A',
+  district: 'LD-4',
+  cnpj: '12345678000195',
+  address: 'Rua X',
+  presidentName: 'Maria Silva',
+  presidentWhatsapp: '69999990001',
+  secretaryName: 'Carlos Souza',
+  secretaryWhatsapp: '69999990002',
+  slug: 'lions-ji-parana-7k2m',
+);
+
+const _draft = ClubDraft(
+  name: 'Lions Clube de Ji-Paraná',
+  city: 'Ji-Paraná',
+  state: 'RO',
+  division: 'A',
+  district: 'LD-4',
+  cnpj: '12345678000195',
+  address: 'Rua X',
+  presidentName: 'Maria Silva',
+  presidentWhatsApp: '69999990001',
+  secretaryName: 'Carlos Souza',
+  secretaryWhatsApp: '69999990002',
+);
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(_clubModel);
+    registerFallbackValue(
+      BonusEntryDraft(
+        clubId: 'c1',
+        bonusReasonId: 'r1',
+        date: DateTime(2026, 9, 3),
+        note: '',
+        memberIds: const [],
+      ),
+    );
+  });
+
+  group('associados', () {
+    test('a lista chega convertida em entidades', () async {
+      final remote = _MockMemberDataSource();
+      when(() => remote.list('c1')).thenAnswer((_) async => [_memberModel]);
+
+      final result = await MemberRepositoryImpl(remote).list('c1');
+
+      expect(result.valueOrNull?.single.fullName, 'Maria Silva');
+    });
+
+    test('nome repetido vira falha com a mensagem do contexto', () async {
+      final remote = _MockMemberDataSource();
+      when(
+        () => remote.add(
+          clubId: any(named: 'clubId'),
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+        ),
+      ).thenThrow(const DuplicateException());
+
+      final result = await MemberRepositoryImpl(
+        remote,
+      ).add(clubId: 'c1', firstName: 'Maria', lastName: 'Silva');
+
+      expect(result.failureOrNull, isA<Duplicate>());
+      expect(
+        result.failureOrNull!.message,
+        'Já existe um associado com este nome no clube.',
+      );
+    });
+
+    test('associado inexistente vira NotFound com o rótulo certo', () async {
+      final remote = _MockMemberDataSource();
+      when(
+        () => remote.setActive(memberId: 'm9', active: false),
+      ).thenThrow(const NotFoundException());
+
+      final result = await MemberRepositoryImpl(
+        remote,
+      ).setActive(memberId: 'm9', active: false);
+
+      expect(result.failureOrNull!.message, contains('este associado'));
+    });
+
+    test('a colagem em lote chega convertida', () async {
+      final remote = _MockMemberDataSource();
+      when(
+        () => remote.addMany(
+          clubId: any(named: 'clubId'),
+          names: any(named: 'names'),
+        ),
+      ).thenAnswer((_) async => [_memberModel]);
+
+      final result = await MemberRepositoryImpl(
+        remote,
+      ).addMany(clubId: 'c1', names: [(firstName: 'Maria', lastName: 'Silva')]);
+
+      expect(result.valueOrNull?.length, 1);
+    });
+  });
+
+  group('atividades', () {
+    ActivityModel model({DateTime? canceledAt}) => ActivityModel(
+      id: 'a1',
+      clubId: 'c1',
+      activityTypeId: 't1',
+      name: 'Reunião',
+      date: DateTime(2026, 8, 5),
+      points: 10,
+      canceledAt: canceledAt,
+      activityType: const {'name': 'Reunião ordinária'},
+    );
+
+    test('a lista do ano chega convertida', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.listByYear('c1', 2026),
+      ).thenAnswer((_) async => [model()]);
+
+      final result = await ActivityRepositoryImpl(
+        remote,
+      ).listByYear('c1', _year);
+
+      expect(result.valueOrNull?.single.typeName, 'Reunião ordinária');
+    });
+
+    test(
+      'escrever em ano encerrado vira YearClosed com o ano da atividade',
+      () async {
+        // O ano que trava é o **da data da atividade**, não o de hoje.
+        final remote = _MockActivityDataSource();
+        when(
+          () => remote.create(
+            clubId: any(named: 'clubId'),
+            activityTypeId: any(named: 'activityTypeId'),
+            name: any(named: 'name'),
+            date: any(named: 'date'),
+            points: any(named: 'points'),
+          ),
+        ).thenThrow(const YearClosedException());
+
+        final result = await ActivityRepositoryImpl(remote).create(
+          clubId: 'c1',
+          activityTypeId: 't1',
+          name: 'Reunião de junho',
+          date: DateTime(2027, 6, 20),
+          points: 10,
+        );
+
+        expect(result.failureOrNull, isA<YearClosed>());
+        expect(result.failureOrNull!.message, contains('2026-2027'));
+      },
+    );
+
+    test('recusa da RLS vira PermissionDenied', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.cancel('a1'),
+      ).thenThrow(const PermissionDeniedException());
+
+      final result = await ActivityRepositoryImpl(remote).cancel('a1');
+
+      expect(result.failureOrNull, isA<PermissionDenied>());
+    });
+
+    test('a presença salva devolve sucesso', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.saveAttendance(
+          clubId: any(named: 'clubId'),
+          activityId: any(named: 'activityId'),
+          presentMemberIds: any(named: 'presentMemberIds'),
+        ),
+      ).thenAnswer((_) async {});
+
+      final result = await ActivityRepositoryImpl(remote).saveAttendance(
+        clubId: 'c1',
+        activityId: 'a1',
+        presentMemberIds: {'m1'},
+      );
+
+      expect(result.isSuccess, isTrue);
+    });
+
+    test('tipo com nome repetido vira falha apontando o campo', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.createType(
+          clubId: any(named: 'clubId'),
+          name: any(named: 'name'),
+          defaultPoints: any(named: 'defaultPoints'),
+        ),
+      ).thenThrow(const DuplicateException());
+
+      final result = await ActivityTypeRepositoryImpl(
+        remote,
+      ).create(clubId: 'c1', name: 'Evento', defaultPoints: 20);
+
+      expect((result.failureOrNull! as Duplicate).field, 'name');
+    });
+  });
+
+  group('ranking', () {
+    test('as pontuações chegam convertidas, sem posição', () async {
+      final remote = _MockRankingDataSource();
+      when(() => remote.scores('c1', 2026)).thenAnswer(
+        (_) async => const [
+          MemberScoreModel(
+            memberId: 'm1',
+            fullName: 'Maria Silva',
+            points: 120,
+            participations: 12,
+            position: 1,
+          ),
+        ],
+      );
+
+      final result = await RankingRepositoryImpl(remote).scores('c1', _year);
+
+      // A entidade de domínio não carrega posição: quem a decide é
+      // `Ranking.from`.
+      expect(result.valueOrNull?.single.points, 120);
+    });
+
+    test('slug inexistente vira NotFound do clube', () async {
+      final remote = _MockRankingDataSource();
+      when(
+        () => remote.publicScores('nao-existe', 2026),
+      ).thenThrow(const NotFoundException());
+
+      final result = await RankingRepositoryImpl(
+        remote,
+      ).publicScores('nao-existe', _year);
+
+      expect(result.failureOrNull!.message, contains('este clube'));
+    });
+
+    test(
+      'extrato público de quem não está no ranking responde não encontrado',
+      () async {
+        // Dirigente do ano e quem saiu do clube caem aqui: a função devolve
+        // cabeçalho vazio, e isso vira NotFound.
+        final remote = _MockRankingDataSource();
+        when(
+          () => remote.publicStatementHeader(
+            slug: any(named: 'slug'),
+            year: any(named: 'year'),
+            memberId: any(named: 'memberId'),
+          ),
+        ).thenAnswer((_) async => null);
+
+        final result = await RankingRepositoryImpl(remote).publicStatement(
+          slug: 'lions-ji-parana-7k2m',
+          year: _year,
+          memberId: 'm-dirigente',
+        );
+
+        expect(result.failureOrNull, isA<NotFound>());
+      },
+    );
+
+    test(
+      'extrato público de quem concorre traz nome, posição e lançamentos',
+      () async {
+        final remote = _MockRankingDataSource();
+        when(
+          () => remote.publicStatementHeader(
+            slug: any(named: 'slug'),
+            year: any(named: 'year'),
+            memberId: any(named: 'memberId'),
+          ),
+        ).thenAnswer(
+          (_) async => const MemberScoreModel(
+            memberId: 'm1',
+            fullName: 'Maria Silva',
+            points: 120,
+            participations: 12,
+            position: 1,
+          ),
+        );
+        when(
+          () => remote.publicStatement(
+            slug: any(named: 'slug'),
+            year: any(named: 'year'),
+            memberId: any(named: 'memberId'),
+          ),
+        ).thenAnswer(
+          (_) async => [
+            StatementEntryModel(
+              entryDate: DateTime(2026, 8, 5),
+              kind: 'attendance',
+              label: 'Reunião ordinária',
+              points: 10,
+            ),
+          ],
+        );
+
+        final result = await RankingRepositoryImpl(remote).publicStatement(
+          slug: 'lions-ji-parana-7k2m',
+          year: _year,
+          memberId: 'm1',
+        );
+
+        final statement = result.valueOrNull!;
+        expect(statement.memberName, 'Maria Silva');
+        expect(statement.position, 1);
+        expect(statement.total, 10);
+      },
+    );
+
+    test('a tabela de pontos separa os grupos e ordena', () async {
+      final remote = _MockRankingDataSource();
+      when(() => remote.publicPointsTable('s')).thenAnswer(
+        (_) async => const [
+          PointsTableRowModel(
+            kind: 'activity_type',
+            name: 'Reunião ordinária',
+            points: 10,
+          ),
+          PointsTableRowModel(
+            kind: 'activity_type',
+            name: 'Campanha',
+            points: 15,
+          ),
+          PointsTableRowModel(kind: 'bonus_reason', name: 'Doação', points: 10),
+        ],
+      );
+
+      final table = (await RankingRepositoryImpl(
+        remote,
+      ).publicPointsTable('s')).valueOrNull!;
+
+      expect(table.activityTypes.map((row) => row.name), [
+        'Campanha',
+        'Reunião ordinária',
+      ]);
+      expect(table.bonusReasons.length, 1);
+    });
+  });
+
+  group('clube', () {
+    test('CNPJ repetido avisa que o clube já está na plataforma', () async {
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.register(
+          club: any(named: 'club'),
+          presidentFirstName: any(named: 'presidentFirstName'),
+          presidentLastName: any(named: 'presidentLastName'),
+        ),
+      ).thenThrow(const DuplicateException(field: 'cnpj'));
+
+      final result = await ClubRepositoryImpl(remote).register(
+        draft: _draft,
+        slug: 'lions-ji-parana-7k2m',
+        presidentMemberName: 'Maria Silva',
+      );
+
+      expect(result.failureOrNull!.message, contains('já está na plataforma'));
+      // A mensagem não revela quem administra o clube.
+      expect(result.failureOrNull!.message, contains('próprio clube'));
+    });
+
+    test(
+      'o presidente entra na lista com nome e sobrenome separados',
+      () async {
+        final remote = _MockClubDataSource();
+        when(
+          () => remote.register(
+            club: any(named: 'club'),
+            presidentFirstName: any(named: 'presidentFirstName'),
+            presidentLastName: any(named: 'presidentLastName'),
+          ),
+        ).thenAnswer((_) async => _clubModel);
+
+        await ClubRepositoryImpl(remote).register(
+          draft: _draft,
+          slug: 'lions-ji-parana-7k2m',
+          presidentMemberName: 'Vera Lúcia do Prado',
+        );
+
+        verify(
+          () => remote.register(
+            club: any(named: 'club'),
+            presidentFirstName: 'Vera',
+            presidentLastName: 'Lúcia do Prado',
+          ),
+        ).called(1);
+      },
+    );
+
+    test('ano sem registro é ano aberto, não dado faltando', () async {
+      final remote = _MockClubDataSource();
+      when(() => remote.yearStatus('c1', 2026)).thenAnswer((_) async => null);
+
+      final result = await ClubRepositoryImpl(remote).yearStatus('c1', _year);
+
+      expect(result.valueOrNull!.isClosed, isFalse);
+    });
+
+    test('ano encerrado chega com a data', () async {
+      final remote = _MockClubDataSource();
+      when(() => remote.yearStatus('c1', 2026)).thenAnswer(
+        (_) async => YearStatusModel(closedAt: DateTime(2027, 6, 30)),
+      );
+
+      final result = await ClubRepositoryImpl(remote).yearStatus('c1', _year);
+
+      expect(result.valueOrNull!.isClosed, isTrue);
+    });
+
+    test('os anos com atividade viram anos leonísticos', () async {
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.yearsWithActivity('c1'),
+      ).thenAnswer((_) async => [2026, 2025]);
+
+      final result = await ClubRepositoryImpl(remote).yearsWithActivity('c1');
+
+      expect(result.valueOrNull!.map((year) => year.label), [
+        '2026-2027',
+        '2025-2026',
+      ]);
+    });
+
+    test('a lista de acessos traz o nome do associado vinculado', () async {
+      final remote = _MockClubDataSource();
+      when(() => remote.accesses('c1')).thenAnswer(
+        (_) async => [
+          {
+            'id': 'ac1',
+            'club_id': 'c1',
+            'role': 'president',
+            'member_id': 'm1',
+            'auth_user_id': 'u1',
+            'member': {'first_name': 'Maria', 'last_name': 'Silva'},
+          },
+        ],
+      );
+
+      final result = await ClubAccessRepositoryImpl(remote).list('c1');
+      final access = result.valueOrNull!.single;
+
+      expect(access.role, ClubRole.president);
+      expect(access.memberName, 'Maria Silva');
+    });
+
+    test(
+      'a redefinição de senha é recusada com explicação, não em silêncio',
+      () async {
+        // Sem envio de e-mail nesta versão, o cliente não tem como redefinir a
+        // senha de outra pessoa. Recusar é melhor do que fingir que salvou.
+        final result = await ClubAccessRepositoryImpl(
+          _MockClubDataSource(),
+        ).resetPassword(authUserId: 'u2', newPassword: 'x');
+
+        expect(result.failureOrNull, isA<ValidationFailure>());
+        expect(result.failureOrNull!.message, contains('administrador'));
+      },
+    );
+  });
+
+  group('pontos avulsos', () {
+    test('os motivos chegam convertidos', () async {
+      final remote = _MockBonusDataSource();
+      when(() => remote.listReasons('c1', onlyOffered: true)).thenAnswer(
+        (_) async => [
+          {
+            'id': 'r1',
+            'club_id': 'c1',
+            'name': 'Doação',
+            'default_points': 10,
+            'archived_at': null,
+          },
+        ],
+      );
+
+      final result = await BonusReasonRepositoryImpl(remote).list('c1');
+
+      expect(result.valueOrNull!.single.isOffered, isTrue);
+    });
+
+    test('os lançamentos do ano trazem motivo e associado', () async {
+      final remote = _MockBonusDataSource();
+      when(() => remote.listEntries('c1', 2026)).thenAnswer(
+        (_) async => [
+          {
+            'id': 'b1',
+            'club_id': 'c1',
+            'bonus_reason_id': 'r1',
+            'member_id': 'm1',
+            'date': '2026-09-03',
+            'points': 20,
+            'note': 'trouxe o João Pereira',
+            'created_at': '2026-09-03T18:00:00.000Z',
+            'bonus_reason': {'name': 'Trazer associado novo'},
+            'member': {'first_name': 'Ana', 'last_name': 'Costa'},
+          },
+        ],
+      );
+
+      final entry = (await BonusEntryRepositoryImpl(
+        remote,
+      ).listByYear('c1', _year)).valueOrNull!.single;
+
+      expect(entry.reasonName, 'Trazer associado novo');
+      expect(entry.memberName, 'Ana Costa');
+      expect(entry.note, 'trouxe o João Pereira');
+      expect(entry.lionsYear.label, '2026-2027');
+    });
+
+    test('lançar em ano encerrado vira YearClosed', () async {
+      final remote = _MockBonusDataSource();
+      when(
+        () => remote.createEntries(any()),
+      ).thenThrow(const YearClosedException());
+
+      final result = await BonusEntryRepositoryImpl(remote).create(
+        BonusEntryDraft(
+          clubId: 'c1',
+          bonusReasonId: 'r1',
+          date: DateTime(2026, 9, 3),
+          note: 'comissão',
+          memberIds: const ['m1'],
+        ),
+      );
+
+      expect(result.failureOrNull, isA<YearClosed>());
+      expect(result.failureOrNull!.message, contains('2026-2027'));
+    });
+  });
+}

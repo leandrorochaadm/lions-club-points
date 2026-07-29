@@ -1,0 +1,181 @@
+import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Acesso ao Supabase para clube, acessos e estado do ano.
+class ClubRemoteDataSource with RemoteDataSource {
+  const ClubRemoteDataSource(this._client);
+
+  final SupabaseClient _client;
+
+  String get _userId {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const AuthenticationException();
+    return id;
+  }
+
+  /// Cadastra o clube, o associado que é o presidente e o acesso dele.
+  ///
+  /// Os três passos são do mesmo cadastro: um clube sem acesso ficaria
+  /// inalcançável, e o presidente precisa existir como associado para o
+  /// mandato tirá-lo do ranking.
+  Future<ClubModel> register({
+    required ClubModel club,
+    required String presidentFirstName,
+    required String presidentLastName,
+  }) => run(() async {
+    final created = await _client
+        .from('club')
+        .insert(club.toInsertJson())
+        .select()
+        .single();
+    final clubId = created['id'] as String;
+
+    final member = await _client
+        .from('member')
+        .insert({
+          'club_id': clubId,
+          'first_name': presidentFirstName,
+          'last_name': presidentLastName,
+        })
+        .select('id')
+        .single();
+
+    await _client.from('club_access').insert({
+      'club_id': clubId,
+      'role': 'president',
+      'member_id': member['id'],
+      'auth_user_id': _userId,
+      'created_by': _userId,
+    });
+
+    return ClubModel.fromJson(created);
+  });
+
+  /// Clube da sessão, pelo vínculo do usuário — nunca pelo slug da URL.
+  Future<ClubModel> currentClub() => run(() async {
+    final row = await _client
+        .from('club_access')
+        .select('club:club_id(*)')
+        .eq('auth_user_id', _userId)
+        .single();
+    return ClubModel.fromJson(row['club'] as Map<String, dynamic>);
+  });
+
+  /// Clube pelo endereço público. Slug inexistente e clube bloqueado dão a
+  /// mesma resposta.
+  Future<ClubModel> bySlug(String slug) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'public_club',
+      params: {'p_slug': slug},
+    );
+    if (rows.isEmpty) throw const NotFoundException();
+    final row = rows.first as Map<String, dynamic>;
+    // A função pública devolve só o essencial: nome, id e slug.
+    return ClubModel(
+      id: row['id'] as String,
+      name: row['name'] as String,
+      city: '',
+      state: '',
+      division: '',
+      district: '',
+      cnpj: '',
+      address: '',
+      presidentName: '',
+      presidentWhatsapp: '',
+      secretaryName: '',
+      secretaryWhatsapp: '',
+      slug: row['slug'] as String,
+    );
+  });
+
+  Future<List<int>> yearsWithActivity(String clubId) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'club_years',
+      params: {'p_club_id': clubId},
+    );
+    return rows
+        .cast<Map<String, dynamic>>()
+        .map((row) => (row['lions_year'] as num).toInt())
+        .toList();
+  });
+
+  Future<List<int>> publicYearsWithActivity(String slug) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'public_years',
+      params: {'p_slug': slug},
+    );
+    return rows
+        .cast<Map<String, dynamic>>()
+        .map((row) => (row['lions_year'] as num).toInt())
+        .toList();
+  });
+
+  Future<YearStatusModel?> yearStatus(String clubId, int year) => run(() async {
+    final row = await _client
+        .from('lions_year_status')
+        .select('closed_at, reopened_at')
+        .eq('club_id', clubId)
+        .eq('lions_year', year)
+        .maybeSingle();
+    return row == null ? null : YearStatusModel.fromJson(row);
+  });
+
+  Future<YearStatusModel?> publicYearStatus(String slug, int year) =>
+      run(() async {
+        final rows = await _client.rpc<List<dynamic>>(
+          'public_year_status',
+          params: {'p_slug': slug, 'p_year': year},
+        );
+        if (rows.isEmpty) return null;
+        return YearStatusModel.fromJson(rows.first as Map<String, dynamic>);
+      });
+
+  Future<void> closeYear(String clubId, int year) => run(() async {
+    await _client.from('lions_year_status').upsert({
+      'club_id': clubId,
+      'lions_year': year,
+      'closed_at': DateTime.now().toIso8601String(),
+      'closed_by': _userId,
+    });
+  });
+
+  Future<List<Map<String, dynamic>>> accesses(String clubId) => run(() async {
+    final rows = await _client
+        .from('club_access')
+        .select(
+          'id, club_id, role, member_id, auth_user_id, '
+          'member:member_id(first_name, last_name)',
+        )
+        .eq('club_id', clubId);
+    return rows;
+  });
+
+  Future<void> grantAccess({
+    required String clubId,
+    required String role,
+    required String memberId,
+    required String authUserId,
+  }) => run(() async {
+    await _client.from('club_access').upsert({
+      'club_id': clubId,
+      'role': role,
+      'member_id': memberId,
+      'auth_user_id': authUserId,
+      'created_by': _userId,
+    }, onConflict: 'club_id, role');
+  });
+
+  Future<void> transferAccess({
+    required String accessId,
+    required String memberId,
+    required String authUserId,
+  }) => run(() async {
+    await _client
+        .from('club_access')
+        .update({'member_id': memberId, 'auth_user_id': authUserId})
+        .eq('id', accessId);
+  });
+}
