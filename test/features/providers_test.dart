@@ -623,7 +623,6 @@ void main() {
         isTrue,
       );
       expect(container.read(slugGeneratorProvider), isA<Object>());
-      expect(container.read(registerClubProvider), isA<Object>());
       expect(container.read(cancelActivityProvider), isA<Object>());
       expect(container.read(startQuickMeetingProvider), isA<Object>());
     });

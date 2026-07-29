@@ -134,6 +134,16 @@ abstract final class S {
   static const String secretarySection = 'SECRETÁRIO';
   static const String name = 'Nome';
   static const String whatsApp = 'WhatsApp';
+  static const String accessSection = 'SEU ACESSO';
+  static const String accessSectionHint =
+      'É com este usuário e senha que você vai entrar para lançar presença. '
+      'Guarde os dois: o sistema não envia e-mail de recuperação.';
+  static const String passwordTooShort =
+      'A senha precisa ter pelo menos 6 caracteres.';
+  static const String usernameHint = 'Sem espaços e sem acento.';
+  static const String invalidUsername =
+      'Use só letras, números, ponto, hífen ou traço baixo.';
+
   static const String registerClubFootnote =
       'Você entrará como presidente e poderá dar acesso ao secretário depois.';
   static const String registerAndStart = 'Cadastrar e começar';

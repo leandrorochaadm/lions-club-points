@@ -215,7 +215,7 @@ void main() {
         'full_name': 'Maria Silva',
         'points': 120,
         'participations': 12,
-        'position': 1,
+        'rank_position': 1,
       });
 
       expect(score.toEntity().fullName, 'Maria Silva');

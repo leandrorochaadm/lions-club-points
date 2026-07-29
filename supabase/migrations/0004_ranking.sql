@@ -24,7 +24,10 @@ returns table (
   full_name       text,
   points          int,
   participations  int,
-  position        int
+  -- `rank_position`, e não `position`: `position` é palavra reservada no
+  -- Postgres (a função `position(x in y)`), e usá-la exigiria aspas duplas em
+  -- todo lugar que tocasse a coluna.
+  rank_position   int
 )
 language sql
 stable
@@ -171,7 +174,7 @@ returns table (
   full_name       text,
   points          int,
   participations  int,
-  position        int
+  rank_position   int
 )
 language sql
 stable
@@ -273,7 +276,7 @@ returns table (
   full_name       text,
   points          int,
   participations  int,
-  position        int
+  rank_position   int
 )
 language sql
 stable

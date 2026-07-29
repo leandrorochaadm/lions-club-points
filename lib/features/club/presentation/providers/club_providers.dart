@@ -34,10 +34,15 @@ ClubAccessRepository clubAccessRepository(Ref ref) =>
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
 
 @riverpod
-RegisterClub registerClub(Ref ref) => RegisterClub(
-  ref.watch(clubRepositoryProvider),
-  ref.watch(slugGeneratorProvider),
-);
+RegisterClub registerClub(Ref ref) {
+  final auth = ref.watch(authRepositoryProvider);
+  return RegisterClub(
+    ref.watch(clubRepositoryProvider),
+    ref.watch(slugGeneratorProvider),
+    auth.signUpWithPassword,
+    auth.signInWithPassword,
+  );
+}
 
 @riverpod
 CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));

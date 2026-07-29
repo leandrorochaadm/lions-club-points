@@ -34,6 +34,10 @@ class MemberScoreModel {
   /// A lista do ranking **não** a usa — quem decide posição é `Ranking.from`,
   /// no domínio. É lida só no cabeçalho do extrato, onde não há a lista inteira
   /// em mãos para derivá-la.
+  ///
+  /// No banco a coluna se chama `rank_position`: `position` é palavra
+  /// reservada no Postgres.
+  @JsonKey(name: 'rank_position')
   final int? position;
 
   Map<String, dynamic> toJson() => _$MemberScoreModelToJson(this);

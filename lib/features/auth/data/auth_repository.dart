@@ -22,7 +22,12 @@ class AuthRepository {
   /// Nunca recebe mensagem: é endereço técnico, não caixa de correio. Fica
   /// aqui, na camada de dados, porque é detalhe do provedor de autenticação e
   /// não uma regra do clube.
-  static const String usernameDomain = 'clube.local';
+  ///
+  /// **`.invalid`, e não `.local`.** O Supabase Auth recusa `.local` com
+  /// `email_address_invalid` — verificado contra o projeto real. Já `.invalid`
+  /// é reservado pela RFC 2606: passa na validação de formato e nunca terá
+  /// dono, então nenhuma mensagem chega a alguém por engano.
+  static const String usernameDomain = 'clube.invalid';
 
   final SupabaseClient _client;
 

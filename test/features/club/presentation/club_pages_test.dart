@@ -44,20 +44,30 @@ const _club = Club(
   slug: 'lions-ji-parana-7k2m',
 );
 
+/// Portas de autenticação que sempre dão certo: o foco do teste é o clube.
+Future<Result<void>> _signUpOk({
+  required String username,
+  required String password,
+}) async => const Result<void>.success(null);
+
 /// Caso de uso que sempre falha com o CNPJ já cadastrado.
 class _DuplicateRegisterClub implements ClubRepository {
+  int calls = 0;
   @override
   Future<Result<Club>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
-  }) async => const Result<Club>.failure(
-    Duplicate(
-      'Este clube já está na plataforma. Procure quem tem o acesso '
-      'dentro do próprio clube.',
-      field: 'cnpj',
-    ),
-  );
+  }) async {
+    calls++;
+    return const Result<Club>.failure(
+      Duplicate(
+        'Este clube já está na plataforma. Procure quem tem o acesso '
+        'dentro do próprio clube.',
+        field: 'cnpj',
+      ),
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -78,6 +88,8 @@ Future<void> _fillClubForm(WidgetTester tester) async {
     '69999990001',
     'Carlos Souza',
     '69999990002',
+    'maria',
+    'segredo123',
   ];
   for (var i = 0; i < values.length; i++) {
     await tester.enterText(fields.at(i), values[i]);
@@ -114,7 +126,7 @@ void main() {
         tester,
         const RegisterClubPage(),
         container: ProviderContainer(),
-        size: const Size(360, 1400),
+        size: const Size(360, 2400),
       );
       await tester.pumpAndSettle();
 
@@ -127,17 +139,18 @@ void main() {
     testWidgets(
       'CNPJ já cadastrado aponta o campo, sem revelar quem tem acesso',
       (tester) async {
+        final repo = _DuplicateRegisterClub();
         await pumpApp(
           tester,
           const RegisterClubPage(),
           container: ProviderContainer(
             overrides: [
               registerClubProvider.overrideWithValue(
-                RegisterClub(_DuplicateRegisterClub(), SlugGenerator()),
+                RegisterClub(repo, SlugGenerator(), _signUpOk, _signUpOk),
               ),
             ],
           ),
-          size: const Size(360, 1400),
+          size: const Size(360, 2400),
         );
         await tester.pumpAndSettle();
 
@@ -145,6 +158,8 @@ void main() {
         await tester.tap(find.text('Cadastrar e começar'));
         await tester.pumpAndSettle();
 
+        // O usecase chegou ao repositório: a conta foi criada antes.
+        expect(repo.calls, 1);
         expect(
           find.textContaining('Este clube já está na plataforma'),
           findsWidgets,

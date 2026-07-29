@@ -52,3 +52,6 @@ temp/
 # Artefatos de golden que falhou — gerados pelo `flutter test`, nunca revisados
 failures/
 
+
+# Ambiente local (chaves do Supabase)
+.env.local

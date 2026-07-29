@@ -31,11 +31,21 @@ class _Call {
 /// colunas o datasource pede, quais filtros aplica e o que envia na escrita.
 /// Nome de coluna errado só aparece aqui ou contra o banco real.
 class _FakeSupabase {
-  _FakeSupabase({this.rows = const [], this.status = 200, this.error});
+  _FakeSupabase({
+    this.rows = const [],
+    this.status = 200,
+    this.error,
+    this.returnsObject = false,
+  });
 
   final List<Map<String, dynamic>> rows;
   final int status;
   final Map<String, dynamic>? error;
+
+  /// Funções que devolvem um tipo de linha (`returns club`) respondem com um
+  /// objeto, não com uma lista.
+  final bool returnsObject;
+
   final List<_Call> calls = [];
 
   SupabaseClient get client => SupabaseClient(
@@ -59,9 +69,11 @@ class _FakeSupabase {
         );
       }
 
-      // `.single()` pede objeto, não lista — o cabeçalho diz qual.
+      // `.single()` pede objeto, não lista — o cabeçalho diz qual. Funções
+      // que devolvem um tipo de linha também respondem com objeto.
       final wantsObject =
-          request.headers['Accept']?.contains('vnd.pgrst.object') ?? false;
+          returnsObject ||
+          (request.headers['Accept']?.contains('vnd.pgrst.object') ?? false);
 
       return http.Response(
         jsonEncode(wantsObject ? (rows.isEmpty ? null : rows.first) : rows),
@@ -333,56 +345,57 @@ void main() {
       );
     });
 
-    test('o cadastro cria clube, associado presidente e acesso', () async {
+    test('o cadastro sai numa chamada só, à função transacional', () async {
+      // Três escritas separadas deixariam um clube sem acesso se a segunda
+      // falhasse — inalcançável e ocupando o CNPJ.
       final fake = _FakeSupabase(
+        returnsObject: true,
         rows: const [
           {
             'id': 'c1',
-            'name': 'Lions Clube de Ji-Paraná',
-            'city': 'Ji-Paraná',
+            'name': 'Lions Clube Modelo',
+            'city': 'Cidade Exemplo',
             'state': 'RO',
             'division': 'A',
             'district': 'LD-4',
-            'cnpj': '12345678000195',
+            'cnpj': '11222333000181',
             'address': 'Rua X',
             'president_name': 'Maria Silva',
             'president_whatsapp': '69999990001',
             'secretary_name': 'Carlos Souza',
             'secretary_whatsapp': '69999990002',
-            'slug': 'lions-ji-parana-7k2m',
+            'slug': 'lions-clube-modelo-7k2m',
             'blocked_at': null,
           },
         ],
       );
 
-      // Sem sessão, o vínculo de acesso não pode ser criado — e o cadastro
-      // recusa em vez de deixar um clube inalcançável pela metade.
-      await expectLater(
-        ClubRemoteDataSource(fake.client).register(
-          club: ClubModel.fromJson(const {
-            'id': '',
-            'name': 'Lions Clube de Ji-Paraná',
-            'city': 'Ji-Paraná',
-            'state': 'RO',
-            'division': 'A',
-            'district': 'LD-4',
-            'cnpj': '12345678000195',
-            'address': 'Rua X',
-            'president_name': 'Maria Silva',
-            'president_whatsapp': '69999990001',
-            'secretary_name': 'Carlos Souza',
-            'secretary_whatsapp': '69999990002',
-            'slug': 'lions-ji-parana-7k2m',
-            'blocked_at': null,
-          }),
-          presidentFirstName: 'Maria',
-          presidentLastName: 'Silva',
-        ),
-        throwsA(isA<AuthenticationException>()),
+      await ClubRemoteDataSource(fake.client).register(
+        club: ClubModel.fromJson(const {
+          'id': '',
+          'name': 'Lions Clube Modelo',
+          'city': 'Cidade Exemplo',
+          'state': 'RO',
+          'division': 'A',
+          'district': 'LD-4',
+          'cnpj': '11222333000181',
+          'address': 'Rua X',
+          'president_name': 'Maria Silva',
+          'president_whatsapp': '69999990001',
+          'secretary_name': 'Carlos Souza',
+          'secretary_whatsapp': '69999990002',
+          'slug': 'lions-clube-modelo-7k2m',
+          'blocked_at': null,
+        }),
+        presidentFirstName: 'Maria',
+        presidentLastName: 'Silva',
       );
 
-      // O clube e o associado já foram criados antes da recusa.
-      expect(fake.calls.first.uri.path, endsWith('/club'));
+      expect(fake.calls.length, 1);
+      expect(fake.lastCall.uri.path, endsWith('/rpc/register_club'));
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['p_president_first_name'], 'Maria');
+      expect(body['p_slug'], 'lions-clube-modelo-7k2m');
     });
 
     test('o clube da sessão é buscado pelo vínculo, nunca pelo slug', () async {

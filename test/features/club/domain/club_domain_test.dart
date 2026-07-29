@@ -15,6 +15,41 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockClubRepository extends Mock implements ClubRepository {}
 
+/// Portas de autenticação, registrando o que foi pedido.
+class _Auth {
+  _Auth({this.signUpFails = false, this.signInFails = false});
+
+  final bool signUpFails;
+  final bool signInFails;
+  int signUpCalls = 0;
+  int signInCalls = 0;
+  String? username;
+
+  Future<Result<void>> signUp({
+    required String username,
+    required String password,
+  }) async {
+    signUpCalls++;
+    this.username = username;
+    return signUpFails
+        ? const Result<void>.failure(Duplicate('já existe'))
+        : const Result<void>.success(null);
+  }
+
+  Future<Result<void>> signIn({
+    required String username,
+    required String password,
+  }) async {
+    signInCalls++;
+    return signInFails
+        ? const Result<void>.failure(AuthFailure())
+        : const Result<void>.success(null);
+  }
+}
+
+RegisterClub _registerClub(ClubRepository repository, _Auth auth) =>
+    RegisterClub(repository, SlugGenerator(), auth.signUp, auth.signIn);
+
 const _year = LionsYear(2026);
 
 const _draft = ClubDraft(
@@ -101,7 +136,11 @@ void main() {
           ),
         ).thenAnswer((_) async => const Result<Club>.success(_club));
 
-        await RegisterClub(repository, SlugGenerator())(_draft);
+        await _registerClub(repository, _Auth())(
+          _draft,
+          username: 'maria',
+          password: 'segredo123',
+        );
 
         final captured =
             verify(
@@ -127,7 +166,11 @@ void main() {
         ),
       ).thenAnswer((_) async => const Result<Club>.success(_club));
 
-      await RegisterClub(repository, SlugGenerator())(_draft);
+      await _registerClub(repository, _Auth())(
+        _draft,
+        username: 'maria',
+        password: 'segredo123',
+      );
 
       verify(
         () => repository.register(
@@ -137,6 +180,83 @@ void main() {
         ),
       ).called(1);
     });
+  });
+
+  group('a conta vem antes do clube', () {
+    _MockClubRepository repositoryOk() {
+      final repository = _MockClubRepository();
+      when(
+        () => repository.register(
+          draft: any(named: 'draft'),
+          slug: any(named: 'slug'),
+          presidentMemberName: any(named: 'presidentMemberName'),
+        ),
+      ).thenAnswer((_) async => const Result<Club>.success(_club));
+      return repository;
+    }
+
+    test('cria a conta e só então cadastra o clube', () async {
+      // Sem sessão o cadastro é recusado pela política do banco: é ela que diz
+      // a quem dar o acesso.
+      final auth = _Auth();
+      final repository = repositoryOk();
+
+      await _registerClub(repository, auth)(
+        _draft,
+        username: 'maria',
+        password: 'segredo123',
+      );
+
+      expect(auth.signUpCalls, 1);
+      expect(auth.username, 'maria');
+      verify(
+        () => repository.register(
+          draft: any(named: 'draft'),
+          slug: any(named: 'slug'),
+          presidentMemberName: any(named: 'presidentMemberName'),
+        ),
+      ).called(1);
+    });
+
+    test('conta que já existe entra em vez de recusar', () async {
+      // Acontece quando uma tentativa anterior criou a conta e parou no CNPJ
+      // digitado errado. Recusar obrigaria a inventar outro usuário para
+      // corrigir um erro de digitação.
+      final auth = _Auth(signUpFails: true);
+      final repository = repositoryOk();
+
+      final result = await _registerClub(repository, auth)(
+        _draft,
+        username: 'maria',
+        password: 'segredo123',
+      );
+
+      expect(auth.signInCalls, 1);
+      expect(result.isSuccess, isTrue);
+    });
+
+    test(
+      'senha errada numa conta existente não cadastra clube nenhum',
+      () async {
+        final auth = _Auth(signUpFails: true, signInFails: true);
+        final repository = _MockClubRepository();
+
+        final result = await _registerClub(repository, auth)(
+          _draft,
+          username: 'maria',
+          password: 'errada',
+        );
+
+        expect(result.failureOrNull, isA<AuthFailure>());
+        verifyNever(
+          () => repository.register(
+            draft: any(named: 'draft'),
+            slug: any(named: 'slug'),
+            presidentMemberName: any(named: 'presidentMemberName'),
+          ),
+        );
+      },
+    );
   });
 
   group('encerramento do ano', () {

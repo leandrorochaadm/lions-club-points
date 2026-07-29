@@ -18,40 +18,40 @@ class ClubRemoteDataSource with RemoteDataSource {
 
   /// Cadastra o clube, o associado que é o presidente e o acesso dele.
   ///
-  /// Os três passos são do mesmo cadastro: um clube sem acesso ficaria
-  /// inalcançável, e o presidente precisa existir como associado para o
-  /// mandato tirá-lo do ranking.
+  /// Uma chamada só, à função `register_club`, e não três escritas seguidas.
+  /// O motivo não é economia de rede — é que as três precisam acontecer juntas
+  /// ou nenhuma:
+  ///
+  /// - feitas em separado, o `insert ... returning` do clube é recusado pela
+  ///   RLS: a política de leitura exige o vínculo de acesso, que só é criado no
+  ///   passo seguinte;
+  /// - e uma falha no meio deixaria um clube sem acesso, inalcançável por
+  ///   caminho nenhum e ocupando o CNPJ.
   Future<ClubModel> register({
     required ClubModel club,
     required String presidentFirstName,
     required String presidentLastName,
   }) => run(() async {
-    final created = await _client
-        .from('club')
-        .insert(club.toInsertJson())
-        .select()
-        .single();
-    final clubId = created['id'] as String;
-
-    final member = await _client
-        .from('member')
-        .insert({
-          'club_id': clubId,
-          'first_name': presidentFirstName,
-          'last_name': presidentLastName,
-        })
-        .select('id')
-        .single();
-
-    await _client.from('club_access').insert({
-      'club_id': clubId,
-      'role': 'president',
-      'member_id': member['id'],
-      'auth_user_id': _userId,
-      'created_by': _userId,
-    });
-
-    return ClubModel.fromJson(created);
+    final row = await _client.rpc<Map<String, dynamic>>(
+      'register_club',
+      params: {
+        'p_name': club.name,
+        'p_city': club.city,
+        'p_state': club.state,
+        'p_division': club.division,
+        'p_district': club.district,
+        'p_cnpj': club.cnpj,
+        'p_address': club.address,
+        'p_president_name': club.presidentName,
+        'p_president_whatsapp': club.presidentWhatsapp,
+        'p_secretary_name': club.secretaryName,
+        'p_secretary_whatsapp': club.secretaryWhatsapp,
+        'p_slug': club.slug,
+        'p_president_first_name': presidentFirstName,
+        'p_president_last_name': presidentLastName,
+      },
+    );
+    return ClubModel.fromJson(row);
   });
 
   /// Clube da sessão, pelo vínculo do usuário — nunca pelo slug da URL.

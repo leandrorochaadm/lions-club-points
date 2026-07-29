@@ -37,6 +37,8 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
   final _presidentPhone = TextEditingController();
   final _secretaryName = TextEditingController();
   final _secretaryPhone = TextEditingController();
+  final _username = TextEditingController();
+  final _password = TextEditingController();
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
@@ -58,6 +60,8 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
       _presidentPhone,
       _secretaryName,
       _secretaryPhone,
+      _username,
+      _password,
     ]) {
       controller.dispose();
     }
@@ -85,7 +89,13 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     );
 
     final state = await AsyncValue.guard(
-      () => ref.read(registerClubProvider)(draft).unwrap(),
+      () => ref
+          .read(registerClubProvider)(
+            draft,
+            username: _username.text.trim(),
+            password: _password.text,
+          )
+          .unwrap(),
     );
 
     if (mounted) setState(() => _submitting = state);
@@ -203,6 +213,41 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               decoration: const InputDecoration(labelText: S.whatsApp),
               keyboardType: TextInputType.phone,
               validator: Validators.whatsApp,
+            ),
+            const SizedBox(height: AppTheme.space24),
+            Text(S.accessSection, style: theme.textTheme.titleSmall),
+            const SizedBox(height: AppTheme.space4),
+            Text(S.accessSectionHint, style: theme.textTheme.bodySmall),
+            const SizedBox(height: AppTheme.space12),
+            TextFormField(
+              controller: _username,
+              decoration: const InputDecoration(
+                labelText: S.username,
+                helperText: S.usernameHint,
+              ),
+              autofillHints: const [AutofillHints.newUsername],
+              validator: (value) {
+                final username = (value ?? '').trim();
+                if (username.isEmpty) return S.requiredField;
+                // O nome de usuário vira endereço técnico no provedor de
+                // login: espaço e acento o tornariam inválido.
+                if (!RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(username)) {
+                  return S.invalidUsername;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppTheme.space12),
+            TextFormField(
+              controller: _password,
+              decoration: const InputDecoration(labelText: S.password),
+              obscureText: true,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (value) {
+                if ((value ?? '').isEmpty) return S.requiredField;
+                if ((value ?? '').length < 6) return S.passwordTooShort;
+                return null;
+              },
             ),
             const SizedBox(height: AppTheme.space24),
             Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),

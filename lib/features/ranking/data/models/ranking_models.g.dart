@@ -12,7 +12,7 @@ MemberScoreModel _$MemberScoreModelFromJson(Map<String, dynamic> json) =>
       fullName: json['full_name'] as String,
       points: (json['points'] as num).toInt(),
       participations: (json['participations'] as num).toInt(),
-      position: (json['position'] as num?)?.toInt(),
+      position: (json['rank_position'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$MemberScoreModelToJson(MemberScoreModel instance) =>
@@ -21,7 +21,7 @@ Map<String, dynamic> _$MemberScoreModelToJson(MemberScoreModel instance) =>
       'full_name': instance.fullName,
       'points': instance.points,
       'participations': instance.participations,
-      'position': instance.position,
+      'rank_position': instance.position,
     };
 
 StatementEntryModel _$StatementEntryModelFromJson(Map<String, dynamic> json) =>

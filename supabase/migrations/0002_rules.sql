@@ -41,10 +41,14 @@ begin
     select a.lions_year into v_year
       from activity a
      where a.id = v_activity_id;
+  -- O ano vem de `lions_year(date)`, e **não** de `new.lions_year`: num
+  -- gatilho BEFORE INSERT a coluna gerada ainda não foi calculada, e vale
+  -- `null`. A comparação `lions_year = null` não casa com nada, e a escrita em
+  -- ano encerrado passaria sem erro nenhum — a trava simplesmente não valeria.
   elsif tg_op = 'DELETE' then
-    v_year := old.lions_year;
+    v_year := lions_year(old.date);
   else
-    v_year := new.lions_year;
+    v_year := lions_year(new.date);
   end if;
 
   select s.closed_at into v_closed
