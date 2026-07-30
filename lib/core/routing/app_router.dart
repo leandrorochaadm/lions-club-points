@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
@@ -47,44 +48,13 @@ GoRouter appRouter(Ref ref) {
 
   return GoRouter(
     initialLocation: Routes.home,
-    redirect: (context, state) {
-      final path = state.uri.path;
-      final isPublic =
-          path == Routes.home ||
-          path == Routes.registerClub ||
-          path.startsWith('/c/');
-
-      // Rota logada sem sessão volta para a entrada guardando o destino, para
-      // retomar depois de entrar.
-      if (!signedIn && !isPublic) {
-        return '${Routes.home}?destino=${Uri.encodeComponent(state.uri.toString())}';
-      }
-
-      // A troca da senha inicial não tem saída: qualquer endereço volta para
-      // ela. O ranking público continua aberto — ele não depende de sessão, e
-      // quem só quer ver a pontuação não deve esbarrar nisto.
-      if (mustChangePassword &&
-          path != Routes.newPassword &&
-          !path.startsWith('/c/')) {
-        return Routes.newPassword;
-      }
-
-      // Trocada a senha, ninguém fica preso na tela de troca.
-      if (!mustChangePassword && path == Routes.newPassword) {
-        return signedIn ? Routes.club : Routes.home;
-      }
-
-      // Quem já entrou não fica na tela de entrada: vai direto ao ranking do
-      // próprio clube, nunca a uma tela intermediária de boas-vindas.
-      if (signedIn && path == Routes.home) {
-        final destination = state.uri.queryParameters['destino'];
-        return destination == null
-            ? Routes.club
-            : Uri.decodeComponent(destination);
-      }
-
-      return null;
-    },
+    // A decisão mora em `route_guard.dart`, como função pura — é o que permite
+    // testá-la sem montar a árvore de widgets de toda tela de destino.
+    redirect: (context, state) => redirectFor(
+      requested: state.uri,
+      signedIn: signedIn,
+      mustChangePassword: mustChangePassword,
+    ),
     routes: [
       GoRoute(
         path: Routes.home,

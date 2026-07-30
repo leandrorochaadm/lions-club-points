@@ -1,0 +1,201 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/routing/route_guard.dart';
+
+/// A jornada, do ponto de vista de **onde o usuário aterrissa**.
+///
+/// Não é teste de tela: é teste da decisão que escolhe o destino antes de
+/// qualquer tela existir. Duas das regras são de segurança, e nenhuma delas
+/// alguém confere à mão — ninguém digita `/clube/acessos` deslogado para ver o
+/// que acontece.
+String? go(
+  String uri, {
+  bool signedIn = false,
+  bool mustChangePassword = false,
+}) => redirectFor(
+  requested: Uri.parse(uri),
+  signedIn: signedIn,
+  mustChangePassword: mustChangePassword,
+);
+
+void main() {
+  group('visitante sem sessão', () {
+    test('o link do WhatsApp abre sem login, em qualquer profundidade', () {
+      // O trecho público inteiro: é o que circula no grupo do clube. Se
+      // qualquer um destes desviasse para a entrada, o link estaria quebrado
+      // para todo o clube de uma vez.
+      expect(go('/c/lions-ji-parana-7k2m'), isNull);
+      expect(go('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
+      expect(go('/c/lions-ji-parana-7k2m/2026-2027/pontos'), isNull);
+      expect(go('/c/lions-ji-parana-7k2m/2026-2027/associado/m1'), isNull);
+    });
+
+    test('a entrada e o cadastro do clube também abrem', () {
+      // Sem o cadastro aberto, um clube novo não teria por onde começar.
+      expect(go(Routes.home), isNull);
+      expect(go(Routes.registerClub), isNull);
+    });
+
+    test('rota logada não abre, e o destino é guardado', () {
+      // Guardar o destino é o que evita mandar a pessoa para o ranking depois
+      // de ela ter pedido a tela de presença — ela teria de navegar de novo.
+      final desvio = go(Routes.attendance.replaceAll(':id', 'a1'));
+
+      expect(desvio, startsWith(Routes.home));
+      expect(
+        Uri.parse(desvio!).queryParameters['destino'],
+        '/clube/atividades/a1/presenca',
+      );
+    });
+
+    test('o destino guardado preserva a consulta do endereço', () {
+      // O ano vai na consulta. Perdê-lo levaria a pessoa ao ano em andamento
+      // depois de ela ter pedido um ano encerrado.
+      final desvio = go('/clube/associados/m1?ano=2025-2026');
+
+      expect(
+        Uri.parse(desvio!).queryParameters['destino'],
+        '/clube/associados/m1?ano=2025-2026',
+      );
+    });
+
+    test('a área do administrador da plataforma não é exceção', () {
+      expect(go(Routes.admin), startsWith(Routes.home));
+    });
+
+    test('a tela de troca de senha não abre sem sessão', () {
+      // Não há senha a trocar sem conta. Deixá-la abrir seria uma tela morta
+      // alcançável pela barra de endereço.
+      //
+      // Quem barra é a **primeira** regra, não a de "ninguém fica preso": sem
+      // sessão, `/nova-senha` é rota logada como qualquer outra, e o destino é
+      // guardado junto. Inofensivo — depois de entrar, a própria regra da senha
+      // inicial decide se a tela ainda é necessária.
+      final desvio = go(Routes.newPassword);
+
+      expect(desvio, startsWith(Routes.home));
+      expect(Uri.parse(desvio!).queryParameters['destino'], Routes.newPassword);
+    });
+  });
+
+  group('sessão aberta', () {
+    test('quem já entrou não fica na tela de entrada', () {
+      expect(go(Routes.home, signedIn: true), Routes.club);
+    });
+
+    test('o destino guardado é retomado depois de entrar', () {
+      // Fecha o ciclo do caso 'rota logada não abre': a pessoa pediu presença,
+      // entrou, e volta exatamente para a presença.
+      final destino = Uri.encodeComponent('/clube/atividades/a1/presenca');
+
+      expect(
+        go('${Routes.home}?destino=$destino', signedIn: true),
+        '/clube/atividades/a1/presenca',
+      );
+    });
+
+    test('as telas do clube seguem sem desvio', () {
+      expect(go(Routes.club, signedIn: true), isNull);
+      expect(go(Routes.activities, signedIn: true), isNull);
+      expect(go(Routes.accesses, signedIn: true), isNull);
+      expect(go(Routes.closeYear, signedIn: true), isNull);
+    });
+
+    test('o ranking público continua acessível a quem está logado', () {
+      // O secretário abre o próprio link para conferir o que o clube vê.
+      expect(go('/c/lions-ji-parana-7k2m/2026-2027', signedIn: true), isNull);
+    });
+
+    test('ninguém fica preso na tela de troca de senha', () {
+      // Senha já trocada: a tela perdeu a razão de existir, e insistir nela
+      // deixaria a pessoa sem saída.
+      expect(go(Routes.newPassword, signedIn: true), Routes.club);
+    });
+  });
+
+  group('senha inicial ainda não trocada', () {
+    // A senha inicial é o WhatsApp da pessoa — número que meio clube conhece.
+    // Enquanto ela valer, nada do clube é alcançável: é o que impede a senha
+    // fraca de virar permanente.
+    String? bloqueado(String uri) =>
+        go(uri, signedIn: true, mustChangePassword: true);
+
+    test('nenhuma tela do clube é alcançável', () {
+      expect(bloqueado(Routes.club), Routes.newPassword);
+      expect(bloqueado(Routes.members), Routes.newPassword);
+      expect(bloqueado(Routes.activities), Routes.newPassword);
+      expect(bloqueado(Routes.accesses), Routes.newPassword);
+      expect(bloqueado(Routes.newBonusEntry), Routes.newPassword);
+    });
+
+    test('nem a entrada, nem o cadastro de clube, nem a administração', () {
+      // Voltar para a entrada seria a fuga óbvia: de lá, o desvio de "já
+      // entrou" mandaria a pessoa para `/clube` e a trava não valeria nada.
+      expect(bloqueado(Routes.home), Routes.newPassword);
+      expect(bloqueado(Routes.registerClub), Routes.newPassword);
+      expect(bloqueado(Routes.admin), Routes.newPassword);
+    });
+
+    test('a própria tela de troca abre, senão não haveria como sair', () {
+      expect(bloqueado(Routes.newPassword), isNull);
+    });
+
+    test('o ranking público continua aberto', () {
+      // A exceção deliberada: o ranking não depende de sessão, e quem só quer
+      // ver a pontuação não deve esbarrar na troca de senha de outra pessoa.
+      expect(bloqueado('/c/lions-ji-parana-7k2m'), isNull);
+      expect(bloqueado('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
+      expect(bloqueado('/c/lions-ji-parana-7k2m/2026-2027/pontos'), isNull);
+    });
+  });
+
+  group('o desvio nunca desvia para si mesmo', () {
+    // Um destino que volta a ser desviado é laço infinito, e o `go_router`
+    // aborta a navegação com a tela em branco. Aplicar a decisão ao resultado
+    // dela é o que prova que não acontece.
+    void naoRepete(String uri, {bool signedIn = false, bool trocar = false}) {
+      final primeiro = go(uri, signedIn: signedIn, mustChangePassword: trocar);
+      if (primeiro == null) return;
+      final segundo = go(
+        primeiro,
+        signedIn: signedIn,
+        mustChangePassword: trocar,
+      );
+      expect(
+        segundo,
+        anyOf(isNull, equals(primeiro)),
+        reason:
+            '$uri desviou para $primeiro, que desviou de novo para $segundo',
+      );
+    }
+
+    test('deslogado', () {
+      for (final uri in [
+        Routes.home,
+        Routes.club,
+        Routes.newPassword,
+        Routes.admin,
+        '/clube/atividades/a1/presenca',
+      ]) {
+        naoRepete(uri);
+      }
+    });
+
+    test('logado', () {
+      for (final uri in [Routes.home, Routes.club, Routes.newPassword]) {
+        naoRepete(uri, signedIn: true);
+      }
+    });
+
+    test('com senha inicial pendente', () {
+      for (final uri in [
+        Routes.home,
+        Routes.club,
+        Routes.newPassword,
+        Routes.admin,
+      ]) {
+        naoRepete(uri, signedIn: true, trocar: true);
+      }
+    });
+  });
+}

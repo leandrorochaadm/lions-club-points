@@ -1,0 +1,61 @@
+import 'package:lions_club_points/core/routing/app_routes.dart';
+
+/// Para onde o endereço pedido deve ser desviado — ou `null` para seguir.
+///
+/// **É decisão, não navegação.** Quem escolhe o destino é esta função; o
+/// `go_router` só a executa. Duas das quatro regras aqui são de segurança, e
+/// nenhuma delas é sobre aparência:
+///
+/// - rota logada sem sessão não abre, e o destino pedido é **guardado** para ser
+///   retomado depois de entrar;
+/// - enquanto a senha inicial não for trocada, nenhum endereço logado é
+///   alcançável — a senha inicial é o WhatsApp da pessoa, número que circula no
+///   grupo do clube, e sem esta trava ela viraria permanente.
+///
+/// Mora fora do provider do roteador de propósito: presa lá dentro, testá-la
+/// exigiria montar a árvore de widgets e sobrescrever os providers de **toda**
+/// tela de destino — e o que se quer afirmar é só o endereço resolvido. Aqui a
+/// regra é uma função pura, e o teste dela não tem widget nem Supabase.
+String? redirectFor({
+  required Uri requested,
+  required bool signedIn,
+  required bool mustChangePassword,
+}) {
+  final path = requested.path;
+
+  // O que abre sem sessão: a entrada, o cadastro do clube e todo o trecho
+  // público por slug — o link que circula no WhatsApp.
+  final isPublic =
+      path == Routes.home ||
+      path == Routes.registerClub ||
+      path.startsWith('/c/');
+
+  // Rota logada sem sessão volta para a entrada guardando o destino, para
+  // retomar depois de entrar.
+  if (!signedIn && !isPublic) {
+    return '${Routes.home}?destino=${Uri.encodeComponent(requested.toString())}';
+  }
+
+  // A troca da senha inicial não tem saída: qualquer endereço volta para ela. O
+  // ranking público continua aberto — ele não depende de sessão, e quem só quer
+  // ver a pontuação não deve esbarrar nisto.
+  if (mustChangePassword &&
+      path != Routes.newPassword &&
+      !path.startsWith('/c/')) {
+    return Routes.newPassword;
+  }
+
+  // Trocada a senha, ninguém fica preso na tela de troca.
+  if (!mustChangePassword && path == Routes.newPassword) {
+    return signedIn ? Routes.club : Routes.home;
+  }
+
+  // Quem já entrou não fica na tela de entrada: vai direto ao ranking do próprio
+  // clube, nunca a uma tela intermediária de boas-vindas.
+  if (signedIn && path == Routes.home) {
+    final destination = requested.queryParameters['destino'];
+    return destination == null ? Routes.club : Uri.decodeComponent(destination);
+  }
+
+  return null;
+}
