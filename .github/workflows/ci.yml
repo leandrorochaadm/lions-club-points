@@ -40,6 +40,30 @@ jobs:
       - name: Baixar dependências
         run: flutter pub get
 
+      # O `build_runner` guarda em `.dart_tool/build` o hash de cada entrada, e
+      # com isso reconstrói só o que mudou. Sem cache, todo push paga o build
+      # inteiro (~52s); com cache, o passo seguinte custa poucos segundos.
+      #
+      # Cache defasado é seguro: quem decide o que reconstruir é o hash das
+      # entradas, não a data do cache. O `key` inclui a versão do Flutter e o
+      # `pubspec.lock` porque trocar gerador ou dependência muda a saída — aí o
+      # cache antigo deixa de servir e um novo é gravado.
+      - name: Cache do gerador de código
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/build
+          # Chave e prefixos ficam cada um em **uma linha**: `>-` dobraria a
+          # quebra num espaço no meio da chave, e `restore-keys` é uma lista
+          # separada por linha — dobrar juntaria os dois prefixos num só.
+          #
+          # A chave termina no id do run, então nunca acerta em cheio: cada run
+          # grava a própria entrada e restaura a mais recente compatível. É o
+          # que mantém o cache avançando, em vez de congelar no primeiro push.
+          key: build-runner-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}-
+            build-runner-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+
       - name: Conferir formatação
         run: dart format --output=none --set-exit-if-changed lib test tool
 
