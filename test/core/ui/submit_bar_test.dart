@@ -1,0 +1,359 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/ui/submit_bar.dart';
+
+import '../../helpers/pump_app.dart';
+
+/// Fronteira **widget → notifier (escrita)**.
+///
+/// As regras da escrita moram todas no [SubmitBar], e por isso o teste delas
+/// mora aqui — não espalhado pelas telas. Um teste por tela provaria que
+/// *aquela* tela ligou o botão certo; só um teste da peça prova que a regra
+/// vale também para as telas que ainda não foram escritas.
+///
+/// Duas das regras não eram afirmadas em teste nenhum antes deste arquivo, e
+/// são as que custam mais caro quando quebram:
+///
+/// - **duplo toque não envia duas vezes** — presença lançada em dobro é
+///   pontuação errada no ranking, descoberta semanas depois;
+/// - **erro não limpa o formulário** — na marcação de presença o secretário
+///   está de pé, na frente do clube, e refazer a lista é o pior resultado
+///   possível.
+///
+/// ## O envio precisa atravessar um quadro
+///
+/// A conclusão do envio é **inferida da transição do `AsyncValue`**, e o estado
+/// inicial de um formulário é `AsyncData(null)` — o mesmo do sucesso. Um
+/// repositório que responde na mesma microtarefa faz o `setState(AsyncLoading)`
+/// e o `setState` do resultado caírem no mesmo quadro: a barra compara
+/// `AsyncData` com `AsyncData`, não vê mudança, e não reconhece conclusão
+/// alguma. `onSuccess` e `onFieldError` simplesmente não disparam.
+///
+/// No aplicativo isso não acontece — o Supabase e o repositório de demonstração
+/// (250 ms de espera) sempre cruzam quadro. **Em teste, acontece sempre**, e é
+/// por isso que nenhum teste de formulário afirmava que salvar sai da tela: com
+/// um dublê que responde na hora, não há como afirmar.
+///
+/// Daí o [_Envio]: o teste decide quando a resposta chega, sempre depois de um
+/// `pump`. Todo caso que dependa da transição precisa desse cuidado, senão
+/// passa sem exercitar nada.
+class _Formulario extends StatefulWidget {
+  const _Formulario({
+    required this.state,
+    required this.onSubmit,
+    this.blockedBy,
+    this.enabled = true,
+    this.onSuccess,
+    this.onFieldError,
+  });
+
+  final AsyncValue<void> state;
+  final VoidCallback onSubmit;
+  final Failure? blockedBy;
+  final bool enabled;
+  final VoidCallback? onSuccess;
+  final void Function(FieldFailure failure)? onFieldError;
+
+  @override
+  State<_Formulario> createState() => _FormularioState();
+}
+
+class _FormularioState extends State<_Formulario> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: TextField(controller: _controller),
+    bottomNavigationBar: SubmitBar(
+      label: 'Salvar',
+      state: widget.state,
+      onSubmit: widget.onSubmit,
+      onSuccess: widget.onSuccess,
+      onFieldError: widget.onFieldError,
+      blockedBy: widget.blockedBy,
+      enabled: widget.enabled,
+    ),
+  );
+}
+
+/// Hospeda o formulário e faz o que um notifier de escrita faz: entra em
+/// `AsyncLoading` ao enviar e termina em `AsyncData` ou `AsyncError`.
+class _Host extends StatefulWidget {
+  const _Host({
+    required this.onSubmit,
+    this.blockedBy,
+    this.enabled = true,
+    super.key,
+  });
+
+  final Future<void> Function() onSubmit;
+  final Failure? blockedBy;
+  final bool enabled;
+
+  @override
+  State<_Host> createState() => _HostState();
+}
+
+class _HostState extends State<_Host> {
+  AsyncValue<void> _state = const AsyncData<void>(null);
+
+  int envios = 0;
+  int sucessos = 0;
+  FieldFailure? campoComErro;
+
+  Future<void> _submit() async {
+    envios++;
+    setState(() => _state = const AsyncLoading<void>());
+    try {
+      await widget.onSubmit();
+      if (mounted) setState(() => _state = const AsyncData<void>(null));
+    } on Failure catch (error, stack) {
+      // O mesmo que o `.unwrap()` de um notifier produz: a `Failure` cai no
+      // ramo de erro do `AsyncValue`. E `AsyncError` **preserva o valor
+      // anterior** — é essa preservação que faz erro parecer sucesso quando a
+      // ordem da checagem está trocada.
+      if (mounted) setState(() => _state = AsyncError<void>(error, stack));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Formulario(
+    state: _state,
+    onSubmit: _submit,
+    blockedBy: widget.blockedBy,
+    enabled: widget.enabled,
+    onSuccess: () => sucessos++,
+    onFieldError: (failure) => campoComErro = failure,
+  );
+}
+
+/// Um envio em andamento, cuja resposta o teste entrega quando quiser.
+///
+/// É o que garante que `AsyncLoading` seja visto em um quadro antes do
+/// resultado — ver o comentário de [_Formulario].
+class _Envio {
+  _Envio(this.host, this._resposta);
+
+  final _HostState host;
+  final Completer<void> _resposta;
+
+  void concluir() => _resposta.complete();
+
+  void falhar(Failure failure) => _resposta.completeError(failure);
+}
+
+Future<_Envio> _pumpFormulario(
+  WidgetTester tester, {
+  Failure? blockedBy,
+  bool enabled = true,
+}) async {
+  final resposta = Completer<void>();
+  final key = GlobalKey<_HostState>();
+
+  await pumpApp(
+    tester,
+    _Host(
+      key: key,
+      onSubmit: () => resposta.future,
+      blockedBy: blockedBy,
+      enabled: enabled,
+    ),
+    container: ProviderContainer(),
+  );
+
+  return _Envio(key.currentState!, resposta);
+}
+
+void main() {
+  testWidgets('duplo toque não envia duas vezes', (tester) async {
+    // O envio fica pendente: é a janela em que o segundo toque acontece na vida
+    // real — rede lenta, usuário impaciente.
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+
+    // Enquanto envia, o botão está ocupado pelo indicador e perde o rótulo.
+    expect(find.text('Salvar'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    // Toque pelo tipo, e não pelo rótulo, porque o rótulo saiu da tela.
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+
+    expect(
+      envio.host.envios,
+      1,
+      reason: 'o segundo toque não pode virar envio',
+    );
+
+    envio.concluir();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('erro do envio não limpa o que o usuário digitou', (
+    tester,
+  ) async {
+    final envio = await _pumpFormulario(tester);
+
+    await tester.enterText(find.byType(TextField), 'presença da Ana Costa');
+    await tester.pump();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    envio.falhar(const NetworkFailure());
+    await tester.pumpAndSettle();
+
+    // O formulário permanece: mesmo campo, mesmo conteúdo. Se a tela tivesse
+    // sido substituída pela mensagem de erro, não haveria `TextField`.
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('presença da Ana Costa'), findsOneWidget);
+
+    // E o erro aparece ao lado da ação que falhou, com a mensagem da `Failure`
+    // — não em diálogo que rouba o contexto.
+    expect(find.text(const NetworkFailure().message), findsOneWidget);
+
+    // O botão volta a aceitar toque: tentar de novo não custa refazer nada.
+    expect(find.text('Salvar'), findsOneWidget);
+    expect(envio.host.envios, 1);
+  });
+
+  testWidgets('erro não é confundido com sucesso', (tester) async {
+    // `AsyncError` preserva o valor anterior, então `hasValue` continua
+    // verdadeiro depois da falha. Se a checagem de erro não viesse primeiro, a
+    // tela trataria erro como sucesso e sairia do formulário levando o que o
+    // usuário digitou. Este caso é o que trava aquela ordem.
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    envio.falhar(const NetworkFailure());
+    await tester.pumpAndSettle();
+
+    expect(envio.host.sucessos, 0);
+  });
+
+  testWidgets('sucesso sai da tela uma única vez', (tester) async {
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    envio.concluir();
+    await tester.pumpAndSettle();
+
+    expect(envio.host.sucessos, 1);
+
+    // Quadros seguintes não repetem a saída: `onSuccess` navega, e chamá-lo
+    // duas vezes empilharia duas rotas.
+    await tester.pump();
+    await tester.pump();
+    expect(envio.host.sucessos, 1);
+  });
+
+  testWidgets('sem toque, nenhuma transição vira sucesso', (tester) async {
+    // Um notifier de escrita com `build` assíncrono nasce em `AsyncLoading` e
+    // emite `AsyncData` em seguida — transição idêntica à de um envio
+    // bem-sucedido. Sem a exigência do toque, o usuário seria tirado da tela
+    // antes de preencher qualquer coisa.
+    var sucessos = 0;
+    var state = const AsyncValue<void>.loading();
+    late StateSetter refazer;
+
+    await pumpApp(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          refazer = setState;
+          return _Formulario(
+            state: state,
+            onSubmit: () {},
+            onSuccess: () => sucessos++,
+          );
+        },
+      ),
+      container: ProviderContainer(),
+    );
+
+    refazer(() => state = const AsyncData<void>(null));
+    await tester.pumpAndSettle();
+
+    expect(sucessos, 0);
+  });
+
+  testWidgets('validação que aponta campo não vira faixa', (tester) async {
+    const failure = ValidationFailure(
+      'Escreva o que aconteceu.',
+      field: 'note',
+    );
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    envio.falhar(failure);
+    await tester.pumpAndSettle();
+
+    // A falha vai para o formulário, que destaca o campo…
+    expect(envio.host.campoComErro, failure);
+    // …e não aparece como faixa genérica acima do botão.
+    expect(find.text(failure.message), findsNothing);
+  });
+
+  testWidgets('validação sem campo apontado cai na faixa', (tester) async {
+    // Sem `field` não há onde destacar, e a mensagem tem de aparecer em algum
+    // lugar. Este caso é o que impede a falha de sumir sem deixar rastro.
+    const failure = ValidationFailure('Escolha ao menos um associado.');
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    envio.falhar(failure);
+    await tester.pumpAndSettle();
+
+    expect(find.text(failure.message), findsOneWidget);
+  });
+
+  testWidgets('ano encerrado desabilita o envio antes do toque', (
+    tester,
+  ) async {
+    const failure = YearClosed('2026-2027');
+    final envio = await _pumpFormulario(tester, blockedBy: failure);
+
+    // O motivo fica visível: o usuário não preenche para só então descobrir
+    // que o ano fechou.
+    expect(find.text(failure.message), findsOneWidget);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      envio.host.envios,
+      0,
+      reason: 'impedimento conhecido antes do toque não deve chegar ao envio',
+    );
+  });
+
+  testWidgets('regra do próprio formulário desabilita sem mostrar faixa', (
+    tester,
+  ) async {
+    // Campo obrigatório em branco não é falha: é o formulário ainda
+    // incompleto. Faixa de erro aqui acusaria o usuário de um erro que ele não
+    // cometeu.
+    final envio = await _pumpFormulario(tester, enabled: false);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(envio.host.envios, 0);
+    expect(find.byIcon(Icons.error_outline), findsNothing);
+  });
+}
