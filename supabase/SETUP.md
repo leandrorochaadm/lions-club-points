@@ -1,8 +1,8 @@
 # Configuração do projeto Supabase
 
-O que foi aplicado no projeto `uvkkiozjarqylauohpdp`, o que ainda depende de
-ajuste no painel, e o que descobrimos ao rodar o esquema contra um banco de
-verdade pela primeira vez.
+O que foi aplicado no projeto `uvkkiozjarqylauohpdp`, o que é configuração de
+painel e não de migration, e o que descobrimos ao rodar o esquema contra um
+banco de verdade pela primeira vez.
 
 ## Estado
 
@@ -13,14 +13,93 @@ verdade pela primeira vez.
 | RLS | ativa nas 12 tabelas, 19 políticas |
 | Gatilhos | 22, todos verificados um a um |
 | Conta de teste | `secretario` / `teste123456`, presidente do Lions Clube Modelo |
+| Confirmação de e-mail | desligada |
+| Site URL e Redirect URLs | apontando para o `workers.dev` |
+| Provedor Google | ligado |
+| Segredos de publicação (GitHub) | os quatro, mais a variable `PUBLIC_HOST` |
 
 ## Configuração feita no painel
+
+Três ajustes, todos aplicados. Nenhum deles mora no repositório: são
+configuração do projeto Supabase, e nenhuma migration os alcança.
 
 **Authentication → Providers → Email → "Confirm email" desligado.** Sem isso,
 toda conta criada pela tela de cadastro nasce **não confirmada** e a pessoa não
 consegue entrar; o Supabase ainda tentaria enviar um e-mail de confirmação que
 ninguém recebe, porque este projeto **não envia e-mails** e o endereço é
 técnico, não uma caixa de correio.
+
+**Authentication → URL Configuration** — o endereço de produção do PWA:
+
+| Campo | Valor |
+|---|---|
+| Site URL | `https://lions-pontos.tektonsoftwares.workers.dev` |
+| Redirect URLs | `https://lions-pontos.tektonsoftwares.workers.dev/**` |
+| Redirect URLs | `http://localhost:*/**` |
+
+O curinga `/**` não é excesso de zelo: o roteador usa `usePathUrlStrategy()`, e
+o retorno do OAuth cai num caminho de verdade (`/clube`, `/primeiro-acesso`),
+não na raiz. A linha do `localhost` com porta curinga preserva o
+`fvm flutter run -d chrome`, que sorteia porta diferente a cada execução —
+sem ela, acertar produção quebra o desenvolvimento.
+
+Endereço fora dessa lista não dá erro visível: o GoTrue devolve a pessoa para a
+**Site URL** e a sessão se perde no caminho. Antes deste ajuste, o padrão era
+`localhost:3000` — em produção, um beco.
+
+**Authentication → Providers → Google → ligado**, com o Client ID e o Secret de
+um OAuth client tipo *Web application* do Google Cloud Console. Lá, o
+**Authorized redirect URI** é `https://uvkkiozjarqylauohpdp.supabase.co/auth/v1/callback`
+— e esse valor **não muda quando o host do app muda**, porque o Google só
+conversa com o Supabase; o salto até o `workers.dev` é o seguinte, e quem o
+autoriza é a lista de Redirect URLs acima.
+
+O provedor é obrigatório, e não um extra: quem escolhe Google no primeiro
+acesso fica **preso na tela de troca de senha** se ele falhar — é
+`finishGoogleSetup()` que apaga a marcação `senha_inicial`, e ela não roda.
+
+**As duas chamadas de OAuth passam `redirectTo`** — a origem de onde a pessoa
+saiu (`AuthRepository._returnUrl`). Sem o parâmetro, o GoTrue devolveria para a
+Site URL, e autorizar em `localhost` terminaria em **produção**, com a sessão
+aberta no lugar errado.
+
+É a origem, e não a URL inteira: quem escolhe a tela do retorno é o roteador,
+lendo a sessão e a marcação de senha inicial. E é por isso que a linha
+`http://localhost:*/**` da lista acima não é conveniência — sem ela, o
+`redirectTo` do desenvolvimento é recusado e volta a cair na Site URL.
+
+## Publicação — o que fica no GitHub
+
+O aplicativo recebe as chaves em tempo de compilação (`--dart-define`, ver
+`core/config/app_config.dart`), e é o workflow `Publicar` que as informa:
+
+| Nome | Tipo | Onde é usado |
+|---|---|---|
+| `SUPABASE_URL` | secret | `--dart-define` do build |
+| `SUPABASE_ANON_KEY` | secret | `--dart-define` do build |
+| `CLOUDFLARE_API_TOKEN` | secret | `wrangler deploy` |
+| `CLOUDFLARE_ACCOUNT_ID` | secret | `wrangler deploy` |
+| `PUBLIC_HOST` | **variable** | link divulgável do ranking |
+
+`PUBLIC_HOST` é *variable*, e não *secret*, de propósito: segredo é mascarado no
+log, e um host mascarado esconde exatamente o valor que se precisa ler para
+descobrir por que o link do WhatsApp saiu errado.
+
+**Apagar a variable não cai no valor padrão.** `AppConfig.publicHost` tem
+`defaultValue`, mas `String.fromEnvironment` só o usa quando a chave **não é
+definida** — e o workflow define sempre. Sem a variable, o build recebe
+`--dart-define=PUBLIC_HOST=`, o padrão perde, e o link do ranking sai sem host.
+
+## O que não precisa de configuração
+
+Conferido, para ninguém procurar de novo:
+
+- **CORS do Supabase** — a API aceita qualquer origem por padrão. Quem protege
+  os dados é a RLS, não a origem da requisição.
+- **Rotas no Worker** — `not_found_handling: "single-page-application"` no
+  `wrangler.jsonc` já resolve `/c/<slug>`, que não existe como arquivo.
+- **PWA** — `manifest.json` e service worker saem do `flutter build web` com
+  caminhos relativos; trocar de host não os afeta.
 
 ## Massa de teste
 
