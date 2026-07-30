@@ -91,7 +91,14 @@ abstract final class Routes {
   ];
 
   /// Todos os endereços declarados, na forma de padrão de segmentos.
-  static const List<String> _all = [
+  ///
+  /// É a lista que `parentOf` consulta para saber se um trecho intermediário é
+  /// tela de verdade. Público porque é mantida à mão e precisa ser **cobrada**:
+  /// `test/core/routing/back_navigation_test.dart` percorre a árvore de rotas do
+  /// `appRouter` e exige que todo endereço declarado lá esteja aqui. Sem essa
+  /// verificação, uma tela nova esquecida nesta lista volta a ficar sem seta —
+  /// e no iPhone instalado, sem saída.
+  static const List<String> all = [
     ..._roots,
     publicClub,
     publicPointsTable,
@@ -125,7 +132,7 @@ abstract final class Routes {
 
     for (var cut = segments.length - 1; cut > 0; cut--) {
       final candidate = segments.take(cut).toList();
-      if (_matchesAny(candidate, _all)) return '/${candidate.join('/')}';
+      if (_matchesAny(candidate, all)) return '/${candidate.join('/')}';
     }
     return null;
   }

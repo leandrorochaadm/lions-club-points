@@ -69,7 +69,11 @@ class AppScaffold extends StatelessWidget {
     if (!showBack) return null;
 
     final router = GoRouter.maybeOf(context);
-    final canPop = Navigator.of(context).canPop();
+    // `ModalRoute.of` — e não `Navigator.of(context).canPop()`: além de
+    // responder o mesmo, ele **registra dependência** na rota, então mudar a
+    // pilha reconstrói este `AppScaffold`. Lendo do `Navigator` a seta ficaria
+    // congelada no que era verdade na primeira montagem.
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
     final parent = Routes.parentOf(router?.state.uri.path ?? '');
     if (!canPop && parent == null) return null;
 

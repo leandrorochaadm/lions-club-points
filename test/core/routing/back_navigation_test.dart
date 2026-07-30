@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
@@ -65,6 +66,23 @@ const Map<String, String> _telasInternas = {
   '/clube/encerrar-ano': '/clube',
 };
 
+/// Endereço completo de cada rota da árvore, com o `path` relativo das
+/// sub-rotas já recomposto — é a forma em que `Routes` declara os endereços.
+List<String> _enderecosDeclarados(List<RouteBase> rotas, String pai) => [
+  for (final rota in rotas)
+    if (rota is GoRoute) ...[
+      _juntar(pai, rota.path),
+      ..._enderecosDeclarados(rota.routes, _juntar(pai, rota.path)),
+    ] else
+      // `ShellRoute` e afins não têm endereço próprio: o pai passa direto.
+      ..._enderecosDeclarados(rota.routes, pai),
+];
+
+String _juntar(String pai, String filho) {
+  if (filho.startsWith('/')) return filho;
+  return pai == '/' ? '/$filho' : '$pai/$filho';
+}
+
 void main() {
   group('Routes.parentOf — destino quando não há histórico', () {
     _telasInternas.forEach((endereco, pai) {
@@ -124,6 +142,44 @@ void main() {
           reason: '$endereco caiu como rota solta, sem $pai abaixo na pilha',
         );
       });
+    });
+
+    test('todo endereço do roteador está em Routes.all', () {
+      // `Routes.all` é mantida à mão, e é dela que `parentOf` depende. Tela nova
+      // registrada no roteador e esquecida aqui volta a `null` calada: a seta
+      // desaparece e o usuário do iPhone fica preso — o bug que a rota aninhada
+      // corrigiu, voltando pela porta dos fundos.
+      final router = container.read(appRouterProvider);
+      addTearDown(router.dispose);
+
+      final declarados = _enderecosDeclarados(
+        router.configuration.routes,
+        '/',
+      ).toSet();
+
+      expect(
+        declarados.difference(Routes.all.toSet()),
+        isEmpty,
+        reason: 'endereço no roteador que falta em Routes.all',
+      );
+    });
+
+    test('Routes.all não tem endereço que o roteador não conhece', () {
+      // O outro lado da mesma moeda: sobra na lista faz `parentOf` apontar para
+      // uma tela que não existe, e a seta leva ao "não encontrado".
+      final router = container.read(appRouterProvider);
+      addTearDown(router.dispose);
+
+      final declarados = _enderecosDeclarados(
+        router.configuration.routes,
+        '/',
+      ).toSet();
+
+      expect(
+        Routes.all.toSet().difference(declarados),
+        isEmpty,
+        reason: 'endereço em Routes.all que não existe no roteador',
+      );
     });
   });
 }
