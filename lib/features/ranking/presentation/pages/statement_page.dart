@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
@@ -63,6 +64,7 @@ class StatementPage extends ConsumerWidget {
                       hint: S.statementEmptyHint,
                     )
                   : ListView.separated(
+                      key: RankingKeys.statementList,
                       itemCount: statement.byDate.length,
                       separatorBuilder: (_, _) => const Divider(),
                       itemBuilder: (context, index) =>
@@ -166,6 +168,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
+      key: RankingKeys.statementTotal,
       padding: const EdgeInsets.all(AppTheme.screenPadding),
       child: Row(
         children: [

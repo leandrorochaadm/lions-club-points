@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
@@ -35,6 +36,7 @@ class AttendancePage extends ConsumerWidget {
     final activity = ref.watch(activityByIdProvider(activityId));
 
     return AsyncView(
+      key: AttendanceKeys.activityAsyncView,
       value: activity,
       onRetry: () => ref.invalidate(activityByIdProvider(activityId)),
       data: (activity) => _AttendanceBody(activity: activity),
@@ -59,9 +61,11 @@ class _AttendanceBody extends ConsumerWidget {
     // As duas leituras semeiam o formulário. Depois disso, quem é dono do
     // estado é o formulário — o provider não volta a ser lido.
     return AsyncView(
+      key: AttendanceKeys.membersAsyncView,
       value: members,
       onRetry: () => ref.invalidate(activeMembersProvider(clubId)),
       data: (members) => AsyncView(
+        key: AttendanceKeys.attendanceAsyncView,
         value: saved,
         onRetry: () => ref.invalidate(activityAttendanceProvider(activity.id)),
         data: (saved) => _AttendanceForm(
@@ -169,13 +173,16 @@ class _AttendanceFormState extends ConsumerState<_AttendanceForm> {
                     hint: S.membersEmptyHint,
                   )
                 : ListView.separated(
+                    key: AttendanceKeys.list,
                     itemCount: _members.length,
                     separatorBuilder: (_, _) => const Divider(),
                     itemBuilder: (context, index) {
                       final member = _members[index];
                       return _MemberRow(
+                        key: AttendanceKeys.row(member.id),
                         name: member.fullName,
                         checked: _present.contains(member.id),
+                        checkboxKey: AttendanceKeys.checkbox(member.id),
                         onChanged: () => _toggle(member.id),
                       );
                     },
@@ -225,6 +232,7 @@ class _BulkActions extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
+                  key: AttendanceKeys.markAllButton,
                   onPressed: onMarkAll,
                   child: const Text(S.markAll),
                 ),
@@ -232,6 +240,7 @@ class _BulkActions extends StatelessWidget {
               const SizedBox(width: AppTheme.space12),
               Expanded(
                 child: OutlinedButton(
+                  key: AttendanceKeys.unmarkAllButton,
                   onPressed: onUnmarkAll,
                   child: const Text(S.unmarkAll),
                 ),
@@ -258,11 +267,14 @@ class _MemberRow extends StatelessWidget {
     required this.name,
     required this.checked,
     required this.onChanged,
+    this.checkboxKey,
+    super.key,
   });
 
   final String name;
   final bool checked;
   final VoidCallback onChanged;
+  final Key? checkboxKey;
 
   @override
   Widget build(BuildContext context) {
@@ -278,6 +290,7 @@ class _MemberRow extends StatelessWidget {
           child: Row(
             children: [
               Checkbox(
+                key: checkboxKey,
                 value: checked,
                 // O toque já é tratado pela linha inteira; a caixa apenas
                 // reflete o estado.

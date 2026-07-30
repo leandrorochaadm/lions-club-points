@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -27,6 +28,7 @@ class PointsTablePage extends ConsumerWidget {
         value: table,
         onRetry: () => ref.invalidate(publicPointsTableProvider(slug)),
         data: (table) => ListView(
+          key: RankingKeys.pointsTableList,
           children: [
             if (table.activityTypes.isNotEmpty) ...[
               const SectionHeader(S.activitiesGroup),

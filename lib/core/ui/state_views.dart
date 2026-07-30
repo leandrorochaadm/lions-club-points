@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/no_club_view.dart';
 
 /// Estado **vazio**: explica por que está vazio e oferece a ação seguinte.
@@ -26,32 +27,39 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: AppTheme.space16),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (hint != null) ...[
-              const SizedBox(height: AppTheme.space8),
+    return KeyedSubtree(
+      key: StateViewsKeys.emptyView,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.space32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: AppTheme.space16),
               Text(
-                hint!,
-                style: theme.textTheme.bodySmall,
+                title,
+                style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
+              if (hint != null) ...[
+                const SizedBox(height: AppTheme.space8),
+                Text(
+                  hint!,
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: AppTheme.space24),
+                ElevatedButton(
+                  key: StateViewsKeys.emptyAction,
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ],
             ],
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppTheme.space24),
-              ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -78,30 +86,41 @@ class ErrorView extends StatelessWidget {
     if (failure is NoClubForAccount) return const NoClubView();
 
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 40, color: theme.colorScheme.error),
-            const SizedBox(height: AppTheme.space16),
-            Text(
-              S.errorTitle,
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppTheme.space8),
-            Text(
-              failure.message,
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: AppTheme.space24),
-              OutlinedButton(onPressed: onRetry, child: const Text(S.tryAgain)),
+    return KeyedSubtree(
+      key: StateViewsKeys.errorView,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.space32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 40,
+                color: theme.colorScheme.error,
+              ),
+              const SizedBox(height: AppTheme.space16),
+              Text(
+                S.errorTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppTheme.space8),
+              Text(
+                failure.message,
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: AppTheme.space24),
+                OutlinedButton(
+                  key: StateViewsKeys.retry,
+                  onPressed: onRetry,
+                  child: const Text(S.tryAgain),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -121,6 +140,7 @@ class ListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.surfaceContainerHighest;
     return ListView.separated(
+      key: StateViewsKeys.listSkeleton,
       padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
       itemCount: rows,
       separatorBuilder: (_, _) => const Divider(),

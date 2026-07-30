@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/data/admin_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -60,7 +61,7 @@ class AdminPage extends ConsumerWidget {
             ),
             const Divider(),
             for (final club in clubs) ...[
-              _ClubRow(club: club),
+              _ClubRow(key: AdminKeys.clubRow(club.id), club: club),
               const Divider(),
             ],
           ],
@@ -71,7 +72,7 @@ class AdminPage extends ConsumerWidget {
 }
 
 class _ClubRow extends ConsumerWidget {
-  const _ClubRow({required this.club});
+  const _ClubRow({required this.club, super.key});
 
   final AdminClub club;
 
@@ -141,6 +142,7 @@ class _ClubRow extends ConsumerWidget {
         style: theme.textTheme.bodySmall,
       ),
       trailing: PopupMenuButton<String>(
+        key: AdminKeys.clubMenu(club.id),
         onSelected: (value) => value == 'block'
             ? _toggleBlock(context, ref)
             : _reopenYear(context, ref),

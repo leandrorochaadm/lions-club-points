@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
@@ -111,6 +112,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
           padding: const EdgeInsets.all(AppTheme.screenPadding),
           children: [
             TextFormField(
+              key: RegisterClubKeys.nameField,
               controller: _name,
               decoration: const InputDecoration(labelText: S.clubName),
               textCapitalization: TextCapitalization.words,
@@ -118,6 +120,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: RegisterClubKeys.cnpjField,
               controller: _cnpj,
               decoration: InputDecoration(
                 labelText: S.cnpj,
@@ -133,6 +136,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                 Expanded(
                   flex: 3,
                   child: TextFormField(
+                    key: RegisterClubKeys.cityField,
                     controller: _city,
                     decoration: const InputDecoration(labelText: S.city),
                     textCapitalization: TextCapitalization.words,
@@ -142,6 +146,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                 const SizedBox(width: AppTheme.space12),
                 Expanded(
                   child: TextFormField(
+                    key: RegisterClubKeys.stateField,
                     controller: _state,
                     decoration: const InputDecoration(labelText: S.state),
                     maxLength: 2,
@@ -156,6 +161,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               children: [
                 Expanded(
                   child: TextFormField(
+                    key: RegisterClubKeys.divisionField,
                     controller: _division,
                     decoration: const InputDecoration(labelText: S.division),
                     textCapitalization: TextCapitalization.characters,
@@ -165,6 +171,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                 const SizedBox(width: AppTheme.space12),
                 Expanded(
                   child: TextFormField(
+                    key: RegisterClubKeys.districtField,
                     controller: _district,
                     decoration: const InputDecoration(labelText: S.district),
                     textCapitalization: TextCapitalization.characters,
@@ -175,6 +182,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: RegisterClubKeys.addressField,
               controller: _address,
               decoration: const InputDecoration(labelText: S.fullAddress),
               textCapitalization: TextCapitalization.words,
@@ -184,6 +192,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             Text(S.presidentSection, style: theme.textTheme.titleSmall),
             const SizedBox(height: AppTheme.space8),
             TextFormField(
+              key: RegisterClubKeys.presidentNameField,
               controller: _presidentName,
               decoration: const InputDecoration(labelText: S.name),
               textCapitalization: TextCapitalization.words,
@@ -191,6 +200,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             ),
             const SizedBox(height: AppTheme.space12),
             TextFormField(
+              key: RegisterClubKeys.presidentPhoneField,
               controller: _presidentPhone,
               decoration: const InputDecoration(labelText: S.whatsApp),
               keyboardType: TextInputType.phone,
@@ -200,6 +210,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             Text(S.secretarySection, style: theme.textTheme.titleSmall),
             const SizedBox(height: AppTheme.space8),
             TextFormField(
+              key: RegisterClubKeys.secretaryNameField,
               controller: _secretaryName,
               decoration: const InputDecoration(labelText: S.name),
               textCapitalization: TextCapitalization.words,
@@ -207,6 +218,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             ),
             const SizedBox(height: AppTheme.space12),
             TextFormField(
+              key: RegisterClubKeys.secretaryPhoneField,
               controller: _secretaryPhone,
               decoration: const InputDecoration(labelText: S.whatsApp),
               keyboardType: TextInputType.phone,
@@ -222,6 +234,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
         ),
       ),
       bottomBar: SubmitBar(
+        key: RegisterClubKeys.submitBar,
         label: S.registerAndStart,
         state: _submitting,
         onSubmit: _submit,

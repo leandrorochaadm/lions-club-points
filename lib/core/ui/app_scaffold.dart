@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 /// Andaime padrão de todas as telas.
 ///
@@ -34,6 +35,7 @@ class AppScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     return Scaffold(
+      key: AppScaffoldKeys.scaffold,
       appBar: (title != null || titleWidget != null)
           ? AppBar(
               title: titleWidget ?? Text(title!),

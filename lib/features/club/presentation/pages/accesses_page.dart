@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
@@ -232,6 +233,7 @@ class _RoleSection extends ConsumerWidget {
                 Text(S.noAccessYet, style: theme.textTheme.bodySmall),
                 const SizedBox(height: AppTheme.space8),
                 OutlinedButton(
+                  key: AccessesKeys.grantButton(role),
                   onPressed: () => _grant(context, ref),
                   child: const Text(S.grantAccess),
                 ),
@@ -245,6 +247,7 @@ class _RoleSection extends ConsumerWidget {
                 ? null
                 : Text(current.identity!, style: theme.textTheme.bodySmall),
             trailing: PopupMenuButton<String>(
+              key: AccessesKeys.moreMenu(role),
               onSelected: (value) async {
                 if (value == 'change') {
                   await _changePerson(context, ref);
@@ -253,13 +256,15 @@ class _RoleSection extends ConsumerWidget {
                 await _resetAccess(context, ref, current);
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
+                PopupMenuItem(
+                  key: AccessesKeys.changeOption(role),
                   value: 'change',
-                  child: Text(S.changePerson),
+                  child: const Text(S.changePerson),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
+                  key: AccessesKeys.resetOption(role),
                   value: 'reset',
-                  child: Text(S.resetPassword),
+                  child: const Text(S.resetPassword),
                 ),
               ],
             ),
@@ -294,6 +299,7 @@ Future<String?> askWhatsApp(BuildContext context, String memberName) {
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: AccessesKeys.whatsAppField,
               controller: phone,
               autofocus: true,
               keyboardType: TextInputType.phone,
@@ -305,10 +311,12 @@ Future<String?> askWhatsApp(BuildContext context, String memberName) {
       ),
       actions: [
         TextButton(
+          key: AccessesKeys.whatsAppBack,
           onPressed: () => Navigator.of(context).pop(),
           child: const Text(S.back),
         ),
         ElevatedButton(
+          key: AccessesKeys.whatsAppConfirm,
           onPressed: () {
             if (!(formKey.currentState?.validate() ?? false)) return;
             Navigator.of(context).pop(phone.text);
@@ -332,6 +340,7 @@ Future<Member?> _pickMember(BuildContext context, List<Member> members) {
       children: [
         for (final member in sorted)
           SimpleDialogOption(
+            key: AccessesKeys.memberOption(member.id),
             onPressed: () => Navigator.of(context).pop(member),
             child: Text(member.fullName),
           ),

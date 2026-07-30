@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 
@@ -71,10 +72,12 @@ Future<void> showAccessCreatedDialog(
         actionsPadding: const EdgeInsets.all(AppTheme.space12),
         actions: [
           TextButton(
+            key: AccessCreatedDialogKeys.laterButton,
             onPressed: () => Navigator.of(context).pop(),
             child: const Text(S.accessCreatedLater),
           ),
           ElevatedButton.icon(
+            key: AccessCreatedDialogKeys.copyButton,
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: message));
               if (context.mounted) {

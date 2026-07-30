@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
@@ -79,6 +80,7 @@ Future<({String firstName, String lastName})?> _askName(
       content: Form(
         key: formKey,
         child: TextFormField(
+          key: MemberNameDialogKeys.nameField,
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
@@ -94,10 +96,12 @@ Future<({String firstName, String lastName})?> _askName(
       actionsPadding: const EdgeInsets.all(AppTheme.space12),
       actions: [
         TextButton(
+          key: MemberNameDialogKeys.backButton,
           onPressed: () => Navigator.of(context).pop(),
           child: const Text(S.back),
         ),
         ElevatedButton(
+          key: MemberNameDialogKeys.saveButton,
           onPressed: () {
             if (!(formKey.currentState?.validate() ?? false)) return;
             Navigator.of(context).pop(Member.splitFullName(controller.text));

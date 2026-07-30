@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys/activity_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
@@ -32,11 +33,13 @@ class ActivityFormPage extends ConsumerWidget {
     final club = ref.watch(currentClubProvider);
 
     return AsyncView(
+      key: ActivityFormKeys.clubAsyncView,
       value: club,
       onRetry: () => ref.invalidate(currentClubProvider),
       data: (club) {
         final types = ref.watch(offeredActivityTypesProvider(club.id));
         return AsyncView(
+          key: ActivityFormKeys.typesAsyncView,
           value: types,
           onRetry: () => ref.invalidate(offeredActivityTypesProvider(club.id)),
           data: (types) {
@@ -45,6 +48,7 @@ class ActivityFormPage extends ConsumerWidget {
             }
             // O valor carregado **semeia** o formulário e sai de cena.
             return AsyncView(
+              key: ActivityFormKeys.activityAsyncView,
               value: ref.watch(activityByIdProvider(activityId!)),
               onRetry: () => ref.invalidate(activityByIdProvider(activityId!)),
               data: (activity) => _ActivityForm(
@@ -183,6 +187,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           padding: const EdgeInsets.all(AppTheme.screenPadding),
           children: [
             DropdownButtonFormField<String>(
+              key: ActivityFormKeys.typeField,
               // Sem `isExpanded`, um nome de tipo longo estoura a largura em
               // 360 px — e o projeto não admite rolagem horizontal.
               isExpanded: true,
@@ -203,6 +208,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: ActivityFormKeys.nameField,
               controller: _name,
               decoration: const InputDecoration(labelText: S.activityName),
               textCapitalization: TextCapitalization.sentences,
@@ -213,6 +219,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             InputDecorator(
               decoration: const InputDecoration(labelText: S.date),
               child: InkWell(
+                key: ActivityFormKeys.dateField,
                 onTap: _pickDate,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -229,6 +236,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: ActivityFormKeys.pointsField,
               controller: _points,
               decoration: const InputDecoration(labelText: S.activityPoints),
               // Teclado numérico: o campo só recebe número.
@@ -244,6 +252,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         ),
       ),
       bottomBar: SubmitBar(
+        key: ActivityFormKeys.saveButton,
         label: S.save,
         state: _submitting,
         blockedBy: blocked,

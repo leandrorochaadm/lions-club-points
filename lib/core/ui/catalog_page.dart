@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 
@@ -74,6 +75,7 @@ class CatalogPage extends StatelessWidget {
       title: title,
       actions: [
         IconButton(
+          key: CatalogPageKeys.addButton,
           icon: const Icon(Icons.add),
           tooltip: S.add,
           onPressed: () => _edit(context),
@@ -97,6 +99,7 @@ class CatalogPage extends StatelessWidget {
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(),
                       itemBuilder: (context, index) => _Row(
+                        key: CatalogPageKeys.row(items[index].id),
                         item: items[index],
                         onEdit: () => _edit(context, item: items[index]),
                         onArchive: () async {
@@ -123,6 +126,7 @@ class _Row extends StatelessWidget {
     required this.item,
     required this.onEdit,
     required this.onArchive,
+    super.key,
   });
 
   final CatalogItem item;
@@ -147,6 +151,7 @@ class _Row extends StatelessWidget {
         children: [
           Text('${item.points} ${S.pointsShort}', style: theme.tabularNumber),
           PopupMenuButton<String>(
+            key: CatalogPageKeys.rowMenu(item.id),
             onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text(S.edit)),
@@ -179,6 +184,7 @@ Future<({String name, int points})?> _askItem(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
+              key: CatalogPageKeys.dialogName,
               controller: name,
               autofocus: true,
               textCapitalization: TextCapitalization.sentences,
@@ -188,6 +194,7 @@ Future<({String name, int points})?> _askItem(
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
+              key: CatalogPageKeys.dialogPoints,
               controller: points,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: S.defaultPoints),
@@ -203,10 +210,12 @@ Future<({String name, int points})?> _askItem(
       ),
       actions: [
         TextButton(
+          key: CatalogPageKeys.dialogBack,
           onPressed: () => Navigator.of(context).pop(),
           child: const Text(S.back),
         ),
         ElevatedButton(
+          key: CatalogPageKeys.dialogSave,
           onPressed: () {
             if (!(formKey.currentState?.validate() ?? false)) return;
             Navigator.of(context).pop((

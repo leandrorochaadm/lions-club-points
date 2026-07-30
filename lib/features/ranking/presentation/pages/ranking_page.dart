@@ -11,6 +11,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -139,6 +140,7 @@ class _RankingScaffold extends ConsumerWidget {
           if (_isSignedIn)
             Builder(
               builder: (context) => IconButton(
+                key: RankingKeys.menuButton,
                 icon: const Icon(Icons.menu),
                 tooltip: 'Menu',
                 onPressed: Scaffold.of(context).openDrawer,
@@ -166,6 +168,7 @@ class _RankingScaffold extends ConsumerWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
+                      key: RankingKeys.pointsTableButton,
                       onPressed: onOpenPointsTable,
                       child: const Text(S.pointsTable),
                     ),
@@ -191,6 +194,7 @@ class _RankingScaffold extends ConsumerWidget {
                       onSelectYear: onSelectYear,
                     ),
                     RankingBlank.none => RankingList(
+                      key: RankingKeys.list,
                       ranking: ranking,
                       onTapMember: onTapMember,
                       footer: Padding(
@@ -274,6 +278,7 @@ class _YearWithoutActivity extends StatelessWidget {
                 children: [
                   for (final other in others)
                     ActionChip(
+                      key: RankingKeys.yearChip(other.label),
                       label: Text(other.label),
                       onPressed: () => onSelectYear(other),
                     ),
@@ -369,6 +374,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
+                  key: RankingKeys.copyButton,
                   onPressed: widget.ranking == null ? null : _copyToWhatsApp,
                   icon: const Icon(Icons.content_copy),
                   label: const Text(S.copyToWhatsApp),
@@ -378,6 +384,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
+                  key: RankingKeys.downloadButton,
                   onPressed: widget.ranking == null
                       ? null
                       : () =>
@@ -389,6 +396,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
+                  key: RankingKeys.newMeetingButton,
                   // Ano encerrado desabilita o envio **antes** do toque, com o
                   // motivo visível — o secretário não cria a reunião para só
                   // então descobrir que o ano fechou.

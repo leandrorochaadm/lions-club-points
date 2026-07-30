@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
@@ -60,6 +61,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
     return AppScaffold(
       title: S.pasteNameList,
       body: AsyncView(
+        key: PasteMembersKeys.clubAsyncView,
         value: club,
         onRetry: () => ref.invalidate(currentClubProvider),
         data: (club) => ListView(
@@ -68,6 +70,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
             Text(S.pasteNameListHint, style: theme.textTheme.bodyMedium),
             const SizedBox(height: AppTheme.space12),
             TextField(
+              key: PasteMembersKeys.namesField,
               controller: _controller,
               onChanged: _reparse,
               minLines: 8,
@@ -80,6 +83,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
             const SizedBox(height: AppTheme.space12),
             Text(
               S.namesRecognized(_parsed.recognized),
+              key: PasteMembersKeys.recognizedCount,
               style: theme.textTheme.bodySmall,
             ),
             // As linhas recusadas ficam visíveis, para o secretário corrigir
@@ -89,6 +93,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
               Text(
                 'Sem sobrenome, não cadastradas: '
                 '${_parsed.rejected.join(', ')}',
+                key: PasteMembersKeys.rejectedNames,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
                 ),
@@ -98,6 +103,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         ),
       ),
       bottomBar: SubmitBar(
+        key: PasteMembersKeys.submitBar,
         label: S.registerAll,
         state: _submitting,
         enabled: !_parsed.isEmpty,

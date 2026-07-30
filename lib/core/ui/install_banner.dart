@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/utils/pwa_install.dart';
 
 /// Convite para colocar o ícone na tela inicial.
@@ -66,6 +67,7 @@ class _InstallBannerState extends State<InstallBanner> {
                     runSpacing: AppTheme.space8,
                     children: [
                       TextButton(
+                        key: InstallBannerKeys.later,
                         onPressed: () {
                           _install.dismiss();
                           setState(() => _hidden = true);
@@ -73,6 +75,7 @@ class _InstallBannerState extends State<InstallBanner> {
                         child: const Text(S.installLater),
                       ),
                       ElevatedButton(
+                        key: InstallBannerKeys.install,
                         // O tema dá aos botões `minimumSize: Size.fromHeight`,
                         // que é **largura infinita** — o certo para o botão
                         // principal de um formulário, que ocupa a tela toda.

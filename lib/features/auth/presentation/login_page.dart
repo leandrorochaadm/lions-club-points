@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 
 /// Tela de entrada.
@@ -90,6 +91,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: AppTheme.space32),
                   OutlinedButton.icon(
+                    key: LoginKeys.signInWithGoogle,
                     onPressed: _submitting.isLoading ? null : _signInWithGoogle,
                     icon: const Icon(Icons.login),
                     label: const Text(S.signInWithGoogle),
@@ -109,6 +111,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: AppTheme.space24),
                   TextFormField(
+                    key: LoginKeys.username,
                     controller: _username,
                     decoration: const InputDecoration(labelText: S.username),
                     autofillHints: const [AutofillHints.username],
@@ -117,6 +120,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: AppTheme.space16),
                   TextFormField(
+                    key: LoginKeys.password,
                     controller: _password,
                     decoration: const InputDecoration(labelText: S.password),
                     obscureText: true,
@@ -131,6 +135,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   Text(S.forgotPassword, style: theme.textTheme.bodySmall),
                   const SizedBox(height: AppTheme.space24),
                   TextButton(
+                    key: LoginKeys.registerClub,
                     onPressed: () => context.go(Routes.registerClub),
                     child: const Text(S.registerMyClub),
                   ),

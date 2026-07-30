@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 /// A conta entrou, mas não está ligada a clube nenhum.
 ///
@@ -89,6 +90,7 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                   // mesmo caminho: sair desta conta e entrar pela que tem o
                   // clube.
                   ElevatedButton(
+                    key: NoClubViewKeys.signOut,
                     onPressed: () async {
                       final auth = ref.read(authRepositoryProvider);
                       // Segunda tentativa, para o caso de a primeira ter caído

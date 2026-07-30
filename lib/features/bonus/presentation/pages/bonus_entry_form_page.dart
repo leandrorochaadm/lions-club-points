@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
@@ -30,6 +31,7 @@ class BonusEntryFormPage extends ConsumerWidget {
     final club = ref.watch(currentClubProvider);
 
     return AsyncView(
+      key: BonusEntryFormKeys.clubAsyncView,
       value: club,
       onRetry: () => ref.invalidate(currentClubProvider),
       data: (club) {
@@ -37,9 +39,11 @@ class BonusEntryFormPage extends ConsumerWidget {
         final members = ref.watch(activeMembersProvider(club.id));
 
         return AsyncView(
+          key: BonusEntryFormKeys.reasonsAsyncView,
           value: reasons,
           onRetry: () => ref.invalidate(offeredBonusReasonsProvider(club.id)),
           data: (reasons) => AsyncView(
+            key: BonusEntryFormKeys.membersAsyncView,
             value: members,
             onRetry: () => ref.invalidate(activeMembersProvider(club.id)),
             data: (members) =>
@@ -139,6 +143,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
         padding: const EdgeInsets.all(AppTheme.screenPadding),
         children: [
           DropdownButtonFormField<String>(
+            key: BonusEntryFormKeys.reasonField,
             // Sem `isExpanded`, um nome de motivo longo estoura a largura em
             // 360 px — e o projeto não admite rolagem horizontal.
             isExpanded: true,
@@ -163,6 +168,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
             ),
           const SizedBox(height: AppTheme.space16),
           InputDecorator(
+            key: BonusEntryFormKeys.dateField,
             decoration: const InputDecoration(labelText: S.date),
             child: InkWell(
               onTap: _pickDate,
@@ -179,6 +185,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
           ),
           const SizedBox(height: AppTheme.space16),
           TextField(
+            key: BonusEntryFormKeys.noteField,
             controller: _note,
             decoration: InputDecoration(
               labelText: '${S.bonusNote}  ${S.bonusNoteRequired}',
@@ -196,6 +203,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
           const SizedBox(height: AppTheme.space8),
           for (final member in sorted)
             CheckboxListTile(
+              key: BonusEntryFormKeys.memberCheckbox(member.id),
               value: _selected.contains(member.id),
               title: Text(member.fullName),
               controlAffinity: ListTileControlAffinity.leading,

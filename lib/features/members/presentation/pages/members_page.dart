@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -28,6 +29,7 @@ class MembersPage extends ConsumerWidget {
       actions: [
         Consumer(
           builder: (context, ref, _) => IconButton(
+            key: MembersPageKeys.addButton,
             icon: const Icon(Icons.add),
             tooltip: S.add,
             onPressed: () async {
@@ -39,11 +41,13 @@ class MembersPage extends ConsumerWidget {
         ),
       ],
       body: AsyncView(
+        key: MembersPageKeys.clubAsyncView,
         value: club,
         onRetry: () => ref.invalidate(currentClubProvider),
         data: (club) {
           final members = ref.watch(clubMembersProvider(club.id));
           return AsyncView(
+            key: MembersPageKeys.listAsyncView,
             value: members,
             onRetry: () => ref.invalidate(clubMembersProvider(club.id)),
             data: (members) => _MembersList(members: members),
@@ -53,6 +57,7 @@ class MembersPage extends ConsumerWidget {
       bottomBar: Padding(
         padding: const EdgeInsets.all(AppTheme.screenPadding),
         child: OutlinedButton(
+          key: MembersPageKeys.pasteButton,
           onPressed: () => context.go(Routes.pasteMembers),
           child: const Text(S.pasteNameList),
         ),
@@ -70,6 +75,7 @@ class _MembersList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (members.isEmpty) {
       return EmptyView(
+        key: MembersPageKeys.emptyPasteAction,
         icon: Icons.people_outline,
         title: S.membersEmptyTitle,
         hint: S.membersEmptyHint,
@@ -84,6 +90,7 @@ class _MembersList extends ConsumerWidget {
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
 
     return ListView(
+      key: MembersPageKeys.list,
       children: [
         Padding(
           padding: const EdgeInsets.all(AppTheme.screenPadding),
@@ -113,6 +120,7 @@ class _MemberRow extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return ListTile(
+      key: MembersPageKeys.tile(member.id),
       title: Text(
         // Quem saiu leva a palavra ao lado do nome: a informação não pode
         // depender só da seção em que a linha está.
@@ -121,6 +129,7 @@ class _MemberRow extends ConsumerWidget {
       ),
       onTap: () => context.go(Routes.toMemberStatement(member.id)),
       trailing: PopupMenuButton<String>(
+        key: MembersPageKeys.menu(member.id),
         onSelected: (value) async {
           switch (value) {
             case 'statement':
@@ -142,9 +151,18 @@ class _MemberRow extends ConsumerWidget {
           }
         },
         itemBuilder: (context) => [
-          const PopupMenuItem(value: 'statement', child: Text(S.viewStatement)),
-          const PopupMenuItem(value: 'rename', child: Text(S.editName)),
           PopupMenuItem(
+            key: MembersPageKeys.menuStatement(member.id),
+            value: 'statement',
+            child: const Text(S.viewStatement),
+          ),
+          PopupMenuItem(
+            key: MembersPageKeys.menuRename(member.id),
+            value: 'rename',
+            child: const Text(S.editName),
+          ),
+          PopupMenuItem(
+            key: MembersPageKeys.menuToggle(member.id),
             value: 'toggle',
             child: Text(
               member.active ? S.markOutOfDispute : S.bringBackToDispute,

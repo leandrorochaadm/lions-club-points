@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 /// Fronteira **widget → notifier, para escrita**.
 ///
@@ -167,18 +168,27 @@ class _SubmitBarState extends State<SubmitBar> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (failure != null) ...[
-                _FailureBanner(failure: failure),
+                KeyedSubtree(
+                  key: SubmitBarKeys.errorBanner,
+                  child: _FailureBanner(failure: failure),
+                ),
                 const SizedBox(height: AppTheme.space12),
               ],
               Row(
                 children: [
                   if (widget.secondary != null) ...[
-                    Expanded(child: widget.secondary!),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: SubmitBarKeys.secondary,
+                        child: widget.secondary!,
+                      ),
+                    ),
                     const SizedBox(width: AppTheme.space12),
                   ],
                   Expanded(
                     flex: widget.secondary == null ? 1 : 1,
                     child: _SubmitButton(
+                      key: SubmitBarKeys.submit,
                       label: widget.label,
                       submitting: _isSubmitting,
                       destructive: widget.destructive,
@@ -201,6 +211,7 @@ class _SubmitButton extends StatelessWidget {
     required this.submitting,
     required this.destructive,
     required this.onPressed,
+    super.key,
   });
 
   final String label;

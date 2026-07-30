@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 
@@ -45,6 +46,7 @@ class RankingList extends StatelessWidget {
 
         final entry = entries[position];
         return RankingRow(
+          key: RankingKeys.row(entry.memberId),
           entry: entry,
           onTap: onTapMember == null ? null : () => onTapMember!(entry),
         );

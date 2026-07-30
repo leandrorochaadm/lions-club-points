@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
@@ -28,22 +29,26 @@ class BonusEntriesPage extends ConsumerWidget {
       title: S.bonusTitle,
       actions: [
         IconButton(
+          key: BonusEntriesKeys.addButton,
           icon: const Icon(Icons.add),
           tooltip: S.newBonusEntry,
           onPressed: () => context.go(Routes.newBonusEntry),
         ),
       ],
       body: AsyncView(
+        key: BonusEntriesKeys.clubAsyncView,
         value: club,
         onRetry: () => ref.invalidate(currentClubProvider),
         data: (club) {
           final entries = ref.watch(clubBonusEntriesProvider(club.id, year));
           return AsyncView(
+            key: BonusEntriesKeys.listAsyncView,
             value: entries,
             onRetry: () =>
                 ref.invalidate(clubBonusEntriesProvider(club.id, year)),
             data: (entries) => entries.isEmpty
                 ? EmptyView(
+                    key: BonusEntriesKeys.emptyAddAction,
                     icon: Icons.star_outline,
                     title: S.bonusEmptyTitle,
                     hint: S.bonusEmptyHint,
@@ -51,6 +56,7 @@ class BonusEntriesPage extends ConsumerWidget {
                     onAction: () => context.go(Routes.newBonusEntry),
                   )
                 : ListView(
+                    key: BonusEntriesKeys.list,
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(AppTheme.screenPadding),
@@ -61,7 +67,10 @@ class BonusEntriesPage extends ConsumerWidget {
                       ),
                       const Divider(),
                       for (final entry in entries) ...[
-                        _EntryRow(entry: entry),
+                        _EntryRow(
+                          key: BonusEntriesKeys.row(entry.id),
+                          entry: entry,
+                        ),
                         const Divider(),
                       ],
                     ],
@@ -74,7 +83,7 @@ class BonusEntriesPage extends ConsumerWidget {
 }
 
 class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
+  const _EntryRow({required this.entry, super.key});
 
   final BonusEntry entry;
 

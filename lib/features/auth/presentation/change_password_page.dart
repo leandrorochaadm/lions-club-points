@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
 
@@ -131,6 +132,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     // nenhuma para lembrar — para quem já usa o Google no
                     // celular, é o caminho mais curto.
                     OutlinedButton.icon(
+                      key: ChangePasswordKeys.useGoogle,
                       onPressed: _linkingGoogle ? null : _useGoogle,
                       icon: const Icon(Icons.login),
                       label: const Text(S.useGoogleInstead),
@@ -152,6 +154,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     ),
                     const SizedBox(height: AppTheme.space24),
                     TextFormField(
+                      key: ChangePasswordKeys.password,
                       controller: _password,
                       obscureText: true,
                       decoration: const InputDecoration(
@@ -162,6 +165,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     ),
                     const SizedBox(height: AppTheme.space16),
                     TextFormField(
+                      key: ChangePasswordKeys.confirmation,
                       controller: _confirmation,
                       obscureText: true,
                       decoration: const InputDecoration(

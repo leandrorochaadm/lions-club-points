@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/catalog_page.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -33,6 +34,7 @@ class ActivityTypesPage extends ConsumerWidget {
         }
 
         return CatalogPage(
+          key: ActivityTypesKeys.page,
           title: S.activityTypesTitle,
           footnote: S.activityTypesFootnote,
           items: types.whenData(

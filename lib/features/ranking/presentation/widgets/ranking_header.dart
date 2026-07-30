@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
@@ -62,6 +63,7 @@ class YearSelector extends StatelessWidget {
     if (years.length <= 1) return const SizedBox.shrink();
 
     return PopupMenuButton<LionsYear>(
+      key: RankingKeys.yearSelector,
       tooltip: S.yearSelectorLabel,
       initialValue: selected,
       onSelected: onChanged,

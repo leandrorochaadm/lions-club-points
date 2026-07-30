@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 
 /// Fronteira **notifier → widget, para leitura**.
@@ -46,15 +47,21 @@ class AsyncView<T> extends StatelessWidget {
 
     return switch (value) {
       AsyncData<T>(:final value) => data(value),
-      AsyncError<T>(:final error) => ErrorView(
-        // `AsyncError.error` é sempre uma Failure: o único throw do
-        // aplicativo é `ResultX.unwrap()`, que só lança Failure. O ramo de
-        // fallback existe para o erro de programação — um throw que escapou
-        // de outro lugar — e não deve ser alcançável em produção.
-        failure: error is Failure ? error : const UnexpectedFailure(),
-        onRetry: onRetry,
+      AsyncError<T>(:final error) => KeyedSubtree(
+        key: AsyncViewKeys.error,
+        child: ErrorView(
+          // `AsyncError.error` é sempre uma Failure: o único throw do
+          // aplicativo é `ResultX.unwrap()`, que só lança Failure. O ramo de
+          // fallback existe para o erro de programação — um throw que
+          // escapou de outro lugar — e não deve ser alcançável em produção.
+          failure: error is Failure ? error : const UnexpectedFailure(),
+          onRetry: onRetry,
+        ),
       ),
-      _ => loading ?? const ListSkeleton(),
+      _ => KeyedSubtree(
+        key: AsyncViewKeys.loading,
+        child: loading ?? const ListSkeleton(),
+      ),
     };
   }
 }

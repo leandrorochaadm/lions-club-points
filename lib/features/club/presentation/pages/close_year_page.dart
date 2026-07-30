@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -74,6 +75,7 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
             ),
           ),
           bottomBar: SubmitBar(
+            key: CloseYearKeys.submitBar,
             label: S.closeYear,
             state: _submitting,
             destructive: true,

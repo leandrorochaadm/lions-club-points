@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -28,22 +29,26 @@ class ActivitiesPage extends ConsumerWidget {
       title: S.activitiesTitle,
       actions: [
         IconButton(
+          key: ActivitiesKeys.addButton,
           icon: const Icon(Icons.add),
           tooltip: S.newActivity,
           onPressed: () => context.go(Routes.newActivity),
         ),
       ],
       body: AsyncView(
+        key: ActivitiesKeys.clubAsyncView,
         value: club,
         onRetry: () => ref.invalidate(currentClubProvider),
         data: (club) {
           final activities = ref.watch(clubActivitiesProvider(club.id, year));
           return AsyncView(
+            key: ActivitiesKeys.listAsyncView,
             value: activities,
             onRetry: () =>
                 ref.invalidate(clubActivitiesProvider(club.id, year)),
             data: (activities) => activities.isEmpty
                 ? EmptyView(
+                    key: ActivitiesKeys.emptyAddAction,
                     icon: Icons.event_outlined,
                     title: S.activitiesEmptyTitle,
                     hint: S.activitiesEmptyHint,
@@ -66,6 +71,7 @@ class ActivitiesPage extends ConsumerWidget {
                       const Divider(),
                       Expanded(
                         child: ListView.separated(
+                          key: ActivitiesKeys.list,
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
                           itemBuilder: (context, index) =>
@@ -137,19 +143,29 @@ class _ActivityRow extends ConsumerWidget {
         style: theme.textTheme.bodySmall,
       ),
       trailing: PopupMenuButton<String>(
+        key: ActivitiesKeys.menu(activity.id),
         onSelected: (value) => switch (value) {
           'attendance' => context.go(Routes.toAttendance(activity.id)),
           'edit' => context.go(Routes.toEditActivity(activity.id)),
           _ => _cancel(context, ref),
         },
         itemBuilder: (context) => [
-          const PopupMenuItem(
+          PopupMenuItem(
+            key: ActivitiesKeys.menuAttendance(activity.id),
             value: 'attendance',
-            child: Text(S.takeAttendance),
+            child: const Text(S.takeAttendance),
           ),
-          const PopupMenuItem(value: 'edit', child: Text(S.edit)),
+          PopupMenuItem(
+            key: ActivitiesKeys.menuEdit(activity.id),
+            value: 'edit',
+            child: const Text(S.edit),
+          ),
           if (activity.canBeCanceled)
-            const PopupMenuItem(value: 'cancel', child: Text(S.cancelActivity)),
+            PopupMenuItem(
+              key: ActivitiesKeys.menuCancel(activity.id),
+              value: 'cancel',
+              child: const Text(S.cancelActivity),
+            ),
         ],
       ),
     );
