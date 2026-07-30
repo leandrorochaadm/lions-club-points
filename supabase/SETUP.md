@@ -9,6 +9,7 @@ banco de verdade pela primeira vez.
 | Item | Situação |
 |---|---|
 | Migrations `0001` a `0008` | aplicadas |
+| Migration `0010` (fecha `execute` a `anon`) | **meio aplicada — ver abaixo** |
 | Massa de teste (`seed.sql`) | aplicada — dois clubes fictícios |
 | RLS | ativa nas 12 tabelas, 19 políticas |
 | Gatilhos | 22, todos verificados um a um |
@@ -17,6 +18,45 @@ banco de verdade pela primeira vez.
 | Site URL e Redirect URLs | apontando para o `workers.dev` |
 | Provedor Google | ligado |
 | Segredos de publicação (GitHub) | os quatro, mais a variable `PUBLIC_HOST` |
+
+## A `0010` está meio aplicada
+
+A parte urgente **já valeu**: `register_club`, `reset_club_access` e
+`delete_orphan_account` não são mais alcançáveis por `anon` — verificado no
+projeto, e hoje a varredura devolve zero função indevida.
+
+Falta a parte que **impede a reincidência**, porque a primeira versão da
+migration usava a forma errada de `alter default privileges` (ver o comentário
+longo dentro dela). Reaplicar o arquivo resolve — ele só tem `revoke` e `grant`,
+é idempotente:
+
+```bash
+./tool/db.sh file supabase/migrations/0010_revoke_execute.sql
+```
+
+Como conferir que valeu — as duas linhas precisam responder o esperado:
+
+```bash
+# 1. nenhuma função indevida alcançável por anon → deve devolver 0
+psql -tAc "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and has_function_privilege('anon',p.oid,'execute')
+   and p.proname not in ('public_club','public_ranking','public_years',
+       'public_points_table','public_year_status','public_statement',
+       'public_statement_header','lions_year');"
+
+# 2. o padrão do schema não deve mais listar `anon=X/postgres`
+psql -tAc "select defaclrole::regrole::text, defaclacl::text from pg_default_acl d
+  join pg_namespace n on n.oid=d.defaclnamespace
+ where n.nspname='public' and d.defaclobjtype='f';"
+```
+
+**Uma limitação que fica registrada.** O padrão do schema tem duas linhas, uma do
+papel `postgres` e outra de `supabase_admin`. A migration roda como `postgres` e
+só alcança a própria — a de `supabase_admin` continua concedendo `execute` a
+`anon`. Não afeta este projeto, cujas migrations criam função sempre como
+`postgres`, mas função criada por `supabase_admin` (pelo painel, por exemplo)
+nasceria aberta. O caso `canario_do_teste` de `supabase/test/rls_test.sql` só
+cobre o caminho do `postgres`.
 
 ## Configuração feita no painel
 
