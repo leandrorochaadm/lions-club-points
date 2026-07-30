@@ -170,10 +170,7 @@ void main() {
       // As duas condições valem juntas. Mandar essa pessoa procurar um ano com
       // atividade seria mandá-la a lugar nenhum: o que falta é cadastrar
       // associado.
-      expect(
-        _rank(const [], hasActivity: false).blank,
-        RankingBlank.noMembers,
-      );
+      expect(_rank(const [], hasActivity: false).blank, RankingBlank.noMembers);
     });
   });
 

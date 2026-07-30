@@ -74,6 +74,7 @@ abstract final class S {
   static const String copyFailed =
       'Não foi possível copiar. Selecione o texto do ranking e copie '
       'manualmente.';
+
   /// Ranking sem nenhuma linha.
   ///
   /// O título fala de **associado**, não de atividade: a lista traz todos os
