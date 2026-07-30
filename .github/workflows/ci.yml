@@ -4,8 +4,18 @@ name: CI
 # build — é requisito de qualidade do projeto.
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    # Mudança só de documentação não muda o resultado de nenhum passo — e o
+    # repositório é privado, onde minuto de runner sai da cota.
+    paths-ignore: ['**.md', 'temp/**']
   pull_request:
+    paths-ignore: ['**.md', 'temp/**']
+
+# Push seguido de push: o run anterior deixa de interessar assim que o novo
+# começa. Sem isto, três commits em cinco minutos custam três CIs inteiros.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # A versão é a mesma de `.fvmrc`. A resolução de dependências depende dela:
@@ -60,36 +70,10 @@ jobs:
           name: cobertura
           path: coverage/lcov.info
 
-  compilar:
-    name: Compilar o PWA
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      - name: Compilar
-        # As chaves são públicas por natureza: quem protege os dados é a RLS
-        # no banco. Ainda assim entram por segredo, para não versionar o
-        # endereço do projeto.
-        run: |
-          flutter build web --release \
-            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
-            --dart-define=PUBLIC_HOST=${{ vars.PUBLIC_HOST }}
-
-      - name: Guardar o site
-        uses: actions/upload-artifact@v4
-        with:
-          name: web
-          path: build/web
+# O PWA **não** é compilado aqui. Ele já é compilado no workflow `Publicar`,
+# com os `--dart-define` de verdade, e é aquele build que vai para o ar —
+# compilar duas vezes por push custava ~3 minutos de runner sem acrescentar
+# garantia: o que o compilador aprovaria, o `analyze` já aprova.
 
 # ── Ainda por fazer ───────────────────────────────────────────────────────────
 #

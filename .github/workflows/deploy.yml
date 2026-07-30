@@ -11,6 +11,13 @@ on:
   # Permite publicar à mão pelo painel do GitHub, sem precisar de um commit.
   workflow_dispatch:
 
+# Publicações não se enfileiram: vale a última. Se um push novo chega enquanto
+# o anterior publica, o anterior é cancelado — o que ele subiria já estaria
+# desatualizado.
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+
 env:
   # Mesma versão de `.fvmrc` e do CI.
   FLUTTER_VERSION: 3.44.8
