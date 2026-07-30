@@ -53,3 +53,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # A action instala o Wrangler 3 por padrão, e o 3 **exige** um
+          # `main`: Worker só de assets, sem código de servidor, só existe a
+          # partir do 4. Sem esta linha o passo falha com `Missing entry-point`.
+          wranglerVersion: '4'
