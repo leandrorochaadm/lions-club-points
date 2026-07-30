@@ -8,7 +8,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 ///
 /// Regras do requisito:
 ///
-/// - **cinco primeiras posições**, não cinco nomes: empatados na última
+/// - **três primeiras posições**, não três nomes: empatados na última
 ///   posição entram todos (ver [Ranking.topPositions]);
 /// - **linguagem para leigo**: quem lê é o associado no grupo, não o
 ///   secretário — a mensagem não usa `ranking`, `link`, `posição`, `app` nem
@@ -21,14 +21,18 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 ///   esquema a detecção depende do TLD (`.dev` costuma falhar) e pontuação
 ///   colada no fim entra na URL e a quebra;
 /// - o rodapé avisa que o endereço **nunca muda** e que abre sem senha;
-/// - quando todos os associados cabem nas cinco primeiras posições, a lista
+/// - quando todos os associados cabem nas três primeiras posições, a lista
 ///   já está completa na mensagem e a frase muda — dizer "veja a lista
 ///   completa no endereço" seria mentira.
 class BuildShareText {
   const BuildShareText();
 
   /// Quantas **posições** a mensagem traz.
-  static const int limit = 5;
+  ///
+  /// Três, e não cinco nem dez: o texto é colado num grupo de WhatsApp, onde
+  /// mensagem longa é rolada sem ser lida. O pódio é o que interessa ao grupo;
+  /// quem quer a lista inteira toca no endereço, que vai logo abaixo.
+  static const int limit = 3;
 
   String call({
     required Ranking ranking,

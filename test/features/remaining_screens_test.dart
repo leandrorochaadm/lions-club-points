@@ -396,6 +396,7 @@ void main() {
               (ref) async => Ranking.from(
                 year: _year,
                 status: YearStatus.open(_year),
+                hasActivity: true,
                 scores: const [
                   MemberScore(
                     memberId: 'm1',

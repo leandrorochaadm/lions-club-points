@@ -85,6 +85,10 @@ ProviderContainer _container({
         year: _year,
         scores: scores ?? _scores,
         status: status ?? YearStatus.open(_year),
+        // Espelha o que o provider real faz: o ano tem atividade se está na
+        // lista de anos do clube. Assim o cenário do teste não pode ficar
+        // incoerente com o que a tela veria em produção.
+        hasActivity: years.contains(_year),
       ),
     ),
   ],
@@ -233,9 +237,12 @@ void main() {
     expect(find.text('2025-2026'), findsOneWidget);
   });
 
-  testWidgets('clube sem ninguém concorrendo mostra o estado vazio', (
-    tester,
-  ) async {
+  testWidgets('clube sem ninguém concorrendo mostra o estado vazio, e o '
+      'título fala de associado — não de atividade', (tester) async {
+    // O ranking traz todos os elegíveis, inclusive quem tem zero. Logo, lista
+    // vazia nunca significa "sem atividade": significa que não há quem
+    // concorra. Anunciar atividade aqui era falso no único caso em que este
+    // estado aparece.
     await pumpApp(
       tester,
       const PublicRankingPage(slug: _slug, year: _year),
@@ -243,8 +250,76 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhuma atividade neste ano'), findsOneWidget);
+    expect(find.text('Nenhum associado concorrendo'), findsOneWidget);
+    expect(find.textContaining('Nenhuma atividade'), findsNothing);
     expect(find.byType(RankingRow), findsNothing);
+  });
+
+  testWidgets('no acesso público, o vazio não manda cadastrar nada — quem '
+      'olha não pode', (tester) async {
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(scores: const []),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Cadastre'), findsNothing);
+    expect(
+      find.textContaining('Assim que o clube cadastrar os associados'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ano sem atividade avisa e oferece os anos que existem, em vez '
+      'de listar todo mundo com zero', (tester) async {
+    // A condição vizinha do estado vazio: há associados de sobra, e mesmo
+    // assim não há ranking a mostrar. Antes, a tela devolvia a lista inteira
+    // zerada — que se lê como apuração errada, não como ano sem movimento.
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(years: const [LionsYear(2025)]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não há atividades no ano 2026-2027.'), findsOneWidget);
+    expect(find.text('Anos com atividade lançada:'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '2025-2026'), findsOneWidget);
+    expect(find.byType(RankingRow), findsNothing);
+  });
+
+  testWidgets('clube que nunca lançou nada não oferece ano nenhum', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(years: const []),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não há atividades no ano 2026-2027.'), findsOneWidget);
+    expect(
+      find.text('Este clube ainda não lançou nenhuma atividade.'),
+      findsOneWidget,
+    );
+    expect(find.byType(ActionChip), findsNothing);
+  });
+
+  testWidgets('ano com atividade e associados continua listando normalmente', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RankingRow), findsNWidgets(5));
+    expect(find.textContaining('Não há atividades'), findsNothing);
+    expect(find.text('Nenhum associado concorrendo'), findsNothing);
   });
 
   testWidgets('só o primeiro lugar recebe o amarelo', (tester) async {

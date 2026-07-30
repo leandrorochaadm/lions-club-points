@@ -74,9 +74,23 @@ abstract final class S {
   static const String copyFailed =
       'Não foi possível copiar. Selecione o texto do ranking e copie '
       'manualmente.';
-  static const String rankingEmptyTitle = 'Nenhuma atividade neste ano';
-  static const String rankingEmptyHint =
-      'Cadastre a primeira atividade do ano para o ranking começar.';
+  /// Ranking sem nenhuma linha.
+  ///
+  /// O título fala de **associado**, não de atividade: a lista traz todos os
+  /// elegíveis, inclusive quem tem zero, então ela só fica vazia quando não há
+  /// quem concorra — nunca por falta de atividade. Para o ano sem atividade
+  /// lançada existe outro aviso, [yearWithoutActivity].
+  static const String rankingEmptyTitle = 'Nenhum associado concorrendo';
+
+  /// Dica para quem pode agir: presidente ou secretário, com sessão aberta.
+  static const String rankingEmptyHintForClub =
+      'Cadastre os associados do clube para o ranking começar. O presidente e '
+      'o secretário do ano não concorrem.';
+
+  /// Dica para o visitante do endereço público, que não tem o que cadastrar.
+  /// Mandá-lo lançar atividade seria pedir o que ele não pode fazer.
+  static const String rankingEmptyHintPublic =
+      'Assim que o clube cadastrar os associados, eles aparecem aqui.';
   static const String yearSelectorLabel = 'Ano leonístico';
 
   /// Faixa do ano encerrado, logo abaixo do título do ranking.
@@ -92,9 +106,17 @@ abstract final class S {
   static const String clubNotFoundHint =
       'Confira o endereço com quem enviou o link.';
 
+  /// Ano leonístico sem nenhuma atividade lançada.
+  ///
+  /// Sem este aviso, abrir um ano vazio devolve a lista inteira do clube
+  /// zerada — o que parece apuração errada, não ano sem movimento.
   static String yearWithoutActivity(String year) =>
       'Não há atividades no ano $year.';
   static const String availableYears = 'Anos com atividade lançada:';
+
+  /// Nem sequer há outro ano a oferecer — clube que nunca lançou nada.
+  static const String noYearWithActivity =
+      'Este clube ainda não lançou nenhuma atividade.';
 
   // ── Tela 2 — Tabela de pontos ────────────────────────────────────────────
   static const String activitiesGroup = 'ATIVIDADES';

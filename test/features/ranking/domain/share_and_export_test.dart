@@ -14,6 +14,7 @@ const _year = LionsYear(2026);
 Ranking _ranking(int count) => Ranking.from(
   year: _year,
   status: YearStatus.open(_year),
+  hasActivity: true,
   scores: [
     for (var i = 0; i < count; i++)
       MemberScore(
@@ -45,21 +46,24 @@ void main() {
       expect(text, contains('28/07'));
     });
 
-    test('com 50 associados, lista só os cinco primeiros lugares', () {
+    test('com 50 associados, lista só os três primeiros lugares', () {
+      // Três, e não cinco: a mensagem é colada num grupo de WhatsApp, e texto
+      // longo é rolado sem ser lido.
       final text = textOf(50);
 
-      expect(text, contains('5º'));
-      expect(text, isNot(contains('6º')));
-      expect(text, contains('Aqui estão os 5 primeiros lugares.'));
+      expect(text, contains('3º'));
+      expect(text, isNot(contains('4º')));
+      expect(text, contains('Aqui estão os 3 primeiros lugares.'));
       expect(text, contains('toque no endereço abaixo'));
     });
 
-    test('empate na 5ª posição leva todos os empatados — o corte é por '
+    test('empate na 3ª posição leva todos os empatados — o corte é por '
         'posição, não por quantidade de nomes', () {
       final text = build(
         ranking: Ranking.from(
           year: _year,
           status: YearStatus.open(_year),
+          hasActivity: true,
           scores: const [
             MemberScore(
               memberId: 'm1',
@@ -73,38 +77,27 @@ void main() {
               points: 40,
               participations: 4,
             ),
+            // Três empatados na 3ª posição: os três entram, e a mensagem sai
+            // com cinco nomes em três posições.
             MemberScore(
-              memberId: 'm3',
-              fullName: 'Carlos Souza',
+              memberId: 'm5',
+              fullName: 'Elena Rocha',
               points: 30,
               participations: 3,
             ),
             MemberScore(
-              memberId: 'm4',
-              fullName: 'Diana Alves',
-              points: 20,
-              participations: 2,
-            ),
-            // Três empatados na 5ª posição: os três entram.
-            MemberScore(
-              memberId: 'm5',
-              fullName: 'Elena Rocha',
-              points: 10,
-              participations: 1,
-            ),
-            MemberScore(
               memberId: 'm6',
               fullName: 'Fábio Lima',
-              points: 10,
-              participations: 1,
+              points: 30,
+              participations: 3,
             ),
             MemberScore(
               memberId: 'm7',
               fullName: 'Gustavo Melo',
-              points: 10,
-              participations: 1,
+              points: 30,
+              participations: 3,
             ),
-            // 8º — fora da mensagem.
+            // 6º — fora da mensagem.
             MemberScore(
               memberId: 'm8',
               fullName: 'Helena Braga',
@@ -122,16 +115,16 @@ void main() {
       expect(text, contains('Fábio Lima'));
       expect(text, contains('Gustavo Melo'));
       expect(text, isNot(contains('Helena Braga')));
-      expect(text, isNot(contains('8º')));
+      expect(text, isNot(contains('6º')));
     });
 
-    test('quando todos cabem nos cinco lugares, a frase muda — dizer que '
+    test('quando todos cabem nos três lugares, a frase muda — dizer que '
         'falta lista mentiria', () {
-      final text = textOf(4);
+      final text = textOf(3);
 
-      expect(text, contains('4º'));
+      expect(text, contains('3º'));
       expect(text, contains('Esta é a lista completa dos associados.'));
-      expect(text, isNot(contains('Aqui estão os 5 primeiros lugares.')));
+      expect(text, isNot(contains('Aqui estão os 3 primeiros lugares.')));
     });
 
     test('o rodapé traz o endereço e avisa que ele nunca muda', () {

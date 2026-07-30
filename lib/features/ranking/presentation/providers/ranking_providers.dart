@@ -26,9 +26,14 @@ BuildShareText buildShareText(Ref ref) => const BuildShareText();
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-/// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-/// widget.
+/// O provider busca as pontuações, o estado do ano e a lista de anos com
+/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+/// aparece no widget.
+///
+/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 @riverpod
 Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) async {
   final scores = await ref
@@ -36,7 +41,13 @@ Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) async {
       .scores(clubId, year)
       .unwrap();
   final status = await ref.watch(yearStatusProvider(clubId, year).future);
-  return Ranking.from(year: year, scores: scores, status: status);
+  final years = await ref.watch(clubYearsProvider(clubId).future);
+  return Ranking.from(
+    year: year,
+    scores: scores,
+    status: status,
+    hasActivity: years.contains(year),
+  );
 }
 
 /// Ranking pelo endereço público, sem login.
@@ -47,7 +58,13 @@ Future<Ranking> publicRanking(Ref ref, String slug, LionsYear year) async {
       .publicScores(slug, year)
       .unwrap();
   final status = await ref.watch(publicYearStatusProvider(slug, year).future);
-  return Ranking.from(year: year, scores: scores, status: status);
+  final years = await ref.watch(publicClubYearsProvider(slug).future);
+  return Ranking.from(
+    year: year,
+    scores: scores,
+    status: status,
+    hasActivity: years.contains(year),
+  );
 }
 
 /// Extrato de qualquer associado — inclusive dirigentes e quem saiu do clube.

@@ -646,6 +646,8 @@ class DemoRankingRepository implements RankingRepository {
     year: year,
     scores: _store.scoresOf(year),
     status: _store.statusOf(year),
+    // Só a posição interessa aqui, e ela não depende de haver atividade.
+    hasActivity: true,
   ).entries.where((entry) => entry.memberId == memberId).firstOrNull?.position;
 }
 

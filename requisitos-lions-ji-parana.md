@@ -169,7 +169,7 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
     - _Pronto quando:_ o secretário que esqueceu a senha volta a entrar no mesmo dia,
       resolvendo com o presidente, sem acionar ninguém de fora.
 12. **Compartilhar o ranking** — gerar o ranking em formato de imagem ou texto pronto para
-    colar no grupo de WhatsApp do clube. A mensagem traz os **10 primeiros colocados** e
+    colar no grupo de WhatsApp do clube. A mensagem traz os **3 primeiros colocados** e
     avisa que a lista completa está no link. No rodapé vem sempre o link do ranking, com um
     aviso curto de que qualquer um pode abrir quando quiser e de que o link nunca muda.
     - _Pronto quando:_ o secretário toca em compartilhar e cola no grupo um ranking legível
@@ -303,7 +303,8 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
 - O associado não se cadastra na plataforma nem tem senha: ele é apenas cadastrado pelo
   clube e consulta o ranking pelo link.
 - A tela do ranking mostra todas as posições; a mensagem compartilhada no WhatsApp mostra
-  os 10 primeiros e remete ao link para a lista completa.
+  os 3 primeiros e remete ao link para a lista completa. São **posições**, e não nomes:
+  empatados na terceira posição entram todos.
 - A mensagem de compartilhamento traz, no rodapé, o link do ranking com um aviso curto de
   que qualquer um pode abrir quando quiser e de que o link nunca muda. Texto sugerido:
   _"Veja a lista completa e o ranking atualizado quando quiser: [link] — este link é sempre
@@ -553,6 +554,14 @@ Nenhum ponto em aberto. Documento pronto para aprovação.
   ordem alfabética, acessível por botão no ranking; o atalho de nova reunião; a opção de
   marcar e desmarcar todos na tela de presença; e o convite para instalar o ícone no celular.
   Documento pronto para aprovação.
+- **29/07/2026 — mensagem do WhatsApp reduzida de 10 para 3 posições.** Com o sistema já
+  construído, a mensagem de dez colocados ficou com cerca de quarenta linhas: no grupo, texto
+  desse tamanho é rolado sem ser lido, e o endereço — que é o que leva à lista completa —
+  fica longe demais do começo. Passa a trazer o pódio, três posições, com o endereço logo
+  abaixo. O corte continua sendo por **posição**: empatados no terceiro lugar entram todos.
+  A tela do ranking não muda — continua mostrando todas as posições, inclusive quem tem zero.
+  **Decisão tomada na construção, ainda não validada com o secretário** — confirmar junto com
+  o restante do documento.
 
 **Pendência fora do documento:** as respostas vieram do solicitante, não do secretário do
 clube. Recomenda-se ler o documento junto com o secretário e o presidente antes de

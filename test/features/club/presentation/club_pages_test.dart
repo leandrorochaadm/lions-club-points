@@ -505,6 +505,7 @@ void main() {
             year: _year,
             scores: scores,
             status: status ?? YearStatus.open(_year),
+            hasActivity: true,
           ),
         ),
       ],

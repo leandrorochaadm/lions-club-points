@@ -17,8 +17,13 @@ MemberScore _score(
   participations: participations,
 );
 
-Ranking _rank(List<MemberScore> scores) =>
-    Ranking.from(year: _year, scores: scores, status: YearStatus.open(_year));
+Ranking _rank(List<MemberScore> scores, {bool hasActivity = true}) =>
+    Ranking.from(
+      year: _year,
+      scores: scores,
+      status: YearStatus.open(_year),
+      hasActivity: hasActivity,
+    );
 
 void main() {
   group('ordem do ranking', () {
@@ -132,6 +137,43 @@ void main() {
 
       expect(_rank(scores).entries.length, 48);
       expect(_rank(scores).entries.last.position, 48);
+    });
+  });
+
+  group('por que não há lista', () {
+    final scores = [
+      _score('Maria Silva', points: 120, participations: 12),
+      _score('Zuleica Andrade', points: 0, participations: 0),
+    ];
+
+    test('com associados e atividade, há lista', () {
+      expect(_rank(scores).blank, RankingBlank.none);
+    });
+
+    test('ano sem atividade não é ranking, é aviso — mesmo com o clube '
+        'inteiro cadastrado', () {
+      // O caso dos requisitos: abrir o endereço de um ano vazio. A lista
+      // existe, cheia de zeros, e ainda assim não é ranking nenhum. Antes,
+      // `isEmpty` era falso aqui e a tela devolvia os zeros sem avisar nada.
+      final ranking = _rank(scores, hasActivity: false);
+
+      expect(ranking.isEmpty, isFalse);
+      expect(ranking.entries.length, 2);
+      expect(ranking.blank, RankingBlank.yearWithoutActivity);
+    });
+
+    test('sem associado concorrendo, o motivo é a falta de gente', () {
+      expect(_rank(const []).blank, RankingBlank.noMembers);
+    });
+
+    test('clube recém-cadastrado ouve falar de associado, não de ano', () {
+      // As duas condições valem juntas. Mandar essa pessoa procurar um ano com
+      // atividade seria mandá-la a lugar nenhum: o que falta é cadastrar
+      // associado.
+      expect(
+        _rank(const [], hasActivity: false).blank,
+        RankingBlank.noMembers,
+      );
     });
   });
 

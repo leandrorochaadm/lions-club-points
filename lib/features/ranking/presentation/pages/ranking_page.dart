@@ -173,25 +173,35 @@ class _RankingScaffold extends ConsumerWidget {
                 ),
                 const Divider(),
                 Expanded(
-                  child: ranking.isEmpty
-                      ? const EmptyView(
-                          icon: Icons.emoji_events_outlined,
-                          title: S.rankingEmptyTitle,
-                          hint: S.rankingEmptyHint,
-                        )
-                      : RankingList(
-                          ranking: ranking,
-                          onTapMember: onTapMember,
-                          footer: Padding(
-                            padding: const EdgeInsets.all(
-                              AppTheme.screenPadding,
-                            ),
-                            child: Text(
-                              S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
+                  // **A tela não decide por que não há lista** — pergunta ao
+                  // domínio e escolhe o widget. A única escolha que sobra aqui
+                  // é de apresentação: qual das duas dicas do ranking vazio
+                  // serve a quem está olhando.
+                  child: switch (ranking.blank) {
+                    RankingBlank.noMembers => EmptyView(
+                      icon: Icons.emoji_events_outlined,
+                      title: S.rankingEmptyTitle,
+                      hint: _isSignedIn
+                          ? S.rankingEmptyHintForClub
+                          : S.rankingEmptyHintPublic,
+                    ),
+                    RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                      year: year,
+                      years: years.value ?? const [],
+                      onSelectYear: onSelectYear,
+                    ),
+                    RankingBlank.none => RankingList(
+                      ranking: ranking,
+                      onTapMember: onTapMember,
+                      footer: Padding(
+                        padding: const EdgeInsets.all(AppTheme.screenPadding),
+                        child: Text(
+                          S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
+                      ),
+                    ),
+                  },
                 ),
               ],
             ),
@@ -201,6 +211,78 @@ class _RankingScaffold extends ConsumerWidget {
       bottomNavigationBar: _isSignedIn
           ? _ClubActions(club: club!, year: year, ranking: ranking.value)
           : null,
+    );
+  }
+}
+
+/// Ano leonístico em que o clube não lançou nada.
+///
+/// É o caso que os requisitos descrevem em "Quando dá errado": alguém abre o
+/// endereço de um ano vazio. Sem este aviso, a tela devolvia a lista inteira do
+/// clube zerada — que se lê como apuração errada, e não como ano sem
+/// movimento.
+///
+/// Os anos existentes vêm como botões, e não só na lista suspensa do topo: quem
+/// chegou por um link errado precisa de uma saída no meio da tela, onde está
+/// olhando.
+class _YearWithoutActivity extends StatelessWidget {
+  const _YearWithoutActivity({
+    required this.year,
+    required this.years,
+    required this.onSelectYear,
+  });
+
+  final LionsYear year;
+  final List<LionsYear> years;
+  final ValueChanged<LionsYear> onSelectYear;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // O ano aberto não é oferta: já é onde a pessoa está.
+    final others = years.where((other) => other != year).toList();
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTheme.space32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.event_busy_outlined,
+              size: 40,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: AppTheme.space16),
+            Text(
+              S.yearWithoutActivity(year.label),
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.space8),
+            Text(
+              others.isEmpty ? S.noYearWithActivity : S.availableYears,
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            if (others.isNotEmpty) ...[
+              const SizedBox(height: AppTheme.space16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppTheme.space8,
+                runSpacing: AppTheme.space8,
+                children: [
+                  for (final other in others)
+                    ActionChip(
+                      label: Text(other.label),
+                      onPressed: () => onSelectYear(other),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

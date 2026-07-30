@@ -100,6 +100,7 @@ void main() {
               year: _year,
               scores: _scores,
               status: YearStatus.open(_year),
+              hasActivity: true,
             ),
           ),
         ],

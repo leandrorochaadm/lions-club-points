@@ -5,6 +5,24 @@ import 'package:lions_club_points/features/ranking/domain/entities/member_score.
 
 part 'ranking.freezed.dart';
 
+/// Por que o ranking não tem posições a exibir.
+///
+/// Mora no domínio, e não na tela, porque a diferença entre "este ano não teve
+/// atividade" e "não há associado concorrendo" é do clube, não da interface.
+enum RankingBlank {
+  /// Há posições: a tela mostra a lista.
+  none,
+
+  /// O ano escolhido não teve atividade lançada. É o caso descrito nos
+  /// requisitos em "Quando dá errado": a tela avisa e oferece os anos que
+  /// existem, em vez de listar todo mundo com zero.
+  yearWithoutActivity,
+
+  /// Ninguém concorre neste ano — clube recém-cadastrado, em que só existem o
+  /// presidente e o secretário, que ficam fora do ranking.
+  noMembers,
+}
+
 /// Uma linha do ranking, com a posição já decidida.
 @freezed
 abstract class RankingEntry with _$RankingEntry {
@@ -39,6 +57,15 @@ abstract class Ranking with _$Ranking {
     required LionsYear year,
     required List<RankingEntry> entries,
     required YearStatus status,
+
+    /// Houve alguma atividade lançada neste ano leonístico.
+    ///
+    /// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
+    /// defeito que este campo corrige. Um clube com quarenta associados num
+    /// ano em que nada foi lançado tem quarenta linhas zeradas: [entries] está
+    /// cheio, e mesmo assim não há ranking nenhum para mostrar — há um aviso a
+    /// dar. Quem decide isso é o domínio, não a tela.
+    required bool hasActivity,
   }) = _Ranking;
 
   /// Monta o ranking a partir das pontuações apuradas.
@@ -60,6 +87,7 @@ abstract class Ranking with _$Ranking {
     required LionsYear year,
     required List<MemberScore> scores,
     required YearStatus status,
+    required bool hasActivity,
   }) {
     final sorted = [...scores]..sort(_byPointsThenParticipationsThenName);
 
@@ -84,7 +112,12 @@ abstract class Ranking with _$Ranking {
       );
     }
 
-    return Ranking(year: year, entries: entries, status: status);
+    return Ranking(
+      year: year,
+      entries: entries,
+      status: status,
+      hasActivity: hasActivity,
+    );
   }
 
   const Ranking._();
@@ -99,6 +132,24 @@ abstract class Ranking with _$Ranking {
 
   /// Nenhum associado concorrendo — clube sem cadastro ainda.
   bool get isEmpty => entries.isEmpty;
+
+  /// Por que não há lista a mostrar — e, portanto, qual aviso a tela dá.
+  ///
+  /// **A tela não deduz isso.** Antes, o widget perguntava só `isEmpty` e
+  /// anunciava "Nenhuma atividade neste ano", que era falso justamente no
+  /// único caso em que aparecia. São dois motivos diferentes, com saídas
+  /// diferentes, e distingui-los é decisão de negócio: continuaria valendo no
+  /// papel ou numa planilha.
+  ///
+  /// A precedência é deliberada: **sem associado concorrendo vem primeiro**.
+  /// Num clube recém-cadastrado as duas condições valem juntas, e mandar essa
+  /// pessoa "procurar um ano com atividade" seria mandá-la a lugar nenhum — o
+  /// que falta ali é cadastrar associado.
+  RankingBlank get blank {
+    if (entries.isEmpty) return RankingBlank.noMembers;
+    if (!hasActivity) return RankingBlank.yearWithoutActivity;
+    return RankingBlank.none;
+  }
 
   /// Quem está na primeira posição. É lista porque o empate no topo é
   /// possível: dois associados podem terminar o ano como 1º.

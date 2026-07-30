@@ -287,7 +287,14 @@ as int,
 /// @nodoc
 mixin _$Ranking {
 
- LionsYear get year; List<RankingEntry> get entries; YearStatus get status;
+ LionsYear get year; List<RankingEntry> get entries; YearStatus get status;/// Houve alguma atividade lançada neste ano leonístico.
+///
+/// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
+/// defeito que este campo corrige. Um clube com quarenta associados num
+/// ano em que nada foi lançado tem quarenta linhas zeradas: [entries] está
+/// cheio, e mesmo assim não há ranking nenhum para mostrar — há um aviso a
+/// dar. Quem decide isso é o domínio, não a tela.
+ bool get hasActivity;
 /// Create a copy of Ranking
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -298,16 +305,16 @@ $RankingCopyWith<Ranking> get copyWith => _$RankingCopyWithImpl<Ranking>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Ranking&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.entries, entries)&&(identical(other.status, status) || other.status == status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Ranking&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.entries, entries)&&(identical(other.status, status) || other.status == status)&&(identical(other.hasActivity, hasActivity) || other.hasActivity == hasActivity));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,year,const DeepCollectionEquality().hash(entries),status);
+int get hashCode => Object.hash(runtimeType,year,const DeepCollectionEquality().hash(entries),status,hasActivity);
 
 @override
 String toString() {
-  return 'Ranking(year: $year, entries: $entries, status: $status)';
+  return 'Ranking(year: $year, entries: $entries, status: $status, hasActivity: $hasActivity)';
 }
 
 
@@ -318,7 +325,7 @@ abstract mixin class $RankingCopyWith<$Res>  {
   factory $RankingCopyWith(Ranking value, $Res Function(Ranking) _then) = _$RankingCopyWithImpl;
 @useResult
 $Res call({
- LionsYear year, List<RankingEntry> entries, YearStatus status
+ LionsYear year, List<RankingEntry> entries, YearStatus status, bool hasActivity
 });
 
 
@@ -335,12 +342,13 @@ class _$RankingCopyWithImpl<$Res>
 
 /// Create a copy of Ranking
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? year = null,Object? entries = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? year = null,Object? entries = null,Object? status = null,Object? hasActivity = null,}) {
   return _then(_self.copyWith(
 year: null == year ? _self.year : year // ignore: cast_nullable_to_non_nullable
 as LionsYear,entries: null == entries ? _self.entries : entries // ignore: cast_nullable_to_non_nullable
 as List<RankingEntry>,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as YearStatus,
+as YearStatus,hasActivity: null == hasActivity ? _self.hasActivity : hasActivity // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of Ranking
@@ -434,10 +442,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status,  bool hasActivity)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Ranking() when $default != null:
-return $default(_that.year,_that.entries,_that.status);case _:
+return $default(_that.year,_that.entries,_that.status,_that.hasActivity);case _:
   return orElse();
 
 }
@@ -455,10 +463,10 @@ return $default(_that.year,_that.entries,_that.status);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status,  bool hasActivity)  $default,) {final _that = this;
 switch (_that) {
 case _Ranking():
-return $default(_that.year,_that.entries,_that.status);case _:
+return $default(_that.year,_that.entries,_that.status,_that.hasActivity);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -475,10 +483,10 @@ return $default(_that.year,_that.entries,_that.status);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LionsYear year,  List<RankingEntry> entries,  YearStatus status,  bool hasActivity)?  $default,) {final _that = this;
 switch (_that) {
 case _Ranking() when $default != null:
-return $default(_that.year,_that.entries,_that.status);case _:
+return $default(_that.year,_that.entries,_that.status,_that.hasActivity);case _:
   return null;
 
 }
@@ -490,7 +498,7 @@ return $default(_that.year,_that.entries,_that.status);case _:
 
 
 class _Ranking extends Ranking {
-  const _Ranking({required this.year, required final  List<RankingEntry> entries, required this.status}): _entries = entries,super._();
+  const _Ranking({required this.year, required final  List<RankingEntry> entries, required this.status, required this.hasActivity}): _entries = entries,super._();
   
 
 @override final  LionsYear year;
@@ -502,6 +510,14 @@ class _Ranking extends Ranking {
 }
 
 @override final  YearStatus status;
+/// Houve alguma atividade lançada neste ano leonístico.
+///
+/// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
+/// defeito que este campo corrige. Um clube com quarenta associados num
+/// ano em que nada foi lançado tem quarenta linhas zeradas: [entries] está
+/// cheio, e mesmo assim não há ranking nenhum para mostrar — há um aviso a
+/// dar. Quem decide isso é o domínio, não a tela.
+@override final  bool hasActivity;
 
 /// Create a copy of Ranking
 /// with the given fields replaced by the non-null parameter values.
@@ -513,16 +529,16 @@ _$RankingCopyWith<_Ranking> get copyWith => __$RankingCopyWithImpl<_Ranking>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ranking&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other._entries, _entries)&&(identical(other.status, status) || other.status == status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ranking&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other._entries, _entries)&&(identical(other.status, status) || other.status == status)&&(identical(other.hasActivity, hasActivity) || other.hasActivity == hasActivity));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,year,const DeepCollectionEquality().hash(_entries),status);
+int get hashCode => Object.hash(runtimeType,year,const DeepCollectionEquality().hash(_entries),status,hasActivity);
 
 @override
 String toString() {
-  return 'Ranking(year: $year, entries: $entries, status: $status)';
+  return 'Ranking(year: $year, entries: $entries, status: $status, hasActivity: $hasActivity)';
 }
 
 
@@ -533,7 +549,7 @@ abstract mixin class _$RankingCopyWith<$Res> implements $RankingCopyWith<$Res> {
   factory _$RankingCopyWith(_Ranking value, $Res Function(_Ranking) _then) = __$RankingCopyWithImpl;
 @override @useResult
 $Res call({
- LionsYear year, List<RankingEntry> entries, YearStatus status
+ LionsYear year, List<RankingEntry> entries, YearStatus status, bool hasActivity
 });
 
 
@@ -550,12 +566,13 @@ class __$RankingCopyWithImpl<$Res>
 
 /// Create a copy of Ranking
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? year = null,Object? entries = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? year = null,Object? entries = null,Object? status = null,Object? hasActivity = null,}) {
   return _then(_Ranking(
 year: null == year ? _self.year : year // ignore: cast_nullable_to_non_nullable
 as LionsYear,entries: null == entries ? _self._entries : entries // ignore: cast_nullable_to_non_nullable
 as List<RankingEntry>,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as YearStatus,
+as YearStatus,hasActivity: null == hasActivity ? _self.hasActivity : hasActivity // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
