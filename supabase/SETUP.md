@@ -63,13 +63,33 @@ psql -tAc "select coalesce((select defaclacl::text from pg_default_acl
    'NENHUMA LINHA - PUBLIC ainda recebe execute');"
 ```
 
-**Uma limitação que fica registrada.** O padrão do schema tem duas linhas, uma do
-papel `postgres` e outra de `supabase_admin`. A migration roda como `postgres` e
-só alcança a própria — a de `supabase_admin` continua concedendo `execute` a
-`anon`. Não afeta este projeto, cujas migrations criam função sempre como
-`postgres`, mas função criada por `supabase_admin` (pelo painel, por exemplo)
-nasceria aberta. O caso `canario_do_teste` de `supabase/test/rls_test.sql` só
-cobre o caminho do `postgres`.
+### A linha do `supabase_admin` fica aberta, e não há o que fazer
+
+O padrão de `public` tem **duas** linhas, uma do papel `postgres` e outra do
+`supabase_admin`. A 0010 roda como `postgres` e só alcança a própria; a do
+`supabase_admin` continua concedendo `execute` a `anon`.
+
+**Não tente fechar por migration — não é possível.** `postgres` não é superuser
+nem membro de `supabase_admin`, então `alter default privileges for role
+supabase_admin` responde permissão negada. Quem alcança aquela linha é o próprio
+`supabase_admin` ou o suporte do Supabase.
+
+E o alcance real é nenhum: as **28** funções de `public` pertencem todas a
+`postgres`, nenhuma a `supabase_admin`. Aquela linha existe e nunca produziu
+função neste schema.
+
+**Se um dia importar, o caminho não é migration.** A varredura do Grupo 3 de
+`supabase/test/rls_test.sql` é agnóstica a dono — lista toda função de `public`
+alcançável por `anon`, não importa quem a criou. Então o vão é *detectável*, só
+não é *prevenível*. Basta rodar a consulta nº 1 acima contra produção, de vez em
+quando.
+
+O que **não** vale a pena é colocar isso no CI: o job roda contra um Postgres
+limpo, onde `supabase_admin` não existe, e cobrir o caso exigiria a senha do
+banco de produção nos secrets do GitHub — custo de segurança maior que o risco
+que remove.
+
+Pela mesma razão, o caso `canario_do_teste` cobre só o caminho do `postgres`.
 
 ## Configuração feita no painel
 
