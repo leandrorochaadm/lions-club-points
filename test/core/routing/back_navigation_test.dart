@@ -1,0 +1,129 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_router.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
+
+/// Toda tela interna precisa ter como voltar.
+///
+/// No iPhone o app roda instalado, em tela cheia: **não há** botão de voltar do
+/// sistema nem barra do navegador. Se a tela não oferece a saída, o usuário
+/// fica preso — e a única alternativa dele é fechar o app.
+///
+/// São duas garantias diferentes, e as duas precisam valer:
+///
+/// 1. **a pilha** — o endereço casa uma hierarquia de páginas, então voltar
+///    devolve à tela de onde se veio (este arquivo);
+/// 2. **o destino fixo** — quem abriu um link direto chega sem histórico, e aí
+///    a seta usa o endereço pai (`Routes.parentOf`).
+class _FakeAuth implements AuthRepository {
+  @override
+  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+
+  @override
+  bool get mustChangePassword => false;
+
+  /// Sessão nula: o redirecionamento nem é exercitado aqui — o que se mede é a
+  /// forma da árvore de rotas, não quem pode alcançá-la.
+  @override
+  Session? get currentSession => null;
+
+  @override
+  Future<Result<void>> signOut() async => const Result<void>.success(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Endereços concretos de todas as telas internas, com o pai de cada um.
+///
+/// A lista é a especificação: tela nova entra aqui, e o teste cobra a saída.
+const Map<String, String> _telasInternas = {
+  // Público, por slug — o ranking é a raiz.
+  '/c/lions-ji-parana-7k2m/2026-2027/pontos':
+      '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1':
+      '/c/lions-ji-parana-7k2m/2026-2027',
+
+  // Logado — o ranking do clube é a raiz.
+  '/clube/associados': '/clube',
+  '/clube/associados/colar': '/clube/associados',
+  '/clube/associados/m1': '/clube/associados',
+  '/clube/atividades': '/clube',
+  '/clube/atividades/nova': '/clube/atividades',
+  '/clube/atividades/a1/editar': '/clube/atividades',
+  '/clube/atividades/a1/presenca': '/clube/atividades',
+  '/clube/avulsos': '/clube',
+  '/clube/avulsos/novo': '/clube/avulsos',
+  '/clube/tipos-atividade': '/clube',
+  '/clube/motivos': '/clube',
+  '/clube/acessos': '/clube',
+  '/clube/encerrar-ano': '/clube',
+};
+
+void main() {
+  group('Routes.parentOf — destino quando não há histórico', () {
+    _telasInternas.forEach((endereco, pai) {
+      test('$endereco volta para $pai', () {
+        expect(Routes.parentOf(endereco), pai);
+      });
+    });
+
+    test('o ranking do clube é fim de linha', () {
+      expect(Routes.parentOf(Routes.club), isNull);
+    });
+
+    test('o ranking público é fim de linha', () {
+      expect(Routes.parentOf('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
+    });
+
+    test('a entrada e a troca de senha são fim de linha', () {
+      expect(Routes.parentOf('/'), isNull);
+      expect(Routes.parentOf(Routes.newPassword), isNull);
+      expect(Routes.parentOf(Routes.registerClub), isNull);
+      expect(Routes.parentOf(Routes.admin), isNull);
+    });
+
+    test('segmento intermediário que não é tela é pulado', () {
+      // `/clube/atividades/a1` não existe: voltar de "editar" vai para a lista.
+      expect(
+        Routes.parentOf('/clube/atividades/a1/editar'),
+        '/clube/atividades',
+      );
+    });
+  });
+
+  group('árvore de rotas — a pilha empilha de verdade', () {
+    late ProviderContainer container;
+
+    setUp(() {
+      container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())],
+      );
+      addTearDown(container.dispose);
+    });
+
+    _telasInternas.forEach((endereco, pai) {
+      test('$endereco casa uma pilha com o pai abaixo', () {
+        final router = container.read(appRouterProvider);
+        addTearDown(router.dispose);
+
+        final matches = router.configuration
+            .findMatch(Uri.parse(endereco))
+            .matches;
+
+        // Mais de uma página casada é o que torna `Navigator.canPop()`
+        // verdadeiro — sem isso a seta de voltar não tem o que fazer.
+        expect(
+          matches.length,
+          greaterThan(1),
+          reason: '$endereco caiu como rota solta, sem $pai abaixo na pilha',
+        );
+      });
+    });
+  });
+}

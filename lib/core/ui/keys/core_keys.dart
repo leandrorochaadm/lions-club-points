@@ -69,4 +69,8 @@ abstract final class InstallBannerKeys {
 /// Chaves de `AppScaffold`.
 abstract final class AppScaffoldKeys {
   static const Key scaffold = Key('app-scaffold-root');
+
+  /// Seta de voltar. No iPhone instalado é a **única** saída da tela: não há
+  /// botão do sistema nem barra do navegador.
+  static const Key backButton = Key('app-scaffold-back');
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
@@ -33,14 +35,16 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       key: AppScaffoldKeys.scaffold,
       appBar: (title != null || titleWidget != null)
           ? AppBar(
               title: titleWidget ?? Text(title!),
               actions: actions,
-              automaticallyImplyLeading: showBack && canPop,
+              // A gaveta tem precedência: onde ela existe, o canto esquerdo é o
+              // menu, e o `AppBar` monta o ícone sozinho.
+              automaticallyImplyLeading: drawer != null,
+              leading: drawer != null ? null : _leading(context),
             )
           : null,
       drawer: drawer,
@@ -51,6 +55,33 @@ class AppScaffold extends StatelessWidget {
       bottomNavigationBar: bottomBar == null
           ? null
           : _Centered(shrinkWrap: true, child: bottomBar!),
+    );
+  }
+
+  /// Seta de voltar.
+  ///
+  /// Não basta olhar a pilha do `Navigator`: no iPhone o app roda instalado, em
+  /// tela cheia, **sem** botão de voltar do sistema e sem a barra do navegador
+  /// — e quem abre um link direto (o caso do WhatsApp) chega com a pilha vazia.
+  /// Então, quando não há para onde voltar, a seta vai para o endereço pai;
+  /// só desaparece de fato nas telas que são fim de linha.
+  Widget? _leading(BuildContext context) {
+    if (!showBack) return null;
+
+    final router = GoRouter.maybeOf(context);
+    final canPop = Navigator.of(context).canPop();
+    final parent = Routes.parentOf(router?.state.uri.path ?? '');
+    if (!canPop && parent == null) return null;
+
+    return BackButton(
+      key: AppScaffoldKeys.backButton,
+      onPressed: () {
+        // Voltar pela pilha do roteador mantém a URL em dia — é o que faz o
+        // botão do navegador e o gesto do iOS contarem a mesma história.
+        if (router != null && router.canPop()) return router.pop();
+        if (canPop) return Navigator.of(context).pop();
+        router?.go(parent!);
+      },
     );
   }
 }

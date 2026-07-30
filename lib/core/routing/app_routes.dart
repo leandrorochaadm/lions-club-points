@@ -74,4 +74,74 @@ abstract final class Routes {
   /// Link divulgável do clube, o que vai no rodapé da mensagem do WhatsApp.
   /// Sem o ano: é o endereço curto, que **nunca muda**.
   static String shareLink(String host, String slug) => '$host/c/$slug';
+
+  // ── Voltar ───────────────────────────────────────────────────────────────
+
+  /// Endereços que são fim de linha: deles não se volta para dentro do app.
+  ///
+  /// O ranking — logado e público — é a tela principal; a entrada e a área do
+  /// administrador não têm acima.
+  static const List<String> _roots = [
+    '/',
+    club,
+    admin,
+    newPassword,
+    registerClub,
+    publicRanking,
+  ];
+
+  /// Todos os endereços declarados, na forma de padrão de segmentos.
+  static const List<String> _all = [
+    ..._roots,
+    publicClub,
+    publicPointsTable,
+    publicStatement,
+    members,
+    pasteMembers,
+    memberStatement,
+    activities,
+    newActivity,
+    editActivity,
+    attendance,
+    bonusEntries,
+    newBonusEntry,
+    activityTypes,
+    bonusReasons,
+    accesses,
+    closeYear,
+  ];
+
+  /// Para onde voltar quando **não há histórico** — o caso do link colado no
+  /// WhatsApp e, principalmente, do app instalado no iPhone, que não tem botão
+  /// de voltar do sistema nem barra do navegador.
+  ///
+  /// Sobe segmento a segmento até achar um endereço que existe de verdade:
+  /// `/clube/atividades/<id>/editar` volta para `/clube/atividades`, porque
+  /// `/clube/atividades/<id>` não é tela nenhuma. `null` quer dizer fim de
+  /// linha — aí não há seta a mostrar.
+  static String? parentOf(String location) {
+    final segments = Uri.parse(location).pathSegments;
+    if (_matchesAny(segments, _roots)) return null;
+
+    for (var cut = segments.length - 1; cut > 0; cut--) {
+      final candidate = segments.take(cut).toList();
+      if (_matchesAny(candidate, _all)) return '/${candidate.join('/')}';
+    }
+    return null;
+  }
+
+  static bool _matchesAny(List<String> segments, List<String> patterns) =>
+      patterns.any((pattern) => _matches(segments, pattern));
+
+  /// Compara segmento a segmento; trecho que começa com `:` é parâmetro e casa
+  /// com qualquer valor.
+  static bool _matches(List<String> segments, String pattern) {
+    final expected = Uri.parse(pattern).pathSegments;
+    if (expected.length != segments.length) return false;
+    for (var i = 0; i < expected.length; i++) {
+      if (expected[i].startsWith(':')) continue;
+      if (expected[i] != segments[i]) return false;
+    }
+    return true;
+  }
 }
