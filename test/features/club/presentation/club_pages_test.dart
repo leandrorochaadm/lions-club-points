@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
@@ -13,17 +17,20 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
+import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
 import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/pump_app.dart';
 
@@ -49,10 +56,17 @@ const _club = Club(
 class _SpyAccessRepository implements ClubAccessRepository {
   ({ClubRole role, String memberId, String authUserId})? granted;
   ClubRole? resetFor;
+  ({String accessId, String memberId, String authUserId})? transferred;
+
+  /// Quando preenchido, `grant`/`resetAccess`/`transfer` devolvem esta falha
+  /// em vez de sucesso.
+  Failure? failWith;
 
   @override
   Future<Result<String>> resetAccess(ClubRole role) async {
     resetFor = role;
+    final failure = failWith;
+    if (failure != null) return Result<String>.failure(failure);
     return const Result<String>.success('69999990002');
   }
 
@@ -64,6 +78,24 @@ class _SpyAccessRepository implements ClubAccessRepository {
     required String authUserId,
   }) async {
     granted = (role: role, memberId: memberId, authUserId: authUserId);
+    final failure = failWith;
+    if (failure != null) return Result<void>.failure(failure);
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> transfer({
+    required String accessId,
+    required String memberId,
+    required String authUserId,
+  }) async {
+    transferred = (
+      accessId: accessId,
+      memberId: memberId,
+      authUserId: authUserId,
+    );
+    final failure = failWith;
+    if (failure != null) return Result<void>.failure(failure);
     return const Result<void>.success(null);
   }
 
@@ -109,8 +141,52 @@ class _DuplicateRegisterClub implements ClubRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
+/// Caso de uso de cadastro que sempre dá certo, com o [registered] combinado.
+class _SuccessRegisterClub implements ClubRepository {
+  @override
+  Future<Result<Club>> register({
+    required ClubDraft draft,
+    required String slug,
+    required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
+  }) async => const Result<Club>.success(_club);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Sempre falha com uma falha sem campo — o caso da faixa genérica.
+class _NetworkFailRegisterClub implements ClubRepository {
+  @override
+  Future<Result<Club>> register({
+    required ClubDraft draft,
+    required String slug,
+    required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryAuthUserId,
+  }) async => const Result<Club>.failure(NetworkFailure());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
 Future<void> _fillClubForm(WidgetTester tester) async {
-  final fields = find.byType(TextFormField);
+  const keys = [
+    RegisterClubKeys.nameField,
+    RegisterClubKeys.cnpjField,
+    RegisterClubKeys.cityField,
+    RegisterClubKeys.stateField,
+    RegisterClubKeys.divisionField,
+    RegisterClubKeys.districtField,
+    RegisterClubKeys.addressField,
+    RegisterClubKeys.presidentNameField,
+    RegisterClubKeys.presidentPhoneField,
+    RegisterClubKeys.secretaryNameField,
+    RegisterClubKeys.secretaryPhoneField,
+  ];
   const values = [
     'Lions Clube de Ji-Paraná',
     '12345678000195',
@@ -125,10 +201,14 @@ Future<void> _fillClubForm(WidgetTester tester) async {
     '69999990002',
   ];
   for (var i = 0; i < values.length; i++) {
-    await tester.enterText(fields.at(i), values[i]);
+    await tester.enterText(find.byKey(keys[i]), values[i]);
   }
   await tester.pump();
 }
+
+/// Localiza o botão de envio dentro de uma `SubmitBar` pela sua [key].
+Finder _submitButtonOf(Key key) =>
+    find.descendant(of: find.byKey(key), matching: find.byType(ElevatedButton));
 
 void main() {
   group('validação de forma dos campos', () {
@@ -163,7 +243,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Cadastrar e começar'));
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
       await tester.pumpAndSettle();
 
       expect(find.text('Preencha este campo.'), findsWidgets);
@@ -194,7 +274,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await _fillClubForm(tester);
-        await tester.tap(find.text('Cadastrar e começar'));
+        await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
         await tester.pumpAndSettle();
 
         // O usecase chegou ao repositório: a conta foi criada antes.
@@ -207,9 +287,155 @@ void main() {
         expect(find.textContaining('presidente atual'), findsNothing);
       },
     );
+
+    testWidgets('falha sem campo aponta faixa genérica, não o CNPJ', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(
+                _NetworkFailRegisterClub(),
+                SlugGenerator(),
+                _signUpOk,
+                _signUpOk,
+                _createAccountOk,
+              ),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
+
+    testWidgets('sucesso com secretário pronto mostra o acesso antes de sair', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          registerClubProvider.overrideWithValue(
+            RegisterClub(
+              _SuccessRegisterClub(),
+              SlugGenerator(),
+              _signUpOk,
+              _signUpOk,
+              _createAccountOk,
+            ),
+          ),
+        ],
+      );
+      await pumpAppWithRouter(
+        tester,
+        const RegisterClubPage(),
+        container: container,
+        destinations: const [Routes.club],
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      // O acesso do secretário aparece antes de sair da tela.
+      expect(find.text('Carlos já pode entrar'), findsOneWidget);
+
+      await tester.tap(find.byKey(AccessCreatedDialogKeys.laterButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: ${Routes.club}'), findsOneWidget);
+    });
   });
 
   group('quem tem acesso', () {
+    testWidgets('erro ao carregar o clube oferece tentar de novo', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
+        // `pumpAndSettle` nunca assenta.
+        retry: (count, error) => null,
+        overrides: [
+          currentClubProvider.overrideWith(
+            (ref) async => throw const NetworkFailure(),
+          ),
+        ],
+      );
+
+      await pumpApp(tester, const AccessesPage(), container: container);
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      // O retry invalida e tenta de novo — a falha persiste, mas o botão não
+      // quebra a tela: a mensagem de erro continua visível.
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
+
+    testWidgets('erro ao carregar os acessos oferece tentar de novo', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        retry: (count, error) => null,
+        overrides: [
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubAccessesProvider(
+            'c1',
+          ).overrideWith((ref) async => throw const NetworkFailure()),
+          clubMembersProvider('c1').overrideWith((ref) async => const []),
+        ],
+      );
+
+      await pumpApp(tester, const AccessesPage(), container: container);
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
+
+    testWidgets('mostra a conta de quem já tem acesso', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubAccessesProvider('c1').overrideWith(
+            (ref) async => const [
+              ClubAccess(
+                id: 'ac1',
+                clubId: 'c1',
+                role: ClubRole.secretary,
+                memberId: 'm2',
+                memberName: 'Carlos Souza',
+                authUserId: 'u2',
+                identity: 'carlos@gmail.com',
+              ),
+            ],
+          ),
+          clubMembersProvider('c1').overrideWith((ref) async => const []),
+        ],
+      );
+
+      await pumpApp(tester, const AccessesPage(), container: container);
+      await tester.pumpAndSettle();
+
+      expect(find.text('carlos@gmail.com'), findsOneWidget);
+    });
+
     testWidgets('o aviso de saída do ranking aparece antes de confirmar', (
       tester,
     ) async {
@@ -244,12 +470,14 @@ void main() {
       await pumpApp(tester, const AccessesPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.tap(find.byKey(AccessesKeys.moreMenu(ClubRole.secretary)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Trocar pessoa').last);
+      await tester.tap(
+        find.byKey(AccessesKeys.changeOption(ClubRole.secretary)),
+      );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Ana Costa'));
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m1')));
       await tester.pumpAndSettle();
 
       expect(
@@ -261,6 +489,85 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Confirmar'), findsOneWidget);
+    });
+  });
+
+  group('trocar a pessoa do cargo', () {
+    ProviderContainer container(_SpyAccessRepository accesses) =>
+        ProviderContainer(
+          overrides: [
+            currentClubProvider.overrideWith((ref) async => _club),
+            clubAccessRepositoryProvider.overrideWithValue(accesses),
+            clubAccessesProvider('c1').overrideWith(
+              (ref) async => const [
+                ClubAccess(
+                  id: 'ac1',
+                  clubId: 'c1',
+                  role: ClubRole.secretary,
+                  memberId: 'm2',
+                  memberName: 'Carlos Souza',
+                  authUserId: 'u2',
+                ),
+              ],
+            ),
+            clubMembersProvider('c1').overrideWith(
+              (ref) async => const [
+                Member(
+                  id: 'm1',
+                  clubId: 'c1',
+                  firstName: 'Ana',
+                  lastName: 'Costa',
+                ),
+              ],
+            ),
+          ],
+        );
+
+    Future<void> startChange(WidgetTester tester) async {
+      await tester.tap(find.byKey(AccessesKeys.moreMenu(ClubRole.secretary)));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(AccessesKeys.changeOption(ClubRole.secretary)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('confirmado, transfere o acesso para o novo associado', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await startChange(tester);
+
+      expect(accesses.transferred?.accessId, 'ac1');
+      expect(accesses.transferred?.memberId, 'm1');
+    });
+
+    testWidgets('falha na transferência mostra a mensagem da falha', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository()
+        ..failWith = const NetworkFailure();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await startChange(tester);
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
     });
   });
 
@@ -298,7 +605,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ninguém com acesso ainda'), findsNWidgets(2));
-      expect(find.text('Dar acesso'), findsNWidgets(2));
+      expect(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(AccessesKeys.grantButton(ClubRole.secretary)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('pede o associado e o WhatsApp, e avisa antes de confirmar', (
@@ -312,17 +626,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Dar acesso').first);
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Carlos Souza'));
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
       await tester.pumpAndSettle();
 
       // Um campo só: o número é o login e também a senha inicial. Não há
       // usuário nem senha a inventar.
       expect(find.text('Acesso de Carlos Souza'), findsOneWidget);
-      expect(find.byType(TextFormField), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField), '(69) 99999-0002');
-      await tester.tap(find.text('Confirmar'));
+      expect(find.byKey(AccessesKeys.whatsAppField), findsOneWidget);
+      await tester.enterText(
+        find.byKey(AccessesKeys.whatsAppField),
+        '(69) 99999-0002',
+      );
+      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
       await tester.pumpAndSettle();
 
       // O aviso exigido pelo requisito, antes de qualquer escrita.
@@ -352,20 +671,108 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Dar acesso').first);
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Carlos Souza'));
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField), '69999990002');
-      await tester.tap(find.text('Confirmar'));
+      await tester.enterText(
+        find.byKey(AccessesKeys.whatsAppField),
+        '69999990002',
+      );
+      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Confirmar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Carlos já pode entrar'), findsOneWidget);
-      expect(find.text('Copiar para o WhatsApp'), findsOneWidget);
+      expect(find.byKey(AccessCreatedDialogKeys.copyButton), findsOneWidget);
       // A credencial fica à vista, porque também é ditada por telefone.
       expect(find.text('69999990002'), findsNWidgets(2));
+    });
+
+    testWidgets('copiar a mensagem leva o texto para a área de transferência', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository();
+
+      // O `flutter_test` já intercepta o canal de clipboard, mas o
+      // round-trip via `Clipboard.getData` trava neste ambiente — a chamada
+      // pelo canal é o suficiente para conferir o que foi copiado.
+      final copiado = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copiado.add((call.arguments as Map)['text'] as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(AccessesKeys.whatsAppField),
+        '69999990002',
+      );
+      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(AccessCreatedDialogKeys.copyButton));
+      await tester.pumpAndSettle();
+
+      expect(copiado.single, contains('Carlos, você já pode lançar'));
+      expect(
+        find.text('Mensagem copiada. Cole na conversa com essa pessoa.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('falha ao conceder acesso mostra a mensagem da falha', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository()
+        ..failWith = const NetworkFailure();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(AccessesKeys.whatsAppField),
+        '69999990002',
+      );
+      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
     });
 
     testWidgets('telefone incompleto não cria acesso nenhum', (tester) async {
@@ -377,17 +784,44 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Dar acesso').first);
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Carlos Souza'));
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), '99999');
-      await tester.tap(find.text('Confirmar'));
+      await tester.enterText(find.byKey(AccessesKeys.whatsAppField), '99999');
+      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
       await tester.pumpAndSettle();
 
       expect(find.text('Telefone inválido.'), findsOneWidget);
       expect(accesses.granted, isNull);
+    });
+
+    testWidgets('voltar no diálogo de WhatsApp não cria acesso', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AccessesKeys.whatsAppBack));
+      await tester.pumpAndSettle();
+
+      expect(accesses.granted, isNull);
+      // O diálogo fechou sem abrir o de confirmação.
+      expect(find.text('Confirmar'), findsNothing);
     });
   });
 
@@ -414,9 +848,11 @@ void main() {
         );
 
     Future<void> abrirMenu(WidgetTester tester) async {
-      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.tap(find.byKey(AccessesKeys.moreMenu(ClubRole.secretary)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Devolver o acesso').last);
+      await tester.tap(
+        find.byKey(AccessesKeys.resetOption(ClubRole.secretary)),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -481,7 +917,26 @@ void main() {
 
       expect(accesses.resetFor, ClubRole.secretary);
       expect(find.text('Carlos já pode entrar'), findsOneWidget);
-      expect(find.text('Copiar para o WhatsApp'), findsOneWidget);
+      expect(find.byKey(AccessCreatedDialogKeys.copyButton), findsOneWidget);
+    });
+
+    testWidgets('falha ao devolver o acesso mostra a mensagem da falha', (
+      tester,
+    ) async {
+      final accesses = _SpyAccessRepository()
+        ..failWith = const NetworkFailure();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await abrirMenu(tester);
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
     });
   });
 
@@ -510,6 +965,56 @@ void main() {
         ),
       ],
     );
+
+    testWidgets('erro ao carregar o clube oferece tentar de novo', (
+      tester,
+    ) async {
+      final errorContainer = ProviderContainer(
+        retry: (count, error) => null,
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+          currentClubProvider.overrideWith(
+            (ref) async => throw const NetworkFailure(),
+          ),
+        ],
+      );
+
+      await pumpApp(tester, const CloseYearPage(), container: errorContainer);
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
+
+    testWidgets('erro ao carregar o ranking oferece tentar de novo', (
+      tester,
+    ) async {
+      final errorContainer = ProviderContainer(
+        retry: (count, error) => null,
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubRankingProvider(
+            'c1',
+            _year,
+          ).overrideWith((ref) async => throw const NetworkFailure()),
+        ],
+      );
+
+      await pumpApp(tester, const CloseYearPage(), container: errorContainer);
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
 
     testWidgets('mostra o associado mais atuante e o que o encerramento faz', (
       tester,
@@ -553,6 +1058,26 @@ void main() {
       expect(find.text('Ana Costa'), findsOneWidget);
     });
 
+    testWidgets('ninguém pontuou ainda no ano', (tester) async {
+      await pumpApp(
+        tester,
+        const CloseYearPage(),
+        container: container(
+          scores: const [
+            MemberScore(
+              memberId: 'm1',
+              fullName: 'Maria Silva',
+              points: 0,
+              participations: 0,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ninguém pontuou neste ano.'), findsOneWidget);
+    });
+
     testWidgets('ano já encerrado não pode ser encerrado de novo', (
       tester,
     ) async {
@@ -567,5 +1092,223 @@ void main() {
 
       expect(find.text('Ano encerrado'), findsOneWidget);
     });
+
+    testWidgets('voltar no segundo toque não encerra o ano', (tester) async {
+      await pumpApp(tester, const CloseYearPage(), container: container());
+      await tester.pumpAndSettle();
+
+      await tester.tap(_submitButtonOf(CloseYearKeys.submitBar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+
+      // A confirmação some e a tela continua igual, sem faixa de erro.
+      expect(find.text('Encerrar o ano'), findsOneWidget);
+    });
+
+    testWidgets('confirmado, encerra o ano e sai da tela', (tester) async {
+      final succeedingContainer = ProviderContainer(
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubRankingProvider('c1', _year).overrideWith(
+            (ref) async => Ranking.from(
+              year: _year,
+              scores: const [
+                MemberScore(
+                  memberId: 'm1',
+                  fullName: 'Maria Silva',
+                  points: 120,
+                  participations: 12,
+                ),
+              ],
+              status: YearStatus.open(_year),
+              hasActivity: true,
+            ),
+          ),
+          closeYearProvider.overrideWith(
+            (ref) => CloseYear(_SuccessCloseYearRepository()),
+          ),
+        ],
+      );
+      await pumpAppWithRouter(
+        tester,
+        const CloseYearPage(),
+        container: succeedingContainer,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(_submitButtonOf(CloseYearKeys.submitBar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Encerrar o ano').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ano encerrado.'), findsOneWidget);
+    });
+
+    testWidgets('falha ao encerrar mostra a mensagem da falha', (tester) async {
+      final failingContainer = ProviderContainer(
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubRankingProvider('c1', _year).overrideWith(
+            (ref) async => Ranking.from(
+              year: _year,
+              scores: const [
+                MemberScore(
+                  memberId: 'm1',
+                  fullName: 'Maria Silva',
+                  points: 120,
+                  participations: 12,
+                ),
+              ],
+              status: YearStatus.open(_year),
+              hasActivity: true,
+            ),
+          ),
+          closeYearProvider.overrideWith(
+            (ref) => CloseYear(_FailingCloseYearRepository()),
+          ),
+        ],
+      );
+
+      await pumpApp(tester, const CloseYearPage(), container: failingContainer);
+      await tester.pumpAndSettle();
+
+      await tester.tap(_submitButtonOf(CloseYearKeys.submitBar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Encerrar o ano').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
   });
+
+  group('menu do clube', () {
+    ProviderContainer container() => ProviderContainer();
+
+    Future<void> pump(WidgetTester tester, ProviderContainer container) async {
+      final key = GlobalKey<ScaffoldState>();
+      await pumpAppWithRouter(
+        tester,
+        Scaffold(key: key, drawer: const ClubMenu(), body: const SizedBox()),
+        container: container,
+        destinations: const [
+          Routes.activities,
+          Routes.members,
+          Routes.bonusEntries,
+          Routes.activityTypes,
+          Routes.bonusReasons,
+          Routes.accesses,
+          Routes.closeYear,
+          Routes.home,
+        ],
+      );
+      await tester.pumpAndSettle();
+      key.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+    }
+
+    for (final item in [
+      (ClubMenuKeys.activitiesItem, Routes.activities),
+      (ClubMenuKeys.membersItem, Routes.members),
+      (ClubMenuKeys.bonusItem, Routes.bonusEntries),
+      (ClubMenuKeys.activityTypesItem, Routes.activityTypes),
+      (ClubMenuKeys.bonusReasonsItem, Routes.bonusReasons),
+      (ClubMenuKeys.accessesItem, Routes.accesses),
+      (ClubMenuKeys.closeYearItem, Routes.closeYear),
+    ]) {
+      testWidgets('item ${item.$2} leva à tela correspondente', (tester) async {
+        await pump(tester, container());
+
+        await tester.tap(find.byKey(item.$1));
+        await tester.pumpAndSettle();
+
+        expect(find.text('destino: ${item.$2}'), findsOneWidget);
+      });
+    }
+
+    testWidgets('sair encerra a sessão e volta para a entrada', (tester) async {
+      // `Routes.home` é a própria raiz ('/'), então o menu precisa de um
+      // caminho inicial diferente para o teste distinguir "ainda no menu" de
+      // "voltou para a entrada".
+      final fakeClient = SupabaseClient(
+        'https://exemplo.supabase.co',
+        'chave-de-teste',
+        // Sem isto, o `GoTrueClient` agenda um timer de renovação automática
+        // que fica pendente e derruba o teste ao final.
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      );
+      final container2 = ProviderContainer(
+        overrides: [supabaseClientProvider.overrideWithValue(fakeClient)],
+      );
+      addTearDown(container2.dispose);
+
+      final scaffoldKey = GlobalKey<ScaffoldState>();
+      final router = GoRouter(
+        initialLocation: '/menu',
+        routes: [
+          GoRoute(
+            path: Routes.home,
+            builder: (context, state) => Text('destino: ${state.uri.path}'),
+          ),
+          GoRoute(
+            path: '/menu',
+            builder: (context, state) => Scaffold(
+              key: scaffoldKey,
+              drawer: const ClubMenu(),
+              body: const SizedBox(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container2,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      scaffoldKey.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ClubMenuKeys.signOutItem));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: ${Routes.home}'), findsOneWidget);
+    });
+  });
+}
+
+/// Repositório cujo encerramento sempre dá certo.
+class _SuccessCloseYearRepository implements ClubRepository {
+  @override
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
+      Result.success(YearStatus.open(year));
+
+  @override
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
+      const Result<void>.success(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Repositório cujo encerramento sempre falha — o ano está aberto, mas a
+/// escrita não vai adiante.
+class _FailingCloseYearRepository implements ClubRepository {
+  @override
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
+      Result.success(YearStatus.open(year));
+
+  @override
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
+      const Result<void>.failure(NetworkFailure());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }

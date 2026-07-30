@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 
 import '../../helpers/pump_app.dart';
@@ -180,15 +181,15 @@ void main() {
     // real — rede lenta, usuário impaciente.
     final envio = await _pumpFormulario(tester);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
     // Enquanto envia, o botão está ocupado pelo indicador e perde o rótulo.
     expect(find.text('Salvar'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    // Toque pelo tipo, e não pelo rótulo, porque o rótulo saiu da tela.
-    await tester.tap(find.byType(ElevatedButton));
+    // Toque pela chave, e não pelo rótulo, porque o rótulo saiu da tela.
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
     expect(
@@ -209,7 +210,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'presença da Ana Costa');
     await tester.pump();
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
     envio.falhar(const NetworkFailure());
     await tester.pumpAndSettle();
@@ -235,7 +236,7 @@ void main() {
     // usuário digitou. Este caso é o que trava aquela ordem.
     final envio = await _pumpFormulario(tester);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
     envio.falhar(const NetworkFailure());
     await tester.pumpAndSettle();
@@ -246,7 +247,7 @@ void main() {
   testWidgets('sucesso sai da tela uma única vez', (tester) async {
     final envio = await _pumpFormulario(tester);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
     envio.concluir();
     await tester.pumpAndSettle();
@@ -297,7 +298,7 @@ void main() {
     );
     final envio = await _pumpFormulario(tester);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
     envio.falhar(failure);
     await tester.pumpAndSettle();
@@ -314,7 +315,7 @@ void main() {
     const failure = ValidationFailure('Escolha ao menos um associado.');
     final envio = await _pumpFormulario(tester);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
     envio.falhar(failure);
     await tester.pumpAndSettle();
@@ -332,7 +333,7 @@ void main() {
     // que o ano fechou.
     expect(find.text(failure.message), findsOneWidget);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(
@@ -350,10 +351,78 @@ void main() {
     // cometeu.
     final envio = await _pumpFormulario(tester, enabled: false);
 
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(envio.host.envios, 0);
     expect(find.byIcon(Icons.error_outline), findsNothing);
+  });
+
+  testWidgets('ação secundária aparece ao lado do botão principal', (
+    tester,
+  ) async {
+    // Usada nos diálogos de confirmação — 'Voltar' ao lado de 'Cancelar
+    // atividade'. Sem ela, o formulário fica só com a ação principal.
+    await pumpApp(
+      tester,
+      Scaffold(
+        bottomNavigationBar: SubmitBar(
+          label: 'Salvar',
+          state: const AsyncData<void>(null),
+          onSubmit: () {},
+          secondary: const OutlinedButton(
+            key: Key('voltar'),
+            onPressed: null,
+            child: Text('Voltar'),
+          ),
+        ),
+      ),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byKey(SubmitBarKeys.secondary), findsOneWidget);
+    expect(find.text('Voltar'), findsOneWidget);
+    expect(find.byKey(SubmitBarKeys.submit), findsOneWidget);
+  });
+
+  testWidgets('ação destrutiva usa a cor de erro do tema', (tester) async {
+    // Cancelar atividade, encerrar ano: o botão precisa se destacar como
+    // destrutivo, na cor de erro — nunca literal, sempre do `Theme`.
+    await pumpApp(
+      tester,
+      Scaffold(
+        bottomNavigationBar: SubmitBar(
+          label: 'Cancelar atividade',
+          state: const AsyncData<void>(null),
+          onSubmit: () {},
+          destructive: true,
+        ),
+      ),
+      container: ProviderContainer(),
+    );
+
+    final buttonFinder = find.descendant(
+      of: find.byKey(SubmitBarKeys.submit),
+      matching: find.byType(ElevatedButton),
+    );
+    final button = tester.widget<ElevatedButton>(buttonFinder);
+    final theme = Theme.of(tester.element(buttonFinder));
+
+    expect(button.style?.backgroundColor?.resolve({}), theme.colorScheme.error);
+    expect(
+      button.style?.foregroundColor?.resolve({}),
+      theme.colorScheme.onError,
+    );
+  });
+
+  testWidgets('a faixa de erro tem chave própria', (tester) async {
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    envio.falhar(const NetworkFailure());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsOneWidget);
   });
 }

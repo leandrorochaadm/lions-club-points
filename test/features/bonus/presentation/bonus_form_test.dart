@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
 import 'package:lions_club_points/features/bonus/domain/repositories/bonus_repository.dart';
@@ -69,20 +71,37 @@ class _SpyBonusEntryRepository implements BonusEntryRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-ProviderContainer _container(_SpyBonusEntryRepository repository) =>
-    ProviderContainer(
-      overrides: [
-        nowProvider.overrideWithValue(DateTime(2026, 9, 3)),
-        currentClubProvider.overrideWith((ref) async => _club),
-        offeredBonusReasonsProvider('c1').overrideWith((ref) async => _reasons),
-        activeMembersProvider('c1').overrideWith((ref) async => _members),
-        yearStatusProvider(
-          'c1',
-          _year,
-        ).overrideWith((ref) async => YearStatus.open(_year)),
-        bonusEntryRepositoryProvider.overrideWithValue(repository),
-      ],
-    );
+ProviderContainer _container(
+  _SpyBonusEntryRepository repository, {
+  Object? clubError,
+  Object? reasonsError,
+  Object? membersError,
+  List<BonusReason> reasons = _reasons,
+}) => ProviderContainer(
+  // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
+  // `pumpAndSettle` nunca assenta.
+  retry: (count, error) => null,
+  overrides: [
+    nowProvider.overrideWithValue(DateTime(2026, 9, 3)),
+    currentClubProvider.overrideWith((ref) async {
+      if (clubError != null) throw clubError;
+      return _club;
+    }),
+    offeredBonusReasonsProvider('c1').overrideWith((ref) async {
+      if (reasonsError != null) throw reasonsError;
+      return reasons;
+    }),
+    activeMembersProvider('c1').overrideWith((ref) async {
+      if (membersError != null) throw membersError;
+      return _members;
+    }),
+    yearStatusProvider(
+      'c1',
+      _year,
+    ).overrideWith((ref) async => YearStatus.open(_year)),
+    bonusEntryRepositoryProvider.overrideWithValue(repository),
+  ],
+);
 
 void main() {
   testWidgets('o valor vem do motivo e não é editável', (tester) async {
@@ -98,6 +117,46 @@ void main() {
     expect(find.widgetWithText(TextField, '20'), findsNothing);
   });
 
+  testWidgets('trocar o motivo no seletor atualiza o valor fixo exibido', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(_SpyBonusEntryRepository()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(BonusEntryFormKeys.reasonField));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Participar de comissão').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vale 15 pontos (fixo)'), findsOneWidget);
+  });
+
+  testWidgets('escolher a data muda o que aparece no campo', (tester) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(_SpyBonusEntryRepository()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('03/09/2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(BonusEntryFormKeys.dateField));
+    await tester.pumpAndSettle();
+
+    // Confirma o mesmo dia já selecionado no seletor (o `showDatePicker`
+    // abre com `_date` como `initialDate`), só para exercer o caminho de
+    // escolha sem depender de qual dia a grade do calendário mostra.
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('03/09/2026'), findsOneWidget);
+  });
+
   testWidgets('sem associado escolhido, o botão fica desabilitado', (
     tester,
   ) async {
@@ -109,9 +168,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).last, 'trouxe o João');
+    await tester.enterText(
+      find.byKey(BonusEntryFormKeys.noteField),
+      'trouxe o João',
+    );
     await tester.pump();
-    await tester.tap(find.text('Lançar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.created, isNull);
@@ -128,9 +190,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(BonusEntryFormKeys.memberCheckbox('m1')));
     await tester.pump();
-    await tester.tap(find.text('Lançar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.created, isNull);
@@ -149,14 +211,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).last, 'comissão da campanha');
-    await tester.tap(find.text('Ana Costa'));
-    await tester.tap(find.text('Maria Silva'));
+    await tester.enterText(
+      find.byKey(BonusEntryFormKeys.noteField),
+      'comissão da campanha',
+    );
+    await tester.tap(find.byKey(BonusEntryFormKeys.memberCheckbox('m1')));
+    await tester.tap(find.byKey(BonusEntryFormKeys.memberCheckbox('m2')));
     await tester.pump();
 
     expect(find.text('2 selecionados'), findsOneWidget);
 
-    await tester.tap(find.text('Lançar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.created?.memberIds, ['m1', 'm2']);
@@ -169,6 +234,7 @@ void main() {
   ) async {
     final repository = _SpyBonusEntryRepository();
     final container = ProviderContainer(
+      retry: (count, error) => null,
       overrides: [
         nowProvider.overrideWithValue(DateTime(2026, 9, 3)),
         currentClubProvider.overrideWith((ref) async => _club),
@@ -187,12 +253,99 @@ void main() {
 
     expect(find.textContaining('foi encerrado'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).last, 'comissão');
-    await tester.tap(find.text('Ana Costa'));
+    await tester.enterText(
+      find.byKey(BonusEntryFormKeys.noteField),
+      'comissão',
+    );
+    await tester.tap(find.byKey(BonusEntryFormKeys.memberCheckbox('m1')));
     await tester.pump();
-    await tester.tap(find.text('Lançar'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.created, isNull);
+  });
+
+  testWidgets('sem motivo oferecido, o botão fica desabilitado', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(_SpyBonusEntryRepository(), reasons: const []),
+    );
+    await tester.pumpAndSettle();
+
+    // Sem motivo, não há valor fixo a mostrar nem lançamento possível.
+    expect(find.textContaining('Vale'), findsNothing);
+    final button = tester.widget<ElevatedButton>(
+      find.descendant(
+        of: find.byKey(SubmitBarKeys.submit),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    expect(button.enabled, isFalse);
+  });
+
+  testWidgets('falha ao carregar o clube oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(
+        _SpyBonusEntryRepository(),
+        clubError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar os motivos oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(
+        _SpyBonusEntryRepository(),
+        reasonsError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar os associados oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const BonusEntryFormPage(),
+      container: _container(
+        _SpyBonusEntryRepository(),
+        membersError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
   });
 }

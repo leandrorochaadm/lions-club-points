@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:lions_club_points/features/auth/presentation/login_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../helpers/pump_app.dart';
+
+/// Tela de entrada — o primeiro contato de quem lança presença ou pontos.
+class _FakeAuth implements AuthRepository {
+  Completer<Result<void>>? pendingPassword;
+  Completer<Result<void>>? pendingGoogle;
+
+  int senhaChamadas = 0;
+  int googleChamadas = 0;
+  String? usuario;
+  String? senha;
+
+  @override
+  Future<Result<void>> signInWithPassword({
+    required String username,
+    required String password,
+  }) {
+    senhaChamadas++;
+    usuario = username;
+    senha = password;
+    if (pendingPassword != null) return pendingPassword!.future;
+    return Future.value(const Result<void>.success(null));
+  }
+
+  @override
+  Future<Result<void>> signInWithGoogle() {
+    googleChamadas++;
+    if (pendingGoogle != null) return pendingGoogle!.future;
+    return Future.value(const Result<void>.success(null));
+  }
+
+  @override
+  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
+  overrides: [authRepositoryProvider.overrideWithValue(auth)],
+);
+
+void main() {
+  testWidgets('mostra as duas formas de entrar e o cadastro do clube', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(LoginKeys.signInWithGoogle), findsOneWidget);
+    expect(find.byKey(LoginKeys.username), findsOneWidget);
+    expect(find.byKey(LoginKeys.password), findsOneWidget);
+    expect(find.byKey(LoginKeys.registerClub), findsOneWidget);
+    expect(find.text(S.forgotPassword), findsOneWidget);
+  });
+
+  testWidgets('campos em branco não chegam a chamar o repositório', (
+    tester,
+  ) async {
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(find.text(S.requiredField), findsWidgets);
+    expect(auth.senhaChamadas, 0);
+  });
+
+  testWidgets('usuário e senha preenchidos entram com senha', (tester) async {
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(auth.senhaChamadas, 1);
+    expect(auth.usuario, '69999990001');
+    expect(auth.senha, 'reuniao2026');
+  });
+
+  testWidgets('entrar com o Google chama o repositório', (tester) async {
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(LoginKeys.signInWithGoogle));
+    await tester.pumpAndSettle();
+
+    expect(auth.googleChamadas, 1);
+  });
+
+  testWidgets('falha de rede aparece na faixa, sem perder o que foi digitado', (
+    tester,
+  ) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(
+      const Result<void>.failure(NetworkFailure()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(const NetworkFailure().message), findsOneWidget);
+    expect(find.text('69999990001'), findsOneWidget);
+  });
+
+  testWidgets('teclado "concluído" na senha também tenta entrar', (
+    tester,
+  ) async {
+    // O secretário digita e aperta "concluído" no teclado do celular — sem
+    // isso, precisaria achar o botão lá embaixo com o teclado ocupando a tela.
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.showKeyboard(find.byKey(LoginKeys.password));
+    await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(auth.senhaChamadas, 1);
+  });
+
+  testWidgets('cadastrar o clube leva para a tela de cadastro', (tester) async {
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+      destinations: const ['/cadastrar-clube'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(LoginKeys.registerClub));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /cadastrar-clube'), findsOneWidget);
+  });
+
+  testWidgets('sucesso ao entrar sai para o clube', (tester) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      destinations: const ['/clube'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(const Result<void>.success(null));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /clube'), findsOneWidget);
+  });
+}

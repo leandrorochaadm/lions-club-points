@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -71,6 +80,14 @@ final _scores = [
   ),
 ];
 
+/// Encontra as linhas do ranking dentro da lista de chave conhecida — a
+/// enumeração usa o tipo só para ler cada `RankingEntry`, mas a lista em si é
+/// localizada pela chave.
+Finder get _rows => find.descendant(
+  of: find.byKey(RankingKeys.list),
+  matching: find.byType(RankingRow),
+);
+
 ProviderContainer _container({
   YearStatus? status,
   List<MemberScore>? scores,
@@ -94,6 +111,123 @@ ProviderContainer _container({
   ],
 );
 
+/// Repositório de tipos de atividade que sempre falha — usado para exercitar
+/// o ramo de erro de "nova reunião", sem depender de um caminho de sucesso.
+class _FailingActivityTypeRepository implements ActivityTypeRepository {
+  @override
+  Future<Result<List<ActivityType>>> list(
+    String clubId, {
+    bool onlyOffered = true,
+  }) async => const Result.failure(NetworkFailure());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Tipos de atividade de sucesso — só o suficiente para "nova reunião" achar
+/// o tipo padrão e seguir em frente.
+class _FakeActivityTypeRepository implements ActivityTypeRepository {
+  @override
+  Future<Result<List<ActivityType>>> list(
+    String clubId, {
+    bool onlyOffered = true,
+  }) async => const Result.success([
+    ActivityType(
+      id: 't1',
+      clubId: 'c1',
+      name: 'Reunião ordinária',
+      defaultPoints: 10,
+    ),
+  ]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Nunca alcançado quando os tipos falham antes — existe só para
+/// `startQuickMeetingProvider` poder ser construído sem tocar o Supabase.
+class _UnreachableActivityRepository implements ActivityRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Cria a atividade de verdade — só o suficiente para "nova reunião" ter
+/// sucesso e o teste conferir para onde a tela navegou.
+class _FakeActivityRepository implements ActivityRepository {
+  Activity? created;
+
+  @override
+  Future<Result<Activity>> create({
+    required String clubId,
+    required String activityTypeId,
+    required String name,
+    required DateTime date,
+    required int points,
+  }) async {
+    created = Activity(
+      id: 'nova',
+      clubId: clubId,
+      activityTypeId: activityTypeId,
+      typeName: name,
+      name: name,
+      date: date,
+      points: points,
+    );
+    return Result.success(created!);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Datasource que só responde `attendeesByActivity` — o que `exportYear`
+/// alcança direto, sem passar por repositório.
+class _SpyActivityDataSource implements ActivityRemoteDataSource {
+  @override
+  Future<Map<String, List<String>>> attendeesByActivity(
+    String clubId,
+    int startYear,
+  ) async => {
+    'a1': ['Maria Silva'],
+  };
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Contêiner da tela logada (`ClubRankingPage`), com o clube e o ano prontos.
+ProviderContainer _clubContainer({
+  YearStatus? status,
+  List<MemberScore>? scores,
+  List<LionsYear> years = const [_year],
+  ActivityTypeRepository? activityTypes,
+}) => ProviderContainer(
+  overrides: [
+    nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+    currentClubProvider.overrideWith((ref) async => _club),
+    clubYearsProvider(_club.id).overrideWith((ref) async => years),
+    clubRankingProvider(_club.id, _year).overrideWith(
+      (ref) async => Ranking.from(
+        year: _year,
+        scores: scores ?? _scores,
+        status: status ?? YearStatus.open(_year),
+        hasActivity: years.contains(_year),
+      ),
+    ),
+    activityTypeRepositoryProvider.overrideWithValue(
+      activityTypes ?? _FakeActivityTypeRepository(),
+    ),
+    activityRepositoryProvider.overrideWithValue(
+      _UnreachableActivityRepository(),
+    ),
+  ],
+);
+
 void main() {
   testWidgets('mostra o clube, o ano e todas as posições', (tester) async {
     await pumpApp(
@@ -105,7 +239,7 @@ void main() {
 
     expect(find.text('Lions Clube de Ji-Paraná'), findsOneWidget);
     expect(find.text('Ranking 2026-2027'), findsOneWidget);
-    expect(find.byType(RankingRow), findsNWidgets(5));
+    expect(_rows, findsNWidgets(5));
   });
 
   testWidgets('empatados dividem a posição, e a seguinte pula', (tester) async {
@@ -117,7 +251,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final positions = tester
-        .widgetList<RankingRow>(find.byType(RankingRow))
+        .widgetList<RankingRow>(_rows)
         .map((row) => row.entry.position)
         .toList();
 
@@ -145,7 +279,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final names = tester
-        .widgetList<RankingRow>(find.byType(RankingRow))
+        .widgetList<RankingRow>(_rows)
         .map((row) => row.entry.fullName)
         .toList();
 
@@ -167,12 +301,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Copiar'), findsNothing);
-    expect(find.text('Planilha'), findsNothing);
-    expect(find.text('+ Nova reunião'), findsNothing);
-    expect(find.byIcon(Icons.menu), findsNothing);
+    expect(find.byKey(RankingKeys.copyButton), findsNothing);
+    expect(find.byKey(RankingKeys.downloadButton), findsNothing);
+    expect(find.byKey(RankingKeys.newMeetingButton), findsNothing);
+    expect(find.byKey(RankingKeys.menuButton), findsNothing);
     // A tabela de pontos, essa sim, é pública.
-    expect(find.text('Tabela de pontos'), findsOneWidget);
+    expect(find.byKey(RankingKeys.pointsTableButton), findsOneWidget);
   });
 
   testWidgets('o ano encerrado exibe a faixa de resultado oficial', (
@@ -218,24 +352,31 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2026-2027'), findsNothing);
+    expect(find.byKey(RankingKeys.yearSelector), findsNothing);
   });
 
-  testWidgets('com mais de um ano, o seletor oferece os anos com atividade', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      const PublicRankingPage(slug: _slug, year: _year),
-      container: _container(years: const [_year, LionsYear(2025)]),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'com mais de um ano, escolher outro leva ao ranking daquele ano',
+    (tester) async {
+      await pumpAppWithRouter(
+        tester,
+        const PublicRankingPage(slug: _slug, year: _year),
+        container: _container(years: const [_year, LionsYear(2025)]),
+        destinations: const ['/c/:slug/:ano'],
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('2026-2027'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.yearSelector));
+      await tester.pumpAndSettle();
 
-    expect(find.text('2025-2026'), findsOneWidget);
-  });
+      expect(find.text('2025-2026'), findsOneWidget);
+
+      await tester.tap(find.text('2025-2026'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /c/$_slug/2025-2026'), findsOneWidget);
+    },
+  );
 
   testWidgets('clube sem ninguém concorrendo mostra o estado vazio, e o '
       'título fala de associado — não de atividade', (tester) async {
@@ -252,7 +393,7 @@ void main() {
 
     expect(find.text('Nenhum associado concorrendo'), findsOneWidget);
     expect(find.textContaining('Nenhuma atividade'), findsNothing);
-    expect(find.byType(RankingRow), findsNothing);
+    expect(find.byKey(RankingKeys.list), findsNothing);
   });
 
   testWidgets('no acesso público, o vazio não manda cadastrar nada — quem '
@@ -285,8 +426,28 @@ void main() {
 
     expect(find.text('Não há atividades no ano 2026-2027.'), findsOneWidget);
     expect(find.text('Anos com atividade lançada:'), findsOneWidget);
-    expect(find.widgetWithText(ActionChip, '2025-2026'), findsOneWidget);
-    expect(find.byType(RankingRow), findsNothing);
+    expect(find.byKey(RankingKeys.yearChip('2025-2026')), findsOneWidget);
+    expect(find.byKey(RankingKeys.list), findsNothing);
+  });
+
+  testWidgets('tocar no ano oferecido pelo aviso de ano vazio leva para lá', (
+    tester,
+  ) async {
+    // Cobre o segundo caminho de seleção de ano da tela: não pelo seletor
+    // do topo, mas pelo chip oferecido no meio, quando o ano aberto está
+    // vazio.
+    await pumpAppWithRouter(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(years: const [LionsYear(2025)]),
+      destinations: const ['/c/:slug/:ano'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(RankingKeys.yearChip('2025-2026')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /c/$_slug/2025-2026'), findsOneWidget);
   });
 
   testWidgets('clube que nunca lançou nada não oferece ano nenhum', (
@@ -317,7 +478,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(RankingRow), findsNWidgets(5));
+    expect(_rows, findsNWidgets(5));
     expect(find.textContaining('Não há atividades'), findsNothing);
     expect(find.text('Nenhum associado concorrendo'), findsNothing);
   });
@@ -330,13 +491,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final positionTexts = tester
-        .widgetList<Text>(find.byType(Text))
-        .where((text) => text.data == '1º' || text.data == '2º')
-        .toList();
-
-    final first = positionTexts.firstWhere((text) => text.data == '1º');
-    final second = positionTexts.firstWhere((text) => text.data == '2º');
+    final first = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(RankingKeys.row('m1')),
+        matching: find.text('1º'),
+      ),
+    );
+    final second = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(RankingKeys.row('m2')),
+        matching: find.text('2º'),
+      ),
+    );
 
     expect(first.style?.color, AppTheme.lionsYellow);
     expect(second.style?.color, isNot(AppTheme.lionsYellow));
@@ -352,5 +518,419 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falha ao carregar o clube oferece tentar de novo', (
+    tester,
+  ) async {
+    // Cobre o `onRetry` do `AsyncView` externo da tela pública — o clube em
+    // si falhou, antes mesmo de o ranking ser buscado.
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: ProviderContainer(
+        // Sem isto, o provider tenta de novo sozinho (com atraso) antes de
+        // assentar em erro — o teste quer o primeiro erro, não a política de
+        // retentativa do Riverpod.
+        retry: (count, error) => null,
+        overrides: [
+          publicClubProvider(
+            _slug,
+          ).overrideWith((ref) async => throw const NetworkFailure()),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    // O `invalidate` chamado pelo `onRetry` refaz a mesma leitura, que
+    // continua falhando — o que importa aqui é que o botão não derruba a
+    // tela.
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no acesso público, o botão da tabela de pontos leva até ela', (
+    tester,
+  ) async {
+    await pumpAppWithRouter(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(),
+      destinations: const ['/c/:slug/:ano/pontos'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(RankingKeys.pointsTableButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /c/$_slug/2026-2027/pontos'), findsOneWidget);
+  });
+
+  testWidgets('no acesso público, tocar em um associado abre o extrato dele', (
+    tester,
+  ) async {
+    await pumpAppWithRouter(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(),
+      destinations: const ['/c/:slug/:ano/associado/:id'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(RankingKeys.row('m1')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('destino: /c/$_slug/2026-2027/associado/m1'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'falha ao carregar o ranking (já com o clube em mãos) oferece tentar '
+    'de novo',
+    (tester) async {
+      // Diferente do teste anterior: aqui o clube carregou, e é o ranking em
+      // si — a leitura interna, mais aninhada — que falha.
+      await pumpApp(
+        tester,
+        const PublicRankingPage(slug: _slug, year: _year),
+        container: ProviderContainer(
+          retry: (count, error) => null,
+          overrides: [
+            publicClubProvider(_slug).overrideWith((ref) async => _club),
+            publicClubYearsProvider(
+              _slug,
+            ).overrideWith((ref) async => const [_year]),
+            publicRankingProvider(
+              _slug,
+              _year,
+            ).overrideWith((ref) async => throw const NetworkFailure()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  group('acesso logado (ClubRankingPage)', () {
+    testWidgets('abre a tabela de pontos ao tocar no botão', (tester) async {
+      await pumpAppWithRouter(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(),
+        destinations: const ['/c/:slug/:ano/pontos'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.pointsTableButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /c/$_slug/2026-2027/pontos'), findsOneWidget);
+    });
+
+    testWidgets('tocar em um associado abre o extrato dele', (tester) async {
+      await pumpAppWithRouter(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(),
+        destinations: const ['/clube/associados/:id'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.row('m1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /clube/associados/m1'), findsOneWidget);
+    });
+
+    testWidgets('trocar de ano no seletor navega para a rota do clube', (
+      tester,
+    ) async {
+      await pumpAppWithRouter(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(years: const [_year, LionsYear(2025)]),
+        destinations: const ['/clube'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.yearSelector));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2025-2026'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /clube'), findsOneWidget);
+    });
+
+    testWidgets('falha ao carregar o clube atual oferece tentar de novo', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: ProviderContainer(
+          retry: (count, error) => null,
+          overrides: [
+            currentClubProvider.overrideWith(
+              (ref) async => throw const NetworkFailure(),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('falha ao carregar o ranking do clube (já com o clube em mãos) '
+        'oferece tentar de novo', (tester) async {
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: ProviderContainer(
+          retry: (count, error) => null,
+          overrides: [
+            nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+            currentClubProvider.overrideWith((ref) async => _club),
+            clubYearsProvider(
+              _club.id,
+            ).overrideWith((ref) async => const [_year]),
+            clubRankingProvider(
+              _club.id,
+              _year,
+            ).overrideWith((ref) async => throw const NetworkFailure()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('copiar para o WhatsApp coloca o texto do ranking na área de '
+        'transferência', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.pumpAndSettle();
+
+      expect(copied, contains('Maria Silva'));
+      expect(
+        find.text('Ranking copiado. Abra o WhatsApp e cole no grupo.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('navegador que bloqueia a cópia orienta a copiar à mão', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            throw PlatformException(code: 'permission-denied');
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Não foi possível copiar. Selecione o texto do ranking e copie '
+          'manualmente.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nova reunião criada com sucesso leva direto à presença', (
+      tester,
+    ) async {
+      final activities = _FakeActivityRepository();
+
+      await pumpAppWithRouter(
+        tester,
+        const ClubRankingPage(),
+        container: ProviderContainer(
+          overrides: [
+            nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+            currentClubProvider.overrideWith((ref) async => _club),
+            clubYearsProvider(
+              _club.id,
+            ).overrideWith((ref) async => const [_year]),
+            clubRankingProvider(_club.id, _year).overrideWith(
+              (ref) async => Ranking.from(
+                year: _year,
+                scores: _scores,
+                status: YearStatus.open(_year),
+                hasActivity: true,
+              ),
+            ),
+            activityTypeRepositoryProvider.overrideWithValue(
+              _FakeActivityTypeRepository(),
+            ),
+            activityRepositoryProvider.overrideWithValue(activities),
+          ],
+        ),
+        destinations: const ['/clube/atividades/:id/presenca'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'destino: /clube/atividades/${activities.created!.id}/presenca',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('falha ao criar a reunião avisa e não derruba a tela', (
+      tester,
+    ) async {
+      // O tipo de atividade padrão não pôde ser lido — o caminho de "nova
+      // reunião" precisa devolver a `Failure` como mensagem, não travar.
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(
+          activityTypes: _FailingActivityTypeRepository(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Não foi possível conectar. Verifique sua internet e tente de '
+          'novo.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('baixar planilha lê as fontes e não derruba a tela', (
+      tester,
+    ) async {
+      final activities = [
+        Activity(
+          id: 'a1',
+          clubId: 'c1',
+          activityTypeId: 't1',
+          typeName: 'Reunião ordinária',
+          name: 'Reunião ordinária',
+          date: DateTime(2026, 9, 10),
+          points: 10,
+        ),
+      ];
+
+      final withActivities = ProviderContainer(
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+          currentClubProvider.overrideWith((ref) async => _club),
+          clubYearsProvider(_club.id).overrideWith((ref) async => [_year]),
+          clubRankingProvider(_club.id, _year).overrideWith(
+            (ref) async => Ranking.from(
+              year: _year,
+              scores: _scores,
+              status: YearStatus.open(_year),
+              hasActivity: true,
+            ),
+          ),
+          activityTypeRepositoryProvider.overrideWithValue(
+            _FakeActivityTypeRepository(),
+          ),
+          activityRepositoryProvider.overrideWithValue(
+            _UnreachableActivityRepository(),
+          ),
+          clubActivitiesProvider(
+            _club.id,
+            _year,
+          ).overrideWith((ref) async => activities),
+          activityRemoteDataSourceProvider.overrideWithValue(
+            _SpyActivityDataSource(),
+          ),
+        ],
+      );
+
+      await pumpApp(tester, const ClubRankingPage(), container: withActivities);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(RankingKeys.downloadButton));
+      await tester.pumpAndSettle();
+
+      // O download em si não tem efeito na VM — o alvo é web. O que se
+      // afirma é que o caminho inteiro correu sem exceção e sem mensagem de
+      // erro, tocando o botão real da tela, não um substituto de teste.
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Não foi possível'), findsNothing);
+    });
   });
 }

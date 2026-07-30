@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/attendance_page.dart';
@@ -117,15 +118,28 @@ ProviderContainer _container(
   _SpyActivityRepository repository, {
   YearStatus? yearStatus,
   Set<String>? saved,
+  Object? activityError,
+  Object? membersError,
+  Object? attendanceError,
 }) => ProviderContainer(
+  // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
+  // `pumpAndSettle` nunca assenta.
+  retry: (count, error) => null,
   overrides: [
     nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
     currentClubProvider.overrideWith((ref) async => _club),
-    activityByIdProvider('a1').overrideWith((ref) async => _activity),
-    activeMembersProvider('c1').overrideWith((ref) async => _members),
-    activityAttendanceProvider(
-      'a1',
-    ).overrideWith((ref) async => saved ?? <String>{}),
+    activityByIdProvider('a1').overrideWith((ref) async {
+      if (activityError != null) throw activityError;
+      return _activity;
+    }),
+    activeMembersProvider('c1').overrideWith((ref) async {
+      if (membersError != null) throw membersError;
+      return _members;
+    }),
+    activityAttendanceProvider('a1').overrideWith((ref) async {
+      if (attendanceError != null) throw attendanceError;
+      return saved ?? <String>{};
+    }),
     yearStatusProvider('c1', const LionsYear(2026)).overrideWith(
       (ref) async => yearStatus ?? YearStatus.open(const LionsYear(2026)),
     ),
@@ -163,7 +177,7 @@ void main() {
 
     expect(find.text('0 de 4 presentes'), findsOneWidget);
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
     await tester.pump();
 
     expect(find.text('1 de 4 presentes'), findsOneWidget);
@@ -182,15 +196,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Marcar todos'));
+      await tester.tap(find.byKey(AttendanceKeys.markAllButton));
       await tester.pump();
       expect(find.text('4 de 4 presentes'), findsOneWidget);
 
-      await tester.tap(find.text('João Pereira'));
+      await tester.tap(find.byKey(AttendanceKeys.row('João Pereira')));
       await tester.pump();
       expect(find.text('3 de 4 presentes'), findsOneWidget);
 
-      await tester.tap(find.text('Salvar presença'));
+      await tester.tap(find.byKey(SubmitBarKeys.submit));
       await tester.pumpAndSettle();
 
       expect(repository.savedIds, {'Ana Costa', 'Carlos Souza', 'Maria Silva'});
@@ -208,15 +222,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Marcar todos'));
+    await tester.tap(find.byKey(AttendanceKeys.markAllButton));
     await tester.pump();
-    await tester.tap(find.text('Desmarcar'));
+    await tester.tap(find.byKey(AttendanceKeys.unmarkAllButton));
     await tester.pump();
     expect(find.text('0 de 4 presentes'), findsOneWidget);
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
     await tester.pump();
-    await tester.tap(find.text('Salvar presença'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.savedIds, {'Ana Costa'});
@@ -230,8 +244,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Toca no nome, longe da caixa.
-    await tester.tap(find.text('Maria Silva'));
+    // Toca no nome, longe da caixa — a linha inteira, e não a `Text`, dispara
+    // a marcação.
+    await tester.tap(find.byKey(AttendanceKeys.row('Maria Silva')));
+    await tester.pump();
+
+    expect(find.text('1 de 4 presentes'), findsOneWidget);
+  });
+
+  testWidgets('tocar diretamente na caixinha também marca', (tester) async {
+    // A linha inteira é tocável, mas a caixa continua reagindo sozinha — é o
+    // caminho de quem usa leitor de tela e alcança o `Checkbox` direto.
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(_SpyActivityRepository()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(AttendanceKeys.checkbox('Ana Costa')));
     await tester.pump();
 
     expect(find.text('1 de 4 presentes'), findsOneWidget);
@@ -249,12 +280,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ana Costa'));
-    await tester.tap(find.text('Maria Silva'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
+    await tester.tap(find.byKey(AttendanceKeys.row('Maria Silva')));
     await tester.pump();
     expect(find.text('2 de 4 presentes'), findsOneWidget);
 
-    await tester.tap(find.text('Salvar presença'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     // A marcação continua exatamente como estava...
@@ -263,7 +294,7 @@ void main() {
     expect(find.textContaining('Verifique sua internet'), findsOneWidget);
     // ...e a tela do formulário continua de pé, com o botão pronto para tentar
     // de novo.
-    expect(find.text('Salvar presença'), findsOneWidget);
+    expect(find.byKey(SubmitBarKeys.submit), findsOneWidget);
   });
 
   testWidgets('ano encerrado desabilita o envio antes do toque', (
@@ -286,9 +317,9 @@ void main() {
     // O motivo fica visível antes de o usuário tentar.
     expect(find.textContaining('foi encerrado'), findsOneWidget);
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
     await tester.pump();
-    await tester.tap(find.text('Salvar presença'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(repository.saveCount, 0);
@@ -322,14 +353,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
     await tester.pump();
-    await tester.tap(find.text('Salvar presença'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
-    // O botão está ocupado: o rótulo saiu da tela, então toca-se pelo tipo.
-    expect(find.text('Salvar presença'), findsNothing);
-    await tester.tap(find.byType(ElevatedButton));
+    // O botão está ocupado, mas continua com a mesma chave.
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
     expect(repository.saveCount, 1);
@@ -352,9 +382,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ana Costa'));
+    await tester.tap(find.byKey(AttendanceKeys.row('Ana Costa')));
     await tester.pump();
-    await tester.tap(find.text('Salvar presença'));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
     repository.responder();
@@ -364,6 +394,100 @@ void main() {
     expect(find.text('Presença salva.'), findsOneWidget);
     // …e a marcação foi enviada como estava.
     expect(repository.savedIds, {'Ana Costa'});
+  });
+
+  testWidgets('falha ao carregar a atividade oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(
+        _SpyActivityRepository(),
+        activityError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar os associados oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(
+        _SpyActivityRepository(),
+        membersError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar quem já está marcado oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(
+        _SpyActivityRepository(),
+        attendanceError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('sem associados ativos, a tela explica o estado vazio', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: ProviderContainer(
+        retry: (count, error) => null,
+        overrides: [
+          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+          currentClubProvider.overrideWith((ref) async => _club),
+          activityByIdProvider('a1').overrideWith((ref) async => _activity),
+          activeMembersProvider('c1').overrideWith((ref) async => []),
+          activityAttendanceProvider(
+            'a1',
+          ).overrideWith((ref) async => <String>{}),
+          yearStatusProvider(
+            'c1',
+            const LionsYear(2026),
+          ).overrideWith((ref) async => YearStatus.open(const LionsYear(2026))),
+          activityRepositoryProvider.overrideWithValue(
+            _SpyActivityRepository(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nenhum associado cadastrado'), findsOneWidget);
   });
 
   testWidgets('a tela cabe em 360 px sem rolagem horizontal', (tester) async {

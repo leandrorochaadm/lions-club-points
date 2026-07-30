@@ -7,7 +7,7 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/ui/catalog_page.dart';
-import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
@@ -207,12 +207,12 @@ void main() {
       await pumpApp(tester, const ActivityTypesPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byKey(CatalogPageKeys.addButton));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).first, 'Mutirão');
-      await tester.enterText(find.byType(TextFormField).last, '25');
-      await tester.tap(find.text('Salvar'));
+      await tester.enterText(find.byKey(CatalogPageKeys.dialogName), 'Mutirão');
+      await tester.enterText(find.byKey(CatalogPageKeys.dialogPoints), '25');
+      await tester.tap(find.byKey(CatalogPageKeys.dialogSave));
       await tester.pumpAndSettle();
 
       expect(repository.saved?.name, 'Mutirão');
@@ -231,12 +231,12 @@ void main() {
       await pumpApp(tester, const ActivityTypesPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byKey(CatalogPageKeys.addButton));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).first, 'Mutirão');
-      await tester.enterText(find.byType(TextFormField).last, '0');
-      await tester.tap(find.text('Salvar'));
+      await tester.enterText(find.byKey(CatalogPageKeys.dialogName), 'Mutirão');
+      await tester.enterText(find.byKey(CatalogPageKeys.dialogPoints), '0');
+      await tester.tap(find.byKey(CatalogPageKeys.dialogSave));
       await tester.pumpAndSettle();
 
       expect(
@@ -258,8 +258,10 @@ void main() {
       await pumpApp(tester, const ActivityTypesPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.tap(find.byKey(CatalogPageKeys.rowMenu('t1')));
       await tester.pumpAndSettle();
+      // O item do menu não tem chave própria: é montado pelo `CatalogPage` a
+      // partir do rótulo, então o texto **é** o identificador aqui.
       await tester.tap(find.text('Deixar de oferecer').last);
       await tester.pumpAndSettle();
 
@@ -312,7 +314,7 @@ void main() {
       await pumpApp(tester, const BonusEntriesPage(), container: container);
       await tester.pumpAndSettle();
 
-      expect(find.byType(EmptyView), findsOneWidget);
+      expect(find.byKey(StateViewsKeys.emptyView), findsOneWidget);
       expect(find.text('Nenhum lançamento avulso neste ano'), findsOneWidget);
     });
   });
@@ -340,11 +342,14 @@ void main() {
       await pumpApp(tester, const MembersPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byKey(MembersPageKeys.addButton));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), 'Zuleica');
-      await tester.tap(find.text('Salvar'));
+      await tester.enterText(
+        find.byKey(MemberNameDialogKeys.nameField),
+        'Zuleica',
+      );
+      await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
       await tester.pumpAndSettle();
 
       expect(find.text('Informe nome e sobrenome.'), findsWidgets);
@@ -373,11 +378,14 @@ void main() {
       await pumpApp(tester, const MembersPage(), container: container);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byKey(MembersPageKeys.addButton));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), 'Vera Lúcia do Prado');
-      await tester.tap(find.text('Salvar'));
+      await tester.enterText(
+        find.byKey(MemberNameDialogKeys.nameField),
+        'Vera Lúcia do Prado',
+      );
+      await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
       await tester.pumpAndSettle();
 
       expect(repository.added?.firstName, 'Vera');
@@ -429,10 +437,10 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.menu), findsOneWidget);
-      expect(find.text('Copiar ranking para o WhatsApp'), findsOneWidget);
-      expect(find.text('Baixar planilha'), findsOneWidget);
-      expect(find.text('+ Nova reunião'), findsOneWidget);
+      expect(find.byKey(RankingKeys.menuButton), findsOneWidget);
+      expect(find.byKey(RankingKeys.copyButton), findsOneWidget);
+      expect(find.byKey(RankingKeys.downloadButton), findsOneWidget);
+      expect(find.byKey(RankingKeys.newMeetingButton), findsOneWidget);
     });
 
     testWidgets('copiar coloca o texto do ranking na área de transferência', (
@@ -452,7 +460,7 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Copiar ranking para o WhatsApp'));
+      await tester.tap(find.byKey(RankingKeys.copyButton));
       await tester.pumpAndSettle();
 
       expect(copied, contains('Pontos dos associados — ano 2026-2027'));
@@ -481,7 +489,7 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Copiar ranking para o WhatsApp'));
+      await tester.tap(find.byKey(RankingKeys.copyButton));
       await tester.pumpAndSettle();
 
       expect(
@@ -506,7 +514,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('+ Nova reunião'));
+      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
       await tester.pumpAndSettle();
 
       // Um toque cria a atividade e leva **direto** à presença: é o caminho
@@ -529,7 +537,7 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.menu));
+      await tester.tap(find.byKey(RankingKeys.menuButton));
       await tester.pumpAndSettle();
 
       expect(find.byType(ClubMenu), findsOneWidget);

@@ -16,6 +16,8 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+
 import '../../helpers/pump_app.dart';
 
 /// Registra a ordem das chamadas — é a ordem que importa neste caso.
@@ -256,7 +258,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(S.noClubSignOut));
+    await tester.tap(find.byKey(NoClubViewKeys.signOut));
     await tester.pumpAndSettle();
 
     expect(auth.calls, ['apagar', 'apagar', 'sair']);
@@ -285,7 +287,7 @@ void main() {
     expect(find.text(S.noClubTitle), findsOneWidget);
     expect(find.text(S.errorTitle), findsNothing);
 
-    await tester.tap(find.text(S.noClubSignOut));
+    await tester.tap(find.byKey(NoClubViewKeys.signOut));
     await tester.pumpAndSettle();
 
     // E a saída acontece mesmo assim.

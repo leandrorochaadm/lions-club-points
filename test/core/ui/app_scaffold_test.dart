@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/app_scaffold.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+
+import '../../helpers/pump_app.dart';
+
+/// Andaime padrão de todas as telas: mobile first, com o mesmo layout
+/// limitado a 640 px nas telas maiores.
+void main() {
+  testWidgets('sem título nem barra inferior, não monta AppBar', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(body: Text('conteúdo')),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byKey(AppScaffoldKeys.scaffold), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(BottomAppBar), findsNothing);
+    expect(find.text('conteúdo'), findsOneWidget);
+  });
+
+  testWidgets('título simples monta AppBar com o texto', (tester) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(title: 'Ranking', body: Text('conteúdo')),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.text('Ranking'), findsOneWidget);
+  });
+
+  testWidgets('titleWidget substitui o título simples', (tester) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(
+        titleWidget: Text('Clube · 2026/2027'),
+        body: Text('conteúdo'),
+      ),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.text('Clube · 2026/2027'), findsOneWidget);
+  });
+
+  testWidgets('ações aparecem na barra', (tester) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(
+        title: 'Tela',
+        actions: [Icon(Icons.add)],
+        body: Text('conteúdo'),
+      ),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byIcon(Icons.add), findsOneWidget);
+  });
+
+  testWidgets('drawer aparece quando informado', (tester) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(
+        title: 'Tela',
+        drawer: Drawer(child: Text('menu')),
+        body: Text('conteúdo'),
+      ),
+      container: ProviderContainer(),
+    );
+
+    // Fechado, o `Drawer` não fica no layout visível. Nesta tela — a
+    // primeira da pilha — não há como voltar, então `automaticallyImplyLeading`
+    // também apaga o ícone de menu automático; abre-se direto pelo
+    // `ScaffoldState`, como o próprio `Scaffold` permite.
+    tester
+        .state<ScaffoldState>(find.byKey(AppScaffoldKeys.scaffold))
+        .openDrawer();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Drawer), findsOneWidget);
+    expect(find.text('menu'), findsOneWidget);
+  });
+
+  testWidgets('barra inferior encolhe à altura do conteúdo dela', (
+    tester,
+  ) async {
+    // Sem `shrinkWrap`, o `Align` se expande até a altura máxima e o corpo
+    // fica com altura zero — a lista some sem erro nenhum.
+    await pumpApp(
+      tester,
+      AppScaffold(
+        title: 'Tela',
+        body: const Text('conteúdo'),
+        bottomBar: Container(height: 48, color: Colors.red),
+      ),
+      container: ProviderContainer(),
+    );
+
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.bottomNavigationBar, isNotNull);
+    expect(find.text('conteúdo'), findsOneWidget);
+  });
+
+  testWidgets('em tela larga, o conteúdo fica limitado a 640 px', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(title: 'Tela', body: Text('conteúdo')),
+      container: ProviderContainer(),
+      size: const Size(1200, 800),
+    );
+
+    final constrained = tester.widgetList<ConstrainedBox>(
+      find.byType(ConstrainedBox),
+    );
+    expect(
+      constrained.any(
+        (w) => w.constraints.maxWidth == AppTheme.maxContentWidth,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('showBack falso não mostra seta de voltar mesmo podendo voltar', (
+    tester,
+  ) async {
+    await pumpAppWithRouter(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (context) => const AppScaffold(
+                    title: 'Sem volta',
+                    showBack: false,
+                    body: Text('conteúdo'),
+                  ),
+                ),
+              ),
+              child: const Text('entrar'),
+            ),
+          ),
+        ),
+      ),
+      container: ProviderContainer(),
+    );
+
+    await tester.tap(find.text('entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sem volta'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('showBack (padrão) mostra a seta quando dá para voltar', (
+    tester,
+  ) async {
+    await pumpAppWithRouter(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (context) => const AppScaffold(
+                    title: 'Com volta',
+                    body: Text('conteúdo'),
+                  ),
+                ),
+              ),
+              child: const Text('entrar'),
+            ),
+          ),
+        ),
+      ),
+      container: ProviderContainer(),
+    );
+
+    await tester.tap(find.text('entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Com volta'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+  });
+}

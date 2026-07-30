@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/points_table_page.dart';
@@ -55,6 +57,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byKey(RankingKeys.statementList), findsOneWidget);
       expect(find.text('Reunião ordinária'), findsOneWidget);
       expect(find.text('Trazer associado novo'), findsOneWidget);
     });
@@ -78,7 +81,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Total'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(RankingKeys.statementTotal),
+          matching: find.text('Total'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('30 pontos · 2 participações'), findsOneWidget);
     });
 
@@ -94,9 +103,67 @@ void main() {
 
       expect(find.text('1º lugar em 2026-2027'), findsOneWidget);
     });
+
+    testWidgets(
+      'pela lista de associados, com login, alcança qualquer um — inclusive '
+      'quem não concorre',
+      (tester) async {
+        // O extrato privado busca por `memberStatementProvider`, não pelo
+        // público: é o caminho que alcança dirigentes e quem saiu do clube,
+        // sem passar pelo slug.
+        await pumpApp(
+          tester,
+          const StatementPage.private(memberId: 'm1', year: _year),
+          container: ProviderContainer(
+            overrides: [
+              memberStatementProvider(
+                'm1',
+                _year,
+              ).overrideWith((ref) async => statement()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reunião ordinária'), findsOneWidget);
+        expect(find.text('Trazer associado novo'), findsOneWidget);
+      },
+    );
+
+    testWidgets('falha ao carregar o extrato oferece tentar de novo', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const StatementPage.public(memberId: 'm1', year: _year, slug: _slug),
+        container: ProviderContainer(
+          retry: (count, error) => null,
+          overrides: [
+            publicMemberStatementProvider(
+              _slug,
+              _year,
+              'm1',
+            ).overrideWith((ref) async => throw const NetworkFailure()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('tabela de pontos', () {
+    Finder rowTexts() => find.descendant(
+      of: find.byKey(RankingKeys.pointsTableList),
+      matching: find.byType(Text),
+    );
+
     testWidgets('lista os dois grupos em ordem alfabética', (tester) async {
       await pumpApp(
         tester,
@@ -122,7 +189,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final names = tester
-          .widgetList<Text>(find.byType(Text))
+          .widgetList<Text>(rowTexts())
           .map((text) => text.data)
           .whereType<String>()
           .where(
@@ -169,6 +236,31 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('OUTRAS CONTRIBUIÇÕES'), findsNothing);
+    });
+
+    testWidgets('falha ao carregar a tabela oferece tentar de novo', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const PointsTablePage(slug: _slug),
+        container: ProviderContainer(
+          retry: (count, error) => null,
+          overrides: [
+            publicPointsTableProvider(
+              _slug,
+            ).overrideWith((ref) async => throw const NetworkFailure()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/utils/pwa_install.dart';
 
 import '../../helpers/pump_app.dart';
@@ -91,7 +92,7 @@ void main() {
     final install = _FakePwaInstall();
     await _pump(tester, install);
 
-    await tester.tap(find.text(S.installLater));
+    await tester.tap(find.byKey(InstallBannerKeys.later));
     await tester.pumpAndSettle();
 
     expect(find.text(S.installTitle), findsNothing);
@@ -107,7 +108,7 @@ void main() {
     final install = _FakePwaInstall();
     await _pump(tester, install);
 
-    await tester.tap(find.text(S.install));
+    await tester.tap(find.byKey(InstallBannerKeys.install));
     await tester.pumpAndSettle();
 
     expect(install.convites, 1);
@@ -122,7 +123,7 @@ void main() {
     final install = _FakePwaInstall(aceita: false);
     await _pump(tester, install);
 
-    await tester.tap(find.text(S.install));
+    await tester.tap(find.byKey(InstallBannerKeys.install));
     await tester.pumpAndSettle();
 
     expect(install.convites, 1);

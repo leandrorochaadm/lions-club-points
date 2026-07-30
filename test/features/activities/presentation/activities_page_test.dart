@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
@@ -55,8 +56,11 @@ final _activities = [
   ),
 ];
 
-/// Repositório que registra o cancelamento.
+/// Repositório que registra o cancelamento e pode ser mandado a falhar.
 class _SpyActivityRepository implements ActivityRepository {
+  _SpyActivityRepository({this.failure});
+
+  final Failure? failure;
   int cancelCount = 0;
 
   @override
@@ -66,6 +70,7 @@ class _SpyActivityRepository implements ActivityRepository {
   @override
   Future<Result<void>> cancel(String id) async {
     cancelCount++;
+    if (failure != null) return Result<void>.failure(failure!);
     return const Result<void>.success(null);
   }
 
@@ -74,18 +79,27 @@ class _SpyActivityRepository implements ActivityRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-ProviderContainer _container(_SpyActivityRepository repository) =>
-    ProviderContainer(
-      overrides: [
-        nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-        currentClubProvider.overrideWith((ref) async => _club),
-        clubActivitiesProvider(
-          'c1',
-          _year,
-        ).overrideWith((ref) async => _activities),
-        activityRepositoryProvider.overrideWithValue(repository),
-      ],
-    );
+ProviderContainer _container(
+  _SpyActivityRepository repository, {
+  Object? clubError,
+  Object? activitiesError,
+}) => ProviderContainer(
+  // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
+  // `pumpAndSettle` nunca assenta.
+  retry: (count, error) => null,
+  overrides: [
+    nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+    currentClubProvider.overrideWith((ref) async {
+      if (clubError != null) throw clubError;
+      return _club;
+    }),
+    clubActivitiesProvider('c1', _year).overrideWith((ref) async {
+      if (activitiesError != null) throw activitiesError;
+      return _activities;
+    }),
+    activityRepositoryProvider.overrideWithValue(repository),
+  ],
+);
 
 void main() {
   testWidgets('lista as atividades do ano com pontos e presentes', (
@@ -98,6 +112,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
     expect(find.text('2026-2027 · 2 atividades'), findsOneWidget);
     expect(find.text('10/09 · 10 pts · 38 presentes'), findsOneWidget);
   });
@@ -127,9 +142,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Menu da atividade que ainda vale.
-      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.tap(find.byKey(ActivitiesKeys.menu('a1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancelar atividade').last);
+      await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
       await tester.pumpAndSettle();
 
       expect(find.text('Cancelar "Reunião ordinária"?'), findsOneWidget);
@@ -158,14 +173,40 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.tap(find.byKey(ActivitiesKeys.menu('a1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancelar atividade').last);
+    await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sim, cancelar'));
     await tester.pumpAndSettle();
 
     expect(repository.cancelCount, 1);
+  });
+
+  testWidgets('cancelamento que falha mostra a mensagem, sem derrubar a tela', (
+    tester,
+  ) async {
+    // A atividade continua listada — o erro aparece ao lado da ação que
+    // falhou, não em tela cheia.
+    final repository = _SpyActivityRepository(failure: const NetworkFailure());
+    await pumpApp(
+      tester,
+      const ActivitiesPage(),
+      container: _container(repository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ActivitiesKeys.menu('a1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sim, cancelar'));
+    await tester.pumpAndSettle();
+
+    expect(repository.cancelCount, 1);
+    expect(find.textContaining('Verifique sua internet'), findsOneWidget);
+    // A lista continua na tela, com a atividade ainda visível.
+    expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
   });
 
   testWidgets('a atividade já cancelada não oferece cancelar de novo', (
@@ -178,11 +219,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert).last);
+    await tester.tap(find.byKey(ActivitiesKeys.menu('a2')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cancelar atividade'), findsNothing);
-    expect(find.text('Marcar presença'), findsOneWidget);
+    expect(find.byKey(ActivitiesKeys.menuCancel('a2')), findsNothing);
+    expect(find.byKey(ActivitiesKeys.menuAttendance('a2')), findsOneWidget);
   });
 
   testWidgets('ano sem atividade explica e oferece a ação seguinte', (
@@ -200,6 +241,98 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhuma atividade neste ano'), findsOneWidget);
-    expect(find.text('Nova atividade'), findsWidgets);
+    expect(find.byKey(ActivitiesKeys.emptyAddAction), findsOneWidget);
+  });
+
+  testWidgets(
+    'o botão de nova atividade, na barra superior, leva ao cadastro',
+    (tester) async {
+      final container = _container(_SpyActivityRepository());
+
+      await pumpAppWithRouter(
+        tester,
+        const ActivitiesPage(),
+        container: container,
+        destinations: const ['/clube/atividades/nova'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ActivitiesKeys.addButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /clube/atividades/nova'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a ação do estado vazio também leva ao cadastro de atividade', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+        currentClubProvider.overrideWith((ref) async => _club),
+        clubActivitiesProvider('c1', _year).overrideWith((ref) async => []),
+      ],
+    );
+
+    await pumpAppWithRouter(
+      tester,
+      const ActivitiesPage(),
+      container: container,
+      destinations: const ['/clube/atividades/nova'],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ActivitiesKeys.emptyAddAction), findsOneWidget);
+
+    // O próprio `EmptyView` é compartilhado (`core/ui/`) e não expõe uma
+    // chave no botão; a ação é localizada pelo rótulo, que é o texto exibido.
+    await tester.tap(find.text('Nova atividade'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /clube/atividades/nova'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar o clube oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const ActivitiesPage(),
+      container: _container(
+        _SpyActivityRepository(),
+        clubError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    // Ao tentar de novo, o mesmo erro volta — a tela continua consistente.
+    expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('falha ao carregar as atividades oferece tentar de novo', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const ActivitiesPage(),
+      container: _container(
+        _SpyActivityRepository(),
+        activitiesError: const NetworkFailure(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
   });
 }

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
+import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/presentation/change_password_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,6 +24,15 @@ class _FakeAuth implements AuthRepository {
   int linkGoogleCalls = 0;
   int finishGoogleCalls = 0;
 
+  /// Quantas vezes `changes` foi lida — sobe a cada rebuild de
+  /// `authChangesProvider`, inclusive quando um `ref.invalidate` o força.
+  int changesReads = 0;
+
+  /// Controla quando `changeOwnPassword` responde — permite ver o envio
+  /// atravessar um quadro em `AsyncLoading`, como o `SubmitBar` exige para
+  /// reconhecer a transição para sucesso.
+  Completer<Result<void>>? pendingChange;
+
   @override
   String? get currentLogin => '69999990002';
 
@@ -30,9 +43,10 @@ class _FakeAuth implements AuthRepository {
   bool get hasGoogleIdentity => googleLinked;
 
   @override
-  Future<Result<void>> changeOwnPassword(String password) async {
+  Future<Result<void>> changeOwnPassword(String password) {
     changedTo = password;
-    return const Result<void>.success(null);
+    if (pendingChange != null) return pendingChange!.future;
+    return Future.value(const Result<void>.success(null));
   }
 
   @override
@@ -48,7 +62,10 @@ class _FakeAuth implements AuthRepository {
   }
 
   @override
-  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+  Stream<AuthState> get changes {
+    changesReads++;
+    return const Stream<AuthState>.empty();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -72,13 +89,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Usar a minha conta Google'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'Nova senha'), findsOneWidget);
-    expect(
-      find.widgetWithText(TextFormField, 'Digite a senha de novo'),
-      findsOneWidget,
-    );
-    expect(find.text('Salvar minha senha'), findsOneWidget);
+    expect(find.byKey(ChangePasswordKeys.useGoogle), findsOneWidget);
+    expect(find.byKey(ChangePasswordKeys.password), findsOneWidget);
+    expect(find.byKey(ChangePasswordKeys.confirmation), findsOneWidget);
+    expect(find.byKey(SubmitBarKeys.submit), findsOneWidget);
   });
 
   testWidgets('não tem saída: sem voltar e sem fechar', (tester) async {
@@ -110,9 +124,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, '69999990002');
-    await tester.enterText(find.byType(TextFormField).last, '69999990002');
-    await tester.tap(find.text('Salvar minha senha'));
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.password),
+      '69999990002',
+    );
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.confirmation),
+      '69999990002',
+    );
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(
@@ -131,9 +151,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, 'reuniao2026');
-    await tester.enterText(find.byType(TextFormField).last, 'reuniao2025');
-    await tester.tap(find.text('Salvar minha senha'));
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.password),
+      'reuniao2026',
+    );
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.confirmation),
+      'reuniao2025',
+    );
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(find.text('As duas senhas não são iguais.'), findsOneWidget);
@@ -149,9 +175,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, 'reuniao2026');
-    await tester.enterText(find.byType(TextFormField).last, 'reuniao2026');
-    await tester.tap(find.text('Salvar minha senha'));
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.password),
+      'reuniao2026',
+    );
+    await tester.enterText(
+      find.byKey(ChangePasswordKeys.confirmation),
+      'reuniao2026',
+    );
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pumpAndSettle();
 
     expect(auth.changedTo, 'reuniao2026');
@@ -166,7 +198,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Usar a minha conta Google'));
+    await tester.tap(find.byKey(ChangePasswordKeys.useGoogle));
     await tester.pumpAndSettle();
 
     expect(auth.linkGoogleCalls, 1);
@@ -201,4 +233,39 @@ void main() {
 
     expect(auth.finishGoogleCalls, 0);
   });
+
+  testWidgets(
+    'sucesso ao trocar a senha reavisa o roteador, para ele reavaliar o acesso',
+    (tester) async {
+      // O roteador é quem decide sair desta tela — ela não navega sozinha.
+      // Ele reage a `authChangesProvider`; sem o `invalidate` no sucesso, a
+      // marcação de senha inicial continuaria valendo e o roteador não teria
+      // motivo para reavaliar.
+      final auth = _FakeAuth()..pendingChange = Completer<Result<void>>();
+      final container = _container(auth);
+      // Mantém o provider vivo: sem um ouvinte, `invalidate` não reconstrói
+      // nada, e a chamada que queremos flagrar não aconteceria.
+      container.listen(authChangesProvider, (_, _) {});
+
+      await pumpApp(tester, const ChangePasswordPage(), container: container);
+      await tester.pumpAndSettle();
+      final leiturasAntes = auth.changesReads;
+
+      await tester.enterText(
+        find.byKey(ChangePasswordKeys.password),
+        'reuniao2026',
+      );
+      await tester.enterText(
+        find.byKey(ChangePasswordKeys.confirmation),
+        'reuniao2026',
+      );
+      await tester.tap(find.byKey(SubmitBarKeys.submit));
+      await tester.pump();
+
+      auth.pendingChange!.complete(const Result<void>.success(null));
+      await tester.pumpAndSettle();
+
+      expect(auth.changesReads, greaterThan(leiturasAntes));
+    },
+  );
 }
