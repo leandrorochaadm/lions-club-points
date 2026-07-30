@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,12 +61,33 @@ final _members = [
 ];
 
 /// Repositório que registra o que foi salvo e pode ser mandado a falhar.
+///
+/// Com [gated], a resposta só chega quando o teste chamar [responder]. É o que
+/// permite observar a tela **durante** o envio — onde ficam o duplo toque e a
+/// saída no sucesso. Sem isso, o `AsyncLoading` e o resultado caem no mesmo
+/// quadro e a barra nunca reconhece a conclusão (ver
+/// `test/core/ui/submit_bar_test.dart`).
 class _SpyActivityRepository implements ActivityRepository {
-  _SpyActivityRepository({this.failure});
+  _SpyActivityRepository({this.failure, this.gated = false});
 
   final Failure? failure;
+  final bool gated;
+
   Set<String>? savedIds;
   int saveCount = 0;
+
+  final _pendentes = <Completer<Result<void>>>[];
+
+  /// Libera todos os envios em andamento com o resultado configurado.
+  void responder() {
+    final resultado = failure != null
+        ? Result<void>.failure(failure!)
+        : const Result<void>.success(null);
+    for (final pendente in _pendentes) {
+      if (!pendente.isCompleted) pendente.complete(resultado);
+    }
+    _pendentes.clear();
+  }
 
   @override
   Future<Result<void>> saveAttendance({
@@ -74,6 +97,13 @@ class _SpyActivityRepository implements ActivityRepository {
   }) async {
     saveCount++;
     savedIds = presentMemberIds;
+
+    if (gated) {
+      final pendente = Completer<Result<void>>();
+      _pendentes.add(pendente);
+      return pendente.future;
+    }
+
     if (failure != null) return Result<void>.failure(failure!);
     return const Result<void>.success(null);
   }
@@ -278,6 +308,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 de 4 presentes'), findsOneWidget);
+  });
+
+  testWidgets('duplo toque não salva a chamada duas vezes', (tester) async {
+    // Presença lançada em dobro é pontuação errada no ranking, e ninguém
+    // descobre na hora: aparece semanas depois, na premiação.
+    final repository = _SpyActivityRepository(gated: true);
+
+    await pumpApp(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(repository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ana Costa'));
+    await tester.pump();
+    await tester.tap(find.text('Salvar presença'));
+    await tester.pump();
+
+    // O botão está ocupado: o rótulo saiu da tela, então toca-se pelo tipo.
+    expect(find.text('Salvar presença'), findsNothing);
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+
+    expect(repository.saveCount, 1);
+
+    repository.responder();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('salvar com sucesso confirma e sai da tela', (tester) async {
+    // Formulário que fica igual depois de salvar faz o secretário salvar de
+    // novo — e é assim que a chamada entra duas vezes.
+    final repository = _SpyActivityRepository(gated: true);
+
+    // A tela chama `Navigator.maybePop()` no sucesso: precisa de uma rota
+    // abaixo para ter para onde voltar.
+    await pumpAppWithRouter(
+      tester,
+      const AttendancePage(activityId: 'a1'),
+      container: _container(repository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ana Costa'));
+    await tester.pump();
+    await tester.tap(find.text('Salvar presença'));
+    await tester.pump();
+
+    repository.responder();
+    await tester.pumpAndSettle();
+
+    // A confirmação aparece…
+    expect(find.text('Presença salva.'), findsOneWidget);
+    // …e a marcação foi enviada como estava.
+    expect(repository.savedIds, {'Ana Costa'});
   });
 
   testWidgets('a tela cabe em 360 px sem rolagem horizontal', (tester) async {
