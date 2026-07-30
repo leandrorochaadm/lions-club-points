@@ -229,6 +229,47 @@ void main() {
       expect(result.isSuccess, isTrue);
     });
 
+    test('editar para dentro de ano encerrado também nomeia o ano', () async {
+      // Caminho distinto do `create`: aqui a atividade já existe e está sendo
+      // movida para uma data de ano encerrado. Sem o `year` na chamada, a
+      // mensagem diria "o ano selecionado", e o secretário não saberia **qual**
+      // ano recusou a mudança.
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.update(
+          id: any(named: 'id'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          points: any(named: 'points'),
+        ),
+      ).thenThrow(const YearClosedException());
+
+      final result = await ActivityRepositoryImpl(remote).update(
+        id: 'a1',
+        activityTypeId: 't1',
+        name: 'Reunião',
+        // Junho: ainda é o ano leonístico que começou em julho do ano anterior.
+        date: DateTime(2026, 6, 20),
+        points: 10,
+      );
+
+      expect(result.failureOrNull, isA<YearClosed>());
+      expect(result.failureOrNull!.message, contains('2025-2026'));
+    });
+
+    test('atividade apagada vira NotFound com o rótulo da tela', () async {
+      // A semente do formulário de edição. O rótulo é o que o usuário lê: "não
+      // encontramos esta atividade" em vez de um "não encontrado" seco.
+      final remote = _MockActivityDataSource();
+      when(() => remote.byId('a1')).thenThrow(const NotFoundException());
+
+      final result = await ActivityRepositoryImpl(remote).byId('a1');
+
+      expect(result.failureOrNull, isA<NotFound>());
+      expect(result.failureOrNull!.message, contains('esta atividade'));
+    });
+
     test('tipo com nome repetido vira falha apontando o campo', () async {
       final remote = _MockActivityDataSource();
       when(

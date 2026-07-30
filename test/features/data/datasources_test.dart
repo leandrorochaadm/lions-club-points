@@ -268,6 +268,224 @@ void main() {
 
       expect(fake.calls.map((call) => call.method), ['GET']);
     });
+
+    test('o tipo de atividade só oferece o que não foi arquivado', () async {
+      // Arquivar não exclui: atividade antiga mantém o tipo que tinha. O filtro
+      // é o que impede o tipo arquivado de reaparecer em cadastro novo.
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).listTypes('c1', onlyOffered: true);
+
+      expect(fake.lastCall.uri.query, contains('archived_at=is.null'));
+      expect(fake.lastCall.uri.query, contains('order=name'));
+    });
+
+    test('a conferência de tipos inclui os arquivados', () async {
+      // A tela de tipos mostra o arquivado, com a marcação — é de lá que se
+      // confere o histórico. Aqui o filtro **não** pode entrar.
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).listTypes('c1', onlyOffered: false);
+
+      // `archived_at` continua no `select` — é a coluna que a tela usa para
+      // marcar o arquivado. O que não pode existir é o **filtro**.
+      expect(fake.lastCall.uri.query, isNot(contains('archived_at=is.null')));
+    });
+
+    test('criar tipo envia o valor padrão e devolve o tipo pronto', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 't9',
+            'club_id': 'c1',
+            'name': 'Mutirão',
+            'default_points': 15,
+            'archived_at': null,
+          },
+        ],
+      );
+
+      final type = await ActivityRemoteDataSource(
+        fake.client,
+      ).createType(clubId: 'c1', name: 'Mutirão', defaultPoints: 15);
+
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['club_id'], 'c1');
+      expect(body['default_points'], 15);
+      expect(type.toEntity().defaultPoints, 15);
+    });
+
+    test('alterar o valor do tipo não toca no que já foi lançado', () async {
+      // A escrita é só na linha do tipo. O ponto da atividade foi copiado no
+      // lançamento, e nenhum `update` daqui o alcança — se esta escrita
+      // passasse a mexer em `activity`, o ranking de anos passados mudaria.
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 't1',
+            'club_id': 'c1',
+            'name': 'Reunião ordinária',
+            'default_points': 12,
+            'archived_at': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).updateType(id: 't1', name: 'Reunião ordinária', defaultPoints: 12);
+
+      expect(fake.lastCall.method, 'PATCH');
+      expect(fake.lastCall.uri.path, endsWith('/activity_type'));
+      expect(fake.lastCall.uri.query, contains('id=eq.t1'));
+      expect((fake.lastCall.body! as Map)['default_points'], 12);
+    });
+
+    test('a semente do formulário de edição vem pelo id', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Reunião',
+            'date': '2026-08-05',
+            'points': 10,
+            'canceled_at': null,
+            'activity_type': {'name': 'Reunião ordinária'},
+          },
+        ],
+      );
+
+      final activity = await ActivityRemoteDataSource(fake.client).byId('a1');
+
+      expect(activity.toEntity().name, 'Reunião');
+      expect(fake.lastCall.uri.query, contains('id=eq.a1'));
+      // Pede as mesmas colunas da listagem: o formulário mostra o nome do tipo.
+      expect(fake.lastCall.select, contains('activity_type:activity_type_id'));
+    });
+
+    test('editar a atividade também manda a data sem hora', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't2',
+            'name': 'Campanha do agasalho',
+            'date': '2026-08-05',
+            'points': 15,
+            'canceled_at': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).update(
+        id: 'a1',
+        activityTypeId: 't2',
+        name: 'Campanha do agasalho',
+        date: DateTime(2026, 8, 5, 23, 30),
+        points: 15,
+      );
+
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      // O mesmo cuidado do cadastro: com ISO completo, o fuso jogaria a
+      // atividade lançada à noite para o dia seguinte — e o dia decide o ano
+      // leonístico na virada de junho para julho.
+      expect(body['date'], '2026-08-05');
+      expect(body['activity_type_id'], 't2');
+      expect(fake.lastCall.uri.query, contains('id=eq.a1'));
+    });
+  });
+
+  group('presentes por atividade (planilha)', () {
+    /// Duas atividades, uma delas de outro ano, e uma presença de associado
+    /// apagado. É o formato que o PostgREST devolve com os dois `join`.
+    List<Map<String, dynamic>> rows() => [
+      {
+        'activity_id': 'a1',
+        'member': {'first_name': 'Zuleica', 'last_name': 'Andrade'},
+        'activity': {'lions_year': 2026},
+      },
+      {
+        'activity_id': 'a1',
+        'member': {'first_name': 'Ana', 'last_name': 'Costa'},
+        'activity': {'lions_year': 2026},
+      },
+      {
+        'activity_id': 'a2',
+        'member': {'first_name': 'Carlos', 'last_name': 'Souza'},
+        // Ano anterior: não entra na planilha do ano pedido.
+        'activity': {'lions_year': 2025},
+      },
+    ];
+
+    test('agrupa por atividade, em ordem alfabética', () async {
+      // Esta é a **única** leitura do aplicativo que não passa por repositório
+      // — a exportação chama o datasource direto. Nenhum teste de repositório
+      // a alcança, e a planilha é o que o clube usa na premiação.
+      final fake = _FakeSupabase(rows: rows());
+
+      final attendees = await ActivityRemoteDataSource(
+        fake.client,
+      ).attendeesByActivity('c1', 2026);
+
+      expect(attendees, {
+        'a1': ['Ana Costa', 'Zuleica Andrade'],
+      });
+      expect(fake.lastCall.select, contains('member:member_id'));
+      expect(fake.lastCall.select, contains('activity:activity_id'));
+      expect(fake.lastCall.uri.query, contains('club_id=eq.c1'));
+    });
+
+    test('o ano é filtrado no aplicativo, não na consulta', () async {
+      // Consequência a conhecer: a consulta traz **toda** a presença do clube e
+      // o ano é separado aqui. Não é possível filtrar pela coluna da tabela
+      // ligada num `select` do PostgREST. Para um clube com muitos anos, o
+      // volume cresce — a planilha é a única tela que paga isso.
+      final fake = _FakeSupabase(rows: rows());
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).attendeesByActivity('c1', 2026);
+
+      // `lions_year` aparece no `select`, pela tabela ligada — o que não existe
+      // é filtro por ele.
+      expect(fake.lastCall.uri.query, isNot(contains('lions_year=eq')));
+    });
+
+    test(
+      'linha sem atividade ou sem associado é ignorada, não derruba',
+      () async {
+        // Acontece quando o associado sai do clube e a linha ligada não vem. Um
+        // `null` aqui viraria exceção no meio da exportação, e o secretário veria
+        // "não foi possível gerar a planilha" sem nenhuma pista.
+        final fake = _FakeSupabase(
+          rows: const [
+            {
+              'activity_id': 'a1',
+              'member': null,
+              'activity': {'lions_year': 2026},
+            },
+            {
+              'activity_id': 'a2',
+              'member': {'first_name': 'Ana', 'last_name': 'Costa'},
+              'activity': null,
+            },
+          ],
+        );
+
+        final attendees = await ActivityRemoteDataSource(
+          fake.client,
+        ).attendeesByActivity('c1', 2026);
+
+        expect(attendees, isEmpty);
+      },
+    );
   });
 
   group('ranking', () {
