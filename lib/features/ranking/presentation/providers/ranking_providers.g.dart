@@ -147,27 +147,42 @@ String _$buildShareTextHash() => r'6879826b7f0ccf6e2d3f8ba17e84e5369f52641b';
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-/// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-/// widget.
+/// O provider busca as pontuações, o estado do ano e a lista de anos com
+/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+/// aparece no widget.
+///
+/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 
 @ProviderFor(clubRanking)
 final clubRankingProvider = ClubRankingFamily._();
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-/// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-/// widget.
+/// O provider busca as pontuações, o estado do ano e a lista de anos com
+/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+/// aparece no widget.
+///
+/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 
 final class ClubRankingProvider
     extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
     with $FutureModifier<Ranking>, $FutureProvider<Ranking> {
   /// Ranking do clube logado.
   ///
-  /// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-  /// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-  /// widget.
+  /// O provider busca as pontuações, o estado do ano e a lista de anos com
+  /// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+  /// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+  /// aparece no widget.
+  ///
+  /// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+  /// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+  /// torna a extração de um `GetClubRanking` obrigatória, não opcional.
   ClubRankingProvider._({
     required ClubRankingFamily super.from,
     required (String, LionsYear) super.argument,
@@ -211,13 +226,18 @@ final class ClubRankingProvider
   }
 }
 
-String _$clubRankingHash() => r'5889830e2d56740efdcbbe5c3857583b0f86f301';
+String _$clubRankingHash() => r'15ca43a969c16a1428bb63732798a5ae6e472cf6';
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-/// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-/// widget.
+/// O provider busca as pontuações, o estado do ano e a lista de anos com
+/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+/// aparece no widget.
+///
+/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 
 final class ClubRankingFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
@@ -232,9 +252,14 @@ final class ClubRankingFamily extends $Family
 
   /// Ranking do clube logado.
   ///
-  /// O provider busca as pontuações e o estado do ano; **quem decide ordem e
-  /// posição é o domínio**, em `Ranking.from`. Nenhuma dessas regras aparece no
-  /// widget.
+  /// O provider busca as pontuações, o estado do ano e a lista de anos com
+  /// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
+  /// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
+  /// aparece no widget.
+  ///
+  /// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
+  /// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
+  /// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 
   ClubRankingProvider call(String clubId, LionsYear year) =>
       ClubRankingProvider._(argument: (clubId, year), from: this);
@@ -297,7 +322,7 @@ final class PublicRankingProvider
   }
 }
 
-String _$publicRankingHash() => r'ba8750e8d8abd80e7c5dd95daf6f7496b13f49b5';
+String _$publicRankingHash() => r'b073c71a1392347cebca5154cb23fcd780cba14b';
 
 /// Ranking pelo endereço público, sem login.
 
