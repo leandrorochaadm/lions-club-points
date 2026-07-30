@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/error_mapper.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
@@ -19,7 +20,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// recuperação de senha por link, e é por isso que a redefinição passa pela
 /// outra pessoa do clube.
 class AuthRepository {
-  const AuthRepository(this._client);
+  /// [origin] existe para o teste: fora da web não há origem para `Uri.base`
+  /// oferecer, e é justamente a origem que o retorno do OAuth precisa levar.
+  /// Em produção fica `null` e quem responde é [_returnUrl].
+  const AuthRepository(this._client, {@visibleForTesting String? origin})
+    : _origin = origin;
 
   /// Domínio interno usado para transformar o nome de usuário escolhido pelo
   /// clube num e-mail, formato que o Supabase Auth exige.
@@ -38,6 +43,8 @@ class AuthRepository {
   static const String initialPasswordFlag = 'senha_inicial';
 
   final SupabaseClient _client;
+
+  final String? _origin;
 
   /// `true` quando a conta já entra pelo Google.
   ///
@@ -75,7 +82,10 @@ class AuthRepository {
 
   Future<Result<void>> signInWithGoogle() => guard(() async {
     try {
-      await _client.auth.signInWithOAuth(OAuthProvider.google);
+      await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: _returnUrl,
+      );
     } catch (error) {
       throw mapSupabaseError(error);
     }
@@ -153,7 +163,10 @@ class AuthRepository {
   /// configuração é [finishGoogleSetup], no retorno.
   Future<Result<void>> linkGoogle() => guard(() async {
     try {
-      await _client.auth.linkIdentity(OAuthProvider.google);
+      await _client.auth.linkIdentity(
+        OAuthProvider.google,
+        redirectTo: _returnUrl,
+      );
     } catch (error) {
       throw mapSupabaseError(error);
     }
@@ -233,6 +246,24 @@ class AuthRepository {
   /// Endereço já em forma de e-mail passa direto: é o caso de quem entrou pelo
   /// Google.
   ///
+  /// Endereço para onde o Google devolve a pessoa depois da autorização — a
+  /// origem de onde ela saiu.
+  ///
+  /// **Sem isto, o retorno é a `Site URL` do projeto Supabase**, que aponta
+  /// para produção: autorizar em `localhost` terminaria no aplicativo
+  /// publicado, com a sessão aberta no lugar errado. É a origem, e não a URL
+  /// inteira, porque quem decide a tela do retorno é o roteador — ele lê a
+  /// sessão e a marcação de senha inicial.
+  ///
+  /// O endereço precisa constar em **Authentication → URL Configuration →
+  /// Redirect URLs**; endereço fora da lista é ignorado em silêncio e cai na
+  /// `Site URL` de novo (ver `supabase/SETUP.md`).
+  ///
+  /// `null` fora da web: só lá existe origem. Em teste na máquina virtual
+  /// `Uri.base` é um caminho de arquivo, e `origin` lança — por isso o teste
+  /// informa a origem pelo construtor.
+  String? get _returnUrl => _origin ?? (kIsWeb ? Uri.base.origin : null);
+
   /// Senha que ninguém precisa saber, usada para aposentar a inicial de quem
   /// passou a entrar pelo Google.
   String _randomPassword() {
