@@ -94,18 +94,42 @@ jobs:
           name: cobertura
           path: coverage/lcov.info
 
+  isolamento:
+    name: Isolamento entre clubes (RLS)
+    runs-on: ubuntu-latest
+
+    # Roda em paralelo com o job do Flutter: são garantias independentes, e
+    # encadeá-los só adiaria o resultado de uma pela outra.
+    services:
+      postgres:
+        # Postgres comum, **não** a imagem do Supabase: o que as migrations
+        # pressupõem do Supabase (papéis, `auth.users`, `auth.uid()`) é criado
+        # por `supabase/test/0000_shim.sql`. Sai mais leve, e mantém explícito
+        # no repositório de que ambiente o esquema depende.
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        # Sem isto o job começa antes de o banco aceitar conexão e falha no
+        # primeiro `psql`, com erro que não tem nada a ver com a RLS.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # O runner traz o cliente do Postgres, mas de versão anterior à imagem.
+      # `psql` mais antigo que o servidor funciona para o que este teste faz;
+      # fixar a versão só acrescentaria um passo de instalação.
+      - name: Aplicar esquema e rodar os casos de RLS
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: ./tool/db_test.sh
+
 # O PWA **não** é compilado aqui. Ele já é compilado no workflow `Publicar`,
 # com os `--dart-define` de verdade, e é aquele build que vai para o ar —
 # compilar duas vezes por push custava ~3 minutos de runner sem acrescentar
 # garantia: o que o compilador aprovaria, o `analyze` já aprova.
-
-# ── Ainda por fazer ───────────────────────────────────────────────────────────
-#
-# **Teste de isolamento entre clubes contra o banco.** É critério de aceitação
-# ("um clube não vê dados de outro") e o tipo de garantia que ninguém verifica
-# à mão: uma refatoração de RLS a quebra em silêncio. O passo depende de um
-# projeto Supabase, que ainda não existe — ver `supabase/README.md`. Quando
-# existir, entra aqui como um job que sobe `supabase start`, aplica as
-# migrations e roda o caso automatizado: autenticado no clube A, tentar ler e
-# escrever dados do clube B, esperando falha em todos os caminhos, inclusive a
-# leitura anônima pelo slug errado.
