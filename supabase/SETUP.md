@@ -9,7 +9,7 @@ banco de verdade pela primeira vez.
 | Item | Situação |
 |---|---|
 | Migrations `0001` a `0008` | aplicadas |
-| Migration `0010` (fecha `execute` a `anon`) | **meio aplicada — ver abaixo** |
+| Migration `0010` (fecha `execute` a `anon`) | aplicada e verificada |
 | Massa de teste (`seed.sql`) | aplicada — dois clubes fictícios |
 | RLS | ativa nas 12 tabelas, 19 políticas |
 | Gatilhos | 22, todos verificados um a um |
@@ -19,22 +19,27 @@ banco de verdade pela primeira vez.
 | Provedor Google | ligado |
 | Segredos de publicação (GitHub) | os quatro, mais a variable `PUBLIC_HOST` |
 
-## A `0010` está meio aplicada
+## A `0010` e como reconferi-la
 
-A parte urgente **já valeu**: `register_club`, `reset_club_access` e
-`delete_orphan_account` não são mais alcançáveis por `anon` — verificado no
-projeto, e hoje a varredura devolve zero função indevida.
+Aplicada e verificada. `register_club`, `reset_club_access` e
+`delete_orphan_account` não são alcançáveis por `anon`, e a trava contra
+reincidência está nos dois níveis:
 
-Falta a parte que **impede a reincidência**, porque a primeira versão da
-migration usava a forma errada de `alter default privileges` (ver o comentário
-longo dentro dela). Reaplicar o arquivo resolve — ele só tem `revoke` e `grant`,
-é idempotente:
+| Onde | Estado esperado |
+|---|---|
+| padrão global do papel `postgres` | `{postgres=X/postgres}` — sem `PUBLIC` |
+| padrão de `public`, linha do `postgres` | `{postgres, authenticated, service_role}` — sem `anon` |
+
+A leitura pública segue intacta: como `anon`, a tabela `club` devolve **0** linhas
+e `public_club(slug)` devolve **1**.
+
+O arquivo é idempotente — só `revoke` e `grant`. Reaplicar não faz mal:
 
 ```bash
 ./tool/db.sh file supabase/migrations/0010_revoke_execute.sql
 ```
 
-Como conferir que valeu — as duas linhas precisam responder o esperado:
+As consultas de conferência:
 
 ```bash
 # 1. nenhuma função indevida alcançável por anon → deve devolver 0
@@ -48,6 +53,14 @@ psql -tAc "select count(*) from pg_proc p join pg_namespace n on n.oid=p.proname
 psql -tAc "select defaclrole::regrole::text, defaclacl::text from pg_default_acl d
   join pg_namespace n on n.oid=d.defaclnamespace
  where n.nspname='public' and d.defaclobjtype='f';"
+
+# 3. o padrão global do papel precisa EXISTIR e não listar PUBLIC.
+#    Nenhuma linha significa que `PUBLIC` ainda recebe `execute` — é a via que a
+#    forma `in schema` não fecha, e a que passou despercebida na primeira
+#    tentativa.
+psql -tAc "select coalesce((select defaclacl::text from pg_default_acl
+   where defaclnamespace=0 and defaclobjtype='f' and defaclrole='postgres'::regrole),
+   'NENHUMA LINHA - PUBLIC ainda recebe execute');"
 ```
 
 **Uma limitação que fica registrada.** O padrão do schema tem duas linhas, uma do
