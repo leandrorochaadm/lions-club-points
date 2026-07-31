@@ -89,7 +89,14 @@ void main() {
 
   testWidgets('usuário e senha preenchidos entram com senha', (tester) async {
     final auth = _FakeAuth();
-    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    // Com roteador: entrar dá certo, e o sucesso **sai da tela**. Sem ele o
+    // `context.go` do `onSuccess` estoura.
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      destinations: const ['/clube'],
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');

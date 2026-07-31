@@ -25,23 +25,21 @@ import '../../helpers/pump_app.dart';
 ///   está de pé, na frente do clube, e refazer a lista é o pior resultado
 ///   possível.
 ///
-/// ## O envio precisa atravessar um quadro
+/// ## A conclusão não se infere do estado — quem responde é `onSubmit`
 ///
-/// A conclusão do envio é **inferida da transição do `AsyncValue`**, e o estado
-/// inicial de um formulário é `AsyncData(null)` — o mesmo do sucesso. Um
-/// repositório que responde na mesma microtarefa faz o `setState(AsyncLoading)`
-/// e o `setState` do resultado caírem no mesmo quadro: a barra compara
-/// `AsyncData` com `AsyncData`, não vê mudança, e não reconhece conclusão
-/// alguma. `onSuccess` e `onFieldError` simplesmente não disparam.
+/// Já se inferiu, e errava nos dois sentidos. O estado inicial de um formulário
+/// `AsyncValue<void>` é `AsyncData(null)`, o **mesmo** do sucesso: quando a
+/// resposta chega antes do quadro seguinte, o `setState(AsyncLoading)` e o do
+/// resultado caem num único `build`, a barra comparava `AsyncData` com
+/// `AsyncData`, não via mudança nenhuma, e `onSuccess` não disparava — o
+/// usuário salvava e continuava na tela. No sentido oposto, um formulário que
+/// barra na validação sem tocar no estado teria de ser distinguido de um envio
+/// concluído, e não havia como.
 ///
-/// No aplicativo isso não acontece — o Supabase e o repositório de demonstração
-/// (250 ms de espera) sempre cruzam quadro. **Em teste, acontece sempre**, e é
-/// por isso que nenhum teste de formulário afirmava que salvar sai da tela: com
-/// um dublê que responde na hora, não há como afirmar.
-///
-/// Daí o [_Envio]: o teste decide quando a resposta chega, sempre depois de um
-/// `pump`. Todo caso que dependa da transição precisa desse cuidado, senão
-/// passa sem exercitar nada.
+/// Hoje `SubmitBar.onSubmit` devolve `bool`: o formulário **diz** se o envio
+/// começou. Nada aqui depende mais de o envio atravessar um quadro — e o
+/// [_Envio] existe pelo motivo oposto, para **segurar** a resposta e afirmar o
+/// que acontece com o botão enquanto o envio está no ar.
 class _Formulario extends StatefulWidget {
   const _Formulario({
     required this.state,
@@ -94,12 +92,17 @@ class _Host extends StatefulWidget {
     required this.onSubmit,
     this.blockedBy,
     this.enabled = true,
+    this.started = true,
     super.key,
   });
 
   final Future<void> Function() onSubmit;
   final Failure? blockedBy;
   final bool enabled;
+
+  /// Falso finge um formulário que se barra sozinho — validação reprovada,
+  /// confirmação recusada — sem chegar a enviar nada.
+  final bool started;
 
   @override
   State<_Host> createState() => _HostState();
@@ -114,6 +117,7 @@ class _HostState extends State<_Host> {
 
   Future<bool> _submit() async {
     envios++;
+    if (!widget.started) return false;
     setState(() => _state = const AsyncLoading<void>());
     try {
       await widget.onSubmit();
@@ -202,6 +206,84 @@ void main() {
 
     envio.concluir();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('dois toques no mesmo quadro também não enviam duas vezes', (
+    tester,
+  ) async {
+    // O caso que o teste acima não alcança: os dois toques cabem no **mesmo**
+    // quadro, antes de qualquer `build`. Depender de `onPressed` virar nulo não
+    // basta — o botão ainda está vivo no segundo toque, porque a barra sequer
+    // se reconstruiu. Quem barra é o guarda síncrono dentro de `_submit`.
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.tap(find.byKey(SubmitBarKeys.submit), warnIfMissed: false);
+    await tester.pump();
+
+    expect(
+      envio.host.envios,
+      1,
+      reason: 'o toque em duplicata não pode virar dois lançamentos',
+    );
+
+    envio.concluir();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sucesso sai da tela mesmo sem o envio atravessar um quadro', (
+    tester,
+  ) async {
+    // A regressão que deixava o formulário aberto depois de salvar: o
+    // repositório responde antes do quadro seguinte, o `AsyncLoading` nunca é
+    // pintado, e o formulário sai de `AsyncData(null)` para o mesmo
+    // `AsyncData(null)`. Não há transição de estado que denuncie a conclusão —
+    // só a resposta de `onSubmit`.
+    final key = GlobalKey<_HostState>();
+    await pumpApp(
+      tester,
+      _Host(key: key, onSubmit: () async {}),
+      container: ProviderContainer(),
+    );
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(
+      key.currentState!.sucessos,
+      1,
+      reason: 'salvar precisa tirar o usuário da tela',
+    );
+  });
+
+  testWidgets('formulário que barra a si mesmo devolve o botão', (
+    tester,
+  ) async {
+    // `onSubmit` devolvendo `false` — validação reprovada, confirmação
+    // recusada. Nada foi enviado: não há sucesso a comemorar, e o botão volta a
+    // aceitar toque em vez de ficar travado esperando um resultado que não vem.
+    final key = GlobalKey<_HostState>();
+    await pumpApp(
+      tester,
+      _Host(key: key, onSubmit: () async {}, started: false),
+      container: ProviderContainer(),
+    );
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(
+      key.currentState!.envios,
+      2,
+      reason: 'o botão precisa continuar tocável',
+    );
+    expect(
+      key.currentState!.sucessos,
+      0,
+      reason: 'envio que não começou não é sucesso',
+    );
   });
 
   testWidgets('erro do envio não limpa o que o usuário digitou', (
