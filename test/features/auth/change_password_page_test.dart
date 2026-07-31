@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
@@ -77,11 +78,11 @@ ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
 );
 
 void main() {
-  testWidgets('oferece as duas formas de entrar daqui em diante', (
-    tester,
-  ) async {
-    // O requisito prevê os dois caminhos, e a pessoa escolhe no primeiro
-    // acesso: conta do Google, para quem já usa no celular, ou uma senha.
+  testWidgets('oferece uma forma só: escolher a senha', (tester) async {
+    // O caminho do Google saiu da interface, e saiu **junto** com o botão de
+    // entrar da tela de entrada: `finishGoogleSetup` troca a senha por uma
+    // aleatória de 40 caracteres, então ligar o Google aqui sem o botão de
+    // entrar lá deixaria a conta sem porta nenhuma.
     await pumpApp(
       tester,
       const ChangePasswordPage(),
@@ -89,7 +90,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(ChangePasswordKeys.useGoogle), findsOneWidget);
+    expect(find.byKey(ChangePasswordKeys.useGoogle), findsNothing);
+    expect(find.text(S.useGoogleInstead), findsNothing);
+    expect(find.text(S.or), findsNothing);
     expect(find.byKey(ChangePasswordKeys.password), findsOneWidget);
     expect(find.byKey(ChangePasswordKeys.confirmation), findsOneWidget);
     expect(find.byKey(SubmitBarKeys.submit), findsOneWidget);
@@ -189,7 +192,11 @@ void main() {
     expect(auth.changedTo, 'reuniao2026');
   });
 
-  testWidgets('escolher Google liga a conta', (tester) async {
+  testWidgets('a tela não liga conta do Google por conta própria', (
+    tester,
+  ) async {
+    // Sem o botão, não há nada que chame `linkGoogle` — e é preciso afirmar
+    // isso, senão a remoção volta em silêncio no próximo refactor.
     final auth = _FakeAuth();
     await pumpApp(
       tester,
@@ -198,10 +205,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ChangePasswordKeys.useGoogle));
-    await tester.pumpAndSettle();
-
-    expect(auth.linkGoogleCalls, 1);
+    expect(auth.linkGoogleCalls, 0);
   });
 
   testWidgets('ao voltar do Google, a senha inicial é aposentada', (

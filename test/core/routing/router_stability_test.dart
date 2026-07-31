@@ -237,7 +237,9 @@ void main() {
       await _pumpApp(tester, container);
 
       expect(_location(container.read(appRouterProvider)), Routes.home);
-      expect(find.byKey(LoginKeys.signInWithGoogle), findsOneWidget);
+      // Localiza pelo campo de usuário: o botão do Google, que servia de
+      // marca da tela de entrada, deixou de existir.
+      expect(find.byKey(LoginKeys.username), findsOneWidget);
     });
 
     testWidgets('entrar leva para o clube sem recriar o roteador', (

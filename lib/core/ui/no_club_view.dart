@@ -36,7 +36,9 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 /// pelo login que não funcionava mais.
 ///
 /// Apagar conta é irreversível; errar o palpite custa o acesso de alguém. A
-/// limpeza ficou no botão, onde há uma pessoa confirmando que é este o caso.
+/// limpeza foi para o botão, onde havia uma pessoa confirmando — e, com a
+/// retirada do Google da interface, **saiu também do botão**. A tela não apaga
+/// conta em momento algum: só desloga.
 class NoClubView extends ConsumerStatefulWidget {
   const NoClubView({super.key});
 
@@ -86,16 +88,11 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                     key: NoClubViewKeys.signOut,
                     onPressed: () async {
                       final auth = ref.read(authRepositoryProvider);
-                      // A limpeza da conta órfã acontece aqui, e só aqui.
-                      // Precisa vir antes do `signOut`: só há sessão para
-                      // autorizar a exclusão enquanto ela existe.
-                      //
-                      // O resultado é ignorado: se a limpeza falhar, sair
-                      // continua sendo o certo a fazer, e a `IdentityTaken`
-                      // cobre o que sobrar. A trava de verdade está no banco —
-                      // `delete_orphan_account` recusa conta que tenha
-                      // vínculo com clube.
-                      await auth.deleteOrphanAccount();
+                      // **Só sai.** Esta tela não apaga mais conta nenhuma —
+                      // nem no `initState`, nem no botão. Sem as portas do
+                      // Google na interface, não há como criar conta órfã por
+                      // aqui, e a limpeza perdeu a razão de ser. O que restar
+                      // de antes se limpa à mão, pelo SQL Editor.
                       await auth.signOut();
                       if (context.mounted) context.go(Routes.home);
                     },

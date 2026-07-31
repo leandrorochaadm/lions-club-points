@@ -33,10 +33,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
-  /// `true` depois que a pessoa escolhe usar o Google, enquanto a autorização
-  /// não volta.
-  bool _linkingGoogle = false;
-
   @override
   void initState() {
     super.initState();
@@ -56,24 +52,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
-  }
-
-  /// Liga a conta do Google e aposenta a senha inicial.
-  Future<void> _useGoogle() async {
-    setState(() {
-      _linkingGoogle = true;
-      _submitting = const AsyncLoading();
-    });
-
-    final state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).linkGoogle().unwrap(),
-    );
-
-    if (!mounted) return;
-    setState(() {
-      _linkingGoogle = false;
-      _submitting = state;
-    });
   }
 
   /// Fecha a configuração depois que a autorização do Google volta.
@@ -129,31 +107,13 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     const SizedBox(height: AppTheme.space12),
                     Text(S.newPasswordHint, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: AppTheme.space24),
-                    // A conta do Google resolve a mesma coisa sem senha
-                    // nenhuma para lembrar — para quem já usa o Google no
-                    // celular, é o caminho mais curto.
-                    OutlinedButton.icon(
-                      key: ChangePasswordKeys.useGoogle,
-                      onPressed: _linkingGoogle ? null : _useGoogle,
-                      icon: const Icon(Icons.login),
-                      label: const Text(S.useGoogleInstead),
-                    ),
-                    const SizedBox(height: AppTheme.space8),
-                    Text(S.useGoogleHint, style: theme.textTheme.bodySmall),
-                    const SizedBox(height: AppTheme.space24),
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.space12,
-                          ),
-                          child: Text(S.or, style: theme.textTheme.bodySmall),
-                        ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.space24),
+                    // Sem "Usar a minha conta Google": a porta saiu junto com a
+                    // da tela de entrada, e as duas tinham de sair juntas —
+                    // `finishGoogleSetup` troca a senha por uma aleatória de 40
+                    // caracteres, então uma conta que ligasse o Google aqui e
+                    // não tivesse o botão de entrar lá ficaria sem porta
+                    // nenhuma. O retorno da autorização (`initState`) continua
+                    // sendo atendido, para quem ligou o Google antes disto.
                     TextFormField(
                       key: ChangePasswordKeys.password,
                       controller: _password,

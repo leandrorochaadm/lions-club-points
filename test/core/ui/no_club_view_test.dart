@@ -20,20 +20,19 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 import '../../helpers/pump_app.dart';
 
-/// Registra a ordem das chamadas — é a ordem que importa neste caso.
+/// Registra as chamadas — o que importa aqui é **quais** acontecem.
+///
+/// `deleteOrphanAccount` continua implementado de propósito: é o duplo que
+/// prova que a tela não a chama. Um duplo que lançasse `UnimplementedError`
+/// também acusaria a chamada, mas com uma falha de teste ilegível.
 class _FakeAuth implements AuthRepository {
-  _FakeAuth({this.limpezaFalha = false});
+  _FakeAuth();
 
-  /// Simula a rede caindo bem na hora de apagar a conta órfã.
-  final bool limpezaFalha;
   final List<String> calls = [];
 
   @override
   Future<Result<void>> deleteOrphanAccount() async {
     calls.add('apagar');
-    if (limpezaFalha) {
-      return const Result<void>.failure(NetworkFailure());
-    }
     return const Result<void>.success(null);
   }
 
@@ -243,39 +242,14 @@ void main() {
     expect(auth.calls, isEmpty);
   });
 
-  testWidgets('sair apaga a conta órfã antes de encerrar a sessão', (
+  testWidgets('sair apenas encerra a sessão — não apaga conta nenhuma', (
     tester,
   ) async {
-    // A limpeza acontece no toque, e só nele: aqui há uma pessoa confirmando
-    // que é este o caso. A ordem importa — só há sessão para autorizar a
-    // exclusão enquanto ela existe.
+    // **O caso mais caro que este teste impede.** Entre criar a conta pelo
+    // convite e cadastrar o clube, o fundador está exatamente neste estado. Se
+    // o botão apagasse a conta, ela sumiria com o convite já reivindicado por
+    // ela — nem recomeçar seria possível.
     final auth = _FakeAuth();
-
-    await pumpAppWithRouter(
-      tester,
-      const Scaffold(body: ErrorView(failure: NoClubForAccount())),
-      container: ProviderContainer(
-        retry: _semRepetir,
-        overrides: [authRepositoryProvider.overrideWithValue(auth)],
-      ),
-      destinations: const ['/entrada'],
-    );
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.byKey(NoClubViewKeys.signOut));
-    await tester.tap(find.byKey(NoClubViewKeys.signOut));
-    await tester.pumpAndSettle();
-
-    expect(auth.calls, ['apagar', 'sair']);
-  });
-
-  testWidgets('limpeza que falha não estraga a tela nem a saída', (
-    tester,
-  ) async {
-    // O resultado é ignorado de propósito. Se a rede cair na hora de apagar, a
-    // pessoa ainda precisa ler a explicação e conseguir sair — e a
-    // `IdentityTaken` cobre o que sobrar mais tarde.
-    final auth = _FakeAuth(limpezaFalha: true);
 
     await pumpAppWithRouter(
       tester,
@@ -296,7 +270,7 @@ void main() {
     await tester.tap(find.byKey(NoClubViewKeys.signOut));
     await tester.pumpAndSettle();
 
-    // E a saída acontece mesmo assim.
-    expect(auth.calls.last, 'sair');
+    expect(auth.calls, ['sair']);
+    expect(auth.calls, isNot(contains('apagar')));
   });
 }

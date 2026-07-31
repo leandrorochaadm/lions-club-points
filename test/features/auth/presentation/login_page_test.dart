@@ -57,7 +57,7 @@ ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
 );
 
 void main() {
-  testWidgets('mostra as duas formas de entrar e o cadastro do clube', (
+  testWidgets('mostra a entrada por senha e o cadastro do clube', (
     tester,
   ) async {
     await pumpApp(
@@ -67,7 +67,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(LoginKeys.signInWithGoogle), findsOneWidget);
     expect(find.byKey(LoginKeys.username), findsOneWidget);
     expect(find.byKey(LoginKeys.password), findsOneWidget);
     expect(find.byKey(LoginKeys.registerClub), findsOneWidget);
@@ -136,15 +135,19 @@ void main() {
     expect(campoSenha().obscureText, isTrue);
   });
 
-  testWidgets('entrar com o Google chama o repositório', (tester) async {
+  testWidgets('não há mais porta de entrada pelo Google', (tester) async {
+    // A armadilha: quem ainda não tinha acesso tocava no botão por hábito, o
+    // provedor criava uma conta com o Gmail e a pessoa caía em `NoClubView`,
+    // sem clube nenhum. Sem este caso, a volta do botão passaria despercebida
+    // — remoção sem teste não se defende sozinha.
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(LoginKeys.signInWithGoogle));
-    await tester.pumpAndSettle();
-
-    expect(auth.googleChamadas, 1);
+    expect(find.byKey(LoginKeys.signInWithGoogle), findsNothing);
+    expect(find.text(S.signInWithGoogle), findsNothing);
+    expect(find.text(S.or), findsNothing);
+    expect(auth.googleChamadas, 0);
   });
 
   testWidgets('falha de rede aparece na faixa, sem perder o que foi digitado', (

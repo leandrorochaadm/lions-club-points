@@ -56,14 +56,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return true;
   }
 
-  Future<void> _signInWithGoogle() async {
-    setState(() => _submitting = const AsyncLoading());
-    final state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).signInWithGoogle().unwrap(),
-    );
-    if (mounted) setState(() => _submitting = state);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -94,26 +86,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppTheme.space32),
-                  OutlinedButton.icon(
-                    key: LoginKeys.signInWithGoogle,
-                    onPressed: _submitting.isLoading ? null : _signInWithGoogle,
-                    icon: const Icon(Icons.login),
-                    label: const Text(S.signInWithGoogle),
-                  ),
-                  const SizedBox(height: AppTheme.space24),
-                  Row(
-                    children: [
-                      const Expanded(child: Divider()),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTheme.space12,
-                        ),
-                        child: Text(S.or, style: theme.textTheme.bodySmall),
-                      ),
-                      const Expanded(child: Divider()),
-                    ],
-                  ),
-                  const SizedBox(height: AppTheme.space24),
+                  // Sem "Entrar com o Google": quem ainda não tem acesso tocava
+                  // nele por hábito, o provedor criava uma conta com o Gmail e
+                  // a pessoa caía em `NoClubView`, sem clube nenhum. A porta
+                  // foi retirada da interface; o repositório continua sabendo
+                  // fazer, para o dia em que a decisão for revista.
                   TextFormField(
                     key: LoginKeys.username,
                     controller: _username,
