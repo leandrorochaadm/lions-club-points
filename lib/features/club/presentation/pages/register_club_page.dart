@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
@@ -125,9 +126,11 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               controller: _cnpj,
               decoration: InputDecoration(
                 labelText: S.cnpj,
+                hintText: S.cnpjHint,
                 errorText: _cnpjError,
               ),
               keyboardType: TextInputType.number,
+              inputFormatters: [Masks.cnpj],
               validator: Validators.cnpj,
             ),
             const SizedBox(height: AppTheme.space16),
@@ -203,8 +206,12 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             TextFormField(
               key: RegisterClubKeys.presidentPhoneField,
               controller: _presidentPhone,
-              decoration: const InputDecoration(labelText: S.whatsApp),
+              decoration: const InputDecoration(
+                labelText: S.whatsApp,
+                hintText: S.whatsAppHint,
+              ),
               keyboardType: TextInputType.phone,
+              inputFormatters: [Masks.phone],
               validator: Validators.whatsApp,
             ),
             const SizedBox(height: AppTheme.space24),
@@ -221,8 +228,12 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             TextFormField(
               key: RegisterClubKeys.secretaryPhoneField,
               controller: _secretaryPhone,
-              decoration: const InputDecoration(labelText: S.whatsApp),
+              decoration: const InputDecoration(
+                labelText: S.whatsApp,
+                hintText: S.whatsAppHint,
+              ),
               keyboardType: TextInputType.phone,
+              inputFormatters: [Masks.phone],
               validator: Validators.whatsApp,
             ),
             const SizedBox(height: AppTheme.space24),

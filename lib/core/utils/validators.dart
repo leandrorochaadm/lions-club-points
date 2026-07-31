@@ -28,10 +28,19 @@ abstract final class Validators {
   }
 
   /// Telefone brasileiro com DDD, fixo ou celular.
+  ///
+  /// O DDD é obrigatório e conferido: um número sem ele — ou com DDD que não
+  /// existe — não serve para o presidente avisar o secretário pelo WhatsApp,
+  /// que é para isso que o campo existe.
   static String? whatsApp(String? value) {
     final digits = Fmt.digits(value ?? '');
     if (digits.isEmpty) return S.requiredField;
     if (digits.length < 10 || digits.length > 11) return S.invalidWhatsApp;
+    // DDD brasileiro vai de 11 a 99, e nenhum termina em 0.
+    final areaCode = int.parse(digits.substring(0, 2));
+    if (areaCode < 11 || digits[1] == '0') return S.invalidAreaCode;
+    // Celular no Brasil tem nove dígitos e começa com 9.
+    if (digits.length == 11 && digits[2] != '9') return S.invalidWhatsApp;
     return null;
   }
 

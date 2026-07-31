@@ -157,6 +157,11 @@ abstract final class S {
   static const String secretarySection = 'SECRETÁRIO';
   static const String name = 'Nome';
   static const String whatsApp = 'WhatsApp';
+
+  /// Exemplos nos campos mascarados — mostram o DDD e o tamanho esperado sem
+  /// precisar de texto de instrução embaixo do campo.
+  static const String whatsAppHint = '(69) 99999-0001';
+  static const String cnpjHint = '12.345.678/0001-95';
   static const String accessSection = 'SEU ACESSO';
   static const String accessSectionHint =
       'É com este usuário e senha que você vai entrar para lançar presença. '
@@ -402,6 +407,7 @@ abstract final class S {
   static const String requiredField = 'Preencha este campo.';
   static const String invalidCnpj = 'CNPJ inválido.';
   static const String invalidWhatsApp = 'Telefone inválido.';
+  static const String invalidAreaCode = 'Informe o DDD.';
   static const String fullNameRequired = 'Informe nome e sobrenome.';
   static const String pointsMustBePositive =
       'A pontuação precisa ser maior que zero.';

@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
@@ -228,6 +229,92 @@ void main() {
     test('telefone precisa de DDD', () {
       expect(Validators.whatsApp('999990001'), isNotNull);
       expect(Validators.whatsApp('(69) 99999-0001'), isNull);
+    });
+
+    test('DDD inexistente é recusado', () {
+      expect(Validators.whatsApp('(09) 99999-0001'), isNotNull);
+      expect(Validators.whatsApp('(10) 99999-0001'), isNotNull);
+      expect(Validators.whatsApp('(11) 99999-0001'), isNull);
+    });
+
+    test('celular de nove dígitos precisa começar com 9', () {
+      expect(Validators.whatsApp('69899990001'), isNotNull);
+      // Fixo de oito dígitos continua aceito.
+      expect(Validators.whatsApp('6933330001'), isNull);
+    });
+  });
+
+  group('máscaras de digitação', () {
+    /// Digita [value] tecla por tecla pelo caminho do próprio formatter e
+    /// devolve o texto final. Entrar com o texto de uma vez esconderia erro de
+    /// formatação progressiva, que é justamente onde a máscara falha.
+    String typed(TextInputFormatter mask, String value) {
+      var current = TextEditingValue.empty;
+      for (final char in value.split('')) {
+        current = mask.formatEditUpdate(
+          current,
+          TextEditingValue(
+            text: current.text + char,
+            selection: TextSelection.collapsed(offset: current.text.length + 1),
+          ),
+        );
+      }
+      return current.text;
+    }
+
+    test('CNPJ ganha pontos, barra e traço na digitação', () {
+      expect(typed(Masks.cnpj, '12345678000195'), '12.345.678/0001-95');
+    });
+
+    test('CNPJ não passa de quatorze dígitos', () {
+      expect(typed(Masks.cnpj, '123456780001959999'), '12.345.678/0001-95');
+    });
+
+    test('telefone abre com o DDD entre parênteses', () {
+      expect(typed(Masks.phone, ''), '');
+      // Fecha o parêntese e o espaço assim que o DDD está completo.
+      expect(typed(Masks.phone, '69'), '(69) ');
+      expect(typed(Masks.phone, '6933330001'), '(69) 3333-0001');
+      expect(typed(Masks.phone, '69999990001'), '(69) 99999-0001');
+    });
+
+    test('telefone não passa de onze dígitos', () {
+      expect(typed(Masks.phone, '699999900019999'), '(69) 99999-0001');
+    });
+
+    test('backspace sobre o separador apaga o dígito antes dele', () {
+      final mask = Masks.phone;
+      // `(69) ` com o cursor no fim: o backspace tira o espaço, e a máscara
+      // precisa entender isso como "apagar o 9" — do contrário o separador
+      // volta e a tecla parece não funcionar.
+      final result = mask.formatEditUpdate(
+        const TextEditingValue(
+          text: '(69) ',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+        const TextEditingValue(
+          text: '(69)',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      expect(result.text, '(6');
+    });
+
+    test('apagar no meio do CNPJ mantém o cursor no lugar', () {
+      final mask = Masks.cnpj;
+      // `12.345.678/0001-95` com o cursor depois do `5` do primeiro grupo.
+      final result = mask.formatEditUpdate(
+        const TextEditingValue(
+          text: '12.345.678/0001-95',
+          selection: TextSelection.collapsed(offset: 6),
+        ),
+        const TextEditingValue(
+          text: '12.34.678/0001-95',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+      );
+      expect(result.text, '12.346.780/0019-5');
+      expect(result.selection.baseOffset, 5);
     });
   });
 
