@@ -201,6 +201,32 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
           ),
           const SizedBox(height: AppTheme.space24),
           Text(S.bonusRecipients, style: theme.textTheme.titleSmall),
+          // Comissão inteira do clube: marcar um por um em 360 px é lento e o
+          // secretário faz isso de pé. Os dois botões desabilitam quando não
+          // teriam efeito, para não sugerir uma ação que não muda nada.
+          // `Wrap`, não `Row`: com fonte grande os dois rótulos não cabem em
+          // 360 px, e a segunda linha é preferível ao estouro.
+          Wrap(
+            spacing: AppTheme.space8,
+            children: [
+              TextButton(
+                key: BonusEntryFormKeys.selectAllButton,
+                onPressed: _selected.length == sorted.length
+                    ? null
+                    : () => setState(
+                        () => _selected.addAll(sorted.map((m) => m.id)),
+                      ),
+                child: const Text(S.selectAll),
+              ),
+              TextButton(
+                key: BonusEntryFormKeys.clearSelectionButton,
+                onPressed: _selected.isEmpty
+                    ? null
+                    : () => setState(_selected.clear),
+                child: const Text(S.clearSelection),
+              ),
+            ],
+          ),
           const SizedBox(height: AppTheme.space8),
           for (final member in sorted)
             CheckboxListTile(

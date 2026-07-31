@@ -51,6 +51,14 @@ abstract final class BonusEntryFormKeys {
   static Key memberCheckbox(String memberId) =>
       Key('bonus-entry-form-member-checkbox-$memberId');
 
+  /// Botão que marca todos os associados de uma vez.
+  static const Key selectAllButton = Key('bonus-entry-form-select-all-button');
+
+  /// Botão que desmarca todos os associados de uma vez.
+  static const Key clearSelectionButton = Key(
+    'bonus-entry-form-clear-selection-button',
+  );
+
   /// Botão de lançar.
   static const Key submitButton = Key('bonus-entry-form-submit-button');
 }

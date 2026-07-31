@@ -253,6 +253,8 @@ abstract final class S {
   static const String bonusNoteRequired = '(obrigatório)';
   static const String bonusNoteMissing = 'Escreva o que aconteceu.';
   static const String bonusRecipients = 'Para quem';
+  static const String selectAll = 'Marcar todos';
+  static const String clearSelection = 'Desmarcar todos';
   static const String submitBonus = 'Lançar';
   static const String bonusNoRecipients = 'Escolha pelo menos um associado.';
   static const String bonusEmptyTitle = 'Nenhum lançamento avulso neste ano';
