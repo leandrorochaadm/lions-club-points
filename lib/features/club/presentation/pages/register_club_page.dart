@@ -70,9 +70,9 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<bool> _submit() async {
     setState(() => _cnpjError = null);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return false;
 
     setState(() => _submitting = const AsyncLoading());
 
@@ -98,6 +98,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     );
 
     if (mounted) setState(() => _submitting = state);
+    return true;
   }
 
   @override

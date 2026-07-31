@@ -90,8 +90,8 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   /// O login é o WhatsApp: é contra ele que a senha nova é comparada.
   String get _login => ref.read(authRepositoryProvider).currentLogin ?? '';
 
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<bool> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return false;
 
     setState(() => _submitting = const AsyncLoading());
     final state = await AsyncValue.guard(
@@ -101,6 +101,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
           .unwrap(),
     );
     if (mounted) setState(() => _submitting = state);
+    return true;
   }
 
   @override

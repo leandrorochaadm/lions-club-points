@@ -194,9 +194,12 @@ class _AttendanceFormState extends ConsumerState<_AttendanceForm> {
         label: S.saveAttendance,
         state: state,
         blockedBy: blocked,
-        onSubmit: () => ref
-            .read(attendanceFormProvider(formKey.$1, formKey.$2).notifier)
-            .save(_present),
+        onSubmit: () async {
+          await ref
+              .read(attendanceFormProvider(formKey.$1, formKey.$2).notifier)
+              .save(_present);
+          return true;
+        },
         onSuccess: () {
           showDone(context, S.attendanceSaved);
           Navigator.of(context).maybePop();

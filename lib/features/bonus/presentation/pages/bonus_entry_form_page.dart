@@ -102,7 +102,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  Future<void> _submit() async {
+  Future<bool> _submit() async {
     setState(() {
       _noteError = null;
       _submitting = const AsyncLoading();
@@ -123,6 +123,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
     });
 
     if (mounted) setState(() => _submitting = state);
+    return true;
   }
 
   @override

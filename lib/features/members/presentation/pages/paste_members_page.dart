@@ -107,9 +107,13 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         label: S.registerAll,
         state: _submitting,
         enabled: !_parsed.isEmpty,
-        onSubmit: () {
+        onSubmit: () async {
+          // Sem clube carregado não há o que enviar — e o botão volta a
+          // aceitar toque assim que ele chegar.
           final clubId = club.value?.id;
-          if (clubId != null) _submit(clubId);
+          if (clubId == null) return false;
+          await _submit(clubId);
+          return true;
         },
         onSuccess: () => Navigator.of(context).maybePop(),
       ),

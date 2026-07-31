@@ -134,8 +134,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<bool> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return false;
 
     setState(() => _submitting = const AsyncLoading());
 
@@ -169,6 +169,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     });
 
     if (mounted) setState(() => _submitting = state);
+    return true;
   }
 
   @override

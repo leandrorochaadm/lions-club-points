@@ -53,7 +53,7 @@ class _Formulario extends StatefulWidget {
   });
 
   final AsyncValue<void> state;
-  final VoidCallback onSubmit;
+  final Future<bool> Function() onSubmit;
   final Failure? blockedBy;
   final bool enabled;
   final VoidCallback? onSuccess;
@@ -112,18 +112,20 @@ class _HostState extends State<_Host> {
   int sucessos = 0;
   FieldFailure? campoComErro;
 
-  Future<void> _submit() async {
+  Future<bool> _submit() async {
     envios++;
     setState(() => _state = const AsyncLoading<void>());
     try {
       await widget.onSubmit();
       if (mounted) setState(() => _state = const AsyncData<void>(null));
+      return true;
     } on Failure catch (error, stack) {
       // O mesmo que o `.unwrap()` de um notifier produz: a `Failure` cai no
       // ramo de erro do `AsyncValue`. E `AsyncError` **preserva o valor
       // anterior** — é essa preservação que faz erro parecer sucesso quando a
       // ordem da checagem está trocada.
       if (mounted) setState(() => _state = AsyncError<void>(error, stack));
+      return true;
     }
   }
 
@@ -277,7 +279,7 @@ void main() {
           refazer = setState;
           return _Formulario(
             state: state,
-            onSubmit: () {},
+            onSubmit: () async => true,
             onSuccess: () => sucessos++,
           );
         },
@@ -369,7 +371,7 @@ void main() {
         bottomNavigationBar: SubmitBar(
           label: 'Salvar',
           state: const AsyncData<void>(null),
-          onSubmit: () {},
+          onSubmit: () async => true,
           secondary: const OutlinedButton(
             key: Key('voltar'),
             onPressed: null,
@@ -394,7 +396,7 @@ void main() {
         bottomNavigationBar: SubmitBar(
           label: 'Cancelar atividade',
           state: const AsyncData<void>(null),
-          onSubmit: () {},
+          onSubmit: () async => true,
           destructive: true,
         ),
       ),

@@ -90,7 +90,10 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
                 confirmLabel: S.closeYear,
                 destructive: true,
               );
-              if (confirmed) await _close(club.id);
+              // Recusar a confirmação não é envio: devolve o botão ao usuário.
+              if (!confirmed) return false;
+              await _close(club.id);
+              return true;
             },
             onSuccess: () {
               showDone(context, S.yearClosedDone);

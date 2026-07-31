@@ -45,7 +45,20 @@ class SubmitBar extends StatefulWidget {
   final AsyncValue<void> state;
 
   /// Dispara o envio. Só é chamado quando o botão está habilitado.
-  final VoidCallback onSubmit;
+  ///
+  /// **Devolve `true` quando o envio realmente começou** e `false` quando o
+  /// próprio formulário o barrou antes de chamar qualquer coisa — validação de
+  /// campo reprovada, confirmação recusada no diálogo.
+  ///
+  /// A resposta não é detalhe de implementação: sem ela a barra teria de
+  /// *adivinhar*, comparando o estado antes e depois. E a comparação erra nos
+  /// dois sentidos. Um formulário `AsyncValue<void>` começa e termina em
+  /// `AsyncData(null)` — valores iguais —, então um envio bem-sucedido cuja
+  /// resposta chega antes do próximo quadro passa despercebido: o Flutter
+  /// agrupa os dois `setState` num único `build`, o `AsyncLoading` do meio
+  /// nunca é visto, e [onSuccess] jamais dispara. No sentido oposto, um
+  /// formulário que barra na validação sem tocar no estado pareceria sucesso.
+  final Future<bool> Function() onSubmit;
 
   /// Chamado uma vez, na transição enviando → sucesso.
   final VoidCallback? onSuccess;
@@ -75,36 +88,44 @@ class SubmitBar extends StatefulWidget {
 class _SubmitBarState extends State<SubmitBar> {
   /// `true` entre o toque no botão e a resposta.
   ///
-  /// Sem isto, um notifier de escrita cujo `build` é assíncrono nasce em
-  /// `AsyncLoading` e emite `AsyncData` logo em seguida — transição idêntica à
-  /// de um envio bem-sucedido, que dispararia `onSuccess` e tiraria o usuário
-  /// da tela antes de ele preencher qualquer coisa.
+  /// Carrega duas responsabilidades, e nenhuma delas depende do estado:
+  ///
+  /// - **barra o envio em duplicata**, já no primeiro toque. Depender de o
+  ///   botão ficar desabilitado não basta: `onPressed` só vira nulo no próximo
+  ///   quadro, e dois toques rápidos cabem no mesmo — o segundo ainda encontra
+  ///   o botão vivo e envia de novo.
+  /// - **delimita o que conta como conclusão.** Sem o toque, o `AsyncLoading`
+  ///   inicial de um notifier assíncrono, que emite `AsyncData` logo em
+  ///   seguida, seria lido como envio bem-sucedido e tiraria o usuário da tela
+  ///   antes de ele preencher qualquer coisa.
   bool _awaitingResult = false;
 
-  void _submit() {
-    _awaitingResult = true;
-    widget.onSubmit();
+  Future<void> _submit() async {
+    // O guarda que realmente impede o envio duplicado — síncrono, antes de
+    // qualquer quadro.
+    if (_awaitingResult) return;
+    setState(() => _awaitingResult = true);
+
+    final started = await widget.onSubmit();
+
+    // Barrado pelo próprio formulário: nada foi enviado, e não há resultado a
+    // esperar. Libera o botão para uma nova tentativa.
+    if (mounted && !started) setState(() => _awaitingResult = false);
   }
 
   @override
   void didUpdateWidget(SubmitBar oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Concluir exige duas condições, e cada uma barra um engano diferente:
+    // Concluir exige só o toque: `onSubmit` já respondeu se o envio começou, e
+    // um envio que começou termina em `AsyncData` ou `AsyncError`.
     //
-    // - **o toque**: sem ele, o `AsyncLoading` inicial de um notifier
-    //   assíncrono viraria "sucesso" e tiraria o usuário da tela antes de ele
-    //   preencher qualquer coisa;
-    // - **o estado ter mudado**: sem isso, a validação do próprio formulário —
-    //   que barra o envio antes de qualquer chamada, deixando o estado
-    //   intacto — também pareceria sucesso.
-    //
-    // A checagem não pode exigir passar por `AsyncLoading`: um repositório que
-    // responde na hora emite carregamento e resultado no mesmo quadro, e o
-    // carregamento nunca chega a ser visto.
+    // A checagem não pode exigir que o estado tenha mudado nem que ele tenha
+    // passado por `AsyncLoading`: um repositório que responde antes do próximo
+    // quadro emite carregamento e resultado no mesmo `build`, e um formulário
+    // `AsyncValue<void>` volta ao mesmo `AsyncData(null)` de onde partiu.
     if (widget.state.isLoading) return;
     if (!_awaitingResult) return;
-    if (widget.state == oldWidget.state) return;
     _awaitingResult = false;
 
     final state = widget.state;
@@ -145,10 +166,16 @@ class _SubmitBarState extends State<SubmitBar> {
     return error;
   }
 
+  /// Só o envio de verdade vira roda no botão. Um diálogo de confirmação
+  /// aberto por [SubmitBar.onSubmit] deixa o botão desabilitado, mas sem roda:
+  /// ali não há nada em andamento, é o usuário que está decidindo.
   bool get _isSubmitting => widget.state.isLoading;
 
   bool get _canSubmit =>
-      widget.enabled && !_isSubmitting && widget.blockedBy == null;
+      widget.enabled &&
+      !_isSubmitting &&
+      !_awaitingResult &&
+      widget.blockedBy == null;
 
   @override
   Widget build(BuildContext context) {

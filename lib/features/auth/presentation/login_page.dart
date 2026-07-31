@@ -35,8 +35,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _signIn() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<bool> _signIn() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return false;
     setState(() => _submitting = const AsyncLoading());
 
     final state = await AsyncValue.guard(
@@ -50,6 +50,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
 
     if (mounted) setState(() => _submitting = state);
+    return true;
   }
 
   Future<void> _signInWithGoogle() async {
