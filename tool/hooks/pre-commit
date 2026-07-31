@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+#
+# Mantém o código gerado (`*.g.dart`, `*.freezed.dart`) em dia com a fonte.
+#
+# Os arquivos gerados são versionados — clonar e rodar precisa funcionar sem
+# etapa de geração. O CI confere isso ("Conferir se o código gerado está
+# atualizado"), mas só depois do push, e uma falha ali segura o `Publicar`
+# atrás dela. Este hook antecipa a conferência para o commit.
+#
+# Ativar (uma vez por clone):
+#
+#   git config core.hooksPath tool/hooks
+#
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# Só arquivos de fonte movem a saída do gerador. Os próprios gerados são
+# excluídos: eles são consequência, não causa.
+fontes_staged="$(
+  git diff --cached --name-only --diff-filter=ACMR -- '*.dart' \
+    | grep -v -e '\.g\.dart$' -e '\.freezed\.dart$' || true
+)"
+
+[ -n "$fontes_staged" ] || exit 0
+
+# O gerador lê o disco, não o índice. Com fonte alterada fora do commit, o que
+# ele produzir corresponde ao working tree — e adicionar isso ao commit gravaria
+# código gerado a partir de fonte que não está entrando. Nesse caso, conferir
+# sim; adicionar não.
+fontes_sujas="$(
+  git diff --name-only -- '*.dart' \
+    | grep -v -e '\.g\.dart$' -e '\.freezed\.dart$' || true
+)"
+
+dart_cmd=(dart)
+command -v fvm >/dev/null 2>&1 && dart_cmd=(fvm dart)
+
+echo 'pre-commit: conferindo o código gerado...'
+
+saida="$(mktemp)"
+trap 'rm -f "$saida"' EXIT
+
+if ! "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs >"$saida" 2>&1; then
+  cat "$saida" >&2
+  echo >&2
+  echo 'pre-commit: o build_runner falhou. Commit cancelado.' >&2
+  exit 1
+fi
+
+gerados_alterados="$(
+  git diff --name-only -- '*.g.dart' '*.freezed.dart'
+)"
+
+[ -n "$gerados_alterados" ] || exit 0
+
+if [ -n "$fontes_sujas" ]; then
+  echo >&2
+  echo 'pre-commit: o código gerado está desatualizado:' >&2
+  echo "$gerados_alterados" | sed 's/^/  /' >&2
+  echo >&2
+  echo 'Não adicionei sozinho porque há fonte .dart alterada fora do commit —' >&2
+  echo 'o gerado refletiria código que não está entrando. Confira o diff e faça' >&2
+  echo 'o `git add` você mesmo. Commit cancelado.' >&2
+  exit 1
+fi
+
+echo "$gerados_alterados" | xargs git add --
+echo 'pre-commit: código gerado atualizado e incluído no commit:'
+echo "$gerados_alterados" | sed 's/^/  /'

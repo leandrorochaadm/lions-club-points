@@ -34,6 +34,15 @@ fvm dart run build_runner build
 fvm dart run build_runner watch
 ```
 
+Uma vez por clone, ligue os hooks — o Git não os traz sozinho, ficam em
+`tool/hooks/`. O `pre-commit` regenera o código e inclui no commit o que tiver
+mudado, para que o CI não descubra depois do push que um `*.g.dart` ficou para
+trás:
+
+```bash
+git config core.hooksPath tool/hooks
+```
+
 ## Onde está o quê
 
 ```
