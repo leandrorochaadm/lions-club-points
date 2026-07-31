@@ -128,12 +128,19 @@ void main() {
       expect(bloqueado(Routes.newBonusEntry), Routes.newPassword);
     });
 
-    test('nem a entrada, nem o cadastro de clube, nem a administração', () {
+    test('nem a entrada, nem a administração', () {
       // Voltar para a entrada seria a fuga óbvia: de lá, o desvio de "já
       // entrou" mandaria a pessoa para `/clube` e a trava não valeria nada.
       expect(bloqueado(Routes.home), Routes.newPassword);
-      expect(bloqueado(Routes.registerClub), Routes.newPassword);
       expect(bloqueado(Routes.admin), Routes.newPassword);
+    });
+
+    test('o cadastro do clube fica de fora, e precisa ficar', () {
+      // A conta do presidente nasce com a senha inicial marcada, e nasce **no
+      // meio** do cadastro. Sem esta exceção o formulário seria trocado pela
+      // tela de senha antes de o clube existir — a tela sumindo no meio do
+      // envio, de novo. A troca acontece logo depois, ao sair para `/clube`.
+      expect(bloqueado(Routes.registerClub), isNull);
     });
 
     test('a própria tela de troca abre, senão não haveria como sair', () {

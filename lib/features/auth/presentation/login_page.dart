@@ -28,6 +28,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
+  /// Senha escondida por padrão; o botão do campo revela quando pedido.
+  bool _obscurePassword = true;
+
   @override
   void dispose() {
     _username.dispose();
@@ -114,7 +117,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   TextFormField(
                     key: LoginKeys.username,
                     controller: _username,
-                    decoration: const InputDecoration(labelText: S.username),
+                    decoration: const InputDecoration(
+                      labelText: S.whatsApp,
+                      hintText: S.loginWhatsAppHint,
+                    ),
+                    keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.username],
                     validator: (value) =>
                         (value ?? '').trim().isEmpty ? S.requiredField : null,
@@ -123,8 +130,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   TextFormField(
                     key: LoginKeys.password,
                     controller: _password,
-                    decoration: const InputDecoration(labelText: S.password),
-                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: S.password,
+                      suffixIcon: IconButton(
+                        key: LoginKeys.togglePassword,
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        tooltip: _obscurePassword
+                            ? S.showPassword
+                            : S.hidePassword,
+                      ),
+                    ),
+                    obscureText: _obscurePassword,
                     autofillHints: const [AutofillHints.password],
                     onFieldSubmitted: (_) => _signIn(),
                     validator: (value) =>

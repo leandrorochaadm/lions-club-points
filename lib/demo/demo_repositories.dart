@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/bonus/domain/repositories/bonus_repos
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
@@ -53,12 +54,12 @@ class DemoClubRepository implements ClubRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
+    String? secretaryLogin,
   }) async {
     final club = Club(
       id: _store.nextId('clube'),
@@ -76,7 +77,9 @@ class DemoClubRepository implements ClubRepository {
       slug: slug,
     );
     _store.club = club;
-    return _ok(club);
+    // No demo o secretário sempre sai com acesso: é o caminho feliz que a
+    // vitrine mostra.
+    return _ok(ClubRegistration(club: club, secretaryHasAccess: true));
   }
 
   @override

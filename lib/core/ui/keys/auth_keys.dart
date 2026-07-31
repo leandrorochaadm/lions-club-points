@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 abstract final class LoginKeys {
   static const Key username = Key('login-username');
   static const Key password = Key('login-password');
+  static const Key togglePassword = Key('login-toggle-password');
   static const Key signInWithGoogle = Key('login-sign-in-with-google');
   static const Key registerClub = Key('login-register-club');
 }

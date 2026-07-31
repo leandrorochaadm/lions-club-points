@@ -17,7 +17,13 @@
 -- nunca o alcança.
 -- ============================================================================
 
-create extension if not exists "pgcrypto";
+-- **No schema `extensions`, como no Supabase.** Instalada em `public`, o
+-- `extensions.crypt(...)` de `reset_club_access` e de `create_login` falha
+-- aqui e funciona lá — a pior espécie de diferença entre teste e produção. O
+-- projeto hospedado põe a `pgcrypto` em `extensions`, e é por isso que as duas
+-- funções trazem esse schema no `search_path`.
+create schema if not exists extensions;
+create extension if not exists "pgcrypto" schema extensions;
 
 -- ── Papéis ──────────────────────────────────────────────────────────────────
 --
@@ -44,11 +50,69 @@ $$;
 
 create schema if not exists auth;
 
--- Só as colunas que o esquema do projeto realmente referencia. `club_access`
--- tem chave estrangeira para cá, e `delete_orphan_account()` apaga daqui.
+-- As colunas que o esquema do projeto referencia — e agora também as que ele
+-- **escreve**: a partir da `0013` a conta do secretário nasce aqui dentro, na
+-- transação do cadastro, e a `0008` já escrevia `encrypted_password`.
+--
+-- Copiadas do projeto hospedado (`information_schema.columns`), com os mesmos
+-- padrões. As quatro colunas de token não têm padrão lá e precisam de string
+-- vazia: é o que `create_login` preenche, e é justamente o que este shim tem
+-- de reproduzir para o teste valer alguma coisa.
 create table if not exists auth.users (
-  id     uuid primary key default gen_random_uuid(),
-  email  text unique
+  instance_id                 uuid,
+  id                          uuid primary key default gen_random_uuid(),
+  aud                         varchar,
+  role                        varchar,
+  email                       varchar unique,
+  encrypted_password          varchar,
+  email_confirmed_at          timestamptz,
+  invited_at                  timestamptz,
+  confirmation_token          varchar,
+  confirmation_sent_at        timestamptz,
+  recovery_token              varchar,
+  recovery_sent_at            timestamptz,
+  email_change_token_new      varchar,
+  email_change                varchar,
+  email_change_sent_at        timestamptz,
+  last_sign_in_at             timestamptz,
+  raw_app_meta_data           jsonb,
+  raw_user_meta_data          jsonb,
+  is_super_admin              boolean,
+  created_at                  timestamptz,
+  updated_at                  timestamptz,
+  phone                       text default null,
+  phone_confirmed_at          timestamptz,
+  phone_change                text default '',
+  phone_change_token          varchar default '',
+  phone_change_sent_at        timestamptz,
+  confirmed_at                timestamptz,
+  email_change_token_current  varchar default '',
+  email_change_confirm_status smallint default 0,
+  banned_until                timestamptz,
+  reauthentication_token      varchar default '',
+  reauthentication_sent_at    timestamptz,
+  is_sso_user                 boolean not null default false,
+  deleted_at                  timestamptz,
+  is_anonymous                boolean not null default false
+);
+
+-- Acompanha `auth.users`: as versões recentes do GoTrue esperam uma identidade
+-- para a entrada por senha, e `create_login` cria as duas juntas.
+--
+-- `email` é **coluna gerada** no projeto hospedado — um `insert` que a
+-- preencha é recusado. Reproduzida aqui como gerada pelo mesmo motivo: é o
+-- tipo de diferença que faria o teste passar e a produção falhar.
+create table if not exists auth.identities (
+  provider_id     text not null,
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  identity_data   jsonb not null,
+  provider        text not null,
+  last_sign_in_at timestamptz,
+  created_at      timestamptz,
+  updated_at      timestamptz,
+  email           text generated always as (lower(identity_data ->> 'email')) stored,
+  id              uuid primary key default gen_random_uuid(),
+  unique (provider_id, provider)
 );
 
 -- Identidade da sessão.

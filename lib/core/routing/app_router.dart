@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -26,6 +29,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/points_tab
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'app_router.g.dart';
 
@@ -35,26 +39,50 @@ part 'app_router.g.dart';
 /// trecho público usa **slug**; o trecho logado usa `/clube`, resolvido pelo
 /// vínculo do usuário — assim ninguém troca o slug na barra de endereço para
 /// alcançar outro clube.
+///
+/// **É criado uma vez só, e o `refreshListenable` é o que garante isso.**
+///
+/// Com `ref.watch(isSignedInProvider)` aqui, cada entrada e saída construía um
+/// `GoRouter` novo. Trocar o `routerConfig` do `MaterialApp.router` descarta a
+/// pilha de navegação inteira e recomeça em [Routes.home] — a tela em uso é
+/// desmontada no meio do que estava fazendo.
+///
+/// O caso real era o cadastro do clube: `RegisterClub` abre a sessão antes de
+/// criar o clube, a sessão nova reconstruía o roteador, e o formulário sumia
+/// **com a chamada ainda em voo**. O `if (mounted)` engolia o resultado, então
+/// nem o erro aparecia — o cadastro falhava em silêncio e a pessoa aterrissava
+/// numa sessão sem clube.
+///
+/// `refreshListenable` faz o que se queria desde o começo: reavalia o
+/// [redirectFor] sem recriar coisa alguma.
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
-  // Entrar e sair precisa reavaliar o redirecionamento.
-  final signedIn = ref.watch(isSignedInProvider);
-
-  // A senha inicial é o próprio WhatsApp da pessoa — número que circula no
-  // grupo do clube. Enquanto ela não for trocada, nenhum outro endereço é
-  // alcançável: é o que impede a senha fraca de virar permanente.
-  final mustChangePassword =
-      signedIn && ref.watch(authRepositoryProvider).mustChangePassword;
+  final refresh = _AuthRefresh(ref);
+  ref.onDispose(refresh.dispose);
 
   return GoRouter(
     initialLocation: Routes.home,
+    // Entrar e sair precisa reavaliar o redirecionamento — sem trocar o
+    // roteador por outro.
+    refreshListenable: refresh,
     // A decisão mora em `route_guard.dart`, como função pura — é o que permite
     // testá-la sem montar a árvore de widgets de toda tela de destino.
-    redirect: (context, state) => redirectFor(
-      requested: state.uri,
-      signedIn: signedIn,
-      mustChangePassword: mustChangePassword,
-    ),
+    //
+    // O estado é lido **na hora do redirecionamento**, com `ref.read`: um
+    // `watch` aqui traria de volta a reconstrução que este arquivo evita.
+    redirect: (context, state) {
+      final auth = ref.read(authRepositoryProvider);
+      final signedIn = auth.currentSession != null;
+      return redirectFor(
+        requested: state.uri,
+        signedIn: signedIn,
+        // A senha inicial é o próprio WhatsApp da pessoa — número que circula
+        // no grupo do clube. Enquanto ela não for trocada, nenhum outro
+        // endereço é alcançável: é o que impede a senha fraca de virar
+        // permanente.
+        mustChangePassword: signedIn && auth.mustChangePassword,
+      );
+    },
     routes: [
       GoRoute(
         path: Routes.home,
@@ -203,6 +231,41 @@ GoRouter appRouter(Ref ref) {
     // Endereço inexistente não revela nada sobre o que existe.
     errorBuilder: (context, state) => const NotFoundPage(),
   );
+}
+
+/// Avisa o `GoRouter` de que o estado da sessão mudou.
+///
+/// **Duas fontes, porque são dois caminhos diferentes.**
+///
+/// 1. O fluxo do provedor de autenticação, assinado direto: é o que avisa da
+///    entrada e da saída. Escutar um provider derivado daqui não serve — sem
+///    ninguém que o observe de fato, ele não é recalculado, e o
+///    redirecionamento não reage.
+/// 2. `authChangesProvider`, para quem invalida à mão: a tela de troca de
+///    senha faz isso, e é assim que [AuthRepository.mustChangePassword] deixa
+///    de prender a pessoa na tela de senha nova.
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh(Ref ref) {
+    _stream = ref
+        .read(authRepositoryProvider)
+        .changes
+        .listen((_) => notifyListeners());
+
+    _provider = ref.listen(
+      authChangesProvider,
+      (_, _) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<AuthState> _stream;
+  late final ProviderSubscription<AsyncValue<AuthState>> _provider;
+
+  @override
+  void dispose() {
+    _stream.cancel();
+    _provider.close();
+    super.dispose();
+  }
 }
 
 /// Ano em formato inválido (`/2026`, `/abc`) cai no ano em andamento, em vez de

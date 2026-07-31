@@ -139,6 +139,14 @@ abstract final class S {
   static const String or = 'ou';
   static const String username = 'Usuário';
   static const String password = 'Senha';
+
+  /// O login é o WhatsApp da pessoa — o exemplo evita a dúvida do formato.
+  /// Só os dígitos contam, então qualquer jeito de digitar serve.
+  static const String loginWhatsAppHint = '(00) 00000-0000';
+  /// Rótulo de acessibilidade do botão que revela a senha — a senha inicial é
+  /// um número longo, e digitar às cegas erra fácil.
+  static const String showPassword = 'Mostrar a senha';
+  static const String hidePassword = 'Ocultar a senha';
   static const String signIn = 'Entrar';
   static const String signOut = 'Sair';
   static const String forgotPassword =
@@ -169,6 +177,22 @@ abstract final class S {
   static const String passwordTooShort =
       'A senha precisa ter pelo menos 6 caracteres.';
   static const String usernameHint = 'Sem espaços e sem acento.';
+
+  /// O clube guarda nome e sobrenome separados, e a lista de associados é
+  /// ordenada pelo sobrenome — só o primeiro nome não serve.
+  static const String needsFullName = 'Informe o nome e o sobrenome.';
+  static const String fullNameHint = 'Nome e sobrenome';
+  static const String sameWhatsApp =
+      'O secretário precisa de um WhatsApp diferente do presidente: são dois '
+      'acessos, um para cada um.';
+  /// Recusa do número do secretário — mesma discrição do resto: não confirma
+  /// que existe conta com aquele número.
+  static const String secretaryWhatsAppTaken =
+      'Não foi possível criar o acesso do secretário com este número. Confira '
+      'o número; se ele já tem acesso a um clube, o cadastro precisa de outro.';
+  static const String sameName =
+      'Já existe um associado com este nome. Informe o nome completo do '
+      'secretário.';
   static const String invalidUsername =
       'Use só letras, números, ponto, hífen ou traço baixo.';
 
@@ -178,6 +202,15 @@ abstract final class S {
   static const String clubAlreadyRegistered =
       'Este clube já está na plataforma. Procure quem tem o acesso dentro do '
       'próprio clube.';
+
+  /// Recusa que **não diz qual dado bateu com o de outro cadastro**.
+  ///
+  /// Apontar o dado — o endereço público do clube, por exemplo — confirmaria a
+  /// existência de um cadastro alheio a quem só está preenchendo o formulário.
+  /// O CNPJ é a única exceção, e por um motivo prático: sem ele a pessoa
+  /// tentaria de novo indefinidamente, sem entender que o clube já está lá.
+  static const String registerClubFailed =
+      'Não foi possível concluir o cadastro. Confira os dados e tente de novo.';
 
   // ── Tela 7 — Instalar no celular ─────────────────────────────────────────
   static const String installTitle = 'Instalar no celular';
@@ -318,15 +351,19 @@ abstract final class S {
 
   // ── Conta sem clube ──────────────────────────────────────────────────────
   static const String noClubTitle = 'Esta conta não está ligada a um clube';
+  /// Cobre **os dois caminhos** que trazem alguém até aqui, porque quem chega
+  /// pelo segundo não se reconhecia no texto e não entendia o botão:
+  /// a conta criada pelo Google, e o cadastro de clube interrompido no meio —
+  /// a aba fechada entre a criação da conta e a criação do clube.
   static const String noClubExplanation =
-      'Você entrou com uma conta do Google que o seu clube ainda não conhece. '
-      'Quem lança presença entra com o número de WhatsApp cadastrado pelo '
-      'presidente.';
+      'Isto acontece em dois casos: você entrou com uma conta do Google que o '
+      'seu clube ainda não conhece, ou um cadastro de clube foi interrompido '
+      'antes de terminar.';
   static const String noClubWhatToDo =
-      'Saia desta conta, entre com o seu número de WhatsApp e, na tela '
-      'seguinte, escolha "Usar a minha conta Google". Depois disso você entra '
-      'pelo Google sempre que quiser.';
-  static const String noClubSignOut = 'Sair e entrar com o meu WhatsApp';
+      'Nos dois casos a saída é a mesma: use o botão abaixo. Ele desfaz esta '
+      'conta e leva você para a entrada — de onde dá para entrar com o seu '
+      'número de WhatsApp ou cadastrar o clube de novo, do começo.';
+  static const String noClubSignOut = 'Desfazer esta conta e voltar';
   static const String noClubFootnote =
       'Se você não lança presença, não precisa entrar: peça o endereço do '
       'ranking a alguém do clube.';

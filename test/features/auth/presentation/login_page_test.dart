@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -107,6 +108,32 @@ void main() {
     expect(auth.senhaChamadas, 1);
     expect(auth.usuario, '69999990001');
     expect(auth.senha, 'reuniao2026');
+  });
+
+  testWidgets('o botão do campo revela e volta a esconder a senha', (
+    tester,
+  ) async {
+    // A senha inicial é o WhatsApp da pessoa: número longo, digitado às cegas
+    // erra fácil — daí o botão de ver.
+    await pumpApp(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+    );
+    await tester.pumpAndSettle();
+
+    TextField campoSenha() =>
+        tester.widget<TextField>(find.byType(TextField).last);
+
+    expect(campoSenha().obscureText, isTrue);
+
+    await tester.tap(find.byKey(LoginKeys.togglePassword));
+    await tester.pumpAndSettle();
+    expect(campoSenha().obscureText, isFalse);
+
+    await tester.tap(find.byKey(LoginKeys.togglePassword));
+    await tester.pumpAndSettle();
+    expect(campoSenha().obscureText, isTrue);
   });
 
   testWidgets('entrar com o Google chama o repositório', (tester) async {

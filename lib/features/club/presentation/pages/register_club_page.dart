@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
@@ -44,9 +45,14 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
-  /// Preenchido quando a falha aponta um campo — o CNPJ já cadastrado é o caso
-  /// real aqui, e ele merece destaque no campo, não uma faixa genérica.
+  /// Preenchidos quando a falha aponta um campo. São os quatro que o domínio
+  /// sabe apontar: CNPJ já cadastrado, nome sem sobrenome, nome repetido e
+  /// número do secretário indisponível.
   String? _cnpjError;
+  String? _presidentNameError;
+  String? _presidentPhoneError;
+  String? _secretaryNameError;
+  String? _secretaryPhoneError;
 
   /// Guardado para a tela de sucesso poder mostrar o acesso do secretário.
   RegisteredClub? _registered;
@@ -72,7 +78,13 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
   }
 
   Future<bool> _submit() async {
-    setState(() => _cnpjError = null);
+    setState(() {
+      _cnpjError = null;
+      _presidentNameError = null;
+      _presidentPhoneError = null;
+      _secretaryNameError = null;
+      _secretaryPhoneError = null;
+    });
     if (!(_formKey.currentState?.validate() ?? false)) return false;
 
     setState(() => _submitting = const AsyncLoading());
@@ -131,6 +143,11 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [Masks.cnpj],
+              // O aviso sai assim que a pessoa mexe no número. Preso até o
+              // próximo envio, ele acusa de errado o que já foi corrigido.
+              onChanged: (_) {
+                if (_cnpjError != null) setState(() => _cnpjError = null);
+              },
               validator: Validators.cnpj,
             ),
             const SizedBox(height: AppTheme.space16),
@@ -198,20 +215,37 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             TextFormField(
               key: RegisterClubKeys.presidentNameField,
               controller: _presidentName,
-              decoration: const InputDecoration(labelText: S.name),
+              decoration: InputDecoration(
+                labelText: S.name,
+                hintText: S.fullNameHint,
+                errorText: _presidentNameError,
+              ),
               textCapitalization: TextCapitalization.words,
-              validator: Validators.required,
+              onChanged: (_) {
+                if (_presidentNameError != null) {
+                  setState(() => _presidentNameError = null);
+                }
+              },
+              // O banco guarda nome e sobrenome separados: sem os dois, o
+              // associado não é criado.
+              validator: Validators.fullName,
             ),
             const SizedBox(height: AppTheme.space12),
             TextFormField(
               key: RegisterClubKeys.presidentPhoneField,
               controller: _presidentPhone,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: S.whatsApp,
                 hintText: S.whatsAppHint,
+                errorText: _presidentPhoneError,
               ),
               keyboardType: TextInputType.phone,
               inputFormatters: [Masks.phone],
+              onChanged: (_) {
+                if (_presidentPhoneError != null) {
+                  setState(() => _presidentPhoneError = null);
+                }
+              },
               validator: Validators.whatsApp,
             ),
             const SizedBox(height: AppTheme.space24),
@@ -220,21 +254,43 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             TextFormField(
               key: RegisterClubKeys.secretaryNameField,
               controller: _secretaryName,
-              decoration: const InputDecoration(labelText: S.name),
+              decoration: InputDecoration(
+                labelText: S.name,
+                hintText: S.fullNameHint,
+                errorText: _secretaryNameError,
+              ),
               textCapitalization: TextCapitalization.words,
-              validator: Validators.required,
+              onChanged: (_) {
+                if (_secretaryNameError != null) {
+                  setState(() => _secretaryNameError = null);
+                }
+              },
+              validator: Validators.fullName,
             ),
             const SizedBox(height: AppTheme.space12),
             TextFormField(
               key: RegisterClubKeys.secretaryPhoneField,
               controller: _secretaryPhone,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: S.whatsApp,
                 hintText: S.whatsAppHint,
+                errorText: _secretaryPhoneError,
               ),
               keyboardType: TextInputType.phone,
               inputFormatters: [Masks.phone],
-              validator: Validators.whatsApp,
+              onChanged: (_) {
+                if (_secretaryPhoneError != null) {
+                  setState(() => _secretaryPhoneError = null);
+                }
+              },
+              // São dois acessos, um para cada cargo: o mesmo número daria
+              // uma conta só, e o secretário entraria como o presidente.
+              validator: (value) =>
+                  Validators.whatsApp(value) ??
+                  (Fmt.digits(value ?? '') ==
+                          Fmt.digits(_presidentPhone.text)
+                      ? S.sameWhatsApp
+                      : null),
             ),
             const SizedBox(height: AppTheme.space24),
             // Nenhum campo de usuário ou senha: o login das duas pessoas é o
@@ -251,7 +307,30 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
         state: _submitting,
         onSubmit: _submit,
         // Falha que aponta campo não vira faixa: destaca o campo.
-        onFieldError: (failure) => setState(() => _cnpjError = failure.message),
+        //
+        // **Só o CNPJ.** A tabela do clube tem duas colunas únicas — CNPJ e
+        // slug —, e aceitar qualquer campo aqui marcaria de vermelho um dado
+        // correto. O que a tela não conhece volta para a faixa, com o texto
+        // genérico: dizer qual dado colidiu revelaria o cadastro de outro
+        // clube a quem só está preenchendo um formulário.
+        onFieldError: (failure) {
+          switch (failure.field) {
+            case 'cnpj':
+              setState(() => _cnpjError = failure.message);
+            case ClubDraftFields.presidentName:
+              setState(() => _presidentNameError = failure.message);
+            case ClubDraftFields.presidentWhatsApp:
+              setState(() => _presidentPhoneError = failure.message);
+            case ClubDraftFields.secretaryName:
+              setState(() => _secretaryNameError = failure.message);
+            case ClubDraftFields.secretaryWhatsApp:
+              setState(() => _secretaryPhoneError = failure.message);
+            // Campo que esta tela não tem — a faixa mostra a mensagem.
+            default:
+              return false;
+          }
+          return true;
+        },
         onSuccess: () async {
           ref.invalidate(currentClubProvider);
           final registered = _registered;

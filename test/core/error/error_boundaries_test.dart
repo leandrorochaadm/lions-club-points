@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/error_mapper.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -30,13 +31,13 @@ class _FailingClubRepository implements ClubRepository {
       Result<Club>.failure(failure);
 
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
-  }) async => Result<Club>.failure(failure);
+    String? secretaryLogin,
+  }) async => Result<ClubRegistration>.failure(failure);
 
   @override
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async =>

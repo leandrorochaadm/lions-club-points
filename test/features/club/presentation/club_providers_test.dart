@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
@@ -219,13 +220,13 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
       const Result.success(null);
 
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
-  }) async => const Result.success(_club);
+    String? secretaryLogin,
+  }) async => const Result.success(ClubRegistration(club: _club, secretaryHasAccess: true));
 
   @override
   Future<Result<List<ClubAccess>>> list(String clubId) async =>

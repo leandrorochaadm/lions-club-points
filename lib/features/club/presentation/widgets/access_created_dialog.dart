@@ -56,7 +56,9 @@ Future<void> showAccessCreatedDialog(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(S.username, style: theme.textTheme.bodySmall),
+                    // "WhatsApp", e não "usuário": é como a tela de entrada
+                    // chama o campo, e o secretário vai procurar por esse nome.
+                    Text(S.whatsApp, style: theme.textTheme.bodySmall),
                     Text(login, style: theme.textTheme.titleLarge),
                     const SizedBox(height: AppTheme.space8),
                     Text(S.password, style: theme.textTheme.bodySmall),

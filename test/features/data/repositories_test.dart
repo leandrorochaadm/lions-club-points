@@ -436,7 +436,7 @@ void main() {
           presidentLastName: any(named: 'presidentLastName'),
           secretaryFirstName: any(named: 'secretaryFirstName'),
           secretaryLastName: any(named: 'secretaryLastName'),
-          secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
+          secretaryLogin: any(named: 'secretaryLogin'),
         ),
       ).thenThrow(const DuplicateException(field: 'cnpj'));
 
@@ -463,9 +463,11 @@ void main() {
             presidentLastName: any(named: 'presidentLastName'),
             secretaryFirstName: any(named: 'secretaryFirstName'),
             secretaryLastName: any(named: 'secretaryLastName'),
-            secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
+            secretaryLogin: any(named: 'secretaryLogin'),
           ),
-        ).thenAnswer((_) async => _clubModel);
+        ).thenAnswer(
+          (_) async => (club: _clubModel, secretaryAccess: true),
+        );
 
         await ClubRepositoryImpl(remote).register(
           draft: _draft,
@@ -481,7 +483,7 @@ void main() {
             presidentLastName: 'Lúcia do Prado',
             secretaryFirstName: 'Tiago',
             secretaryLastName: 'Melo',
-            secretaryAuthUserId: any(named: 'secretaryAuthUserId'),
+            secretaryLogin: any(named: 'secretaryLogin'),
           ),
         ).called(1);
       },

@@ -143,6 +143,33 @@ class IdentityTaken extends Failure {
       '"Acessos" — depois disso você poderá ligar o Google de novo.';
 }
 
+/// O número informado no cadastro não pode virar acesso.
+///
+/// **A mensagem não confirma que existe conta com aquele número.** O login é o
+/// WhatsApp da pessoa, e responder "este número já está cadastrado" a quem
+/// digitou um número qualquer transforma o formulário em consulta: dá para
+/// descobrir quem está na plataforma testando números. Por isso o texto trata
+/// os dois casos — número errado e número já usado — do mesmo jeito, e aponta
+/// as duas saídas.
+class AccountTaken extends Failure {
+  const AccountTaken();
+
+  @override
+  String get message =>
+      'Não foi possível criar o acesso com este número. Confira o número '
+      'informado; se você já tem acesso, entre pela tela inicial.';
+}
+
+/// A conta já pertence a um clube — cadastrar outro não é possível.
+class AccountHasClub extends Failure {
+  const AccountHasClub();
+
+  @override
+  String get message =>
+      'Esta conta já tem acesso a um clube. Saia e entre de novo para abri-lo, '
+      'ou peça a alguém do clube para redefinir o seu acesso.';
+}
+
 /// Falha não prevista. É o caso que a tela reporta como "tente de novo".
 class UnexpectedFailure extends Failure {
   const UnexpectedFailure();

@@ -67,6 +67,23 @@ class IdentityTakenException extends AppException {
   const IdentityTakenException({super.cause});
 }
 
+/// O número informado já tem conta no provedor de autenticação.
+///
+/// Não diz de quem é a conta, e não deve passar a dizer: o número identifica
+/// uma pessoa, e confirmar que ela está cadastrada é informação de terceiro.
+class AccountTakenException extends AppException {
+  const AccountTakenException({super.cause});
+}
+
+/// A conta que pediu o cadastro já está ligada a um clube.
+///
+/// Vem do código `P0004`, levantado pela `register_club`. Tem exceção própria
+/// porque a recusa não é falta de permissão: é o estado da conta, e a saída é
+/// entrar no clube que ela já tem.
+class AccountHasClubException extends AppException {
+  const AccountHasClubException({super.cause});
+}
+
 /// Qualquer erro que não se encaixe nos anteriores.
 class UnexpectedException extends AppException {
   const UnexpectedException({super.cause});

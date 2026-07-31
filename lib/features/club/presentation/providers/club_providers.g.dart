@@ -226,7 +226,7 @@ final class RegisterClubProvider
   }
 }
 
-String _$registerClubHash() => r'735766024c4da495e72673582d266808352bc122';
+String _$registerClubHash() => r'6e5c7fd01e86d725635849f70ad52110655a586b';
 
 @ProviderFor(buildAccessMessage)
 final buildAccessMessageProvider = BuildAccessMessageProvider._();

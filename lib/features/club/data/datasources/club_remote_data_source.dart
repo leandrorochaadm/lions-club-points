@@ -1,4 +1,5 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
@@ -27,13 +28,13 @@ class ClubRemoteDataSource with RemoteDataSource {
   ///   passo seguinte;
   /// - e uma falha no meio deixaria um clube sem acesso, inalcançável por
   ///   caminho nenhum e ocupando o CNPJ.
-  Future<ClubModel> register({
+  Future<({ClubModel club, bool secretaryAccess})> register({
     required ClubModel club,
     required String presidentFirstName,
     required String presidentLastName,
     required String secretaryFirstName,
     required String secretaryLastName,
-    String? secretaryAuthUserId,
+    String? secretaryLogin,
   }) => run(() async {
     final row = await _client.rpc<Map<String, dynamic>>(
       'register_club',
@@ -54,10 +55,21 @@ class ClubRemoteDataSource with RemoteDataSource {
         'p_president_last_name': presidentLastName,
         'p_secretary_first_name': secretaryFirstName,
         'p_secretary_last_name': secretaryLastName,
-        'p_secretary_auth_user_id': secretaryAuthUserId,
+        // O e-mail vai montado daqui: quem conhece o domínio interno é a
+        // camada de dados, não o banco.
+        'p_secretary_email': secretaryLogin == null
+            ? null
+            : AuthRepository.emailFor(secretaryLogin),
+        // A senha inicial é o próprio número.
+        'p_secretary_password': secretaryLogin,
       },
     );
-    return ClubModel.fromJson(row);
+    // A função devolve o clube e o desfecho do acesso do secretário — ver
+    // `0012_register_club_returns_access.sql`.
+    return (
+      club: ClubModel.fromJson(row['club']! as Map<String, dynamic>),
+      secretaryAccess: row['secretary_access'] as bool? ?? false,
+    );
   });
 
   /// Clube da sessão, pelo vínculo do usuário — nunca pelo slug da URL.

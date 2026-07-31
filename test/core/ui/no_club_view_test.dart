@@ -98,10 +98,12 @@ void main() {
 
     expect(find.text('Esta conta não está ligada a um clube'), findsOneWidget);
     expect(
-      find.textContaining('entre com o seu número de WhatsApp'),
+      find.textContaining('entrar com o seu número de WhatsApp'),
       findsOneWidget,
     );
-    expect(find.textContaining('Usar a minha conta Google'), findsOneWidget);
+    // O texto cobre os dois caminhos que trazem alguém até aqui.
+    expect(find.textContaining('conta do Google'), findsOneWidget);
+    expect(find.textContaining('cadastro de clube foi interrompido'), findsOneWidget);
   });
 
   testWidgets('a ação oferecida é a que resolve', (tester) async {
@@ -113,7 +115,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sair e entrar com o meu WhatsApp'), findsOneWidget);
+    expect(find.text('Desfazer esta conta e voltar'), findsOneWidget);
   });
 
   testWidgets('quem não lança presença sabe que nem precisa entrar', (
@@ -219,11 +221,12 @@ void main() {
     expect(find.text(S.errorTitle), findsNothing);
   });
 
-  testWidgets('a conta órfã é apagada só de a tela aparecer', (tester) async {
-    // O caso que o toque no botão não cobriria: a pessoa lê e fecha a aba. A
-    // órfã continuaria dona da identidade Google, e o "Usar a minha conta
-    // Google" seria recusado semanas depois, sem ninguém ligar uma coisa à
-    // outra.
+  testWidgets('a tela não apaga a conta sozinha', (tester) async {
+    // A limpeza já rodava aqui, "na detecção". Mas a tela não sabe que a conta
+    // é órfã: sabe que uma leitura devolveu "não encontrado" — o mesmo que a
+    // RLS produz ao esconder a linha, e o que uma sessão ainda não propagada
+    // produz logo depois do cadastro. Apagar por esse palpite custou o acesso
+    // de quem acabara de cadastrar o clube.
     final auth = _FakeAuth();
 
     await pumpApp(
@@ -236,16 +239,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Apagou sem ninguém tocar em nada — e continua logada, para a explicação
-    // não sumir da tela antes de ser lida.
-    expect(auth.calls, ['apagar']);
+    expect(find.byType(NoClubView), findsOneWidget);
+    expect(auth.calls, isEmpty);
   });
 
-  testWidgets('sair tenta apagar de novo, antes de encerrar a sessão', (
+  testWidgets('sair apaga a conta órfã antes de encerrar a sessão', (
     tester,
   ) async {
-    // Segunda tentativa, para o caso de a primeira ter caído na rede. A ordem
-    // importa: só há sessão para autorizar a exclusão enquanto ela existe.
+    // A limpeza acontece no toque, e só nele: aqui há uma pessoa confirmando
+    // que é este o caso. A ordem importa — só há sessão para autorizar a
+    // exclusão enquanto ela existe.
     final auth = _FakeAuth();
 
     await pumpAppWithRouter(
@@ -259,10 +262,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(NoClubViewKeys.signOut));
     await tester.tap(find.byKey(NoClubViewKeys.signOut));
     await tester.pumpAndSettle();
 
-    expect(auth.calls, ['apagar', 'apagar', 'sair']);
+    expect(auth.calls, ['apagar', 'sair']);
   });
 
   testWidgets('limpeza que falha não estraga a tela nem a saída', (
@@ -288,6 +292,7 @@ void main() {
     expect(find.text(S.noClubTitle), findsOneWidget);
     expect(find.text(S.errorTitle), findsNothing);
 
+    await tester.ensureVisible(find.byKey(NoClubViewKeys.signOut));
     await tester.tap(find.byKey(NoClubViewKeys.signOut));
     await tester.pumpAndSettle();
 

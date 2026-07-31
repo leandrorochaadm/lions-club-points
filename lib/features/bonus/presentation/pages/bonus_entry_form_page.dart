@@ -256,9 +256,10 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
         enabled: _reasonId != null && _selected.isNotEmpty,
         onSubmit: _submit,
         onFieldError: (failure) {
-          if (failure.field == 'note') {
-            setState(() => _noteError = failure.message);
-          }
+          // Só a observação é campo desta tela; qualquer outro cai na faixa.
+          if (failure.field != 'note') return false;
+          setState(() => _noteError = failure.message);
+          return true;
         },
         onSuccess: () => Navigator.of(context).maybePop(),
       ),

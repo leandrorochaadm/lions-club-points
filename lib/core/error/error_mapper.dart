@@ -25,6 +25,14 @@ AppException mapSupabaseError(Object error) {
       // Ano encerrado e clube bloqueado, levantados pelos gatilhos do esquema.
       'P0002' => YearClosedException(cause: error),
       'P0003' => ClubBlockedException(cause: error),
+      // Conta que já pertence a um clube, levantado pela `register_club`.
+      // Tem código próprio, e não `42501`, porque a recusa não é falta de
+      // permissão — e sem distinguir, o motivo virava "você não tem permissão
+      // para fazer isso", que não diz o que houve nem o que fazer.
+      'P0004' => AccountHasClubException(cause: error),
+      // Número do secretário já usado por outra conta, levantado por
+      // `create_login` dentro do cadastro.
+      'P0005' => AccountTakenException(cause: error),
       // RLS recusou a operação.
       '42501' || 'PGRST301' => PermissionDeniedException(cause: error),
       _ => _byMessage(error, error.message),
@@ -39,6 +47,14 @@ AppException mapSupabaseError(Object error) {
     if (error.code == 'identity_already_exists' ||
         error.message.toLowerCase().contains('identity is already linked')) {
       return IdentityTakenException(cause: error);
+    }
+    // Número já usado por outra conta. Precisa ser distinguido da credencial
+    // errada: no cadastro, é a diferença entre "confira o número" e "senha
+    // incorreta" — e é o que impede o cadastro de entrar numa conta alheia.
+    if (error.code == 'user_already_exists' ||
+        error.code == 'email_exists' ||
+        error.message.toLowerCase().contains('already registered')) {
+      return AccountTakenException(cause: error);
     }
     return AuthenticationException(cause: error);
   }

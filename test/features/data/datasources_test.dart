@@ -568,27 +568,32 @@ void main() {
       // falhasse — inalcançável e ocupando o CNPJ.
       final fake = _FakeSupabase(
         returnsObject: true,
+        // A função devolve o clube **e** o desfecho do acesso do secretário —
+        // ver `0012_register_club_returns_access.sql`.
         rows: const [
           {
-            'id': 'c1',
-            'name': 'Lions Clube Modelo',
-            'city': 'Cidade Exemplo',
-            'state': 'RO',
-            'division': 'A',
-            'district': 'LD-4',
-            'cnpj': '11222333000181',
-            'address': 'Rua X',
-            'president_name': 'Maria Silva',
-            'president_whatsapp': '69999990001',
-            'secretary_name': 'Carlos Souza',
-            'secretary_whatsapp': '69999990002',
-            'slug': 'lions-clube-modelo-7k2m',
-            'blocked_at': null,
+            'club': {
+              'id': 'c1',
+              'name': 'Lions Clube Modelo',
+              'city': 'Cidade Exemplo',
+              'state': 'RO',
+              'division': 'A',
+              'district': 'LD-4',
+              'cnpj': '11222333000181',
+              'address': 'Rua X',
+              'president_name': 'Maria Silva',
+              'president_whatsapp': '69999990001',
+              'secretary_name': 'Carlos Souza',
+              'secretary_whatsapp': '69999990002',
+              'slug': 'lions-clube-modelo-7k2m',
+              'blocked_at': null,
+            },
+            'secretary_access': true,
           },
         ],
       );
 
-      await ClubRemoteDataSource(fake.client).register(
+      final registro = await ClubRemoteDataSource(fake.client).register(
         club: ClubModel.fromJson(const {
           'id': '',
           'name': 'Lions Clube Modelo',
@@ -609,9 +614,17 @@ void main() {
         presidentLastName: 'Silva',
         secretaryFirstName: 'Carlos',
         secretaryLastName: 'Souza',
-        secretaryAuthUserId: 'u2',
+        secretaryLogin: '69999990002',
       );
 
+      // O e-mail técnico vai montado daqui: quem conhece o domínio interno é
+      // a camada de dados, não o banco. E a senha inicial é o próprio número.
+      final enviado = fake.lastCall.body! as Map<String, dynamic>;
+      expect(enviado['p_secretary_email'], '69999990002@clube.invalid');
+      expect(enviado['p_secretary_password'], '69999990002');
+      // O acesso do secretário vem do banco, não é deduzido pelo aplicativo.
+      expect(registro.secretaryAccess, isTrue);
+      expect(registro.club.slug, 'lions-clube-modelo-7k2m');
       expect(fake.calls.length, 1);
       expect(fake.lastCall.uri.path, endsWith('/rpc/register_club'));
       final body = fake.lastCall.body! as Map<String, dynamic>;
@@ -620,7 +633,9 @@ void main() {
       // O secretário sai pronto do cadastro: sem isso, quem fosse dar acesso
       // a ele não o encontraria na lista de associados.
       expect(body['p_secretary_first_name'], 'Carlos');
-      expect(body['p_secretary_auth_user_id'], 'u2');
+      // A conta dele nasce dentro da transação: o que vai daqui é o acesso a
+      // criar, não um identificador de conta já criada.
+      expect(body['p_secretary_email'], '69999990002@clube.invalid');
     });
 
     test('o clube da sessão é buscado pelo vínculo, nunca pelo slug', () async {

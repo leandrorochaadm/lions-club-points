@@ -134,6 +134,7 @@ class DemoAuthRepository implements AuthRepository {
   Future<Result<void>> deleteOrphanAccount() async =>
       const Result<void>.success(null);
 
+
   @override
   Future<Result<void>> signInWithGoogle() async {
     onSignIn();

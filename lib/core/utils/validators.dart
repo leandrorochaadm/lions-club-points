@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
 /// Validação de **forma** de campo — obrigatório, formato de CNPJ, telefone.
 ///
@@ -9,6 +10,19 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 abstract final class Validators {
   static String? required(String? value) =>
       (value ?? '').trim().isEmpty ? S.requiredField : null;
+
+  /// Nome com sobrenome.
+  ///
+  /// Não é capricho de formulário: o clube guarda nome e sobrenome separados,
+  /// e sem os dois o associado não é criado — o que deixava o secretário com
+  /// conta e sem acesso, sem ninguém perceber. Quem decide a regra é o
+  /// domínio (`ClubDraft.problem`); aqui ela só chega ao campo enquanto a
+  /// pessoa digita.
+  static String? fullName(String? value) {
+    final vazio = required(value);
+    if (vazio != null) return vazio;
+    return Member.splitFullName(value ?? '') == null ? S.needsFullName : null;
+  }
 
   /// CNPJ com dígito verificador conferido — evita que um erro de digitação
   /// crie um clube com documento inválido.

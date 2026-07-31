@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
@@ -19,12 +20,12 @@ class ClubRepositoryImpl implements ClubRepository {
   final ClubRemoteDataSource _remote;
 
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
+    String? secretaryLogin,
   }) {
     final president = Member.splitFullName(presidentMemberName);
     final secretary = Member.splitFullName(secretaryMemberName);
@@ -38,17 +39,25 @@ class ClubRepositoryImpl implements ClubRepository {
           // é o presidente quem completa depois, pela lista de associados.
           secretaryFirstName: secretary?.firstName ?? '',
           secretaryLastName: secretary?.lastName ?? '',
-          secretaryAuthUserId: secretaryAuthUserId,
+          secretaryLogin: secretaryLogin,
         );
-        return created.toEntity();
+        return ClubRegistration(
+          club: created.club.toEntity(),
+          secretaryHasAccess: created.secretaryAccess,
+        );
       },
       // CNPJ repetido avisa que o clube já está na plataforma e orienta a
       // procurar quem tem o acesso dentro do próprio clube — sem revelar quem
       // é.
-      onDuplicate: (field) => Duplicate(
-        S.clubAlreadyRegistered,
-        field: field == 'cnpj' ? 'cnpj' : field,
-      ),
+      //
+      // **Qualquer outra coluna única sai genérica, e de propósito.** O slug
+      // também é único, e dizer qual dado colidiu confirmaria a existência de
+      // um cadastro alheio a quem só está preenchendo um formulário. Sem
+      // `field`, a mensagem vai para a faixa em vez de marcar um campo que a
+      // pessoa não tem como corrigir.
+      onDuplicate: (field) => field == 'cnpj'
+          ? const Duplicate(S.clubAlreadyRegistered, field: 'cnpj')
+          : const Duplicate(S.registerClubFailed),
     );
   }
 

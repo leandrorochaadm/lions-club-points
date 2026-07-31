@@ -55,7 +55,7 @@ class _Formulario extends StatefulWidget {
   final Failure? blockedBy;
   final bool enabled;
   final VoidCallback? onSuccess;
-  final void Function(FieldFailure failure)? onFieldError;
+  final bool Function(FieldFailure failure)? onFieldError;
 
   @override
   State<_Formulario> createState() => _FormularioState();
@@ -93,6 +93,7 @@ class _Host extends StatefulWidget {
     this.blockedBy,
     this.enabled = true,
     this.started = true,
+    this.reconheceCampo = true,
     super.key,
   });
 
@@ -103,6 +104,9 @@ class _Host extends StatefulWidget {
   /// Falso finge um formulário que se barra sozinho — validação reprovada,
   /// confirmação recusada — sem chegar a enviar nada.
   final bool started;
+
+  /// Falso finge uma tela que **não tem** o campo apontado pela falha.
+  final bool reconheceCampo;
 
   @override
   State<_Host> createState() => _HostState();
@@ -140,7 +144,11 @@ class _HostState extends State<_Host> {
     blockedBy: widget.blockedBy,
     enabled: widget.enabled,
     onSuccess: () => sucessos++,
-    onFieldError: (failure) => campoComErro = failure,
+    onFieldError: (failure) {
+      if (!widget.reconheceCampo) return false;
+      campoComErro = failure;
+      return true;
+    },
   );
 }
 
@@ -163,6 +171,7 @@ Future<_Envio> _pumpFormulario(
   WidgetTester tester, {
   Failure? blockedBy,
   bool enabled = true,
+  bool reconheceCampo = true,
 }) async {
   final resposta = Completer<void>();
   final key = GlobalKey<_HostState>();
@@ -174,6 +183,7 @@ Future<_Envio> _pumpFormulario(
       onSubmit: () => resposta.future,
       blockedBy: blockedBy,
       enabled: enabled,
+      reconheceCampo: reconheceCampo,
     ),
     container: ProviderContainer(),
   );
@@ -391,6 +401,43 @@ void main() {
     expect(envio.host.campoComErro, failure);
     // …e não aparece como faixa genérica acima do botão.
     expect(find.text(failure.message), findsNothing);
+  });
+
+  testWidgets('campo que a tela não conhece cai na faixa, e não some', (
+    tester,
+  ) async {
+    // O caso do cadastro do clube: a tabela tem duas colunas únicas, e a tela
+    // só sabe destacar o CNPJ. Sem a resposta do formulário, a falha da outra
+    // era entregue mesmo assim — e o usuário não via erro nenhum.
+    const failure = Duplicate('Não foi possível concluir.', field: 'slug');
+    final envio = await _pumpFormulario(tester, reconheceCampo: false);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    envio.falhar(failure);
+    await tester.pumpAndSettle();
+
+    // O formulário recusou o campo…
+    expect(envio.host.campoComErro, isNull);
+    // …então a mensagem aparece na faixa.
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsOneWidget);
+    expect(find.text(failure.message), findsOneWidget);
+  });
+
+  testWidgets('faixa de campo recusado some no envio seguinte', (tester) async {
+    const failure = Duplicate('Não foi possível concluir.', field: 'slug');
+    final envio = await _pumpFormulario(tester, reconheceCampo: false);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    envio.falhar(failure);
+    await tester.pumpAndSettle();
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsOneWidget);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);
   });
 
   testWidgets('validação sem campo apontado cai na faixa', (tester) async {

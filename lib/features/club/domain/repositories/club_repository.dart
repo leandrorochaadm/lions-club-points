@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 
@@ -13,15 +14,20 @@ abstract interface class ClubRepository {
   /// O [slug] chega pronto: gerá-lo é decisão do domínio, não da consulta.
   /// [presidentMemberName] é o associado que o presidente representa — o
   /// vínculo que o tira do ranking do ano.
-  /// [secretaryAuthUserId] é a conta do secretário, criada antes desta
-  /// chamada. Nula quando não foi possível criar — o clube é cadastrado do
-  /// mesmo jeito, e o acesso dele é concedido depois, pela tela.
-  Future<Result<Club>> register({
+  /// [secretaryLogin] é o WhatsApp do secretário, só com dígitos — login e
+  /// senha inicial dele. A conta nasce **dentro da transação** do cadastro,
+  /// junto com o clube: assim não existe conta sem clube nem clube sem
+  /// secretário.
+  ///
+  /// A resposta diz **se o vínculo do secretário foi criado**, e não apenas
+  /// qual clube nasceu: é o banco que grava esse vínculo, e só ele sabe
+  /// responder — ver `ClubRegistration`.
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
+    String? secretaryLogin,
   });
 
   /// Clube da sessão, resolvido pelo vínculo do usuário — nunca pelo slug da

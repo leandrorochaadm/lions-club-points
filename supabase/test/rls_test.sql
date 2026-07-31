@@ -598,6 +598,184 @@ $$;
 reset role;
 select set_config('request.jwt.claims', null, true);
 
+-- ── O cadastro do clube, do começo ao fim ───────────────────────────────────
+--
+-- Cobre o que a `0013` trouxe para dentro da transação: a conta do secretário
+-- nasce aqui, junto com o clube. São três coisas que só a execução prova —
+-- que a conta é criada com o formato que o provedor de autenticação espera,
+-- que o número repetido é recusado, e que a recusa **não deixa nada para
+-- trás**.
+
+-- Uma conta de presidente, como o aplicativo cria antes de chamar a função.
+insert into auth.users (id, email, aud, role, is_sso_user, is_anonymous)
+values (
+  '00000000-0000-0000-0000-0000000000c1', 'presidente-novo@clube.invalid',
+  'authenticated', 'authenticated', false, false
+);
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c1')::text,
+  true
+);
+set local role authenticated;
+
+-- A chamada roda como `authenticated`, que é como o aplicativo chama. As
+-- conferências vêm depois, **fora desse papel**: no Supabase `authenticated`
+-- não lê `auth.users`, e é justamente essa restrição que o teste precisa
+-- respeitar para não afirmar mais do que a produção permite.
+do $$
+declare
+  v_resposta jsonb;
+begin
+  v_resposta := register_club(
+    'Lions Clube do Teste', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+    '99888777000166', 'Rua do Teste, 1',
+    'Ana Souza', '69999990101',
+    'Carlos Lima', '69999990102',
+    'lions-clube-do-teste-9z9z',
+    'Ana', 'Souza', 'Carlos', 'Lima',
+    '69999990102@clube.invalid', '69999990102'
+  );
+
+  if not (v_resposta -> 'secretary_access')::boolean then
+    raise exception
+      'FALHOU: o cadastro não deu acesso ao secretário — é o que a tela lê '
+      'para dizer que ele já pode entrar.';
+  end if;
+
+  perform set_config(
+    'test.club_novo', v_resposta -> 'club' ->> 'id', true
+  );
+end;
+$$;
+
+reset role;
+
+do $$
+declare
+  n      int;
+  v_club uuid := current_setting('test.club_novo')::uuid;
+begin
+  -- A conta do secretário nasceu, e com o que o GoTrue exige para a entrada.
+  select count(*) into n
+    from auth.users u
+   where u.email = '69999990102@clube.invalid'
+     and u.encrypted_password is not null
+     and u.email_confirmed_at is not null
+     -- As quatro colunas de token: `null` faz o GoTrue falhar com
+     -- "Database error querying schema", que não diz nada sobre a causa.
+     and u.confirmation_token = ''
+     and u.recovery_token = ''
+     and u.email_change = ''
+     and u.email_change_token_new = ''
+     -- A marcação que obriga a trocar a senha inicial.
+     and (u.raw_user_meta_data ->> 'senha_inicial')::boolean;
+  if n <> 1 then
+    raise exception 'FALHOU: a conta do secretário não nasceu como o provedor espera.';
+  end if;
+
+  -- A senha inicial é o próprio número, e precisa conferir de verdade: é com
+  -- ela que o secretário entra da primeira vez.
+  select count(*) into n
+    from auth.users u
+   where u.email = '69999990102@clube.invalid'
+     and u.encrypted_password = extensions.crypt('69999990102', u.encrypted_password);
+  if n <> 1 then
+    raise exception 'FALHOU: a senha inicial do secretário não é o número dele.';
+  end if;
+
+  select count(*) into n
+    from auth.identities i
+    join auth.users u on u.id = i.user_id
+   where u.email = '69999990102@clube.invalid' and i.provider = 'email';
+  if n <> 1 then
+    raise exception
+      'FALHOU: a conta do secretário nasceu sem identidade — ela existe e não entra.';
+  end if;
+
+  -- E o vínculo com o clube, que é o que tira ele da tela "sem clube".
+  select count(*) into n
+    from club_access ca
+    join auth.users u on u.id = ca.auth_user_id
+   where ca.club_id = v_club and ca.role = 'secretary'
+     and u.email = '69999990102@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: o secretário ficou sem vínculo com o clube.';
+  end if;
+
+  -- O mandato do ano sai do mesmo cadastro, por gatilho: é o que tira os dois
+  -- dirigentes do ranking sem ninguém precisar lembrar.
+  select count(*) into n from term where club_id = v_club;
+  if n <> 2 then
+    raise exception
+      'FALHOU: o cadastro registrou % mandato(s) dos dois esperados.', n;
+  end if;
+end;
+$$;
+
+-- ── A recusa não deixa rastro ───────────────────────────────────────────────
+--
+-- Era o buraco que fechou: a conta do secretário ficava para trás quando o
+-- cadastro falhava, ocupando o número dele, e a tentativa seguinte era
+-- recusada pelo rastro da anterior.
+reset role;
+insert into auth.users (id, email, aud, role, is_sso_user, is_anonymous)
+values (
+  '00000000-0000-0000-0000-0000000000c2', 'presidente-outro@clube.invalid',
+  'authenticated', 'authenticated', false, false
+);
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c2')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  begin
+    perform register_club(
+      'Lions Clube Repetido', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+      '44555666000199', 'Rua do Teste, 2',
+      'Bia Alves', '69999990103',
+      'Dino Melo', '69999990104',
+      'lions-clube-repetido-8y8y',
+      'Bia', 'Alves', 'Dino', 'Melo',
+      -- O mesmo número do secretário do cadastro anterior.
+      '69999990102@clube.invalid', '69999990102'
+    );
+    raise exception 'FALHOU: o cadastro aceitou um número de secretário já usado.';
+  exception
+    when sqlstate 'P0005' then
+      null;  -- É o esperado: o código que a tela traduz no campo do secretário.
+  end;
+end;
+$$;
+
+reset role;
+
+do $$
+declare n int;
+begin
+  -- Nada do cadastro recusado sobreviveu.
+  select count(*) into n from club where cnpj = '44555666000199';
+  if n <> 0 then
+    raise exception 'FALHOU: o clube do cadastro recusado ficou no banco.';
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990104@clube.invalid';
+  if n <> 0 then
+    raise exception
+      'FALHOU: a conta do secretário sobreviveu a um cadastro recusado — é o '
+      'rastro que barra a tentativa seguinte.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

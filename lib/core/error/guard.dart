@@ -61,6 +61,8 @@ Failure _toFailure(
     field: field,
   ),
   AuthenticationException() => const AuthFailure(),
+  AccountTakenException() => const AccountTaken(),
+  AccountHasClubException() => const AccountHasClub(),
   IdentityTakenException() => const IdentityTaken(),
   UnexpectedException() => const UnexpectedFailure(),
 };

@@ -42,8 +42,11 @@ RegisterClub registerClub(Ref ref) {
     ref.watch(clubRepositoryProvider),
     ref.watch(slugGeneratorProvider),
     auth.signUpWithPassword,
-    auth.signInWithPassword,
-    auth.createAccountFor,
+    // Desfazem a conta do presidente quando o cadastro não chega ao fim:
+    // apagar devolve o número para uma nova tentativa; só sair o deixaria
+    // ocupado. A do secretário não precisa disto — nasce na transação.
+    auth.signOut,
+    auth.deleteOrphanAccount,
   );
 }
 

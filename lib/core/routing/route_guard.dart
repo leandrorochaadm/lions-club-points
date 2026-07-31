@@ -39,8 +39,16 @@ String? redirectFor({
   // A troca da senha inicial não tem saída: qualquer endereço volta para ela. O
   // ranking público continua aberto — ele não depende de sessão, e quem só quer
   // ver a pontuação não deve esbarrar nisto.
+  //
+  // **O cadastro do clube também fica de fora, e é obrigatório que fique.** A
+  // conta do presidente nasce com a senha inicial marcada, e ela nasce *no
+  // meio* do cadastro: sem esta exceção, o formulário seria trocado pela tela
+  // de senha antes de o clube existir — a mesma tela sumindo no meio do envio
+  // que este arquivo já evitou uma vez. A troca acontece logo depois, quando o
+  // cadastro termina e a navegação sai para `/clube`.
   if (mustChangePassword &&
       path != Routes.newPassword &&
+      path != Routes.registerClub &&
       !path.startsWith('/c/')) {
     return Routes.newPassword;
   }

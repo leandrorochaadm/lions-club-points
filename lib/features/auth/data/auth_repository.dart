@@ -125,12 +125,22 @@ class AuthRepository {
   });
 
   /// Cria a conta de quem está cadastrando o clube.
+  ///
+  /// **Nasce marcada com a senha inicial, como a do secretário.** Sem a
+  /// marcação, o presidente ficava de fora da troca obrigatória e seguia com
+  /// a senha que é o próprio WhatsApp — número que circula no grupo do clube.
+  /// Era a exceção justamente de quem pode mais: conceder acesso, encerrar o
+  /// ano, cadastrar associado.
   Future<Result<void>> signUpWithPassword({
     required String username,
     required String password,
   }) => guard(() async {
     try {
-      await _client.auth.signUp(email: _asEmail(username), password: password);
+      await _client.auth.signUp(
+        email: _asEmail(username),
+        password: password,
+        data: const {initialPasswordFlag: true},
+      );
     } catch (error) {
       throw mapSupabaseError(error);
     }
@@ -276,7 +286,15 @@ class AuthRepository {
     ).join();
   }
 
-  String _asEmail(String login) {
+  String _asEmail(String login) => emailFor(login);
+
+  /// Endereço técnico de um login, disponível para quem precisa montá-lo fora
+  /// desta classe — hoje o cadastro do clube, que manda o e-mail do secretário
+  /// para o banco criar a conta dele na mesma transação.
+  ///
+  /// É estático de propósito: a regra de como o login vira endereço mora num
+  /// lugar só, e não em cada chamador.
+  static String emailFor(String login) {
     if (login.contains('@')) return login;
     final digits = Fmt.digits(login);
     final identifier = digits.length >= 10 ? digits : login.trim();

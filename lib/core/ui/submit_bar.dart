@@ -63,9 +63,16 @@ class SubmitBar extends StatefulWidget {
   /// Chamado uma vez, na transição enviando → sucesso.
   final VoidCallback? onSuccess;
 
-  /// Recebe a falha que aponta um campo, para o formulário destacá-lo. Quando
-  /// não informado, a falha cai na faixa.
-  final void Function(FieldFailure failure)? onFieldError;
+  /// Recebe a falha que aponta um campo, para o formulário destacá-lo.
+  ///
+  /// **Devolve `true` quando o formulário reconheceu o campo** e o destacou.
+  /// Devolvendo `false` — campo que aquela tela não tem —, a falha cai na
+  /// faixa em vez de sumir. Sem esta resposta, um campo desconhecido era
+  /// entregue ao formulário, que o exibia no campo errado ou o engolia: nos
+  /// dois casos o usuário via o erro no lugar errado.
+  ///
+  /// Quando não informado, toda falha de campo cai na faixa.
+  final bool Function(FieldFailure failure)? onFieldError;
 
   /// Impedimento conhecido **antes** do toque — tipicamente [YearClosed].
   /// Desabilita o botão e mostra o motivo.
@@ -100,11 +107,17 @@ class _SubmitBarState extends State<SubmitBar> {
   ///   antes de ele preencher qualquer coisa.
   bool _awaitingResult = false;
 
+  /// Falha de campo que o formulário não reconheceu — vai para a faixa.
+  Failure? _unhandledFieldFailure;
+
   Future<void> _submit() async {
     // O guarda que realmente impede o envio duplicado — síncrono, antes de
     // qualquer quadro.
     if (_awaitingResult) return;
-    setState(() => _awaitingResult = true);
+    setState(() {
+      _awaitingResult = true;
+      _unhandledFieldFailure = null;
+    });
 
     final started = await widget.onSubmit();
 
@@ -138,7 +151,10 @@ class _SubmitBarState extends State<SubmitBar> {
       final error = state.error;
       if (error is FieldFailure && error.field != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onFieldError?.call(error);
+          if (!mounted) return;
+          final destacado = widget.onFieldError?.call(error) ?? false;
+          // Campo que a tela não conhece não pode sumir: vira faixa.
+          if (!destacado) setState(() => _unhandledFieldFailure = error);
         });
       }
       return;
@@ -156,6 +172,8 @@ class _SubmitBarState extends State<SubmitBar> {
   /// ela é destacada no próprio campo.
   Failure? get _bannerFailure {
     if (widget.blockedBy != null) return widget.blockedBy;
+    // Campo recusado pelo formulário — já decidido no quadro anterior.
+    if (_unhandledFieldFailure != null) return _unhandledFieldFailure;
     final error = widget.state.error;
     if (error is! Failure) return null;
     if (error is FieldFailure &&

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -116,19 +117,61 @@ Future<Result<void>> _signUpOk({
   required String password,
 }) async => const Result<void>.success(null);
 
-/// Caso de uso que sempre falha com o CNPJ já cadastrado.
-class _DuplicateRegisterClub implements ClubRepository {
-  int calls = 0;
+/// Saída da sessão — chamada quando o cadastro falha depois de a conta nascer.
+Future<Result<void>> _signOutOk() async => const Result<void>.success(null);
+
+/// O banco recusa criar a conta do secretário: número já usado por outra
+/// conta. A recusa nasce dentro da transação, junto com a conta.
+class _SecretaryNumberTaken implements ClubRepository {
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
+    String? secretaryLogin,
+  }) async => const Result<ClubRegistration>.failure(AccountTaken());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Cadastro que dá certo, mas em que o banco **não** gravou o vínculo do
+/// secretário.
+class _SemAcessoDoSecretario implements ClubRepository {
+  @override
+  Future<Result<ClubRegistration>> register({
+    required ClubDraft draft,
+    required String slug,
+    required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryLogin,
+  }) async => const Result<ClubRegistration>.success(
+    ClubRegistration(club: _club, secretaryHasAccess: false),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Exclusão da conta órfã, no mesmo desfazer.
+Future<Result<void>> _deleteOrphanOk() async => const Result<void>.success(null);
+
+/// Caso de uso que sempre falha com o CNPJ já cadastrado.
+class _DuplicateRegisterClub implements ClubRepository {
+  int calls = 0;
+  @override
+  Future<Result<ClubRegistration>> register({
+    required ClubDraft draft,
+    required String slug,
+    required String presidentMemberName,
+    required String secretaryMemberName,
+    String? secretaryLogin,
   }) async {
     calls++;
-    return const Result<Club>.failure(
+    return const Result<ClubRegistration>.failure(
       Duplicate(
         'Este clube já está na plataforma. Procure quem tem o acesso '
         'dentro do próprio clube.',
@@ -145,13 +188,13 @@ class _DuplicateRegisterClub implements ClubRepository {
 /// Caso de uso de cadastro que sempre dá certo, com o [registered] combinado.
 class _SuccessRegisterClub implements ClubRepository {
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
-  }) async => const Result<Club>.success(_club);
+    String? secretaryLogin,
+  }) async => const Result<ClubRegistration>.success(ClubRegistration(club: _club, secretaryHasAccess: true));
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -161,20 +204,25 @@ class _SuccessRegisterClub implements ClubRepository {
 /// Sempre falha com uma falha sem campo — o caso da faixa genérica.
 class _NetworkFailRegisterClub implements ClubRepository {
   @override
-  Future<Result<Club>> register({
+  Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
     required String presidentMemberName,
     required String secretaryMemberName,
-    String? secretaryAuthUserId,
-  }) async => const Result<Club>.failure(NetworkFailure());
+    String? secretaryLogin,
+  }) async => const Result<ClubRegistration>.failure(NetworkFailure());
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-Future<void> _fillClubForm(WidgetTester tester) async {
+/// Preenche o formulário do cadastro. [trocas] substitui campos específicos,
+/// para o teste variar só o que está afirmando.
+Future<void> _fillClubForm(
+  WidgetTester tester, {
+  Map<Key, String> trocas = const {},
+}) async {
   const keys = [
     RegisterClubKeys.nameField,
     RegisterClubKeys.cnpjField,
@@ -202,7 +250,7 @@ Future<void> _fillClubForm(WidgetTester tester) async {
     '69999990002',
   ];
   for (var i = 0; i < values.length; i++) {
-    await tester.enterText(find.byKey(keys[i]), values[i]);
+    await tester.enterText(find.byKey(keys[i]), trocas[keys[i]] ?? values[i]);
   }
   await tester.pump();
 }
@@ -350,8 +398,8 @@ void main() {
                   repo,
                   SlugGenerator(),
                   _signUpOk,
-                  _signUpOk,
-                  _createAccountOk,
+                  _signOutOk,
+                  _deleteOrphanOk,
                 ),
               ),
             ],
@@ -375,6 +423,51 @@ void main() {
       },
     );
 
+    testWidgets('o aviso do CNPJ sai assim que a pessoa corrige o número', (
+      tester,
+    ) async {
+      // Preso até o próximo envio, o aviso acusa de errado o que já foi
+      // corrigido — e a pessoa fica procurando erro onde não há mais.
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(
+                _DuplicateRegisterClub(),
+                SlugGenerator(),
+                _signUpOk,
+                _signOutOk,
+                _deleteOrphanOk,
+              ),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Este clube já está na plataforma'),
+        findsWidgets,
+      );
+
+      await tester.enterText(
+        find.byKey(RegisterClubKeys.cnpjField),
+        '11222333000181',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Este clube já está na plataforma'),
+        findsNothing,
+      );
+    });
+
     testWidgets('falha sem campo aponta faixa genérica, não o CNPJ', (
       tester,
     ) async {
@@ -388,8 +481,8 @@ void main() {
                 _NetworkFailRegisterClub(),
                 SlugGenerator(),
                 _signUpOk,
-                _signUpOk,
-                _createAccountOk,
+                _signOutOk,
+                _deleteOrphanOk,
               ),
             ),
           ],
@@ -405,6 +498,152 @@ void main() {
       expect(find.text(const NetworkFailure().message), findsOneWidget);
     });
 
+    testWidgets('nome sem sobrenome não chega a enviar o cadastro', (
+      tester,
+    ) async {
+      // O caso silencioso: o banco exige nome e sobrenome para criar o
+      // associado, e sem associado não há a quem dar o acesso. O secretário
+      // ganhava conta, nenhum vínculo, e caía numa sessão sem clube.
+      final repo = _DuplicateRegisterClub();
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(
+                repo,
+                SlugGenerator(),
+                _signUpOk,
+                _signOutOk,
+                _deleteOrphanOk,
+              ),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(
+        tester,
+        trocas: {RegisterClubKeys.secretaryNameField: 'Carlos'},
+      );
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('nome e o sobrenome'), findsWidgets);
+      // Nada foi enviado: nenhuma conta nasce para ser desfeita depois.
+      expect(repo.calls, 0);
+    });
+
+    testWidgets('mesmo WhatsApp nos dois cargos não chega a enviar', (
+      tester,
+    ) async {
+      // São dois acessos, um por cargo: o mesmo número daria uma conta só, e o
+      // secretário entraria como o presidente.
+      final repo = _DuplicateRegisterClub();
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(
+                repo,
+                SlugGenerator(),
+                _signUpOk,
+                _signOutOk,
+                _deleteOrphanOk,
+              ),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(
+        tester,
+        trocas: {RegisterClubKeys.secretaryPhoneField: '69999990001'},
+      );
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('WhatsApp diferente'), findsWidgets);
+      expect(repo.calls, 0);
+    });
+
+    testWidgets('número do secretário indisponível aponta o campo dele', (
+      tester,
+    ) async {
+      // A recusa vem do domínio, depois de a conta do presidente nascer — e
+      // precisa aparecer no campo do secretário, não no do presidente.
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(
+                _SecretaryNumberTaken(),
+                SlugGenerator(),
+                _signUpOk,
+                _signOutOk,
+                _deleteOrphanOk,
+              ),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('acesso do secretário com este número'),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('secretário sem vínculo não é anunciado como pronto', (
+      tester,
+    ) async {
+      // Quem diz que ele está pronto é o banco. Deduzir pela conta criada
+      // fazia o presidente mandar dados de um acesso que não existia.
+      final container = ProviderContainer(
+        overrides: [
+          registerClubProvider.overrideWithValue(
+            RegisterClub(
+              _SemAcessoDoSecretario(),
+              SlugGenerator(),
+              _signUpOk,
+              _signOutOk,
+              _deleteOrphanOk,
+            ),
+          ),
+        ],
+      );
+      await pumpAppWithRouter(
+        tester,
+        const RegisterClubPage(),
+        container: container,
+        destinations: const [Routes.club],
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      // Nenhum diálogo anunciando acesso — vai direto para o clube.
+      expect(find.text('Carlos já pode entrar'), findsNothing);
+      expect(find.text('destino: ${Routes.club}'), findsOneWidget);
+    });
+
     testWidgets('sucesso com secretário pronto mostra o acesso antes de sair', (
       tester,
     ) async {
@@ -415,8 +654,8 @@ void main() {
               _SuccessRegisterClub(),
               SlugGenerator(),
               _signUpOk,
-              _signUpOk,
-              _createAccountOk,
+              _signOutOk,
+              _deleteOrphanOk,
             ),
           ),
         ],

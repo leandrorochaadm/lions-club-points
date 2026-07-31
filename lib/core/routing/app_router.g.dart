@@ -14,6 +14,22 @@ part of 'app_router.dart';
 /// trecho público usa **slug**; o trecho logado usa `/clube`, resolvido pelo
 /// vínculo do usuário — assim ninguém troca o slug na barra de endereço para
 /// alcançar outro clube.
+///
+/// **É criado uma vez só, e o `refreshListenable` é o que garante isso.**
+///
+/// Com `ref.watch(isSignedInProvider)` aqui, cada entrada e saída construía um
+/// `GoRouter` novo. Trocar o `routerConfig` do `MaterialApp.router` descarta a
+/// pilha de navegação inteira e recomeça em [Routes.home] — a tela em uso é
+/// desmontada no meio do que estava fazendo.
+///
+/// O caso real era o cadastro do clube: `RegisterClub` abre a sessão antes de
+/// criar o clube, a sessão nova reconstruía o roteador, e o formulário sumia
+/// **com a chamada ainda em voo**. O `if (mounted)` engolia o resultado, então
+/// nem o erro aparecia — o cadastro falhava em silêncio e a pessoa aterrissava
+/// numa sessão sem clube.
+///
+/// `refreshListenable` faz o que se queria desde o começo: reavalia o
+/// [redirectFor] sem recriar coisa alguma.
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -24,6 +40,22 @@ final appRouterProvider = AppRouterProvider._();
 /// trecho público usa **slug**; o trecho logado usa `/clube`, resolvido pelo
 /// vínculo do usuário — assim ninguém troca o slug na barra de endereço para
 /// alcançar outro clube.
+///
+/// **É criado uma vez só, e o `refreshListenable` é o que garante isso.**
+///
+/// Com `ref.watch(isSignedInProvider)` aqui, cada entrada e saída construía um
+/// `GoRouter` novo. Trocar o `routerConfig` do `MaterialApp.router` descarta a
+/// pilha de navegação inteira e recomeça em [Routes.home] — a tela em uso é
+/// desmontada no meio do que estava fazendo.
+///
+/// O caso real era o cadastro do clube: `RegisterClub` abre a sessão antes de
+/// criar o clube, a sessão nova reconstruía o roteador, e o formulário sumia
+/// **com a chamada ainda em voo**. O `if (mounted)` engolia o resultado, então
+/// nem o erro aparecia — o cadastro falhava em silêncio e a pessoa aterrissava
+/// numa sessão sem clube.
+///
+/// `refreshListenable` faz o que se queria desde o começo: reavalia o
+/// [redirectFor] sem recriar coisa alguma.
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -34,6 +66,22 @@ final class AppRouterProvider
   /// trecho público usa **slug**; o trecho logado usa `/clube`, resolvido pelo
   /// vínculo do usuário — assim ninguém troca o slug na barra de endereço para
   /// alcançar outro clube.
+  ///
+  /// **É criado uma vez só, e o `refreshListenable` é o que garante isso.**
+  ///
+  /// Com `ref.watch(isSignedInProvider)` aqui, cada entrada e saída construía um
+  /// `GoRouter` novo. Trocar o `routerConfig` do `MaterialApp.router` descarta a
+  /// pilha de navegação inteira e recomeça em [Routes.home] — a tela em uso é
+  /// desmontada no meio do que estava fazendo.
+  ///
+  /// O caso real era o cadastro do clube: `RegisterClub` abre a sessão antes de
+  /// criar o clube, a sessão nova reconstruía o roteador, e o formulário sumia
+  /// **com a chamada ainda em voo**. O `if (mounted)` engolia o resultado, então
+  /// nem o erro aparecia — o cadastro falhava em silêncio e a pessoa aterrissava
+  /// numa sessão sem clube.
+  ///
+  /// `refreshListenable` faz o que se queria desde o começo: reavalia o
+  /// [redirectFor] sem recriar coisa alguma.
   AppRouterProvider._()
     : super(
         from: null,
@@ -67,4 +115,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'325556166c7b35e05136abf6e6952e5d64fc72b1';
+String _$appRouterHash() => r'220c6437b008e848fdf1159e480eace6044147fa';
