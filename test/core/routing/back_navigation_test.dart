@@ -115,6 +115,44 @@ void main() {
     });
   });
 
+  group('Routes.relativeTo — o path relativo da sub-rota', () {
+    test('corta o pai e devolve o que sobra', () {
+      expect(Routes.relativeTo(Routes.club, Routes.members), 'associados');
+      expect(
+        Routes.relativeTo(Routes.activities, Routes.editActivity),
+        ':id/editar',
+      );
+      expect(
+        Routes.relativeTo(Routes.publicRanking, Routes.publicStatement),
+        'associado/:id',
+      );
+    });
+
+    test('recusa endereço que não está debaixo do pai', () {
+      // Em release um `assert` não valeria: o corte sairia no lugar errado e a
+      // rota nasceria quebrada sem ninguém perceber.
+      expect(
+        () => Routes.relativeTo(Routes.activities, Routes.members),
+        throwsArgumentError,
+      );
+    });
+
+    test('recusa o próprio pai — sub-rota precisa ter segmento a mais', () {
+      expect(
+        () => Routes.relativeTo(Routes.club, Routes.club),
+        throwsArgumentError,
+      );
+    });
+
+    test('recusa prefixo que só casa por acaso na string', () {
+      // `/clube/atividades` começa com `/clube/ativ`, mas não é filho dele.
+      expect(
+        () => Routes.relativeTo('/clube/ativ', Routes.activities),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('árvore de rotas — a pilha empilha de verdade', () {
     late ProviderContainer container;
 

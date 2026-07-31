@@ -75,6 +75,29 @@ abstract final class Routes {
   /// Sem o ano: é o endereço curto, que **nunca muda**.
   static String shareLink(String host, String slug) => '$host/c/$slug';
 
+  // ── Sub-rotas ────────────────────────────────────────────────────────────
+
+  /// Trecho de [child] que sobra depois de [parent] — o `path` relativo que uma
+  /// sub-rota do `go_router` espera.
+  ///
+  /// Existe para que o endereço continue declarado **uma vez** aqui, por inteiro
+  /// e legível, em vez de ser picado em pedaços na árvore de rotas.
+  ///
+  /// Lança [ArgumentError] quando [child] não está debaixo de [parent] — e não
+  /// um `assert`, que só valeria em modo de depuração: em release o corte sairia
+  /// no lugar errado e a rota nasceria quebrada, calada. Isso roda uma vez, na
+  /// montagem do roteador, então falhar alto não custa nada.
+  static String relativeTo(String parent, String child) {
+    if (!child.startsWith('$parent/')) {
+      throw ArgumentError.value(
+        child,
+        'child',
+        'sub-rota fora do pai: não começa com $parent/',
+      );
+    }
+    return child.substring(parent.length + 1);
+  }
+
   // ── Voltar ───────────────────────────────────────────────────────────────
 
   /// Endereços que são fim de linha: deles não se volta para dentro do app.

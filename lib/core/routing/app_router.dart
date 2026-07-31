@@ -90,12 +90,18 @@ GoRouter appRouter(Ref ref) {
         },
         routes: [
           GoRoute(
-            path: _under(Routes.publicRanking, Routes.publicPointsTable),
+            path: Routes.relativeTo(
+              Routes.publicRanking,
+              Routes.publicPointsTable,
+            ),
             builder: (context, state) =>
                 PointsTablePage(slug: state.pathParameters['slug']!),
           ),
           GoRoute(
-            path: _under(Routes.publicRanking, Routes.publicStatement),
+            path: Routes.relativeTo(
+              Routes.publicRanking,
+              Routes.publicStatement,
+            ),
             builder: (context, state) => StatementPage.public(
               slug: state.pathParameters['slug']!,
               year: _yearOrCurrent(state.pathParameters['ano']),
@@ -118,17 +124,17 @@ GoRouter appRouter(Ref ref) {
         ),
         routes: [
           GoRoute(
-            path: _under(Routes.club, Routes.members),
+            path: Routes.relativeTo(Routes.club, Routes.members),
             builder: (context, state) => const MembersPage(),
             routes: [
               // Declarado antes de `:id` — trecho literal precisa ganhar do
               // parâmetro na hora de casar o endereço.
               GoRoute(
-                path: _under(Routes.members, Routes.pasteMembers),
+                path: Routes.relativeTo(Routes.members, Routes.pasteMembers),
                 builder: (context, state) => const PasteMembersPage(),
               ),
               GoRoute(
-                path: _under(Routes.members, Routes.memberStatement),
+                path: Routes.relativeTo(Routes.members, Routes.memberStatement),
                 builder: (context, state) => StatementPage.private(
                   memberId: state.pathParameters['id']!,
                   year: _yearOrCurrent(state.uri.queryParameters['ano']),
@@ -137,49 +143,52 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.activities),
+            path: Routes.relativeTo(Routes.club, Routes.activities),
             builder: (context, state) => const ActivitiesPage(),
             routes: [
               GoRoute(
-                path: _under(Routes.activities, Routes.newActivity),
+                path: Routes.relativeTo(Routes.activities, Routes.newActivity),
                 builder: (context, state) => const ActivityFormPage(),
               ),
               GoRoute(
-                path: _under(Routes.activities, Routes.editActivity),
+                path: Routes.relativeTo(Routes.activities, Routes.editActivity),
                 builder: (context, state) =>
                     ActivityFormPage(activityId: state.pathParameters['id']),
               ),
               GoRoute(
-                path: _under(Routes.activities, Routes.attendance),
+                path: Routes.relativeTo(Routes.activities, Routes.attendance),
                 builder: (context, state) =>
                     AttendancePage(activityId: state.pathParameters['id']!),
               ),
             ],
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.bonusEntries),
+            path: Routes.relativeTo(Routes.club, Routes.bonusEntries),
             builder: (context, state) => const BonusEntriesPage(),
             routes: [
               GoRoute(
-                path: _under(Routes.bonusEntries, Routes.newBonusEntry),
+                path: Routes.relativeTo(
+                  Routes.bonusEntries,
+                  Routes.newBonusEntry,
+                ),
                 builder: (context, state) => const BonusEntryFormPage(),
               ),
             ],
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.activityTypes),
+            path: Routes.relativeTo(Routes.club, Routes.activityTypes),
             builder: (context, state) => const ActivityTypesPage(),
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.bonusReasons),
+            path: Routes.relativeTo(Routes.club, Routes.bonusReasons),
             builder: (context, state) => const BonusReasonsPage(),
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.accesses),
+            path: Routes.relativeTo(Routes.club, Routes.accesses),
             builder: (context, state) => const AccessesPage(),
           ),
           GoRoute(
-            path: _under(Routes.club, Routes.closeYear),
+            path: Routes.relativeTo(Routes.club, Routes.closeYear),
             builder: (context, state) => const CloseYearPage(),
           ),
         ],
@@ -194,19 +203,6 @@ GoRouter appRouter(Ref ref) {
     // Endereço inexistente não revela nada sobre o que existe.
     errorBuilder: (context, state) => const NotFoundPage(),
   );
-}
-
-/// Trecho de [child] que sobra depois de [parent] — o `path` relativo que a
-/// sub-rota espera.
-///
-/// Existe para que o endereço continue declarado **uma vez** em `Routes`, por
-/// inteiro e legível, em vez de ser picado em pedaços aqui.
-String _under(String parent, String child) {
-  assert(
-    child.startsWith('$parent/'),
-    'Sub-rota fora do pai: $child não começa com $parent/',
-  );
-  return child.substring(parent.length + 1);
 }
 
 /// Ano em formato inválido (`/2026`, `/abc`) cai no ano em andamento, em vez de
