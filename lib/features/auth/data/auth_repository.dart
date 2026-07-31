@@ -1,9 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
-import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/error_mapper.dart';
-import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -91,56 +89,23 @@ class AuthRepository {
     }
   });
 
-  /// Cria a conta de **outra pessoa**, sem trocar a sessão de quem está
-  /// usando o sistema, e devolve o identificador dela.
+  /// Cria a conta de quem está aceitando um convite, e abre a sessão dela.
   ///
-  /// É o caminho de conceder acesso ao secretário. `signUp` no cliente do
-  /// aplicativo derrubaria o presidente e o deixaria logado como o secretário
-  /// no meio da concessão — por isso a conta é criada num cliente isolado, que
-  /// não guarda sessão nenhuma.
-  Future<Result<String>> createAccountFor({
-    required String username,
-    required String password,
-  }) => guard(() async {
-    final isolated = SupabaseClient(
-      AppConfig.supabaseUrl,
-      AppConfig.supabaseAnonKey,
-    );
-    try {
-      final response = await isolated.auth.signUp(
-        email: _asEmail(username),
-        password: password,
-        // Marca que a senha ainda é a inicial — o WhatsApp da própria pessoa.
-        // O roteador lê isto e não deixa passar da tela de troca.
-        data: const {initialPasswordFlag: true},
-      );
-      final id = response.user?.id;
-      if (id == null) throw const AuthenticationException();
-      return id;
-    } catch (error) {
-      throw mapSupabaseError(error);
-    } finally {
-      await isolated.dispose();
-    }
-  });
-
-  /// Cria a conta de quem está cadastrando o clube.
+  /// **Não marca `senha_inicial`, e essa é a mudança.** A marcação existia
+  /// porque a conta nascia com uma senha que terceiros conheciam — o WhatsApp
+  /// da pessoa —, e a troca obrigatória era o que pagava esse preço. Aqui a
+  /// senha é escolhida pelo próprio dono, com confirmação: não há senha fraca
+  /// a aposentar, e obrigar a trocá-la logo depois de escolhê-la seria pedir
+  /// duas senhas a quem acabou de inventar uma.
   ///
-  /// **Nasce marcada com a senha inicial, como a do secretário.** Sem a
-  /// marcação, o presidente ficava de fora da troca obrigatória e seguia com
-  /// a senha que é o próprio WhatsApp — número que circula no grupo do clube.
-  /// Era a exceção justamente de quem pode mais: conceder acesso, encerrar o
-  /// ano, cadastrar associado.
+  /// A marcação **continua existindo** no sistema, servindo a um caminho só: a
+  /// redefinição por `reset_club_access`, em que a senha volta a ser o número.
   Future<Result<void>> signUpWithPassword({
     required String username,
     required String password,
   }) => guard(() async {
     try {
-      await _client.auth.signUp(
-        email: _asEmail(username),
-        password: password,
-        data: const {initialPasswordFlag: true},
-      );
+      await _client.auth.signUp(email: _asEmail(username), password: password);
     } catch (error) {
       throw mapSupabaseError(error);
     }

@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/bonus/data/bonus_data.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/members/data/datasources/member_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -568,8 +569,8 @@ void main() {
       // falhasse — inalcançável e ocupando o CNPJ.
       final fake = _FakeSupabase(
         returnsObject: true,
-        // A função devolve o clube **e** o desfecho do acesso do secretário —
-        // ver `0012_register_club_returns_access.sql`.
+        // A função devolve o clube **e** o convite do outro dirigente, emitido
+        // na mesma transação — ver `0014_club_invite.sql`.
         rows: const [
           {
             'club': {
@@ -588,7 +589,13 @@ void main() {
               'slug': 'lions-clube-modelo-7k2m',
               'blocked_at': null,
             },
-            'secretary_access': true,
+            'partner_invite': {
+              'code': 'LIONS-3F8PQR',
+              'kind': 'partner',
+              'role': 'secretary',
+              'expires_at': '2026-08-07T00:00:00Z',
+              'claimed_at': null,
+            },
           },
         ],
       );
@@ -610,32 +617,77 @@ void main() {
           'slug': 'lions-clube-modelo-7k2m',
           'blocked_at': null,
         }),
-        presidentFirstName: 'Maria',
-        presidentLastName: 'Silva',
-        secretaryFirstName: 'Carlos',
-        secretaryLastName: 'Souza',
-        secretaryLogin: '69999990002',
       );
 
-      // O e-mail técnico vai montado daqui: quem conhece o domínio interno é
-      // a camada de dados, não o banco. E a senha inicial é o próprio número.
-      final enviado = fake.lastCall.body! as Map<String, dynamic>;
-      expect(enviado['p_secretary_email'], '69999990002@clube.invalid');
-      expect(enviado['p_secretary_password'], '69999990002');
-      // O acesso do secretário vem do banco, não é deduzido pelo aplicativo.
-      expect(registro.secretaryAccess, isTrue);
+      // O convite do outro cargo vem do banco: o código é gerado lá, e o
+      // aplicativo não teria como conhecê-lo sem perguntar.
+      expect(registro.partnerInvite.code, 'LIONS-3F8PQR');
       expect(registro.club.slug, 'lions-clube-modelo-7k2m');
       expect(fake.calls.length, 1);
       expect(fake.lastCall.uri.path, endsWith('/rpc/register_club'));
+
+      // **Oito parâmetros, e nenhum de pessoa.** Quem é o fundador vem da
+      // linha do convite que ele reivindicou; mandar daqui seria permitir
+      // cadastrar um clube em nome de terceiros.
       final body = fake.lastCall.body! as Map<String, dynamic>;
-      expect(body['p_president_first_name'], 'Maria');
+      expect(body.keys, hasLength(8));
       expect(body['p_slug'], 'lions-clube-modelo-7k2m');
-      // O secretário sai pronto do cadastro: sem isso, quem fosse dar acesso
-      // a ele não o encontraria na lista de associados.
-      expect(body['p_secretary_first_name'], 'Carlos');
-      // A conta dele nasce dentro da transação: o que vai daqui é o acesso a
-      // criar, não um identificador de conta já criada.
-      expect(body['p_secretary_email'], '69999990002@clube.invalid');
+      expect(body['p_cnpj'], '11222333000181');
+      for (final proibido in [
+        'p_president_name',
+        'p_president_first_name',
+        'p_secretary_name',
+        'p_secretary_email',
+        'p_secretary_password',
+      ]) {
+        expect(body.containsKey(proibido), isFalse, reason: proibido);
+      }
+    });
+
+    test('a prévia do convite é uma função, chamável sem sessão', () async {
+      final fake = _FakeSupabase(
+        returnsObject: true,
+        rows: const [
+          {
+            'status': 'valid',
+            'kind': 'partner',
+            'role': 'secretary',
+            'club_name': 'Lions Clube Modelo',
+            'club_id': 'c1',
+          },
+        ],
+      );
+
+      final preview = await ClubRemoteDataSource(
+        fake.client,
+      ).invitePreview('LIONS-7K2MPX');
+
+      expect(fake.lastCall.uri.path, endsWith('/rpc/invite_preview'));
+      expect(
+        (fake.lastCall.body! as Map<String, dynamic>)['p_code'],
+        'LIONS-7K2MPX',
+      );
+      expect(preview.toEntity().status, InviteStatus.valid);
+      expect(preview.toEntity().clubName, 'Lions Clube Modelo');
+    });
+
+    test('o aceite manda o nome separado e o número só com dígitos', () async {
+      final fake = _FakeSupabase(returnsObject: true, rows: const [{}]);
+
+      await ClubRemoteDataSource(fake.client).acceptInvite(
+        code: 'LIONS-7K2MPX',
+        firstName: 'Carlos',
+        lastName: 'Souza',
+        whatsApp: '69999990002',
+        role: 'secretary',
+      );
+
+      expect(fake.lastCall.uri.path, endsWith('/rpc/accept_invite'));
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['p_first_name'], 'Carlos');
+      expect(body['p_last_name'], 'Souza');
+      expect(body['p_whatsapp'], '69999990002');
+      expect(body['p_role'], 'secretary');
     });
 
     test('o clube da sessão é buscado pelo vínculo, nunca pelo slug', () async {

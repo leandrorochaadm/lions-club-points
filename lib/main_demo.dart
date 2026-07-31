@@ -150,14 +150,6 @@ class DemoAuthRepository implements AuthRepository {
     return const Result<void>.success(null);
   }
 
-  /// Conceder acesso a outra pessoa não troca a sessão de quem está usando o
-  /// sistema — nem aqui, nem no aplicativo de verdade.
-  @override
-  Future<Result<String>> createAccountFor({
-    required String username,
-    required String password,
-  }) async => Result<String>.success('user-$username');
-
   /// Na demonstração não há senha de verdade, então nada a trocar.
   @override
   bool get mustChangePassword => false;

@@ -30,10 +30,22 @@ void main() {
       expect(go('/c/lions-ji-parana-7k2m/2026-2027/associado/m1'), isNull);
     });
 
-    test('a entrada e o cadastro do clube também abrem', () {
-      // Sem o cadastro aberto, um clube novo não teria por onde começar.
+    test('a entrada e o aceite do convite também abrem', () {
+      // O convite **tem** de abrir sem sessão: quem recebe o link ainda não
+      // tem conta, e é ali que ela nasce.
       expect(go(Routes.home), isNull);
-      expect(go(Routes.registerClub), isNull);
+      expect(go(Routes.invite), isNull);
+      expect(go('${Routes.invite}?convite=LIONS-7K2MPX'), isNull);
+    });
+
+    test('o cadastro do clube **não** abre mais sem sessão', () {
+      // Enquanto era público, qualquer pessoa na internet cadastrava um clube.
+      // Agora só chega lá quem já entrou pelo convite — e o destino é guardado
+      // para ser retomado.
+      final desvio = go(Routes.registerClub);
+
+      expect(desvio, startsWith(Routes.home));
+      expect(desvio, contains(Uri.encodeComponent(Routes.registerClub)));
     });
 
     test('rota logada não abre, e o destino é guardado', () {

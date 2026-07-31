@@ -64,5 +64,6 @@ Failure _toFailure(
   AccountTakenException() => const AccountTaken(),
   AccountHasClubException() => const AccountHasClub(),
   IdentityTakenException() => const IdentityTaken(),
+  InvalidInviteException() => const InvalidInvite(),
   UnexpectedException() => const UnexpectedFailure(),
 };

@@ -7,6 +7,8 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -20,7 +22,6 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
 import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
-import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
@@ -64,25 +65,31 @@ class _SpyAccessRepository implements ClubAccessRepository {
   /// em vez de sucesso.
   Failure? failWith;
 
+  int issued = 0;
+  int revoked = 0;
+
+  @override
+  Future<Result<PartnerInvite>> issuePartnerInvite() async {
+    issued++;
+    final failure = failWith;
+    if (failure != null) return Result<PartnerInvite>.failure(failure);
+    return const Result<PartnerInvite>.success(_partnerInvite);
+  }
+
+  @override
+  Future<Result<void>> revokePartnerInvite() async {
+    revoked++;
+    final failure = failWith;
+    if (failure != null) return Result<void>.failure(failure);
+    return const Result<void>.success(null);
+  }
+
   @override
   Future<Result<String>> resetAccess(ClubRole role) async {
     resetFor = role;
     final failure = failWith;
     if (failure != null) return Result<String>.failure(failure);
     return const Result<String>.success('69999990002');
-  }
-
-  @override
-  Future<Result<void>> grant({
-    required String clubId,
-    required ClubRole role,
-    required String memberId,
-    required String authUserId,
-  }) async {
-    granted = (role: role, memberId: memberId, authUserId: authUserId);
-    final failure = failWith;
-    if (failure != null) return Result<void>.failure(failure);
-    return const Result<void>.success(null);
   }
 
   @override
@@ -106,58 +113,10 @@ class _SpyAccessRepository implements ClubAccessRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-Future<Result<String>> _createAccountOk({
-  required String username,
-  required String password,
-}) async => Result<String>.success('user-$username');
-
-/// Portas de autenticação que sempre dão certo: o foco do teste é o clube.
-Future<Result<void>> _signUpOk({
-  required String username,
-  required String password,
-}) async => const Result<void>.success(null);
-
-/// Saída da sessão — chamada quando o cadastro falha depois de a conta nascer.
-Future<Result<void>> _signOutOk() async => const Result<void>.success(null);
-
-/// O banco recusa criar a conta do secretário: número já usado por outra
-/// conta. A recusa nasce dentro da transação, junto com a conta.
-class _SecretaryNumberTaken implements ClubRepository {
-  @override
-  Future<Result<ClubRegistration>> register({
-    required ClubDraft draft,
-    required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async => const Result<ClubRegistration>.failure(AccountTaken());
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
-/// Cadastro que dá certo, mas em que o banco **não** gravou o vínculo do
-/// secretário.
-class _SemAcessoDoSecretario implements ClubRepository {
-  @override
-  Future<Result<ClubRegistration>> register({
-    required ClubDraft draft,
-    required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async => const Result<ClubRegistration>.success(
-    ClubRegistration(club: _club, secretaryHasAccess: false),
-  );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
-/// Exclusão da conta órfã, no mesmo desfazer.
-Future<Result<void>> _deleteOrphanOk() async => const Result<void>.success(null);
+const _partnerInvite = PartnerInvite(
+  code: 'LIONS-3F8PQR',
+  role: ClubRole.secretary,
+);
 
 /// Caso de uso que sempre falha com o CNPJ já cadastrado.
 class _DuplicateRegisterClub implements ClubRepository {
@@ -166,9 +125,6 @@ class _DuplicateRegisterClub implements ClubRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
   }) async {
     calls++;
     return const Result<ClubRegistration>.failure(
@@ -191,10 +147,9 @@ class _SuccessRegisterClub implements ClubRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async => const Result<ClubRegistration>.success(ClubRegistration(club: _club, secretaryHasAccess: true));
+  }) async => const Result<ClubRegistration>.success(
+    ClubRegistration(club: _club, partnerInvite: _partnerInvite),
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -207,9 +162,6 @@ class _NetworkFailRegisterClub implements ClubRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
   }) async => const Result<ClubRegistration>.failure(NetworkFailure());
 
   @override
@@ -231,10 +183,6 @@ Future<void> _fillClubForm(
     RegisterClubKeys.divisionField,
     RegisterClubKeys.districtField,
     RegisterClubKeys.addressField,
-    RegisterClubKeys.presidentNameField,
-    RegisterClubKeys.presidentPhoneField,
-    RegisterClubKeys.secretaryNameField,
-    RegisterClubKeys.secretaryPhoneField,
   ];
   const values = [
     'Lions Clube de Ji-Paraná',
@@ -244,10 +192,6 @@ Future<void> _fillClubForm(
     'A',
     'LD-4',
     'Av. Marechal Rondon, 1000',
-    'Maria Silva',
-    '69999990001',
-    'Carlos Souza',
-    '69999990002',
   ];
   for (var i = 0; i < values.length; i++) {
     await tester.enterText(find.byKey(keys[i]), trocas[keys[i]] ?? values[i]);
@@ -397,9 +341,6 @@ void main() {
                 RegisterClub(
                   repo,
                   SlugGenerator(),
-                  _signUpOk,
-                  _signOutOk,
-                  _deleteOrphanOk,
                 ),
               ),
             ],
@@ -437,9 +378,6 @@ void main() {
               RegisterClub(
                 _DuplicateRegisterClub(),
                 SlugGenerator(),
-                _signUpOk,
-                _signOutOk,
-                _deleteOrphanOk,
               ),
             ),
           ],
@@ -480,9 +418,6 @@ void main() {
               RegisterClub(
                 _NetworkFailRegisterClub(),
                 SlugGenerator(),
-                _signUpOk,
-                _signOutOk,
-                _deleteOrphanOk,
               ),
             ),
           ],
@@ -498,12 +433,35 @@ void main() {
       expect(find.text(const NetworkFailure().message), findsOneWidget);
     });
 
-    testWidgets('nome sem sobrenome não chega a enviar o cadastro', (
+    testWidgets('a tela não pede mais nome nem WhatsApp de ninguém', (
       tester,
     ) async {
-      // O caso silencioso: o banco exige nome e sobrenome para criar o
-      // associado, e sem associado não há a quem dar o acesso. O secretário
-      // ganhava conta, nenhum vínculo, e caía numa sessão sem clube.
+      // Quem preenche já se identificou ao aceitar o convite: nome, número e
+      // cargo estão na linha dele, e é de lá que o banco os lê. Pedir de novo
+      // era o que permitia cadastrar um clube em nome de terceiros.
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            registerClubProvider.overrideWithValue(
+              RegisterClub(_DuplicateRegisterClub(), SlugGenerator()),
+            ),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.presidentSection), findsNothing);
+      expect(find.text(S.secretarySection), findsNothing);
+      // Sete campos, todos do clube.
+      expect(find.byType(TextFormField), findsNWidgets(7));
+    });
+
+    testWidgets('UF que não existe é recusada no campo dela', (tester) async {
+      // A coluna é `char(2)` sem lista fechada: um "XX" digitado por engano
+      // entraria e só apareceria no relatório do distrito, meses depois.
       final repo = _DuplicateRegisterClub();
       await pumpApp(
         tester,
@@ -511,13 +469,7 @@ void main() {
         container: ProviderContainer(
           overrides: [
             registerClubProvider.overrideWithValue(
-              RegisterClub(
-                repo,
-                SlugGenerator(),
-                _signUpOk,
-                _signOutOk,
-                _deleteOrphanOk,
-              ),
+              RegisterClub(repo, SlugGenerator()),
             ),
           ],
         ),
@@ -525,105 +477,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _fillClubForm(
-        tester,
-        trocas: {RegisterClubKeys.secretaryNameField: 'Carlos'},
-      );
+      await _fillClubForm(tester, trocas: {RegisterClubKeys.stateField: 'XX'});
       await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('nome e o sobrenome'), findsWidgets);
-      // Nada foi enviado: nenhuma conta nasce para ser desfeita depois.
+      expect(find.text(S.invalidState), findsOneWidget);
+      // Nada foi enviado.
       expect(repo.calls, 0);
     });
 
-    testWidgets('mesmo WhatsApp nos dois cargos não chega a enviar', (
+    testWidgets('sucesso entrega o convite do outro cargo antes de sair', (
       tester,
     ) async {
-      // São dois acessos, um por cargo: o mesmo número daria uma conta só, e o
-      // secretário entraria como o presidente.
-      final repo = _DuplicateRegisterClub();
-      await pumpApp(
-        tester,
-        const RegisterClubPage(),
-        container: ProviderContainer(
-          overrides: [
-            registerClubProvider.overrideWithValue(
-              RegisterClub(
-                repo,
-                SlugGenerator(),
-                _signUpOk,
-                _signOutOk,
-                _deleteOrphanOk,
-              ),
-            ),
-          ],
-        ),
-        size: const Size(360, 2400),
-      );
-      await tester.pumpAndSettle();
-
-      await _fillClubForm(
-        tester,
-        trocas: {RegisterClubKeys.secretaryPhoneField: '69999990001'},
-      );
-      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('WhatsApp diferente'), findsWidgets);
-      expect(repo.calls, 0);
-    });
-
-    testWidgets('número do secretário indisponível aponta o campo dele', (
-      tester,
-    ) async {
-      // A recusa vem do domínio, depois de a conta do presidente nascer — e
-      // precisa aparecer no campo do secretário, não no do presidente.
-      await pumpApp(
-        tester,
-        const RegisterClubPage(),
-        container: ProviderContainer(
-          overrides: [
-            registerClubProvider.overrideWithValue(
-              RegisterClub(
-                _SecretaryNumberTaken(),
-                SlugGenerator(),
-                _signUpOk,
-                _signOutOk,
-                _deleteOrphanOk,
-              ),
-            ),
-          ],
-        ),
-        size: const Size(360, 2400),
-      );
-      await tester.pumpAndSettle();
-
-      await _fillClubForm(tester);
-      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.textContaining('acesso do secretário com este número'),
-        findsWidgets,
-      );
-    });
-
-    testWidgets('secretário sem vínculo não é anunciado como pronto', (
-      tester,
-    ) async {
-      // Quem diz que ele está pronto é o banco. Deduzir pela conta criada
-      // fazia o presidente mandar dados de um acesso que não existia.
+      // Sem esta parada o fundador cai no ranking e não descobre sozinho que
+      // existe um convite a copiar e mandar.
       final container = ProviderContainer(
         overrides: [
           registerClubProvider.overrideWithValue(
-            RegisterClub(
-              _SemAcessoDoSecretario(),
-              SlugGenerator(),
-              _signUpOk,
-              _signOutOk,
-              _deleteOrphanOk,
-            ),
+            RegisterClub(_SuccessRegisterClub(), SlugGenerator()),
           ),
         ],
       );
@@ -639,43 +510,13 @@ void main() {
       await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
       await tester.pumpAndSettle();
 
-      // Nenhum diálogo anunciando acesso — vai direto para o clube.
-      expect(find.text('Carlos já pode entrar'), findsNothing);
-      expect(find.text('destino: ${Routes.club}'), findsOneWidget);
-    });
+      expect(find.text(S.inviteCreatedTitle('secretário')), findsOneWidget);
+      // O link inteiro, e não só o código: é ele que vai para o WhatsApp.
+      expect(find.textContaining('LIONS-3F8PQR'), findsOneWidget);
+      // **Nenhuma credencial**: quem aceita escolhe a própria senha.
+      expect(find.text(S.password), findsNothing);
 
-    testWidgets('sucesso com secretário pronto mostra o acesso antes de sair', (
-      tester,
-    ) async {
-      final container = ProviderContainer(
-        overrides: [
-          registerClubProvider.overrideWithValue(
-            RegisterClub(
-              _SuccessRegisterClub(),
-              SlugGenerator(),
-              _signUpOk,
-              _signOutOk,
-              _deleteOrphanOk,
-            ),
-          ),
-        ],
-      );
-      await pumpAppWithRouter(
-        tester,
-        const RegisterClubPage(),
-        container: container,
-        destinations: const [Routes.club],
-      );
-      await tester.pumpAndSettle();
-
-      await _fillClubForm(tester);
-      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
-      await tester.pumpAndSettle();
-
-      // O acesso do secretário aparece antes de sair da tela.
-      expect(find.text('Carlos já pode entrar'), findsOneWidget);
-
-      await tester.tap(find.byKey(AccessCreatedDialogKeys.laterButton));
+      await tester.tap(find.byKey(InviteCreatedDialogKeys.laterButton));
       await tester.pumpAndSettle();
 
       expect(find.text('destino: ${Routes.club}'), findsOneWidget);
@@ -897,32 +738,27 @@ void main() {
     });
   });
 
-  group('conceder acesso a quem ainda não tem conta', () {
-    ProviderContainer container(_SpyAccessRepository accesses) =>
-        ProviderContainer(
-          overrides: [
-            currentClubProvider.overrideWith((ref) async => _club),
-            clubAccessRepositoryProvider.overrideWithValue(accesses),
-            clubAccessesProvider('c1').overrideWith((ref) async => const []),
-            clubMembersProvider('c1').overrideWith(
-              (ref) async => const [
-                Member(
-                  id: 'm2',
-                  clubId: 'c1',
-                  firstName: 'Carlos',
-                  lastName: 'Souza',
-                ),
-              ],
-            ),
-            grantAccessProvider.overrideWith(
-              (ref) => GrantAccess(accesses, _createAccountOk),
-            ),
-          ],
-        );
+  group('convite do outro dirigente', () {
+    ProviderContainer container(
+      _SpyAccessRepository accesses, {
+      PartnerInvite? invite,
+    }) => ProviderContainer(
+      overrides: [
+        nowProvider.overrideWithValue(DateTime(2026, 7, 31)),
+        currentClubProvider.overrideWith((ref) async => _club),
+        clubAccessRepositoryProvider.overrideWithValue(accesses),
+        clubAccessesProvider('c1').overrideWith((ref) async => const []),
+        clubMembersProvider('c1').overrideWith((ref) async => const []),
+        partnerInviteProvider.overrideWith((ref) async => invite),
+      ],
+    );
 
-    testWidgets('cargo sem ninguém oferece dar acesso', (tester) async {
-      // Antes, a tela só informava que não havia acesso — e não havia caminho
-      // nenhum para criar o do secretário, que é quem mais usa o sistema.
+    testWidgets('cargo vago não oferece mais criar acesso na hora', (
+      tester,
+    ) async {
+      // O caminho antigo criava a conta aqui, com o WhatsApp da pessoa como
+      // senha, e obrigava o presidente a comunicar uma credencial que meio
+      // clube já conhecia. Sem este caso, o botão voltaria em silêncio.
       await pumpApp(
         tester,
         const AccessesPage(),
@@ -930,202 +766,103 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Ninguém com acesso ainda'), findsNWidgets(2));
       expect(
         find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(
-        find.byKey(AccessesKeys.grantButton(ClubRole.secretary)),
-        findsOneWidget,
-      );
+      expect(find.byKey(AccessesKeys.whatsAppField), findsNothing);
     });
 
-    testWidgets('pede o associado e o WhatsApp, e avisa antes de confirmar', (
-      tester,
-    ) async {
-      final accesses = _SpyAccessRepository();
+    testWidgets('sem convite emitido, oferece convidar', (tester) async {
       await pumpApp(
         tester,
         const AccessesPage(),
-        container: container(accesses),
+        container: container(_SpyAccessRepository()),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-
-      // Um campo só: o número é o login e também a senha inicial. Não há
-      // usuário nem senha a inventar.
-      expect(find.text('Acesso de Carlos Souza'), findsOneWidget);
-      expect(find.byKey(AccessesKeys.whatsAppField), findsOneWidget);
-      await tester.enterText(
-        find.byKey(AccessesKeys.whatsAppField),
-        '(69) 99999-0002',
-      );
-      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
-      await tester.pumpAndSettle();
-
-      // O aviso exigido pelo requisito, antes de qualquer escrita.
-      expect(
-        find.textContaining('sai do ranking e não concorre ao prêmio'),
-        findsOneWidget,
-      );
-      expect(accesses.granted, isNull);
-
-      await tester.tap(find.text('Confirmar'));
-      await tester.pumpAndSettle();
-
-      expect(accesses.granted?.role, ClubRole.president);
-      expect(accesses.granted?.memberId, 'm2');
+      expect(find.text(S.partnerInviteNone), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.issueButton), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.copyButton), findsNothing);
     });
 
-    testWidgets('depois de criar, oferece a mensagem pronta para o WhatsApp', (
-      tester,
-    ) async {
-      // O sistema não avisa ninguém: quem avisa é o presidente, e sem a
-      // mensagem pronta ele sai sem saber o que dizer.
-      final accesses = _SpyAccessRepository();
+    testWidgets('convite pendente oferece copiar e cancelar', (tester) async {
       await pumpApp(
         tester,
         const AccessesPage(),
-        container: container(accesses),
+        container: container(
+          _SpyAccessRepository(),
+          invite: _partnerInvite.copyWith(expiresAt: DateTime(2026, 8, 7)),
+        ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(AccessesKeys.whatsAppField),
-        '69999990002',
-      );
-      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirmar'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Carlos já pode entrar'), findsOneWidget);
-      expect(find.byKey(AccessCreatedDialogKeys.copyButton), findsOneWidget);
-      // A credencial fica à vista, porque também é ditada por telefone.
-      expect(find.text('69999990002'), findsNWidgets(2));
+      expect(find.text(S.partnerInvitePending), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.copyButton), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.revokeButton), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.issueButton), findsNothing);
     });
 
-    testWidgets('copiar a mensagem leva o texto para a área de transferência', (
+    testWidgets('convite vencido pede outro, em vez de dizer que aguarda', (
       tester,
     ) async {
-      final accesses = _SpyAccessRepository();
+      // "Aguardando o aceite" seria falso: ninguém mais consegue aceitá-lo.
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(
+          _SpyAccessRepository(),
+          invite: _partnerInvite.copyWith(expiresAt: DateTime(2026, 7, 1)),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-      // O `flutter_test` já intercepta o canal de clipboard, mas o
-      // round-trip via `Clipboard.getData` trava neste ambiente — a chamada
-      // pelo canal é o suficiente para conferir o que foi copiado.
+      expect(find.text(S.partnerInviteExpired), findsOneWidget);
+      expect(find.byKey(PartnerInviteKeys.issueButton), findsOneWidget);
+    });
+
+    testWidgets('copiar leva a mensagem, com o link, para a transferência', (
+      tester,
+    ) async {
       final copiado = <String>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-            if (call.method == 'Clipboard.setData') {
-              copiado.add((call.arguments as Map)['text'] as String);
-            }
-            return null;
-          });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copiado.add(
+              ((call.arguments as Map)['text'] as String?) ?? '',
+            );
+          }
+          return null;
+        },
+      );
       addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(SystemChannels.platform, null),
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
       );
 
       await pumpApp(
         tester,
         const AccessesPage(),
-        container: container(accesses),
+        container: container(
+          _SpyAccessRepository(),
+          invite: _partnerInvite.copyWith(expiresAt: DateTime(2026, 8, 7)),
+        ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(AccessesKeys.whatsAppField),
-        '69999990002',
-      );
-      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirmar'));
+      await tester.tap(find.byKey(PartnerInviteKeys.copyButton));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(AccessCreatedDialogKeys.copyButton));
-      await tester.pumpAndSettle();
-
-      expect(copiado.single, contains('Carlos, você já pode lançar'));
-      expect(
-        find.text('Mensagem copiada. Cole na conversa com essa pessoa.'),
-        findsOneWidget,
-      );
+      expect(copiado.single, contains('LIONS-3F8PQR'));
+      expect(copiado.single, contains('criar-conta'));
+      // **Nenhuma credencial na mensagem**: quem aceita escolhe a senha dele.
+      expect(copiado.single.toLowerCase(), isNot(contains('senha:')));
     });
 
-    testWidgets('falha ao conceder acesso mostra a mensagem da falha', (
-      tester,
-    ) async {
-      final accesses = _SpyAccessRepository()
-        ..failWith = const NetworkFailure();
-      await pumpApp(
-        tester,
-        const AccessesPage(),
-        container: container(accesses),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(AccessesKeys.whatsAppField),
-        '69999990002',
-      );
-      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirmar'));
-      await tester.pumpAndSettle();
-
-      expect(find.text(const NetworkFailure().message), findsOneWidget);
-    });
-
-    testWidgets('telefone incompleto não cria acesso nenhum', (tester) async {
-      final accesses = _SpyAccessRepository();
-      await pumpApp(
-        tester,
-        const AccessesPage(),
-        container: container(accesses),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(AccessesKeys.whatsAppField), '99999');
-      await tester.tap(find.byKey(AccessesKeys.whatsAppConfirm));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Telefone inválido.'), findsOneWidget);
-      expect(accesses.granted, isNull);
-    });
-
-    testWidgets('voltar no diálogo de WhatsApp não cria acesso', (
+    testWidgets('emitir chama o repositório e recarrega o cartão', (
       tester,
     ) async {
       final accesses = _SpyAccessRepository();
@@ -1136,18 +873,50 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(AccessesKeys.grantButton(ClubRole.president)),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.memberOption('m2')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AccessesKeys.whatsAppBack));
+      await tester.tap(find.byKey(PartnerInviteKeys.issueButton));
       await tester.pumpAndSettle();
 
-      expect(accesses.granted, isNull);
-      // O diálogo fechou sem abrir o de confirmação.
-      expect(find.text('Confirmar'), findsNothing);
+      expect(accesses.issued, 1);
+    });
+
+    testWidgets('cancelar pede confirmação antes de invalidar o código', (
+      tester,
+    ) async {
+      // O código deixa de servir na hora: é a saída para quando o link vai
+      // parar na conversa errada, e não é ação para acontecer por engano.
+      final accesses = _SpyAccessRepository();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(
+          accesses,
+          invite: _partnerInvite.copyWith(expiresAt: DateTime(2026, 8, 7)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(PartnerInviteKeys.revokeButton));
+      await tester.pumpAndSettle();
+      expect(accesses.revoked, 0);
+
+      await tester.tap(find.text(S.confirm));
+      await tester.pumpAndSettle();
+      expect(accesses.revoked, 1);
+    });
+
+    testWidgets('falha ao emitir mostra a mensagem da falha', (tester) async {
+      final accesses = _SpyAccessRepository()..failWith = const PermissionDenied();
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(accesses),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(PartnerInviteKeys.issueButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const PermissionDenied().message), findsOneWidget);
     });
   });
 

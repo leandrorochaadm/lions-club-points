@@ -10,61 +10,50 @@ import 'package:lions_club_points/features/club/domain/entities/club_registratio
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockClubRepository extends Mock implements ClubRepository {}
 
-/// Portas de autenticação, registrando o que foi pedido de cada conta.
+/// Porta de criação de conta, registrando o que foi pedido.
 class _Auth {
   _Auth({this.signUpFails = false});
 
-  /// O número do presidente já pertence a outra conta.
+  /// O número já pertence a outra conta.
   final bool signUpFails;
 
   int signUpCalls = 0;
-  int signOutCalls = 0;
-  int deleteCalls = 0;
-
-  String? presidentLogin;
-  String? presidentPassword;
+  String? login;
+  String? password;
 
   Future<Result<void>> signUp({
     required String username,
     required String password,
   }) async {
     signUpCalls++;
-    presidentLogin = username;
-    presidentPassword = password;
+    login = username;
+    this.password = password;
     return signUpFails
         ? const Result<void>.failure(AccountTaken())
         : const Result<void>.success(null);
   }
-
-  /// Desfaz a sessão do presidente quando o cadastro não chega ao fim.
-  Future<Result<void>> signOut() async {
-    signOutCalls++;
-    return const Result<void>.success(null);
-  }
-
-  /// Apaga a conta do presidente no mesmo desfazer — é o que devolve o número
-  /// para uma nova tentativa.
-  Future<Result<void>> deleteOrphanAccount() async {
-    deleteCalls++;
-    return const Result<void>.success(null);
-  }
-
 }
 
-RegisterClub _registerClub(ClubRepository repository, _Auth auth) =>
-    RegisterClub(
-      repository,
-      SlugGenerator(),
-      auth.signUp,
-      auth.signOut,
-      auth.deleteOrphanAccount,
-    );
+RegisterClub _registerClub(ClubRepository repository) =>
+    RegisterClub(repository, SlugGenerator());
+
+AcceptInvite _acceptInvite(ClubRepository repository, _Auth auth) =>
+    AcceptInvite(repository, auth.signUp);
 
 const _year = LionsYear(2026);
 
@@ -76,10 +65,23 @@ const _draft = ClubDraft(
   district: 'LD-4',
   cnpj: '12.345.678/0001-95',
   address: 'Av. Marechal Rondon, 1000',
-  presidentName: 'Maria Silva',
-  presidentWhatsApp: '(69) 99999-0001',
-  secretaryName: 'Carlos Souza',
-  secretaryWhatsApp: '(69) 99999-0002',
+);
+
+const _partnerInvite = PartnerInvite(
+  code: 'LIONS-3F8PQR',
+  role: ClubRole.secretary,
+);
+
+/// O rascunho do aceite, no caminho feliz: convite de parceiro, que já traz o
+/// cargo.
+const _signUp = InviteSignUp(
+  code: 'LIONS-7K2MPX',
+  fullName: 'Carlos Souza',
+  whatsApp: '(69) 99999-0002',
+  password: 'reuniao2026',
+  confirmation: 'reuniao2026',
+  kind: InviteKind.partner,
+  role: ClubRole.secretary,
 );
 
 const _club = Club(
@@ -102,6 +104,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_draft);
     registerFallbackValue(_year);
+    registerFallbackValue(_signUp);
   });
 
   group('endereço do clube', () {
@@ -146,252 +149,46 @@ void main() {
         () => repository.register(
           draft: any(named: 'draft'),
           slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
         ),
       ).thenAnswer(
         (_) async => const Result<ClubRegistration>.success(
-          ClubRegistration(club: _club, secretaryHasAccess: true),
+          ClubRegistration(club: _club, partnerInvite: _partnerInvite),
         ),
       );
       return repository;
     }
 
-    test('o login das duas pessoas é o WhatsApp, só com dígitos', () async {
-      // Nada a inventar nem a anotar: o número já está no formulário, e cada
-      // um sabe o próprio de cor.
-      final auth = _Auth();
-      final repository = repositoryOk();
-      await _registerClub(repository, auth)(_draft);
-
-      expect(auth.presidentLogin, '69999990001');
-      // O do secretário vai para o banco: a conta dele nasce na transação do
-      // clube, e não numa chamada à parte.
-      final capturado =
-          verify(
-                () => repository.register(
-                  draft: any(named: 'draft'),
-                  slug: any(named: 'slug'),
-                  presidentMemberName: any(named: 'presidentMemberName'),
-                  secretaryMemberName: any(named: 'secretaryMemberName'),
-                  secretaryLogin: captureAny(named: 'secretaryLogin'),
-                ),
-              ).captured.single
-              as String?;
-      expect(capturado, '69999990002');
-    });
-
-    test('a senha inicial é o mesmo número', () async {
-      final auth = _Auth();
-      await _registerClub(repositoryOk(), auth)(_draft);
-
-      // A do presidente é conferida aqui; a do secretário é o mesmo número,
-      // e quem a grava é o banco — ver `create_login`.
-      expect(auth.presidentPassword, auth.presidentLogin);
-    });
-
-    test('a sessão do presidente é aberta antes do cadastro', () async {
-      // Sem sessão o banco recusa: é ela que diz a quem dar o acesso.
-      final auth = _Auth();
-      final repository = repositoryOk();
-
-      await _registerClub(repository, auth)(_draft);
-
-      expect(auth.signUpCalls, 1);
-      verify(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
-        ),
-      ).called(1);
-    });
-
-    test('o secretário sai do cadastro pronto para entrar', () async {
-      final auth = _Auth();
-      final result = await _registerClub(repositoryOk(), auth)(_draft);
-
-      expect(result.valueOrNull!.secretaryIsReady, isTrue);
-      expect(result.valueOrNull!.secretaryLogin, '69999990002');
-    });
-
-    test('número do secretário já usado derruba o cadastro inteiro', () async {
-      // A recusa nasce dentro da transação, ao criar a conta dele: ou o clube
-      // sai com as duas pessoas prontas, ou não sai. E a falha aponta o campo
-      // do secretário, que é onde se corrige.
-      final auth = _Auth();
-      final repository = _MockClubRepository();
-      when(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
-        ),
-      ).thenAnswer(
-        (_) async => const Result<ClubRegistration>.failure(AccountTaken()),
-      );
-
-      final result = await _registerClub(repository, auth)(_draft);
-
-      final failure = result.failureOrNull;
-      expect(failure, isA<ValidationFailure>());
+    test('não cria conta nenhuma: quem cadastra já entrou pelo convite', () {
+      // O construtor é a prova mais direta. Enquanto o cadastro criava a conta
+      // do presidente, ele precisava de `signUp`, `signOut` e
+      // `deleteOrphanAccount` — e era essa terceira que apagou a conta de um
+      // usuário real. Nenhuma delas tem mais lugar aqui.
       expect(
-        (failure! as ValidationFailure).field,
-        ClubDraftFields.secretaryWhatsApp,
+        RegisterClub(_MockClubRepository(), SlugGenerator()),
+        isA<RegisterClub>(),
       );
-      // E a conta do presidente não fica para trás.
-      expect(auth.deleteCalls, 1);
-      expect(auth.signOutCalls, 1);
     });
 
-    test('quem diz que o secretário está pronto é o banco', () async {
-      // A tela deduzia pela conta criada, e conta criada não é acesso
-      // concedido: o vínculo nasce dentro da transação, sob condições que o
-      // aplicativo não repete. Anunciar acesso que não existe manda o
-      // secretário para uma sessão sem clube.
-      final auth = _Auth();
-      final repository = _MockClubRepository();
-      when(
-        () => repository.register(
-          draft: any(named: 'draft'),
-          slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
-        ),
-      ).thenAnswer(
-        (_) async => const Result<ClubRegistration>.success(
-          ClubRegistration(club: _club, secretaryHasAccess: false),
-        ),
-      );
+    test('devolve o convite do outro cargo, emitido na mesma transação', () async {
+      // Sem isto o fundador cairia no ranking sem nada para mandar ao
+      // parceiro, e teria de descobrir sozinho que existe convite a copiar.
+      final result = await _registerClub(repositoryOk())(_draft);
 
-      final result = await _registerClub(repository, auth)(_draft);
-
-      expect(result.isSuccess, isTrue);
-      expect(result.valueOrNull!.secretaryIsReady, isFalse);
-    });
-
-    group('o cadastro recusa antes de criar conta nenhuma', () {
-      test('nome do presidente sem sobrenome', () async {
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(presidentName: 'Maria'),
-        );
-
-        final failure = result.failureOrNull;
-        expect(failure, isA<ValidationFailure>());
-        expect(
-          (failure! as ValidationFailure).field,
-          ClubDraftFields.presidentName,
-        );
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('nome do secretário sem sobrenome', () async {
-        // O caso silencioso: o banco exige nome e sobrenome para criar o
-        // associado, e sem associado não há a quem dar o acesso. A conta
-        // nascia mesmo assim, e o secretário caía numa sessão sem clube.
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(secretaryName: 'Carlos'),
-        );
-
-        expect(
-          (result.failureOrNull! as ValidationFailure).field,
-          ClubDraftFields.secretaryName,
-        );
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('WhatsApp que não é um número', () async {
-        // O login e a senha inicial **são** o número. Vazio viraria o endereço
-        // técnico `@clube.invalid`, e o banco criaria uma conta sem dono.
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(secretaryWhatsApp: '  '),
-        );
-
-        expect(
-          (result.failureOrNull! as ValidationFailure).field,
-          ClubDraftFields.secretaryWhatsApp,
-        );
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('WhatsApp do presidente incompleto', () async {
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(presidentWhatsApp: '(69) 9999'),
-        );
-
-        expect(
-          (result.failureOrNull! as ValidationFailure).field,
-          ClubDraftFields.presidentWhatsApp,
-        );
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('presidente e secretário com o mesmo número', () async {
-        // São dois acessos, um por cargo: o mesmo número daria uma conta só, e
-        // o secretário entraria como o presidente.
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(secretaryWhatsApp: _draft.presidentWhatsApp),
-        );
-
-        expect(
-          (result.failureOrNull! as ValidationFailure).field,
-          ClubDraftFields.secretaryWhatsApp,
-        );
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('número igual escrito de outro jeito também é recusado', () async {
-        // A máscara não pode fazer o mesmo número passar por dois.
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(secretaryWhatsApp: '69999990001'),
-        );
-
-        expect(result.failureOrNull, isA<ValidationFailure>());
-        expect(auth.signUpCalls, 0);
-      });
-
-      test('presidente e secretário com o mesmo nome completo', () async {
-        // O clube não tem dois associados com o mesmo nome: o segundo era
-        // descartado pelo banco e o secretário ficava sem acesso.
-        final auth = _Auth();
-        final result = await _registerClub(_MockClubRepository(), auth)(
-          _draft.copyWith(secretaryName: '  maria   SILVA '),
-        );
-
-        expect(
-          (result.failureOrNull! as ValidationFailure).field,
-          ClubDraftFields.secretaryName,
-        );
-        expect(auth.signUpCalls, 0);
-      });
+      expect(result.valueOrNull!.partnerInvite.code, 'LIONS-3F8PQR');
+      expect(result.valueOrNull!.partnerInvite.role, ClubRole.secretary);
     });
 
     test(
       'guarda o CNPJ só com dígitos, para a máscara não duplicar clube',
       () async {
         final repository = repositoryOk();
-        await _registerClub(repository, _Auth())(_draft);
+        await _registerClub(repository)(_draft);
 
         final captured =
             verify(
                   () => repository.register(
                     draft: captureAny(named: 'draft'),
                     slug: any(named: 'slug'),
-                    presidentMemberName: any(named: 'presidentMemberName'),
-                    secretaryMemberName: any(named: 'secretaryMemberName'),
-                    secretaryLogin: any(named: 'secretaryLogin'),
                   ),
                 ).captured.single
                 as ClubDraft;
@@ -400,68 +197,388 @@ void main() {
       },
     );
 
-    test('número que já tem conta recusa o cadastro, sem tentar entrar', () async {
-      // A senha inicial é o próprio WhatsApp, número que meio clube conhece.
-      // Entrar na conta existente para "continuar o cadastro" abriria sessão
-      // na conta de outra pessoa para quem digitasse o número dela.
-      final auth = _Auth(signUpFails: true);
+    test('normaliza a UF para maiúsculas', () async {
+      final repository = repositoryOk();
+      await _registerClub(repository)(_draft.copyWith(state: ' ro '));
+
+      final captured =
+          verify(
+                () => repository.register(
+                  draft: captureAny(named: 'draft'),
+                  slug: any(named: 'slug'),
+                ),
+              ).captured.single
+              as ClubDraft;
+
+      expect(captured.state, 'RO');
+    });
+
+    test('UF inválida é recusada antes de chegar ao repositório', () async {
+      // A coluna é `char(2)` sem lista fechada: um "XX" digitado por engano
+      // entraria e só apareceria no relatório do distrito, meses depois.
       final repository = _MockClubRepository();
+      final result = await _registerClub(repository)(
+        _draft.copyWith(state: 'XX'),
+      );
 
-      final result = await _registerClub(repository, auth)(_draft);
-
-      expect(result.failureOrNull, isA<AccountTaken>());
-      // Nenhuma sessão foi aberta, então não há o que desfazer.
-      expect(auth.signOutCalls, 0);
-      expect(auth.deleteCalls, 0);
+      final failure = result.failureOrNull;
+      expect(failure, isA<ValidationFailure>());
+      expect((failure! as ValidationFailure).field, ClubDraftFields.state);
       verifyNever(
         () => repository.register(
           draft: any(named: 'draft'),
           slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
         ),
       );
     });
 
-    test('cadastro que falha desfaz a sessão recém-aberta', () async {
-      // Sem isto sobra uma conta sem clube — e é dela que nasce a tela "esta
-      // conta não está ligada a um clube", que apaga a conta.
-      final auth = _Auth();
+    test('UF válida em minúsculas passa', () async {
+      // O caso que passa também é caso: sem ele, um `problem` que recusasse
+      // tudo continuaria verde.
+      expect(_draft.copyWith(state: 'ro').problem, isNull);
+    });
+
+    test('a falha do banco sobe tipada, sem virar sucesso', () async {
       final repository = _MockClubRepository();
       when(
         () => repository.register(
           draft: any(named: 'draft'),
           slug: any(named: 'slug'),
-          presidentMemberName: any(named: 'presidentMemberName'),
-          secretaryMemberName: any(named: 'secretaryMemberName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
         ),
       ).thenAnswer(
-        (_) async => const Result<ClubRegistration>.failure(NetworkFailure()),
+        (_) async => const Result<ClubRegistration>.failure(InvalidInvite()),
       );
 
-      final result = await _registerClub(repository, auth)(_draft);
-
-      expect(result.failureOrNull, isA<NetworkFailure>());
-      expect(auth.signUpCalls, 1);
-      // Apagar antes de sair: a exclusão precisa da sessão para se autorizar.
-      expect(auth.deleteCalls, 1);
-      expect(auth.signOutCalls, 1);
-      // Não há conta de secretário a desfazer: ela nasce dentro da transação
-      // do clube, e transação que falha não deixa nada para trás.
+      final result = await _registerClub(repository)(_draft);
+      expect(result.failureOrNull, isA<InvalidInvite>());
     });
+  });
 
-    test('cadastro que dá certo mantém a sessão aberta', () async {
+  group('aceite do convite', () {
+    _MockClubRepository repositoryOk({
+      InviteStatus status = InviteStatus.valid,
+      InviteKind kind = InviteKind.partner,
+      ClubRole? role = ClubRole.secretary,
+      String? clubId = 'c1',
+    }) {
+      final repository = _MockClubRepository();
+      when(() => repository.invitePreview(any())).thenAnswer(
+        (_) async => Result<InvitePreview>.success(
+          InvitePreview(status: status, kind: kind, role: role, clubId: clubId),
+        ),
+      );
+      when(
+        () => repository.acceptInvite(any()),
+      ).thenAnswer((_) async => const Result<void>.success(null));
+      return repository;
+    }
+
+    test('caminho feliz: confere, cria a conta e grava o vínculo', () async {
       final auth = _Auth();
-      final result = await _registerClub(repositoryOk(), auth)(_draft);
+      final repository = repositoryOk();
+
+      final result = await _acceptInvite(repository, auth)(_signUp);
 
       expect(result.isSuccess, isTrue);
-      expect(auth.signOutCalls, 0);
-      expect(auth.deleteCalls, 0);
+      // Convite de parceiro já sai vinculado: não há clube a cadastrar.
+      expect(result.valueOrNull!.needsClub, isFalse);
+      expect(auth.signUpCalls, 1);
+      verify(() => repository.acceptInvite(any())).called(1);
     });
 
+    test('o login é o WhatsApp só com dígitos', () async {
+      // Cada um digita o número de um jeito; a máscara não pode fazer a mesma
+      // pessoa ter duas contas.
+      final auth = _Auth();
+      await _acceptInvite(repositoryOk(), auth)(_signUp);
+
+      expect(auth.login, '69999990002');
+      // E a senha é a que ela escolheu — nunca o número.
+      expect(auth.password, 'reuniao2026');
+      expect(auth.password, isNot(auth.login));
+    });
+
+    test('convite de fundador ainda precisa do clube', () async {
+      final result = await _acceptInvite(
+        repositoryOk(kind: InviteKind.founder, role: null, clubId: null),
+        _Auth(),
+      )(_signUp.copyWith(kind: InviteKind.founder, role: ClubRole.president));
+
+      expect(result.valueOrNull!.needsClub, isTrue);
+    });
+
+    for (final status in [
+      InviteStatus.claimed,
+      InviteStatus.claimedByMe,
+      InviteStatus.expired,
+      InviteStatus.unknown,
+    ]) {
+      test('convite $status não cria conta nenhuma', () async {
+        // Vale para os **quatro**, e não só para `unknown`. Escrever a
+        // condição como "diferente de desconhecido" já foi o caminho para
+        // deixar passar o vencido — e uma conta nasceria para um convite que
+        // a pessoa não pode usar.
+        final auth = _Auth();
+        final repository = repositoryOk(status: status);
+
+        final result = await _acceptInvite(repository, auth)(_signUp);
+
+        expect(result.failureOrNull, isA<InvalidInvite>());
+        expect(auth.signUpCalls, 0);
+        verifyNever(() => repository.acceptInvite(any()));
+      });
+    }
+
+    test('a prévia vem antes do signUp, e a falha dela o impede', () async {
+      final auth = _Auth();
+      final repository = _MockClubRepository();
+      when(
+        () => repository.invitePreview(any()),
+      ).thenAnswer((_) async => const Result<InvitePreview>.failure(NetworkFailure()));
+
+      final result = await _acceptInvite(repository, auth)(_signUp);
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+      expect(auth.signUpCalls, 0);
+    });
+
+    test('em convite de parceiro, o cargo vem do convite', () async {
+      // O que o aplicativo mandar é descartado. O banco faz o mesmo; isto é o
+      // espelho em Dart, para que a tela nunca acredite ter escolhido algo que
+      // não escolheu.
+      final repository = repositoryOk(role: ClubRole.president);
+      await _acceptInvite(repository, _Auth())(
+        _signUp.copyWith(role: ClubRole.secretary),
+      );
+
+      final captured =
+          verify(() => repository.acceptInvite(captureAny())).captured.single
+              as InviteSignUp;
+      expect(captured.role, ClubRole.president);
+    });
+
+    test('número já usado recusa antes de gastar o convite', () async {
+      final auth = _Auth(signUpFails: true);
+      final repository = repositoryOk();
+
+      final result = await _acceptInvite(repository, auth)(_signUp);
+
+      expect(result.failureOrNull, isA<AccountTaken>());
+      verifyNever(() => repository.acceptInvite(any()));
+    });
+
+    test('aceite que falha depois do signUp não desfaz nada', () async {
+      // **A decisão central.** A conta fica: é legítima, com senha conhecida
+      // pelo dono, e o convite continua não reivindicado. A pessoa entra de
+      // novo, abre o mesmo link e retoma. A máquina de desfazer que existia
+      // aqui é o que apagou a conta de um usuário real.
+      final auth = _Auth();
+      final repository = repositoryOk();
+      when(() => repository.acceptInvite(any())).thenAnswer(
+        (_) async => const Result<void>.failure(InvalidInvite()),
+      );
+
+      final result = await _acceptInvite(repository, auth)(_signUp);
+
+      expect(result.failureOrNull, isA<InvalidInvite>());
+      expect(auth.signUpCalls, 1);
+    });
+
+    group('recusa antes de qualquer conta nascer', () {
+      Future<ValidationFailure?> problema(InviteSignUp draft) async {
+        final auth = _Auth();
+        final repository = _MockClubRepository();
+        final result = await _acceptInvite(repository, auth)(draft);
+        expect(auth.signUpCalls, 0);
+        verifyNever(() => repository.invitePreview(any()));
+        return result.failureOrNull as ValidationFailure?;
+      }
+
+      test('sem código', () async {
+        final failure = await problema(_signUp.copyWith(code: '  '));
+        expect(failure!.field, InviteSignUpFields.code);
+      });
+
+      test('nome sem sobrenome', () async {
+        // O banco guarda nome e sobrenome separados, e sem os dois o associado
+        // não é criado — a pessoa ficaria com conta e sem vínculo.
+        final failure = await problema(_signUp.copyWith(fullName: 'Carlos'));
+        expect(failure!.field, InviteSignUpFields.fullName);
+        expect(failure.message, S.needsFullName);
+      });
+
+      test('WhatsApp incompleto', () async {
+        final failure = await problema(_signUp.copyWith(whatsApp: '(69) 9999'));
+        expect(failure!.field, InviteSignUpFields.whatsApp);
+      });
+
+      test('senha que é o próprio número', () async {
+        // A política já proíbe; este caso garante que ela é consultada.
+        final failure = await problema(
+          _signUp.copyWith(password: '69999990002', confirmation: '69999990002'),
+        );
+        expect(failure!.field, InviteSignUpFields.password);
+      });
+
+      test('confirmação diferente da senha', () async {
+        // Digitada às cegas: errar aqui trancaria a pessoa para fora, e não há
+        // recuperação por e-mail neste sistema.
+        final failure = await problema(
+          _signUp.copyWith(confirmation: 'reuniao2025'),
+        );
+        expect(failure!.field, InviteSignUpFields.confirmation);
+      });
+
+      test('convite de fundador sem cargo escolhido', () async {
+        final failure = await problema(
+          _signUp.copyWith(kind: InviteKind.founder, role: null),
+        );
+        expect(failure!.field, InviteSignUpFields.role);
+      });
+    });
+
+    test('convite de parceiro não exige cargo no rascunho', () async {
+      // O cargo vem do convite: exigi-lo aqui recusaria um aceite válido.
+      expect(_signUp.copyWith(role: null).problem, isNull);
+    });
   });
+
+  group('estado do convite pendente', () {
+    final agora = DateTime(2026, 7, 31, 12);
+
+    test('emitido e no prazo está pendente', () {
+      final invite = _partnerInvite.copyWith(
+        expiresAt: agora.add(const Duration(days: 7)),
+      );
+      expect(invite.isPending(agora), isTrue);
+      expect(invite.isExpired(agora), isFalse);
+    });
+
+    test('passado o prazo, vence', () {
+      // A distinção importa na tela: vencido pede "emita outro", e não
+      // "aguardando o aceite" — que seria falso, porque ninguém mais consegue
+      // aceitá-lo.
+      final invite = _partnerInvite.copyWith(
+        expiresAt: agora.subtract(const Duration(minutes: 1)),
+      );
+      expect(invite.isExpired(agora), isTrue);
+      expect(invite.isPending(agora), isFalse);
+    });
+
+    test('já aceito não é pendente nem vencido', () {
+      final invite = _partnerInvite.copyWith(
+        expiresAt: agora.subtract(const Duration(days: 1)),
+        claimedAt: agora.subtract(const Duration(days: 2)),
+      );
+      expect(invite.isPending(agora), isFalse);
+      expect(invite.isExpired(agora), isFalse);
+    });
+
+    test('sem prazo, nunca vence', () {
+      expect(_partnerInvite.isPending(agora), isTrue);
+    });
+  });
+
+  group('prévia do convite', () {
+    test('só o estado válido monta o formulário', () {
+      for (final status in InviteStatus.values) {
+        final preview = InvitePreview(
+          status: status,
+          kind: InviteKind.founder,
+        );
+        expect(preview.canSignUp, status == InviteStatus.valid);
+      }
+    });
+
+    test('convite de fundador sem clube ainda precisa cadastrá-lo', () {
+      // É o que decide para onde o botão "Continuar" leva. Sem este campo, a
+      // tela mandaria de volta ao cadastro alguém que já tem clube.
+      const preview = InvitePreview(
+        status: InviteStatus.claimedByMe,
+        kind: InviteKind.founder,
+      );
+      expect(preview.needsClub, isTrue);
+    });
+
+    test('convite de fundador que já fundou não volta ao cadastro', () {
+      const preview = InvitePreview(
+        status: InviteStatus.claimedByMe,
+        kind: InviteKind.founder,
+        clubId: 'c1',
+      );
+      expect(preview.needsClub, isFalse);
+    });
+
+    test('convite de parceiro nunca cadastra clube', () {
+      const preview = InvitePreview(
+        status: InviteStatus.claimedByMe,
+        kind: InviteKind.partner,
+        clubId: 'c1',
+      );
+      expect(preview.needsClub, isFalse);
+    });
+
+    test('só o fundador não aceito escolhe o próprio cargo', () {
+      const founder = InvitePreview(
+        status: InviteStatus.valid,
+        kind: InviteKind.founder,
+      );
+      const partner = InvitePreview(
+        status: InviteStatus.valid,
+        kind: InviteKind.partner,
+        role: ClubRole.president,
+      );
+      expect(founder.choosesOwnRole, isTrue);
+      expect(partner.choosesOwnRole, isFalse);
+    });
+
+    test('estado desconhecido do banco cai em desconhecido', () {
+      // Diante de algo que não se entende, a tela recusa. O contrário deixaria
+      // passar um formulário sobre um convite que ninguém confirmou.
+      expect(InviteStatus.fromValue('coisa_nova'), InviteStatus.unknown);
+      expect(InviteStatus.fromValue(null), InviteStatus.unknown);
+    });
+  });
+
+  group('mensagem do convite', () {
+    const build = BuildInviteMessage();
+
+    String mensagem() => build(
+      role: ClubRole.secretary,
+      clubName: 'Lions Clube de Ji-Paraná',
+      link: 'https://lionspontos.com.br/criar-conta?convite=LIONS-3F8PQR',
+    );
+
+    test('o link fica sozinho na linha, sem ponto final', () {
+      // É o que garante que o WhatsApp o transforme em algo tocável.
+      final linha = mensagem()
+          .split('\n')
+          .firstWhere((l) => l.contains('criar-conta'));
+      expect(
+        linha,
+        'https://lionspontos.com.br/criar-conta?convite=LIONS-3F8PQR',
+      );
+    });
+
+    test('não menciona senha nenhuma', () {
+      // Quem aceita escolhe a dele. Falar em senha faria a pessoa procurar por
+      // uma que não existe — é a diferença para a mensagem da redefinição.
+      expect(mensagem().toLowerCase(), isNot(contains('senha:')));
+      expect(mensagem().toLowerCase(), isNot(contains('usuário:')));
+    });
+
+    test('diz o cargo e o clube', () {
+      expect(mensagem(), contains('o secretário'));
+      expect(mensagem(), contains('Lions Clube de Ji-Paraná'));
+    });
+
+    test('explica que só duas pessoas entram com senha', () {
+      // Sem isto, quem recebe imagina que precisa arranjar senha para os 50
+      // associados.
+      expect(mensagem(), contains('não precisam de senha'));
+    });
+  });
+
   group('encerramento do ano', () {
     test('encerra um ano aberto', () async {
       final repository = _MockClubRepository();

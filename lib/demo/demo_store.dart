@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dar
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
@@ -57,6 +58,10 @@ class DemoStore {
   final List<BonusReason> bonusReasons = [];
   final List<BonusEntry> bonusEntries = [];
   final List<ClubAccess> accesses = [];
+
+  /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz
+  /// o cartão da tela de acessos ter os três estados na vitrine.
+  PartnerInvite? partnerInvite;
 
   /// Presença por atividade: ids dos associados marcados.
   final Map<String, Set<String>> attendance = {};

@@ -1,20 +1,22 @@
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 
 /// O que o banco devolve ao cadastrar um clube.
 ///
-/// **Existe por causa de [secretaryHasAccess].** Antes, a tela concluía que o
-/// secretário estava pronto porque a *conta* dele havia sido criada — e as
-/// duas coisas não são a mesma. O vínculo é gravado dentro da transação do
-/// banco, sob condições que o aplicativo não repete; quando alguma não se
-/// cumpria, o cadastro terminava anunciando um acesso que não existia, e o
-/// secretário descobria ao tentar entrar.
+/// **Existe por causa de [partnerInvite].** O convite do outro dirigente é
+/// emitido dentro da mesma transação do cadastro, e o aplicativo não teria como
+/// conhecê-lo sem perguntar — o código é gerado no banco. Sem ele, o fundador
+/// terminaria o cadastro sem nada para mandar ao parceiro, e teria de descobrir
+/// sozinho, na tela de acessos, que existe um convite a copiar.
 ///
-/// Quem sabe se o vínculo foi criado é quem o criou. A resposta vem de lá.
+/// Substituiu o `secretaryHasAccess`, que dizia se o vínculo do secretário
+/// havia sido criado. A pergunta deixou de existir: o vínculo do segundo
+/// dirigente nasce quando **ele** aceita o convite, e não aqui.
 class ClubRegistration {
-  const ClubRegistration({required this.club, required this.secretaryHasAccess});
+  const ClubRegistration({required this.club, required this.partnerInvite});
 
   final Club club;
 
-  /// `true` quando o secretário saiu do cadastro podendo entrar.
-  final bool secretaryHasAccess;
+  /// Convite do cargo **oposto** ao do fundador, pronto para ser copiado.
+  final PartnerInvite partnerInvite;
 }

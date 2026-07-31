@@ -81,10 +81,19 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                   const SizedBox(height: AppTheme.space12),
                   Text(S.noClubWhatToDo, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppTheme.space32),
-                  // A ação que resolve, e não um "tentar de novo" que repete o
-                  // mesmo caminho: sair desta conta e entrar pela que tem o
-                  // clube.
+                  // **A ação principal é continuar, não sair.** Com o cadastro
+                  // por convite, a causa mais comum deste estado passou a ser a
+                  // pessoa que criou a conta e ainda não cadastrou o clube — e
+                  // para ela a saída é seguir, não desfazer.
                   ElevatedButton(
+                    key: NoClubViewKeys.registerClub,
+                    onPressed: () => context.go(Routes.registerClub),
+                    child: const Text(S.noClubRegisterClub),
+                  ),
+                  const SizedBox(height: AppTheme.space8),
+                  // Sair vira secundário: continua sendo o certo para quem
+                  // entrou na conta errada.
+                  TextButton(
                     key: NoClubViewKeys.signOut,
                     onPressed: () async {
                       final auth = ref.read(authRepositoryProvider);

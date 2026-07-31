@@ -49,18 +49,6 @@ abstract final class RegisterClubKeys {
   static const Key divisionField = Key('register-club-division-field');
   static const Key districtField = Key('register-club-district-field');
   static const Key addressField = Key('register-club-address-field');
-  static const Key presidentNameField = Key(
-    'register-club-president-name-field',
-  );
-  static const Key presidentPhoneField = Key(
-    'register-club-president-phone-field',
-  );
-  static const Key secretaryNameField = Key(
-    'register-club-secretary-name-field',
-  );
-  static const Key secretaryPhoneField = Key(
-    'register-club-secretary-phone-field',
-  );
 
   /// A `SubmitBar` de cadastrar o clube — o botão em si não tem chave própria,
   /// então o teste localiza o `ElevatedButton` descendente desta.
@@ -87,4 +75,40 @@ abstract final class AccessCreatedDialogKeys {
   /// Botão "Copiar para o WhatsApp" — copia a mensagem para a área de
   /// transferência.
   static const Key copyButton = Key('access-created-copy-button');
+}
+
+/// Chaves da tela de aceite do convite (`InvitePage`).
+abstract final class InviteKeys {
+  static const Key codeField = Key('invite-code-field');
+  static const Key nameField = Key('invite-name-field');
+  static const Key phoneField = Key('invite-phone-field');
+  static const Key passwordField = Key('invite-password-field');
+  static const Key confirmationField = Key('invite-confirmation-field');
+
+  /// **Um botão só para os dois campos de senha.** Dois independentes
+  /// deixariam um visível e o outro escondido — que é justamente quando o erro
+  /// de digitação passa.
+  static const Key togglePassword = Key('invite-toggle-password');
+
+  static const Key presidentOption = Key('invite-president-option');
+  static const Key secretaryOption = Key('invite-secretary-option');
+  static const Key submitBar = Key('invite-submit-bar');
+
+  /// Botão dos estados que não montam formulário: "Continuar" e "Ir para a
+  /// entrada".
+  static const Key wayOutButton = Key('invite-way-out-button');
+}
+
+/// Chaves do diálogo do convite recém-emitido (`showInviteCreatedDialog`).
+abstract final class InviteCreatedDialogKeys {
+  static const Key laterButton = Key('invite-created-later-button');
+  static const Key copyButton = Key('invite-created-copy-button');
+}
+
+/// Chaves do cartão do convite pendente, na tela de acessos.
+abstract final class PartnerInviteKeys {
+  static const Key card = Key('partner-invite-card');
+  static const Key copyButton = Key('partner-invite-copy-button');
+  static const Key revokeButton = Key('partner-invite-revoke-button');
+  static const Key issueButton = Key('partner-invite-issue-button');
 }

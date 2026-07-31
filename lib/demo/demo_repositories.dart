@@ -14,6 +14,11 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
@@ -48,18 +53,35 @@ Future<Result<T>> _fail<T>(Failure failure) async {
   return Result<T>.failure(failure);
 }
 
+/// Convite fixo da vitrine. Código estável de propósito: na demonstração não há
+/// banco para gerar um, e um valor aleatório mudaria a cada recarga.
+const PartnerInvite _demoInvite = PartnerInvite(
+  code: 'LIONS-DEMO01',
+  role: ClubRole.secretary,
+);
+
 class DemoClubRepository implements ClubRepository {
   DemoClubRepository(this._store);
 
   final DemoStore _store;
 
+  /// Prévia sempre válida, do tipo fundador: é o caminho feliz que a vitrine
+  /// mostra, e o único em que há formulário para ver.
+  @override
+  Future<Result<InvitePreview>> invitePreview(String code) => _ok(
+    const InvitePreview(
+      status: InviteStatus.valid,
+      kind: InviteKind.founder,
+    ),
+  );
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) => _ok<void>(null);
+
   @override
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
   }) async {
     final club = Club(
       id: _store.nextId('clube'),
@@ -70,16 +92,18 @@ class DemoClubRepository implements ClubRepository {
       district: draft.district,
       cnpj: draft.cnpj,
       address: draft.address,
-      presidentName: draft.presidentName,
-      presidentWhatsApp: draft.presidentWhatsApp,
-      secretaryName: draft.secretaryName,
-      secretaryWhatsApp: draft.secretaryWhatsApp,
+      // O fundador da vitrine é o presidente; o outro cargo fica para o
+      // convite, como no aplicativo de verdade.
+      presidentName: 'Maria Silva',
+      presidentWhatsApp: '69999990001',
+      secretaryName: '',
+      secretaryWhatsApp: '',
       slug: slug,
     );
     _store.club = club;
-    // No demo o secretário sempre sai com acesso: é o caminho feliz que a
-    // vitrine mostra.
-    return _ok(ClubRegistration(club: club, secretaryHasAccess: true));
+    return _ok(
+      ClubRegistration(club: club, partnerInvite: _demoInvite),
+    );
   }
 
   @override
@@ -134,32 +158,18 @@ class DemoClubAccessRepository implements ClubAccessRepository {
       _ok(List<ClubAccess>.unmodifiable(_store.accesses));
 
   @override
-  Future<Result<void>> grant({
-    required String clubId,
-    required ClubRole role,
-    required String memberId,
-    required String authUserId,
-  }) {
-    final member = _store.memberById(memberId);
-    if (member == null) return _fail<void>(const NotFound('o associado'));
+  Future<Result<PartnerInvite?>> partnerInvite() =>
+      _ok<PartnerInvite?>(_store.partnerInvite);
 
-    _store.accesses.removeWhere((access) => access.role == role);
-    _store.accesses.add(
-      ClubAccess(
-        id: _store.nextId('acesso'),
-        clubId: clubId,
-        role: role,
-        memberId: memberId,
-        memberName: member.fullName,
-        authUserId: authUserId,
-        identity: authUserId,
-      ),
-    );
-    // No banco isto é consequência registrada em `term`: é o que tira o
-    // associado do ranking do ano em andamento.
-    _store.terms
-        .putIfAbsent(LionsYear.fromDate(DateTime.now()).startYear, () => {})
-        .add(memberId);
+  @override
+  Future<Result<PartnerInvite>> issuePartnerInvite() {
+    _store.partnerInvite = _demoInvite;
+    return _ok(_demoInvite);
+  }
+
+  @override
+  Future<Result<void>> revokePartnerInvite() {
+    _store.partnerInvite = null;
     return _ok<void>(null);
   }
 

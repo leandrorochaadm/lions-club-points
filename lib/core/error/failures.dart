@@ -170,6 +170,20 @@ class AccountHasClub extends Failure {
       'ou peça a alguém do clube para redefinir o seu acesso.';
 }
 
+/// O convite não serve mais — ou nunca serviu.
+///
+/// A mensagem trata todos os casos igual, e isso é escolha: dizer "este código
+/// foi revogado" confirmaria a um estranho que ele existiu. Ela diz o que
+/// fazer, que é a única coisa útil para quem está do outro lado.
+class InvalidInvite extends Failure {
+  const InvalidInvite();
+
+  @override
+  String get message =>
+      'Este convite não é válido. Confira se você abriu o link que recebeu, '
+      'ou peça um novo a quem enviou.';
+}
+
 /// Falha não prevista. É o caso que a tela reporta como "tente de novo".
 class UnexpectedFailure extends Failure {
   const UnexpectedFailure();

@@ -189,19 +189,26 @@ void main() {
     expect(auth.senhaChamadas, 1);
   });
 
-  testWidgets('cadastrar o clube leva para a tela de cadastro', (tester) async {
+  testWidgets('"Tenho um convite" leva para o aceite do convite', (
+    tester,
+  ) async {
+    // O cadastro do clube deixou de ser a porta de entrada: quem funda um
+    // clube chega com um link, e quem não tem link não tem o que fazer no
+    // formulário do clube.
     await pumpAppWithRouter(
       tester,
       const LoginPage(),
       container: _container(_FakeAuth()),
-      destinations: const ['/cadastrar-clube'],
+      destinations: const ['/criar-conta'],
     );
     await tester.pumpAndSettle();
+
+    expect(find.text(S.haveInvite), findsOneWidget);
 
     await tester.tap(find.byKey(LoginKeys.registerClub));
     await tester.pumpAndSettle();
 
-    expect(find.text('destino: /cadastrar-clube'), findsOneWidget);
+    expect(find.text('destino: /criar-conta'), findsOneWidget);
   });
 
   testWidgets('sucesso ao entrar sai para o clube', (tester) async {

@@ -5,29 +5,41 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 
 /// Contrato de acesso aos dados do clube. A implementação vive em `data/`.
 abstract interface class ClubRepository {
-  /// Cadastra o clube e vincula quem preencheu como presidente.
+  /// O que se sabe de um convite antes de qualquer conta existir.
+  ///
+  /// Alcançável **sem sessão**: quem abre o link recebido ainda não tem conta.
+  /// Nunca falha por convite ruim — devolve um estado, e é a tela que decide o
+  /// que dizer sobre cada um dos cinco.
+  Future<Result<InvitePreview>> invitePreview(String code);
+
+  /// Reivindica o convite para a conta da sessão, gravando nome, WhatsApp e
+  /// cargo na linha dele.
+  ///
+  /// No convite de parceiro, cria também o associado e o vínculo de acesso, na
+  /// mesma transação. No de fundador não cria nada além do carimbo: o clube
+  /// ainda não existe, e quem o cria é [register].
+  Future<Result<void>> acceptInvite(InviteSignUp draft);
+
+  /// Cadastra o clube de quem já reivindicou um convite de fundador.
   ///
   /// O [slug] chega pronto: gerá-lo é decisão do domínio, não da consulta.
-  /// [presidentMemberName] é o associado que o presidente representa — o
-  /// vínculo que o tira do ranking do ano.
-  /// [secretaryLogin] é o WhatsApp do secretário, só com dígitos — login e
-  /// senha inicial dele. A conta nasce **dentro da transação** do cadastro,
-  /// junto com o clube: assim não existe conta sem clube nem clube sem
-  /// secretário.
   ///
-  /// A resposta diz **se o vínculo do secretário foi criado**, e não apenas
-  /// qual clube nasceu: é o banco que grava esse vínculo, e só ele sabe
-  /// responder — ver `ClubRegistration`.
+  /// **Não recebe dados de pessoa.** Quem é o fundador, qual o cargo dele e
+  /// qual o WhatsApp vêm da linha do convite, gravados quando ele o aceitou —
+  /// e não de um formulário que ele poderia preencher com o nome de outro.
+  ///
+  /// A resposta traz o convite do cargo oposto, emitido na mesma transação: é
+  /// o que o fundador vai copiar e mandar. Ver `ClubRegistration`.
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
   });
 
   /// Clube da sessão, resolvido pelo vínculo do usuário — nunca pelo slug da
@@ -60,16 +72,23 @@ abstract interface class ClubAccessRepository {
   /// Quem tem acesso hoje — no máximo duas pessoas.
   Future<Result<List<ClubAccess>>> list(String clubId);
 
-  /// Concede o acesso a uma conta, vinculada a um associado da lista.
+  /// Convite pendente do outro dirigente, ou `null` se não há nenhum.
   ///
-  /// Registrar o mandato é consequência disto, e acontece no banco: é o que
-  /// tira o associado do ranking do ano em andamento.
-  Future<Result<void>> grant({
-    required String clubId,
-    required ClubRole role,
-    required String memberId,
-    required String authUserId,
-  });
+  /// Vencido **continua vindo**: é o que permite à tela dizer "o convite
+  /// venceu, emita outro" em vez de "ninguém foi convidado ainda", que seria
+  /// falso.
+  Future<Result<PartnerInvite?>> partnerInvite();
+
+  /// Emite o convite do cargo oposto, revogando o pendente que houver.
+  ///
+  /// Substitui o antigo `grant`, que criava a conta da outra pessoa na hora,
+  /// com o WhatsApp dela como senha. Quem cria o vínculo agora é o próprio
+  /// aceite, no banco, quando ela escolhe a senha dela.
+  Future<Result<PartnerInvite>> issuePartnerInvite();
+
+  /// Cancela o convite pendente. O código deixa de servir na hora — é a saída
+  /// para quando o link vai parar na conversa errada.
+  Future<Result<void>> revokePartnerInvite();
 
   /// Troca a pessoa que ocupa o cargo, na virada da diretoria.
   Future<Result<void>> transfer({

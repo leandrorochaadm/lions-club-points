@@ -84,6 +84,18 @@ class AccountHasClubException extends AppException {
   const AccountHasClubException({super.cause});
 }
 
+/// O convite não serve: inexistente, revogado, vencido, já usado, ou para um
+/// cargo que já foi ocupado no clube.
+///
+/// Vem do código `P0006`. **Os cinco casos chegam iguais de propósito**: a
+/// função do banco não distingue "não existe" de "revogado" para não confirmar
+/// a um estranho que aquele código existiu um dia. Quem distingue os estados
+/// aproveitáveis é `invite_preview`, antes de qualquer escrita — esta exceção
+/// é a recusa final, e nela a distinção não teria a quem servir.
+class InvalidInviteException extends AppException {
+  const InvalidInviteException({super.cause});
+}
+
 /// Qualquer erro que não se encaixe nos anteriores.
 class UnexpectedException extends AppException {
   const UnexpectedException({super.cause});

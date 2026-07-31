@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClubDraft {
 
- String get name; String get city; String get state; String get division; String get district; String get cnpj; String get address; String get presidentName; String get presidentWhatsApp; String get secretaryName; String get secretaryWhatsApp;
+ String get name; String get city; String get state; String get division; String get district; String get cnpj; String get address;
 /// Create a copy of ClubDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ClubDraftCopyWith<ClubDraft> get copyWith => _$ClubDraftCopyWithImpl<ClubDraft>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClubDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.state, state) || other.state == state)&&(identical(other.division, division) || other.division == division)&&(identical(other.district, district) || other.district == district)&&(identical(other.cnpj, cnpj) || other.cnpj == cnpj)&&(identical(other.address, address) || other.address == address)&&(identical(other.presidentName, presidentName) || other.presidentName == presidentName)&&(identical(other.presidentWhatsApp, presidentWhatsApp) || other.presidentWhatsApp == presidentWhatsApp)&&(identical(other.secretaryName, secretaryName) || other.secretaryName == secretaryName)&&(identical(other.secretaryWhatsApp, secretaryWhatsApp) || other.secretaryWhatsApp == secretaryWhatsApp));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClubDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.state, state) || other.state == state)&&(identical(other.division, division) || other.division == division)&&(identical(other.district, district) || other.district == district)&&(identical(other.cnpj, cnpj) || other.cnpj == cnpj)&&(identical(other.address, address) || other.address == address));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,city,state,division,district,cnpj,address,presidentName,presidentWhatsApp,secretaryName,secretaryWhatsApp);
+int get hashCode => Object.hash(runtimeType,name,city,state,division,district,cnpj,address);
 
 @override
 String toString() {
-  return 'ClubDraft(name: $name, city: $city, state: $state, division: $division, district: $district, cnpj: $cnpj, address: $address, presidentName: $presidentName, presidentWhatsApp: $presidentWhatsApp, secretaryName: $secretaryName, secretaryWhatsApp: $secretaryWhatsApp)';
+  return 'ClubDraft(name: $name, city: $city, state: $state, division: $division, district: $district, cnpj: $cnpj, address: $address)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ClubDraftCopyWith<$Res>  {
   factory $ClubDraftCopyWith(ClubDraft value, $Res Function(ClubDraft) _then) = _$ClubDraftCopyWithImpl;
 @useResult
 $Res call({
- String name, String city, String state, String division, String district, String cnpj, String address, String presidentName, String presidentWhatsApp, String secretaryName, String secretaryWhatsApp
+ String name, String city, String state, String division, String district, String cnpj, String address
 });
 
 
@@ -62,7 +62,7 @@ class _$ClubDraftCopyWithImpl<$Res>
 
 /// Create a copy of ClubDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? city = null,Object? state = null,Object? division = null,Object? district = null,Object? cnpj = null,Object? address = null,Object? presidentName = null,Object? presidentWhatsApp = null,Object? secretaryName = null,Object? secretaryWhatsApp = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? city = null,Object? state = null,Object? division = null,Object? district = null,Object? cnpj = null,Object? address = null,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
@@ -71,10 +71,6 @@ as String,division: null == division ? _self.division : division // ignore: cast
 as String,district: null == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as String,cnpj: null == cnpj ? _self.cnpj : cnpj // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
-as String,presidentName: null == presidentName ? _self.presidentName : presidentName // ignore: cast_nullable_to_non_nullable
-as String,presidentWhatsApp: null == presidentWhatsApp ? _self.presidentWhatsApp : presidentWhatsApp // ignore: cast_nullable_to_non_nullable
-as String,secretaryName: null == secretaryName ? _self.secretaryName : secretaryName // ignore: cast_nullable_to_non_nullable
-as String,secretaryWhatsApp: null == secretaryWhatsApp ? _self.secretaryWhatsApp : secretaryWhatsApp // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -160,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address,  String presidentName,  String presidentWhatsApp,  String secretaryName,  String secretaryWhatsApp)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClubDraft() when $default != null:
-return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address,_that.presidentName,_that.presidentWhatsApp,_that.secretaryName,_that.secretaryWhatsApp);case _:
+return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address);case _:
   return orElse();
 
 }
@@ -181,10 +177,10 @@ return $default(_that.name,_that.city,_that.state,_that.division,_that.district,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address,  String presidentName,  String presidentWhatsApp,  String secretaryName,  String secretaryWhatsApp)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address)  $default,) {final _that = this;
 switch (_that) {
 case _ClubDraft():
-return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address,_that.presidentName,_that.presidentWhatsApp,_that.secretaryName,_that.secretaryWhatsApp);case _:
+return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +197,10 @@ return $default(_that.name,_that.city,_that.state,_that.division,_that.district,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address,  String presidentName,  String presidentWhatsApp,  String secretaryName,  String secretaryWhatsApp)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String city,  String state,  String division,  String district,  String cnpj,  String address)?  $default,) {final _that = this;
 switch (_that) {
 case _ClubDraft() when $default != null:
-return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address,_that.presidentName,_that.presidentWhatsApp,_that.secretaryName,_that.secretaryWhatsApp);case _:
+return $default(_that.name,_that.city,_that.state,_that.division,_that.district,_that.cnpj,_that.address);case _:
   return null;
 
 }
@@ -216,7 +212,7 @@ return $default(_that.name,_that.city,_that.state,_that.division,_that.district,
 
 
 class _ClubDraft extends ClubDraft {
-  const _ClubDraft({required this.name, required this.city, required this.state, required this.division, required this.district, required this.cnpj, required this.address, required this.presidentName, required this.presidentWhatsApp, required this.secretaryName, required this.secretaryWhatsApp}): super._();
+  const _ClubDraft({required this.name, required this.city, required this.state, required this.division, required this.district, required this.cnpj, required this.address}): super._();
   
 
 @override final  String name;
@@ -226,10 +222,6 @@ class _ClubDraft extends ClubDraft {
 @override final  String district;
 @override final  String cnpj;
 @override final  String address;
-@override final  String presidentName;
-@override final  String presidentWhatsApp;
-@override final  String secretaryName;
-@override final  String secretaryWhatsApp;
 
 /// Create a copy of ClubDraft
 /// with the given fields replaced by the non-null parameter values.
@@ -241,16 +233,16 @@ _$ClubDraftCopyWith<_ClubDraft> get copyWith => __$ClubDraftCopyWithImpl<_ClubDr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClubDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.state, state) || other.state == state)&&(identical(other.division, division) || other.division == division)&&(identical(other.district, district) || other.district == district)&&(identical(other.cnpj, cnpj) || other.cnpj == cnpj)&&(identical(other.address, address) || other.address == address)&&(identical(other.presidentName, presidentName) || other.presidentName == presidentName)&&(identical(other.presidentWhatsApp, presidentWhatsApp) || other.presidentWhatsApp == presidentWhatsApp)&&(identical(other.secretaryName, secretaryName) || other.secretaryName == secretaryName)&&(identical(other.secretaryWhatsApp, secretaryWhatsApp) || other.secretaryWhatsApp == secretaryWhatsApp));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClubDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.state, state) || other.state == state)&&(identical(other.division, division) || other.division == division)&&(identical(other.district, district) || other.district == district)&&(identical(other.cnpj, cnpj) || other.cnpj == cnpj)&&(identical(other.address, address) || other.address == address));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,city,state,division,district,cnpj,address,presidentName,presidentWhatsApp,secretaryName,secretaryWhatsApp);
+int get hashCode => Object.hash(runtimeType,name,city,state,division,district,cnpj,address);
 
 @override
 String toString() {
-  return 'ClubDraft(name: $name, city: $city, state: $state, division: $division, district: $district, cnpj: $cnpj, address: $address, presidentName: $presidentName, presidentWhatsApp: $presidentWhatsApp, secretaryName: $secretaryName, secretaryWhatsApp: $secretaryWhatsApp)';
+  return 'ClubDraft(name: $name, city: $city, state: $state, division: $division, district: $district, cnpj: $cnpj, address: $address)';
 }
 
 
@@ -261,7 +253,7 @@ abstract mixin class _$ClubDraftCopyWith<$Res> implements $ClubDraftCopyWith<$Re
   factory _$ClubDraftCopyWith(_ClubDraft value, $Res Function(_ClubDraft) _then) = __$ClubDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String city, String state, String division, String district, String cnpj, String address, String presidentName, String presidentWhatsApp, String secretaryName, String secretaryWhatsApp
+ String name, String city, String state, String division, String district, String cnpj, String address
 });
 
 
@@ -278,7 +270,7 @@ class __$ClubDraftCopyWithImpl<$Res>
 
 /// Create a copy of ClubDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? city = null,Object? state = null,Object? division = null,Object? district = null,Object? cnpj = null,Object? address = null,Object? presidentName = null,Object? presidentWhatsApp = null,Object? secretaryName = null,Object? secretaryWhatsApp = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? city = null,Object? state = null,Object? division = null,Object? district = null,Object? cnpj = null,Object? address = null,}) {
   return _then(_ClubDraft(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
@@ -287,10 +279,6 @@ as String,division: null == division ? _self.division : division // ignore: cast
 as String,district: null == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as String,cnpj: null == cnpj ? _self.cnpj : cnpj // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
-as String,presidentName: null == presidentName ? _self.presidentName : presidentName // ignore: cast_nullable_to_non_nullable
-as String,presidentWhatsApp: null == presidentWhatsApp ? _self.presidentWhatsApp : presidentWhatsApp // ignore: cast_nullable_to_non_nullable
-as String,secretaryName: null == secretaryName ? _self.secretaryName : secretaryName // ignore: cast_nullable_to_non_nullable
-as String,secretaryWhatsApp: null == secretaryWhatsApp ? _self.secretaryWhatsApp : secretaryWhatsApp // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

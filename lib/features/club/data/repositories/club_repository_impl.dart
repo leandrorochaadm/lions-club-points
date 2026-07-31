@@ -10,6 +10,9 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
@@ -20,46 +23,58 @@ class ClubRepositoryImpl implements ClubRepository {
   final ClubRemoteDataSource _remote;
 
   @override
+  Future<Result<InvitePreview>> invitePreview(String code) =>
+      guard(() async => (await _remote.invitePreview(code)).toEntity());
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) {
+    // O banco guarda nome e sobrenome separados. A separação já foi conferida
+    // pelo domínio, em `InviteSignUp.problem`; aqui é só transporte.
+    final name = Member.splitFullName(draft.fullName);
+    return guard(
+      () => _remote.acceptInvite(
+        code: draft.code,
+        firstName: name?.firstName ?? draft.fullName.trim(),
+        lastName: name?.lastName ?? '',
+        whatsApp: draft.login,
+        role: draft.role?.value,
+      ),
+      // Nome completo que já existe no clube. A mensagem pede a conferência do
+      // nome **sem** dizer de quem é o que já está lá: confirmar o nome do
+      // outro dirigente a quem está preenchendo um formulário entregaria dado
+      // de terceiro. Aponta o campo, que é onde se corrige.
+      onDuplicate: (_) => const Duplicate(
+        S.inviteNameTaken,
+        field: InviteSignUpFields.fullName,
+      ),
+    );
+  }
+
+  @override
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) {
-    final president = Member.splitFullName(presidentMemberName);
-    final secretary = Member.splitFullName(secretaryMemberName);
-    return guard(
-      () async {
-        final created = await _remote.register(
-          club: ClubModel.fromDraft(draft, slug),
-          presidentFirstName: president?.firstName ?? presidentMemberName,
-          presidentLastName: president?.lastName ?? '',
-          // Sem sobrenome, o associado não é criado: o banco exige os dois, e
-          // é o presidente quem completa depois, pela lista de associados.
-          secretaryFirstName: secretary?.firstName ?? '',
-          secretaryLastName: secretary?.lastName ?? '',
-          secretaryLogin: secretaryLogin,
-        );
-        return ClubRegistration(
-          club: created.club.toEntity(),
-          secretaryHasAccess: created.secretaryAccess,
-        );
-      },
-      // CNPJ repetido avisa que o clube já está na plataforma e orienta a
-      // procurar quem tem o acesso dentro do próprio clube — sem revelar quem
-      // é.
-      //
-      // **Qualquer outra coluna única sai genérica, e de propósito.** O slug
-      // também é único, e dizer qual dado colidiu confirmaria a existência de
-      // um cadastro alheio a quem só está preenchendo um formulário. Sem
-      // `field`, a mensagem vai para a faixa em vez de marcar um campo que a
-      // pessoa não tem como corrigir.
-      onDuplicate: (field) => field == 'cnpj'
-          ? const Duplicate(S.clubAlreadyRegistered, field: 'cnpj')
-          : const Duplicate(S.registerClubFailed),
-    );
-  }
+  }) => guard(
+    () async {
+      final created = await _remote.register(club: ClubModel.fromDraft(draft, slug));
+      return ClubRegistration(
+        club: created.club.toEntity(),
+        partnerInvite: created.partnerInvite.toEntity(),
+      );
+    },
+    // CNPJ repetido avisa que o clube já está na plataforma e orienta a
+    // procurar quem tem o acesso dentro do próprio clube — sem revelar quem
+    // é.
+    //
+    // **Qualquer outra coluna única sai genérica, e de propósito.** O slug
+    // também é único, e dizer qual dado colidiu confirmaria a existência de
+    // um cadastro alheio a quem só está preenchendo um formulário. Sem
+    // `field`, a mensagem vai para a faixa em vez de marcar um campo que a
+    // pessoa não tem como corrigir.
+    onDuplicate: (field) => field == 'cnpj'
+        ? const Duplicate(S.clubAlreadyRegistered, field: 'cnpj')
+        : const Duplicate(S.registerClubFailed),
+  );
 
   @override
   Future<Result<Club>> currentClub() => guard(
@@ -135,19 +150,16 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
   });
 
   @override
-  Future<Result<void>> grant({
-    required String clubId,
-    required ClubRole role,
-    required String memberId,
-    required String authUserId,
-  }) => guard(
-    () => _remote.grantAccess(
-      clubId: clubId,
-      role: role.value,
-      memberId: memberId,
-      authUserId: authUserId,
-    ),
-  );
+  Future<Result<PartnerInvite?>> partnerInvite() =>
+      guard(() async => (await _remote.partnerInvite())?.toEntity());
+
+  @override
+  Future<Result<PartnerInvite>> issuePartnerInvite() =>
+      guard(() async => (await _remote.issuePartnerInvite()).toEntity());
+
+  @override
+  Future<Result<void>> revokePartnerInvite() =>
+      guard(() => _remote.revokePartnerInvite());
 
   @override
   Future<Result<void>> transfer({

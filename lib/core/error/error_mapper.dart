@@ -30,9 +30,15 @@ AppException mapSupabaseError(Object error) {
       // permissão — e sem distinguir, o motivo virava "você não tem permissão
       // para fazer isso", que não diz o que houve nem o que fazer.
       'P0004' => AccountHasClubException(cause: error),
-      // Número do secretário já usado por outra conta, levantado por
-      // `create_login` dentro do cadastro.
+      // Número já usado por outra conta. Sem chamador desde a `0014`, que
+      // removeu `create_login` — fica porque a conta criada por ela antes
+      // disso ainda existe, e a tradução continua correta.
       'P0005' => AccountTakenException(cause: error),
+      // Convite que não serve, levantado por `accept_invite` e por
+      // `register_club`. Código próprio, e não `42501`: a recusa não é falta
+      // de permissão, e "você não tem permissão para fazer isso" não diria
+      // nem o que houve nem o que fazer.
+      'P0006' => InvalidInviteException(cause: error),
       // RLS recusou a operação.
       '42501' || 'PGRST301' => PermissionDeniedException(cause: error),
       _ => _byMessage(error, error.message),

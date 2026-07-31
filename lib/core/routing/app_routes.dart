@@ -14,6 +14,15 @@
 abstract final class Routes {
   // ── Público ──────────────────────────────────────────────────────────────
   static const String home = '/';
+
+  /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
+  ///
+  /// Pública porque **tem de ser**: quem abre o link ainda não tem conta. É o
+  /// único endereço em que uma conta nasce.
+  static const String invite = '/criar-conta';
+
+  /// Cadastro do clube. **Deixou de ser público**: só quem já entrou pelo
+  /// convite chega aqui.
   static const String registerClub = '/cadastrar-clube';
 
   /// `/c/:slug` — redireciona para o ano em andamento.
@@ -71,6 +80,11 @@ abstract final class Routes {
   static String toEditActivity(String activityId) =>
       '/clube/atividades/$activityId/editar';
 
+  /// Link do convite, pronto para colar no WhatsApp. Montá-lo à mão é onde se
+  /// erra — por isso ninguém concatena isto fora daqui.
+  static String toInvite(String host, String code) =>
+      '$host/criar-conta?convite=$code';
+
   /// Link divulgável do clube, o que vai no rodapé da mensagem do WhatsApp.
   /// Sem o ano: é o endereço curto, que **nunca muda**.
   static String shareLink(String host, String slug) => '$host/c/$slug';
@@ -109,6 +123,7 @@ abstract final class Routes {
     club,
     admin,
     newPassword,
+    invite,
     registerClub,
     publicRanking,
   ];

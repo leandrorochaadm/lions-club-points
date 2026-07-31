@@ -135,10 +135,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   // outra pessoa do clube, e o texto diz isso sem rodeio.
                   Text(S.forgotPassword, style: theme.textTheme.bodySmall),
                   const SizedBox(height: AppTheme.space24),
+                  // "Tenho um convite", e não "Cadastrar meu clube": o
+                  // cadastro deixou de ser a porta de entrada. Quem funda um
+                  // clube chega com um link, e quem não tem link não tem o que
+                  // fazer no formulário do clube.
                   TextButton(
                     key: LoginKeys.registerClub,
-                    onPressed: () => context.go(Routes.registerClub),
-                    child: const Text(S.registerMyClub),
+                    onPressed: () => context.go(Routes.invite),
+                    child: const Text(S.haveInvite),
                   ),
                 ],
               ),

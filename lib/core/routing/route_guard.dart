@@ -23,11 +23,15 @@ String? redirectFor({
 }) {
   final path = requested.path;
 
-  // O que abre sem sessão: a entrada, o cadastro do clube e todo o trecho
+  // O que abre sem sessão: a entrada, o aceite do convite e todo o trecho
   // público por slug — o link que circula no WhatsApp.
+  //
+  // **`/cadastrar-clube` saiu daqui.** Enquanto era público, qualquer pessoa
+  // na internet cadastrava um clube. Agora só chega lá quem já entrou pelo
+  // convite, e é o convite reivindicado que o banco cobra.
   final isPublic =
       path == Routes.home ||
-      path == Routes.registerClub ||
+      path == Routes.invite ||
       path.startsWith('/c/');
 
   // Rota logada sem sessão volta para a entrada guardando o destino, para
@@ -40,14 +44,16 @@ String? redirectFor({
   // ranking público continua aberto — ele não depende de sessão, e quem só quer
   // ver a pontuação não deve esbarrar nisto.
   //
-  // **O cadastro do clube também fica de fora, e é obrigatório que fique.** A
-  // conta do presidente nasce com a senha inicial marcada, e ela nasce *no
-  // meio* do cadastro: sem esta exceção, o formulário seria trocado pela tela
-  // de senha antes de o clube existir — a mesma tela sumindo no meio do envio
-  // que este arquivo já evitou uma vez. A troca acontece logo depois, quando o
-  // cadastro termina e a navegação sai para `/clube`.
+  // **As duas telas do cadastro ficam de fora, e é obrigatório que fiquem.** A
+  // sessão nasce *no meio* do envio delas: em `/criar-conta` o `signUp` a abre
+  // antes de o convite ser aceito, e em `/cadastrar-clube` ela já existe
+  // enquanto o clube ainda não. Sem estas exceções, um desvio nesse instante
+  // trocaria o formulário pela tela de senha e levaria junto o que a pessoa
+  // digitou — a mesma tela sumindo no meio do envio que este arquivo já evitou
+  // uma vez.
   if (mustChangePassword &&
       path != Routes.newPassword &&
+      path != Routes.invite &&
       path != Routes.registerClub &&
       !path.startsWith('/c/')) {
     return Routes.newPassword;

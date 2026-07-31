@@ -33,6 +33,11 @@ class ClubModel {
       _$ClubModelFromJson(json);
 
   /// Monta o corpo do cadastro. Sem `id`: quem gera é o banco.
+  ///
+  /// **Os quatro campos de pessoa nascem vazios**, e não é omissão: quem os
+  /// preenche é o banco, a partir da linha do convite que o fundador
+  /// reivindicou. O par do cargo dele sai preenchido no `insert`; o do outro
+  /// cargo, quando o convite de parceiro for aceito.
   factory ClubModel.fromDraft(ClubDraft draft, String slug) => ClubModel(
     id: '',
     name: draft.name,
@@ -42,10 +47,10 @@ class ClubModel {
     district: draft.district,
     cnpj: draft.cnpj,
     address: draft.address,
-    presidentName: draft.presidentName,
-    presidentWhatsapp: draft.presidentWhatsApp,
-    secretaryName: draft.secretaryName,
-    secretaryWhatsapp: draft.secretaryWhatsApp,
+    presidentName: '',
+    presidentWhatsapp: '',
+    secretaryName: '',
+    secretaryWhatsapp: '',
     slug: slug,
   );
 

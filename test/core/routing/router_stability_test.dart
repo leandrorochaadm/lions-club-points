@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/failures.dart';
-import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
@@ -14,10 +13,12 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
-import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
-import 'package:lions_club_points/features/club/domain/slug_generator.dart';
-import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
+import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -29,12 +30,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// navegação inteira e recomeça em [Routes.home] — a tela em uso é desmontada
 /// no meio do que estava fazendo.
 ///
-/// O estrago real apareceu no cadastro do clube: `RegisterClub` abre a sessão
-/// **antes** de criar o clube, a sessão nova reconstruía o roteador, e o
-/// formulário sumia com a chamada ainda em voo. O `if (mounted)` engolia o
-/// resultado, então nem o erro aparecia: o cadastro falhava em silêncio e a
-/// pessoa aterrissava numa sessão sem clube — onde a `NoClubView` apagava a
-/// conta recém-criada.
+/// O estrago real apareceu no cadastro do clube: ele abria a sessão **antes**
+/// de criar o clube, a sessão nova reconstruía o roteador, e o formulário sumia
+/// com a chamada ainda em voo. O `if (mounted)` engolia o resultado, então nem
+/// o erro aparecia: o cadastro falhava em silêncio e a pessoa aterrissava numa
+/// sessão sem clube — onde a `NoClubView` apagava a conta recém-criada.
+///
+/// **O cadastro por convite não fez o risco sumir, só mudou de tela.** Quem
+/// abre a sessão no meio do envio agora é `/criar-conta`, e é lá que o caso
+/// abaixo mora.
 ///
 /// **Por que nenhum teste pegava.** Todo teste de tela monta o roteador de
 /// mentira do `pump_app.dart`. O de produção nunca era montado, e é só nele
@@ -86,21 +90,24 @@ class _FakeAuth implements AuthRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-/// Repositório que recusa o cadastro — o passo que falha **depois** de a
-/// sessão já ter sido aberta.
+/// Repositório do aceite do convite: a prévia é válida, e o aceite falha —
+/// **depois** de a sessão já ter sido aberta pelo `signUp`.
+///
+/// É onde o bug mora agora. Antes era o cadastro do clube que abria a sessão no
+/// meio do envio; com o convite, quem a abre é esta tela.
 class _ClubRepositoryQueFalha implements ClubRepository {
   int chamadas = 0;
 
   @override
-  Future<Result<ClubRegistration>> register({
-    required ClubDraft draft,
-    required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async {
+  Future<Result<InvitePreview>> invitePreview(String code) async =>
+      const Result<InvitePreview>.success(
+        InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
+      );
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async {
     chamadas++;
-    return const Result<ClubRegistration>.failure(NetworkFailure());
+    return const Result<void>.failure(NetworkFailure());
   }
 
   @override
@@ -112,22 +119,20 @@ ProviderContainer _container(_FakeAuth auth, {ClubRepository? clubRepository}) {
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
-      if (clubRepository != null)
-        registerClubProvider.overrideWithValue(
-          RegisterClub(
+      if (clubRepository != null) ...[
+        clubRepositoryProvider.overrideWithValue(clubRepository),
+        acceptInviteProvider.overrideWithValue(
+          AcceptInvite(
             clubRepository,
-            SlugGenerator(),
-            // O `signUp` do cadastro: abre a sessão antes de tudo. É esta
-            // emissão que reconstruía o roteador.
+            // O `signUp` do aceite: abre a sessão no meio do envio. É esta
+            // emissão que reconstruía o roteador e desmontava o formulário.
             ({required username, required password}) async {
               auth.entrar();
               return const Result<void>.success(null);
             },
-            // A saída e a exclusão, chamadas quando o cadastro falha.
-            () async => const Result<void>.success(null),
-            () async => const Result<void>.success(null),
           ),
         ),
+      ],
     ],
   );
   // A ordem importa: `addTearDown` roda ao contrário do registro, e fechar o
@@ -170,23 +175,17 @@ Future<void> _pumpApp(
 String _location(GoRouter router) =>
     router.routerDelegate.currentConfiguration.uri.path;
 
-Future<void> _preencherCadastro(WidgetTester tester) async {
+/// Preenche o aceite do convite.
+Future<void> _preencherConvite(WidgetTester tester) async {
   Future<void> escrever(Key campo, String valor) async {
     await tester.ensureVisible(find.byKey(campo));
     await tester.enterText(find.byKey(campo), valor);
   }
 
-  await escrever(RegisterClubKeys.nameField, 'Lions Clube de Teste');
-  await escrever(RegisterClubKeys.cnpjField, '11222333000181');
-  await escrever(RegisterClubKeys.cityField, 'Ji-Paraná');
-  await escrever(RegisterClubKeys.stateField, 'RO');
-  await escrever(RegisterClubKeys.divisionField, 'A');
-  await escrever(RegisterClubKeys.districtField, 'LD-4');
-  await escrever(RegisterClubKeys.addressField, 'Rua das Flores, 100');
-  await escrever(RegisterClubKeys.presidentNameField, 'Ana Souza');
-  await escrever(RegisterClubKeys.presidentPhoneField, '69999990001');
-  await escrever(RegisterClubKeys.secretaryNameField, 'Carlos Lima');
-  await escrever(RegisterClubKeys.secretaryPhoneField, '69999990002');
+  await escrever(InviteKeys.nameField, 'Ana Souza');
+  await escrever(InviteKeys.phoneField, '69999990001');
+  await escrever(InviteKeys.passwordField, 'reuniao2026');
+  await escrever(InviteKeys.confirmationField, 'reuniao2026');
   await tester.pumpAndSettle();
 }
 
@@ -262,10 +261,10 @@ void main() {
     });
   });
 
-  group('o cadastro do clube sobrevive à sessão que ele mesmo abre', () {
+  group('o aceite do convite sobrevive à sessão que ele mesmo abre', () {
     testWidgets(
       'a sessão aberta no meio do envio não desmonta o formulário, e a falha '
-      'do cadastro aparece',
+      'do aceite aparece',
       (tester) async {
         final repositorio = _ClubRepositoryQueFalha();
         final auth = _FakeAuth();
@@ -273,29 +272,29 @@ void main() {
         await _pumpApp(tester, container);
 
         final router = container.read(appRouterProvider);
-        router.go(Routes.registerClub);
+        router.go('${Routes.invite}?convite=LIONS-7K2MPX');
         await tester.pumpAndSettle();
 
-        await _preencherCadastro(tester);
+        await _preencherConvite(tester);
         await tester.ensureVisible(find.byKey(SubmitBarKeys.submit));
         await tester.tap(find.byKey(SubmitBarKeys.submit));
         await tester.pumpAndSettle();
 
         // A sessão foi mesmo aberta no meio: é a condição do bug.
         expect(container.read(isSignedInProvider), isTrue);
-        // E o cadastro chegou a ser tentado.
+        // E o aceite chegou a ser tentado.
         expect(repositorio.chamadas, 1);
 
         // O formulário continua onde estava — antes, o roteador recriado
         // levava para `/clube` e a tela sumia.
-        expect(_location(router), Routes.registerClub);
-        expect(find.byKey(RegisterClubKeys.nameField), findsOneWidget);
+        expect(_location(router), Routes.invite);
+        expect(find.byKey(InviteKeys.nameField), findsOneWidget);
 
         // A falha é mostrada, em vez de engolida pelo `if (mounted)`.
         expect(find.text(const NetworkFailure().message), findsOneWidget);
 
         // E o que foi digitado continua lá.
-        expect(find.text('Lions Clube de Teste'), findsOneWidget);
+        expect(find.text('Ana Souza'), findsOneWidget);
       },
     );
   });

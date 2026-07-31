@@ -12,6 +12,8 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -34,10 +36,15 @@ class _FailingClubRepository implements ClubRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
   }) async => Result<ClubRegistration>.failure(failure);
+
+  @override
+  Future<Result<InvitePreview>> invitePreview(String code) async =>
+      Result<InvitePreview>.failure(failure);
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
+      Result<void>.failure(failure);
 
   @override
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async =>
@@ -108,6 +115,28 @@ void main() {
         code: 'P0003',
       );
       expect(mapSupabaseError(error), isA<ClubBlockedException>());
+    });
+
+    test('convite inválido percorre as três fronteiras como falha tipada', () async {
+      // O caminho inteiro num caso só, porque é o que importa: `P0006` sai do
+      // Postgres, vira exceção no mapeador, `Failure` no `guard`, e chega à
+      // tela como tipo — nunca como texto de mensagem nem exceção crua.
+      const error = sb.PostgrestException(
+        message: 'Este convite não é válido.',
+        code: 'P0006',
+      );
+
+      final mapped = mapSupabaseError(error);
+      expect(mapped, isA<InvalidInviteException>());
+
+      final result = await guard<void>(() async => throw mapped);
+      expect(result.failureOrNull, isA<InvalidInvite>());
+
+      // E `.unwrap()` a coloca no ramo de erro sem trocá-la por outra coisa.
+      expect(
+        () => const Result<String>.failure(InvalidInvite()).unwrap(),
+        throwsA(isA<InvalidInvite>()),
+      );
     });
 
     test('identidade já ligada é separada da senha errada', () async {

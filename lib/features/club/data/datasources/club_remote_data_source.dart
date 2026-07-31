@@ -1,7 +1,7 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
-import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/invite_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -17,7 +17,44 @@ class ClubRemoteDataSource with RemoteDataSource {
     return id;
   }
 
-  /// Cadastra o clube, o associado que é o presidente e o acesso dele.
+  /// O que se sabe de um convite, sem sessão nenhuma.
+  ///
+  /// A única função do esquema alcançável por visitante anônimo além da leitura
+  /// pública — e por necessidade: quem abre o link recebido ainda não tem
+  /// conta.
+  Future<InvitePreviewModel> invitePreview(String code) => run(() async {
+    final row = await _client.rpc<Map<String, dynamic>>(
+      'invite_preview',
+      params: {'p_code': code},
+    );
+    return InvitePreviewModel.fromJson(row);
+  });
+
+  /// Reivindica o convite para a conta da sessão.
+  ///
+  /// O cargo vai como texto porque no convite de parceiro ele é ignorado: quem
+  /// manda é o convite, e o banco decide. Mandar sempre evita um segundo
+  /// caminho de chamada para a diferença de um parâmetro.
+  Future<void> acceptInvite({
+    required String code,
+    required String firstName,
+    required String lastName,
+    required String whatsApp,
+    String? role,
+  }) => run(() async {
+    await _client.rpc<void>(
+      'accept_invite',
+      params: {
+        'p_code': code,
+        'p_first_name': firstName,
+        'p_last_name': lastName,
+        'p_whatsapp': whatsApp,
+        'p_role': role,
+      },
+    );
+  });
+
+  /// Cadastra o clube, o associado que é o fundador e o acesso dele.
   ///
   /// Uma chamada só, à função `register_club`, e não três escritas seguidas.
   /// O motivo não é economia de rede — é que as três precisam acontecer juntas
@@ -28,13 +65,11 @@ class ClubRemoteDataSource with RemoteDataSource {
   ///   passo seguinte;
   /// - e uma falha no meio deixaria um clube sem acesso, inalcançável por
   ///   caminho nenhum e ocupando o CNPJ.
-  Future<({ClubModel club, bool secretaryAccess})> register({
+  ///
+  /// **Sem parâmetro de pessoa.** Nome, cargo e WhatsApp do fundador vêm da
+  /// linha do convite que ele reivindicou, e o banco os lê de lá.
+  Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({
     required ClubModel club,
-    required String presidentFirstName,
-    required String presidentLastName,
-    required String secretaryFirstName,
-    required String secretaryLastName,
-    String? secretaryLogin,
   }) => run(() async {
     final row = await _client.rpc<Map<String, dynamic>>(
       'register_club',
@@ -46,29 +81,14 @@ class ClubRemoteDataSource with RemoteDataSource {
         'p_district': club.district,
         'p_cnpj': club.cnpj,
         'p_address': club.address,
-        'p_president_name': club.presidentName,
-        'p_president_whatsapp': club.presidentWhatsapp,
-        'p_secretary_name': club.secretaryName,
-        'p_secretary_whatsapp': club.secretaryWhatsapp,
         'p_slug': club.slug,
-        'p_president_first_name': presidentFirstName,
-        'p_president_last_name': presidentLastName,
-        'p_secretary_first_name': secretaryFirstName,
-        'p_secretary_last_name': secretaryLastName,
-        // O e-mail vai montado daqui: quem conhece o domínio interno é a
-        // camada de dados, não o banco.
-        'p_secretary_email': secretaryLogin == null
-            ? null
-            : AuthRepository.emailFor(secretaryLogin),
-        // A senha inicial é o próprio número.
-        'p_secretary_password': secretaryLogin,
       },
     );
-    // A função devolve o clube e o desfecho do acesso do secretário — ver
-    // `0012_register_club_returns_access.sql`.
     return (
       club: ClubModel.fromJson(row['club']! as Map<String, dynamic>),
-      secretaryAccess: row['secretary_access'] as bool? ?? false,
+      partnerInvite: PartnerInviteModel.fromJson(
+        row['partner_invite']! as Map<String, dynamic>,
+      ),
     );
   });
 
@@ -171,20 +191,21 @@ class ClubRemoteDataSource with RemoteDataSource {
     return rows;
   });
 
-  Future<void> grantAccess({
-    required String clubId,
-    required String role,
-    required String memberId,
-    required String authUserId,
-  }) => run(() async {
-    await _client.from('club_access').upsert({
-      'club_id': clubId,
-      'role': role,
-      'member_id': memberId,
-      'auth_user_id': authUserId,
-      'created_by': _userId,
-    }, onConflict: 'club_id, role');
+  /// Convite pendente do outro dirigente, ou `null`.
+  Future<PartnerInviteModel?> partnerInvite() => run(() async {
+    final row = await _client.rpc<Map<String, dynamic>?>('club_partner_invite');
+    return row == null ? null : PartnerInviteModel.fromJson(row);
   });
+
+  Future<PartnerInviteModel> issuePartnerInvite() => run(() async {
+    final row = await _client.rpc<Map<String, dynamic>>(
+      'issue_partner_invite',
+    );
+    return PartnerInviteModel.fromJson(row);
+  });
+
+  Future<void> revokePartnerInvite() =>
+      run(() => _client.rpc<void>('revoke_partner_invite'));
 
   /// Devolve o acesso: a senha volta a ser o login — o WhatsApp da pessoa — e
   /// a conta é remarcada como senha inicial. Devolve esse login.

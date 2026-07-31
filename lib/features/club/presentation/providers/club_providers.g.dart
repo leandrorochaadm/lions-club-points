@@ -187,12 +187,20 @@ final class SlugGeneratorProvider
 
 String _$slugGeneratorHash() => r'd0018cf769269a40081f7b9cdfcb959864368895';
 
+/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+/// convite, e não há conta a criar nem a desfazer.
+
 @ProviderFor(registerClub)
 final registerClubProvider = RegisterClubProvider._();
+
+/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+/// convite, e não há conta a criar nem a desfazer.
 
 final class RegisterClubProvider
     extends $FunctionalProvider<RegisterClub, RegisterClub, RegisterClub>
     with $Provider<RegisterClub> {
+  /// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+  /// convite, e não há conta a criar nem a desfazer.
   RegisterClubProvider._()
     : super(
         from: null,
@@ -226,7 +234,96 @@ final class RegisterClubProvider
   }
 }
 
-String _$registerClubHash() => r'6e5c7fd01e86d725635849f70ad52110655a586b';
+String _$registerClubHash() => r'5a632837bb12b7fda8091461776388c0298c95de';
+
+@ProviderFor(acceptInvite)
+final acceptInviteProvider = AcceptInviteProvider._();
+
+final class AcceptInviteProvider
+    extends $FunctionalProvider<AcceptInvite, AcceptInvite, AcceptInvite>
+    with $Provider<AcceptInvite> {
+  AcceptInviteProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'acceptInviteProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$acceptInviteHash();
+
+  @$internal
+  @override
+  $ProviderElement<AcceptInvite> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AcceptInvite create(Ref ref) {
+    return acceptInvite(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AcceptInvite value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AcceptInvite>(value),
+    );
+  }
+}
+
+String _$acceptInviteHash() => r'143bf7a12cbe0c8b5b552d6ce4d36b9bdd126c12';
+
+@ProviderFor(buildInviteMessage)
+final buildInviteMessageProvider = BuildInviteMessageProvider._();
+
+final class BuildInviteMessageProvider
+    extends
+        $FunctionalProvider<
+          BuildInviteMessage,
+          BuildInviteMessage,
+          BuildInviteMessage
+        >
+    with $Provider<BuildInviteMessage> {
+  BuildInviteMessageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'buildInviteMessageProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$buildInviteMessageHash();
+
+  @$internal
+  @override
+  $ProviderElement<BuildInviteMessage> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BuildInviteMessage create(Ref ref) {
+    return buildInviteMessage(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BuildInviteMessage value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BuildInviteMessage>(value),
+    );
+  }
+}
+
+String _$buildInviteMessageHash() =>
+    r'7dc13e6f48b9cfdbe2248c82c91a10d4284a982c';
 
 @ProviderFor(buildAccessMessage)
 final buildAccessMessageProvider = BuildAccessMessageProvider._();
@@ -275,47 +372,6 @@ final class BuildAccessMessageProvider
 
 String _$buildAccessMessageHash() =>
     r'8065fafeb8860281e3817057efee71eb72c4160c';
-
-@ProviderFor(grantAccess)
-final grantAccessProvider = GrantAccessProvider._();
-
-final class GrantAccessProvider
-    extends $FunctionalProvider<GrantAccess, GrantAccess, GrantAccess>
-    with $Provider<GrantAccess> {
-  GrantAccessProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'grantAccessProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$grantAccessHash();
-
-  @$internal
-  @override
-  $ProviderElement<GrantAccess> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  GrantAccess create(Ref ref) {
-    return grantAccess(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GrantAccess value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GrantAccess>(value),
-    );
-  }
-}
-
-String _$grantAccessHash() => r'621354e0fc3679b44a0886a3248e37921801a119';
 
 @ProviderFor(closeYear)
 final closeYearProvider = CloseYearProvider._();
@@ -915,3 +971,166 @@ final class ClubAccessesFamily extends $Family
   @override
   String toString() => r'clubAccessesProvider';
 }
+
+/// Prévia do convite, por código.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+/// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+/// o que fazer com cada estado é a tela, lendo a entidade.
+///
+/// Família por código porque a tela recebe o código pelo endereço, e duas abas
+/// abertas em convites diferentes não podem compartilhar resposta.
+
+@ProviderFor(invitePreview)
+final invitePreviewProvider = InvitePreviewFamily._();
+
+/// Prévia do convite, por código.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+/// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+/// o que fazer com cada estado é a tela, lendo a entidade.
+///
+/// Família por código porque a tela recebe o código pelo endereço, e duas abas
+/// abertas em convites diferentes não podem compartilhar resposta.
+
+final class InvitePreviewProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<InvitePreview>,
+          InvitePreview,
+          FutureOr<InvitePreview>
+        >
+    with $FutureModifier<InvitePreview>, $FutureProvider<InvitePreview> {
+  /// Prévia do convite, por código.
+  ///
+  /// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+  /// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+  /// o que fazer com cada estado é a tela, lendo a entidade.
+  ///
+  /// Família por código porque a tela recebe o código pelo endereço, e duas abas
+  /// abertas em convites diferentes não podem compartilhar resposta.
+  InvitePreviewProvider._({
+    required InvitePreviewFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'invitePreviewProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$invitePreviewHash();
+
+  @override
+  String toString() {
+    return r'invitePreviewProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<InvitePreview> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<InvitePreview> create(Ref ref) {
+    final argument = this.argument as String;
+    return invitePreview(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is InvitePreviewProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$invitePreviewHash() => r'0e66244a1834925cf19768519a64e22f9f8707c5';
+
+/// Prévia do convite, por código.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+/// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+/// o que fazer com cada estado é a tela, lendo a entidade.
+///
+/// Família por código porque a tela recebe o código pelo endereço, e duas abas
+/// abertas em convites diferentes não podem compartilhar resposta.
+
+final class InvitePreviewFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<InvitePreview>, String> {
+  InvitePreviewFamily._()
+    : super(
+        retry: null,
+        name: r'invitePreviewProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Prévia do convite, por código.
+  ///
+  /// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+  /// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+  /// o que fazer com cada estado é a tela, lendo a entidade.
+  ///
+  /// Família por código porque a tela recebe o código pelo endereço, e duas abas
+  /// abertas em convites diferentes não podem compartilhar resposta.
+
+  InvitePreviewProvider call(String code) =>
+      InvitePreviewProvider._(argument: code, from: this);
+
+  @override
+  String toString() => r'invitePreviewProvider';
+}
+
+/// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+
+@ProviderFor(partnerInvite)
+final partnerInviteProvider = PartnerInviteProvider._();
+
+/// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+
+final class PartnerInviteProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<PartnerInvite?>,
+          PartnerInvite?,
+          FutureOr<PartnerInvite?>
+        >
+    with $FutureModifier<PartnerInvite?>, $FutureProvider<PartnerInvite?> {
+  /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+  PartnerInviteProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'partnerInviteProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$partnerInviteHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<PartnerInvite?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<PartnerInvite?> create(Ref ref) {
+    return partnerInvite(ref);
+  }
+}
+
+String _$partnerInviteHash() => r'86cdbdfd10cdfe2a9b0bb5a4278d66e2f6fb7d22';

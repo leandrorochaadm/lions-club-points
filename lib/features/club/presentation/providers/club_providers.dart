@@ -10,7 +10,10 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
-import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -35,29 +38,25 @@ ClubAccessRepository clubAccessRepository(Ref ref) =>
 @riverpod
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
 
+/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+/// convite, e não há conta a criar nem a desfazer.
 @riverpod
-RegisterClub registerClub(Ref ref) {
-  final auth = ref.watch(authRepositoryProvider);
-  return RegisterClub(
-    ref.watch(clubRepositoryProvider),
-    ref.watch(slugGeneratorProvider),
-    auth.signUpWithPassword,
-    // Desfazem a conta do presidente quando o cadastro não chega ao fim:
-    // apagar devolve o número para uma nova tentativa; só sair o deixaria
-    // ocupado. A do secretário não precisa disto — nasce na transação.
-    auth.signOut,
-    auth.deleteOrphanAccount,
-  );
-}
+RegisterClub registerClub(Ref ref) => RegisterClub(
+  ref.watch(clubRepositoryProvider),
+  ref.watch(slugGeneratorProvider),
+);
+
+@riverpod
+AcceptInvite acceptInvite(Ref ref) => AcceptInvite(
+  ref.watch(clubRepositoryProvider),
+  ref.watch(authRepositoryProvider).signUpWithPassword,
+);
+
+@riverpod
+BuildInviteMessage buildInviteMessage(Ref ref) => const BuildInviteMessage();
 
 @riverpod
 BuildAccessMessage buildAccessMessage(Ref ref) => const BuildAccessMessage();
-
-@riverpod
-GrantAccess grantAccess(Ref ref) => GrantAccess(
-  ref.watch(clubAccessRepositoryProvider),
-  ref.watch(authRepositoryProvider).createAccountFor,
-);
 
 @riverpod
 CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));
@@ -101,3 +100,20 @@ Future<YearStatus> publicYearStatus(Ref ref, String slug, LionsYear year) =>
 @riverpod
 Future<List<ClubAccess>> clubAccesses(Ref ref, String clubId) =>
     ref.watch(clubAccessRepositoryProvider).list(clubId).unwrap();
+
+/// Prévia do convite, por código.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o provider fala
+/// com o repositório direto, e o `.unwrap()` é a fronteira inteira. Quem decide
+/// o que fazer com cada estado é a tela, lendo a entidade.
+///
+/// Família por código porque a tela recebe o código pelo endereço, e duas abas
+/// abertas em convites diferentes não podem compartilhar resposta.
+@riverpod
+Future<InvitePreview> invitePreview(Ref ref, String code) =>
+    ref.watch(clubRepositoryProvider).invitePreview(code).unwrap();
+
+/// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+@riverpod
+Future<PartnerInvite?> partnerInvite(Ref ref) =>
+    ref.watch(clubAccessRepositoryProvider).partnerInvite().unwrap();

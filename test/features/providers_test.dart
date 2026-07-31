@@ -18,6 +18,11 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -101,10 +106,25 @@ class _FakeClubRepository implements ClubRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async => const Result.success(ClubRegistration(club: _club, secretaryHasAccess: true));
+  }) async => const Result.success(
+    ClubRegistration(
+      club: _club,
+      partnerInvite: PartnerInvite(
+        code: 'LIONS-3F8PQR',
+        role: ClubRole.secretary,
+      ),
+    ),
+  );
+
+  @override
+  Future<Result<InvitePreview>> invitePreview(String code) async =>
+      const Result.success(
+        InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
+      );
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
+      const Result.success(null);
 }
 
 class _FakeRankingRepository implements RankingRepository {

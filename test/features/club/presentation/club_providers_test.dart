@@ -17,7 +17,13 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
-import 'package:lions_club_points/features/club/domain/usecases/grant_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -94,12 +100,16 @@ void main() {
       );
     });
 
-    test(
-      'grantAccess compõe o repositório de acessos e a criação de conta',
-      () {
-        expect(container.read(grantAccessProvider), isA<GrantAccess>());
-      },
-    );
+    test('acceptInvite compõe o repositório e a criação de conta', () {
+      expect(container.read(acceptInviteProvider), isA<AcceptInvite>());
+    });
+
+    test('buildInviteMessage devolve o caso de uso do domínio', () {
+      expect(
+        container.read(buildInviteMessageProvider),
+        isA<BuildInviteMessage>(),
+      );
+    });
 
     test('closeYear compõe o repositório do clube', () {
       expect(container.read(closeYearProvider), isA<CloseYear>());
@@ -183,10 +193,13 @@ void main() {
   });
 }
 
+const _invite = PartnerInvite(code: 'LIONS-3F8PQR', role: ClubRole.secretary);
+
 /// Repositório que só devolve sucesso — o foco do teste é a fronteira do
 /// provider, não a regra de negócio do repositório.
 class _SpyRepository implements ClubRepository, ClubAccessRepository {
   String? slugPedido;
+  String? codigoPedido;
 
   @override
   Future<Result<Club>> currentClub() async => const Result.success(_club);
@@ -223,22 +236,37 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
   Future<Result<ClubRegistration>> register({
     required ClubDraft draft,
     required String slug,
-    required String presidentMemberName,
-    required String secretaryMemberName,
-    String? secretaryLogin,
-  }) async => const Result.success(ClubRegistration(club: _club, secretaryHasAccess: true));
+  }) async => const Result.success(
+    ClubRegistration(club: _club, partnerInvite: _invite),
+  );
+
+  @override
+  Future<Result<InvitePreview>> invitePreview(String code) async {
+    codigoPedido = code;
+    return const Result.success(
+      InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
+    );
+  }
+
+  @override
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
+      const Result.success(null);
+
+  @override
+  Future<Result<PartnerInvite?>> partnerInvite() async =>
+      const Result<PartnerInvite?>.success(_invite);
+
+  @override
+  Future<Result<PartnerInvite>> issuePartnerInvite() async =>
+      const Result.success(_invite);
+
+  @override
+  Future<Result<void>> revokePartnerInvite() async =>
+      const Result.success(null);
 
   @override
   Future<Result<List<ClubAccess>>> list(String clubId) async =>
       const Result.success([]);
-
-  @override
-  Future<Result<void>> grant({
-    required String clubId,
-    required ClubRole role,
-    required String memberId,
-    required String authUserId,
-  }) async => const Result.success(null);
 
   @override
   Future<Result<void>> transfer({

@@ -10,7 +10,10 @@ import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dar
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
+import 'package:lions_club_points/features/club/data/models/invite_models.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/members/data/datasources/member_remote_data_source.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
@@ -65,10 +68,21 @@ const _draft = ClubDraft(
   district: 'LD-4',
   cnpj: '12345678000195',
   address: 'Rua X',
-  presidentName: 'Maria Silva',
-  presidentWhatsApp: '69999990001',
-  secretaryName: 'Carlos Souza',
-  secretaryWhatsApp: '69999990002',
+);
+
+const _partnerInviteModel = PartnerInviteModel(
+  code: 'LIONS-3F8PQR',
+  role: 'secretary',
+);
+
+const _inviteSignUp = InviteSignUp(
+  code: 'LIONS-7K2MPX',
+  fullName: 'Carlos Souza',
+  whatsApp: '(69) 99999-0002',
+  password: 'reuniao2026',
+  confirmation: 'reuniao2026',
+  kind: InviteKind.partner,
+  role: ClubRole.secretary,
 );
 
 void main() {
@@ -430,21 +444,12 @@ void main() {
     test('CNPJ repetido avisa que o clube já está na plataforma', () async {
       final remote = _MockClubDataSource();
       when(
-        () => remote.register(
-          club: any(named: 'club'),
-          presidentFirstName: any(named: 'presidentFirstName'),
-          presidentLastName: any(named: 'presidentLastName'),
-          secretaryFirstName: any(named: 'secretaryFirstName'),
-          secretaryLastName: any(named: 'secretaryLastName'),
-          secretaryLogin: any(named: 'secretaryLogin'),
-        ),
+        () => remote.register(club: any(named: 'club')),
       ).thenThrow(const DuplicateException(field: 'cnpj'));
 
       final result = await ClubRepositoryImpl(remote).register(
         draft: _draft,
         slug: 'lions-ji-parana-7k2m',
-        presidentMemberName: 'Maria Silva',
-        secretaryMemberName: 'Carlos Souza',
       );
 
       expect(result.failureOrNull!.message, contains('já está na plataforma'));
@@ -452,42 +457,118 @@ void main() {
       expect(result.failureOrNull!.message, contains('próprio clube'));
     });
 
-    test(
-      'o presidente entra na lista com nome e sobrenome separados',
-      () async {
-        final remote = _MockClubDataSource();
-        when(
-          () => remote.register(
-            club: any(named: 'club'),
-            presidentFirstName: any(named: 'presidentFirstName'),
-            presidentLastName: any(named: 'presidentLastName'),
-            secretaryFirstName: any(named: 'secretaryFirstName'),
-            secretaryLastName: any(named: 'secretaryLastName'),
-            secretaryLogin: any(named: 'secretaryLogin'),
-          ),
-        ).thenAnswer(
-          (_) async => (club: _clubModel, secretaryAccess: true),
-        );
+    test('outra coluna única sai genérica, sem apontar campo', () async {
+      // O slug também é único, e dizer qual dado colidiu confirmaria a
+      // existência de um cadastro alheio a quem só está preenchendo um
+      // formulário.
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.register(club: any(named: 'club')),
+      ).thenThrow(const DuplicateException(field: 'slug'));
 
-        await ClubRepositoryImpl(remote).register(
-          draft: _draft,
-          slug: 'lions-ji-parana-7k2m',
-          presidentMemberName: 'Vera Lúcia do Prado',
-          secretaryMemberName: 'Tiago Melo',
-        );
+      final result = await ClubRepositoryImpl(remote).register(
+        draft: _draft,
+        slug: 'lions-ji-parana-7k2m',
+      );
 
-        verify(
-          () => remote.register(
-            club: any(named: 'club'),
-            presidentFirstName: 'Vera',
-            presidentLastName: 'Lúcia do Prado',
-            secretaryFirstName: 'Tiago',
-            secretaryLastName: 'Melo',
-            secretaryLogin: any(named: 'secretaryLogin'),
-          ),
-        ).called(1);
-      },
-    );
+      final failure = result.failureOrNull! as Duplicate;
+      expect(failure.field, isNull);
+      expect(failure.message, isNot(contains('slug')));
+    });
+
+    test('o convite do outro cargo sobe convertido em entidade', () async {
+      final remote = _MockClubDataSource();
+      when(() => remote.register(club: any(named: 'club'))).thenAnswer(
+        (_) async => (club: _clubModel, partnerInvite: _partnerInviteModel),
+      );
+
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
+
+      expect(result.valueOrNull!.partnerInvite.code, 'LIONS-3F8PQR');
+      expect(result.valueOrNull!.partnerInvite.role, ClubRole.secretary);
+    });
+
+    test('o aceite separa nome e sobrenome e normaliza o número', () async {
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.acceptInvite(
+          code: any(named: 'code'),
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          whatsApp: any(named: 'whatsApp'),
+          role: any(named: 'role'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await ClubRepositoryImpl(remote).acceptInvite(_inviteSignUp);
+
+      verify(
+        () => remote.acceptInvite(
+          code: 'LIONS-7K2MPX',
+          firstName: 'Carlos',
+          lastName: 'Souza',
+          whatsApp: '69999990002',
+          role: 'secretary',
+        ),
+      ).called(1);
+    });
+
+    test('nome já usado no clube aponta o campo, sem dizer de quem é', () async {
+      // Confirmar o nome do outro dirigente a quem está preenchendo um
+      // formulário entregaria dado de terceiro. A mensagem pede a conferência
+      // e para aí.
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.acceptInvite(
+          code: any(named: 'code'),
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          whatsApp: any(named: 'whatsApp'),
+          role: any(named: 'role'),
+        ),
+      ).thenThrow(const DuplicateException());
+
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).acceptInvite(_inviteSignUp);
+
+      final failure = result.failureOrNull! as Duplicate;
+      expect(failure.field, InviteSignUpFields.fullName);
+      expect(failure.message, isNot(contains('Carlos')));
+    });
+
+    test('convite inválido sobe como falha tipada', () async {
+      final remote = _MockClubDataSource();
+      when(
+        () => remote.invitePreview(any()),
+      ).thenThrow(const InvalidInviteException());
+
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).invitePreview('LIONS-7K2MPX');
+
+      expect(result.failureOrNull, isA<InvalidInvite>());
+    });
+
+    test('a prévia chega convertida em entidade', () async {
+      final remote = _MockClubDataSource();
+      when(() => remote.invitePreview('LIONS-7K2MPX')).thenAnswer(
+        (_) async => const InvitePreviewModel(
+          status: 'valid',
+          kind: 'founder',
+          clubName: null,
+        ),
+      );
+
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).invitePreview('LIONS-7K2MPX');
+
+      expect(result.valueOrNull!.canSignUp, isTrue);
+      expect(result.valueOrNull!.needsClub, isTrue);
+    });
 
     test('ano sem registro é ano aberto, não dado faltando', () async {
       final remote = _MockClubDataSource();

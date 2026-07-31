@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/invite_models.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
@@ -67,10 +71,6 @@ void main() {
         district: 'LD-4',
         cnpj: '98765432000110',
         address: 'Rua X',
-        presidentName: 'Joana Ribeiro',
-        presidentWhatsApp: '69999990003',
-        secretaryName: 'Tiago Melo',
-        secretaryWhatsApp: '69999990004',
       );
 
       final body = ClubModel.fromDraft(
@@ -81,7 +81,14 @@ void main() {
       expect(body.containsKey('id'), isFalse);
       expect(body.containsKey('blocked_at'), isFalse);
       expect(body['slug'], 'lions-cacoal-3p9x');
-      expect(body['president_whatsapp'], '69999990003');
+      // **Os quatro campos de pessoa saem vazios**, e não é omissão: quem os
+      // preenche é o banco, a partir da linha do convite. Mandar daqui um nome
+      // digitado no formulário era o que permitia cadastrar clube em nome de
+      // terceiros.
+      expect(body['president_name'], '');
+      expect(body['president_whatsapp'], '');
+      expect(body['secretary_name'], '');
+      expect(body['secretary_whatsapp'], '');
     });
 
     test('ida e volta preserva os campos', () {
@@ -303,4 +310,55 @@ void main() {
       expect(model.toJson()['closed_at'], isNull);
     });
   });
+
+  group('convite', () {
+    test('a prévia lê o estado e o clube', () {
+      final model = InvitePreviewModel.fromJson(const {
+        'status': 'claimed_by_me',
+        'kind': 'founder',
+        'role': 'president',
+        'club_name': 'Lions Clube Modelo',
+        'club_id': 'c1',
+      });
+
+      final entity = model.toEntity();
+      expect(entity.status, InviteStatus.claimedByMe);
+      expect(entity.kind, InviteKind.founder);
+      expect(entity.role, ClubRole.president);
+      expect(entity.clubName, 'Lions Clube Modelo');
+      expect(entity.needsClub, isFalse);
+    });
+
+    test('estado de recusa vem só com o estado, e isso precisa ser lido', () {
+      // A função não manda `kind`, `role` nem clube nos estados de recusa: quem
+      // não vai prosseguir não precisa saber de que clube se tratava. Se o
+      // model exigisse esses campos, a tela quebraria justamente no caso de
+      // erro.
+      final entity = InvitePreviewModel.fromJson(const {
+        'status': 'unknown',
+      }).toEntity();
+
+      expect(entity.status, InviteStatus.unknown);
+      expect(entity.clubName, isNull);
+      expect(entity.clubId, isNull);
+      expect(entity.canSignUp, isFalse);
+    });
+
+    test('o convite pendente lê código, cargo e prazo', () {
+      final entity = PartnerInviteModel.fromJson(const {
+        'code': 'LIONS-3F8PQR',
+        'kind': 'partner',
+        'role': 'secretary',
+        'expires_at': '2026-08-07T00:00:00.000Z',
+        'claimed_at': null,
+      }).toEntity();
+
+      expect(entity.code, 'LIONS-3F8PQR');
+      expect(entity.role, ClubRole.secretary);
+      expect(entity.claimedAt, isNull);
+      expect(entity.isPending(DateTime.utc(2026, 8, 1)), isTrue);
+      expect(entity.isPending(DateTime.utc(2026, 8, 8)), isFalse);
+    });
+  });
+
 }

@@ -22,6 +22,7 @@ import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entry_
 import 'package:lions_club_points/features/bonus/presentation/pages/bonus_reasons_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
+import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
@@ -87,6 +88,13 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.home,
         builder: (context, state) => const LoginPage(),
+      ),
+      // O código vem na consulta, não no caminho: é o formato do link que
+      // circula no WhatsApp, e ele precisa sobreviver a ser colado inteiro.
+      GoRoute(
+        path: Routes.invite,
+        builder: (context, state) =>
+            InvitePage(code: state.uri.queryParameters['convite']),
       ),
       GoRoute(
         path: Routes.registerClub,

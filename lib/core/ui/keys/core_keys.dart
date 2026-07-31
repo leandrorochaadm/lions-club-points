@@ -41,6 +41,9 @@ abstract final class StateViewsKeys {
 
 /// Chaves de `NoClubView`.
 abstract final class NoClubViewKeys {
+  /// Ação principal: seguir para o cadastro do clube. É o caminho de quem
+  /// criou a conta pelo convite e parou no meio.
+  static const Key registerClub = Key('no-club-view-register-club');
   static const Key signOut = Key('no-club-view-sign-out');
 }
 

@@ -161,6 +161,10 @@ abstract final class S {
   static const String division = 'Divisão';
   static const String district = 'Distrito';
   static const String fullAddress = 'Endereço completo';
+  /// Os dois cabeçalhos saíram do formulário do clube. **Ficam aqui de
+  /// propósito**: é por eles que o teste afirma que os campos de pessoa não
+  /// existem mais. Constante apagada tornaria esse teste impossível de
+  /// escrever, e a volta dos campos passaria despercebida.
   static const String presidentSection = 'PRESIDENTE';
   static const String secretarySection = 'SECRETÁRIO';
   static const String name = 'Nome';
@@ -182,22 +186,16 @@ abstract final class S {
   /// ordenada pelo sobrenome — só o primeiro nome não serve.
   static const String needsFullName = 'Informe o nome e o sobrenome.';
   static const String fullNameHint = 'Nome e sobrenome';
-  static const String sameWhatsApp =
-      'O secretário precisa de um WhatsApp diferente do presidente: são dois '
-      'acessos, um para cada um.';
-  /// Recusa do número do secretário — mesma discrição do resto: não confirma
-  /// que existe conta com aquele número.
-  static const String secretaryWhatsAppTaken =
-      'Não foi possível criar o acesso do secretário com este número. Confira '
-      'o número; se ele já tem acesso a um clube, o cadastro precisa de outro.';
-  static const String sameName =
-      'Já existe um associado com este nome. Informe o nome completo do '
-      'secretário.';
+  // As três recusas que comparavam presidente e secretário saíram junto com os
+  // campos: com o convite, os dois nunca preenchem o mesmo formulário. Mesmo
+  // número virou impossível por construção (o login **é** o número), e mesmo
+  // nome completo é recusado pela unicidade em `member` — ver `inviteNameTaken`.
   static const String invalidUsername =
       'Use só letras, números, ponto, hífen ou traço baixo.';
 
   static const String registerClubFootnote =
-      'Você entrará como presidente e poderá dar acesso ao secretário depois.';
+      'Ao terminar, você recebe um convite para mandar à outra pessoa do '
+      'clube. Ela cria o acesso dela com uma senha só dela.';
   static const String registerAndStart = 'Cadastrar e começar';
   static const String clubAlreadyRegistered =
       'Este clube já está na plataforma. Procure quem tem o acesso dentro do '
@@ -211,6 +209,62 @@ abstract final class S {
   /// tentaria de novo indefinidamente, sem entender que o clube já está lá.
   static const String registerClubFailed =
       'Não foi possível concluir o cadastro. Confira os dados e tente de novo.';
+
+  static const String invalidState = 'UF inválida.';
+
+  // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
+  static const String inviteTitle = 'Criar meu acesso';
+  static const String inviteCodeLabel = 'Convite';
+  static const String inviteRoleQuestion = 'Meu cargo no clube';
+  static const String inviteInvalid =
+      'Este convite não é válido. Confira se abriu o link que você recebeu, '
+      'ou peça um novo.';
+  static const String inviteExpired =
+      'Este convite venceu. Peça um novo a quem enviou o link.';
+  static const String inviteAlreadyUsed =
+      'Este convite já foi usado. Se o acesso é seu, entre com o seu WhatsApp '
+      'e a sua senha.';
+  static const String inviteAlreadyYours =
+      'Você já criou o seu acesso com este convite.';
+
+  /// Texto próprio, e não o [signIn] que já existe: aquele é o rótulo do botão
+  /// que envia o formulário de entrada, e reaproveitá-lo aqui acoplaria dois
+  /// botões sem relação nenhuma.
+  static const String goToSignIn = 'Ir para a entrada';
+  static const String continueLabel = 'Continuar';
+  static const String inviteNoCode =
+      'Não tem um convite? Fale com quem administra a plataforma.';
+  static const String inviteForClub = 'Você foi convidado para o ';
+  static const String inviteChooseRole =
+      'Escolha o cargo que você ocupa. Os dois têm as mesmas permissões — o '
+      'cargo aparece na tela de acessos e tira você do ranking do ano.';
+  static const String invitePasswordHint =
+      'Escolha uma senha só sua, que você lembre.';
+  static const String confirmNewPassword = 'Repita a senha';
+  static const String haveInvite = 'Tenho um convite';
+
+  /// Colisão de nome completo dentro do clube, dita **sem** revelar quem já
+  /// está lá: confirmar o nome do outro dirigente a quem só está preenchendo
+  /// um formulário entregaria dado de terceiro.
+  static const String inviteNameTaken =
+      'Já existe um associado com este nome no clube. Confira o seu nome '
+      'completo.';
+
+  // ── Convite do outro dirigente ───────────────────────────────────────────
+  static const String partnerInviteTitle = 'Convite do outro dirigente';
+  static const String partnerInvitePending =
+      'Convite enviado, aguardando o aceite.';
+  static const String partnerInviteExpired = 'O convite venceu. Emita outro.';
+  static const String partnerInviteNone = 'Ninguém foi convidado ainda.';
+  static const String copyInvite = 'Copiar convite';
+  static const String revokeInvite = 'Cancelar convite';
+  static const String issueInvite = 'Emitir novo convite';
+  static const String inviteCopied = 'Convite copiado. Cole no WhatsApp.';
+  static const String inviteCreatedLater = 'Depois';
+  static const String noClubRegisterClub = 'Cadastrar meu clube';
+
+  static String inviteCreatedTitle(String roleLabel) =>
+      'Convite do $roleLabel';
 
   // ── Tela 7 — Instalar no celular ─────────────────────────────────────────
   static const String installTitle = 'Instalar no celular';
