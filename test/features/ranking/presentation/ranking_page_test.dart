@@ -237,7 +237,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Lions Clube de Ji-Paraná'), findsOneWidget);
+    // Nome curto no cabeçalho — ver `Club.shortName`.
+    expect(find.text('Ji-Paraná'), findsOneWidget);
     expect(find.text('Ranking 2026-2027'), findsOneWidget);
     expect(_rows, findsNWidgets(5));
   });

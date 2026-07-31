@@ -361,4 +361,35 @@ void main() {
     expect(_club.isBlocked, isFalse);
     expect(_club.copyWith(blockedAt: DateTime(2026, 8)).isBlocked, isTrue);
   });
+
+  group('nome curto para o cabeçalho', () {
+    String short(String name) => _club.copyWith(name: name).shortName;
+
+    test('tira o prefixo institucional, em qualquer das formas', () {
+      expect(short('Lions Clube Ji-Paraná'), 'Ji-Paraná');
+      expect(short('Lions Club Ji-Paraná'), 'Ji-Paraná');
+      expect(short('LIONS CLUBE  Ji-Paraná'), 'Ji-Paraná');
+      expect(short('Lions Ji-Paraná Centro'), 'Ji-Paraná Centro');
+      expect(short('Lions Clube de Ji-Paraná'), 'Ji-Paraná');
+      expect(short('Lions Clube do Cacoal'), 'Cacoal');
+    });
+
+    test('separador depois do prefixo não sobra', () {
+      expect(short('Lions Clube - Ji-Paraná'), 'Ji-Paraná');
+      expect(short('Lions Clube: Ji-Paraná'), 'Ji-Paraná');
+    });
+
+    test('nome sem prefixo, ou só o prefixo, volta como veio', () {
+      expect(short('Ji-Paraná'), 'Ji-Paraná');
+      expect(short('Lions Clube'), 'Lions Clube');
+      expect(short('Lions'), 'Lions');
+    });
+
+    test('o nome por extenso continua intacto — é o que sai do app', () {
+      expect(
+        _club.copyWith(name: 'Lions Clube Ji-Paraná').name,
+        'Lions Clube Ji-Paraná',
+      );
+    });
+  });
 }

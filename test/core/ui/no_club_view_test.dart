@@ -195,7 +195,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NoClubView), findsNothing);
-    expect(find.text('Lions Clube Modelo'), findsOneWidget);
+    // Cabeçalho traz o nome curto: o prefixo `Lions Clube` não cabe em 360 px.
+    expect(find.text('Modelo'), findsOneWidget);
   });
 
   testWidgets('o desvio vale para qualquer tela, não só o ranking', (

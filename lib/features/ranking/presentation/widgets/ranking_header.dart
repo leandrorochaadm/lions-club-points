@@ -11,6 +11,9 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 ///
 /// Sem brasão: dentro do sistema o cabeçalho traz só o nome do clube em texto —
 /// cada pixel de altura no topo é um nome a menos visível na lista.
+///
+/// `clubName` recebe `Club.shortName`, não `Club.name`: em 360 px o prefixo
+/// `Lions Clube` empurraria para as reticências a parte que identifica o clube.
 class RankingTitle extends StatelessWidget {
   const RankingTitle({required this.clubName, required this.year, super.key});
 

@@ -37,4 +37,28 @@ abstract class Club with _$Club {
   /// Clube bloqueado: ninguém lança e o ranking sai do ar. Nenhum dado é
   /// apagado.
   bool get isBlocked => blockedAt != null;
+
+  /// `Ji-Paraná` — o nome sem o prefixo institucional (`Lions Clube de`,
+  /// `Lions Club`, `Lions`), para o cabeçalho.
+  ///
+  /// O prefixo é igual em todo clube: na tela de referência de 360 px ele só
+  /// consome largura e empurra para as reticências justamente a parte que
+  /// identifica o clube. Onde o nome sai do app — texto do WhatsApp, convite de
+  /// acesso — use [name], que é o nome por extenso.
+  ///
+  /// Nome fora do padrão (ou que é só o prefixo) volta como veio: melhor um
+  /// título longo que um título vazio.
+  String get shortName {
+    final short = name
+        .replaceFirst(
+          RegExp(
+            r'^\s*lions(\s+clube?s?)?(\s+d[eao]s?)?\b',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceFirst(RegExp(r'^[\s\-–—:]+'), '')
+        .trim();
+    return short.isEmpty ? name.trim() : short;
+  }
 }

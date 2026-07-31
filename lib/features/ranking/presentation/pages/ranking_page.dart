@@ -44,7 +44,7 @@ class PublicRankingPage extends ConsumerWidget {
       value: club,
       onRetry: () => ref.invalidate(publicClubProvider(slug)),
       data: (club) => _RankingScaffold(
-        clubName: club.name,
+        clubName: club.shortName,
         year: year,
         years: ref.watch(publicClubYearsProvider(slug)),
         ranking: ref.watch(publicRankingProvider(slug, year)),
@@ -78,7 +78,7 @@ class ClubRankingPage extends ConsumerWidget {
       value: club,
       onRetry: () => ref.invalidate(currentClubProvider),
       data: (club) => _RankingScaffold(
-        clubName: club.name,
+        clubName: club.shortName,
         year: selectedYear,
         years: ref.watch(clubYearsProvider(club.id)),
         ranking: ref.watch(clubRankingProvider(club.id, selectedYear)),
