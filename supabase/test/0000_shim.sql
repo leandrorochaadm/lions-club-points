@@ -18,8 +18,7 @@
 -- ============================================================================
 
 -- **No schema `extensions`, como no Supabase.** Instalada em `public`, o
--- `extensions.crypt(...)` de `reset_club_access` e de `create_login` falha
--- aqui e funciona lá — a pior espécie de diferença entre teste e produção. O
+-- `extensions.crypt(...)` de `reset_club_access` falha aqui e funciona lá — a pior espécie de diferença entre teste e produção. O
 -- projeto hospedado põe a `pgcrypto` em `extensions`, e é por isso que as duas
 -- funções trazem esse schema no `search_path`.
 create schema if not exists extensions;
@@ -50,14 +49,14 @@ $$;
 
 create schema if not exists auth;
 
--- As colunas que o esquema do projeto referencia — e agora também as que ele
--- **escreve**: a partir da `0013` a conta do secretário nasce aqui dentro, na
--- transação do cadastro, e a `0008` já escrevia `encrypted_password`.
+-- As colunas que o esquema do projeto referencia — e as que ele **escreve**:
+-- `reset_club_access`, na `0008`, grava `encrypted_password` e
+-- `raw_user_meta_data`.
 --
 -- Copiadas do projeto hospedado (`information_schema.columns`), com os mesmos
--- padrões. As quatro colunas de token não têm padrão lá e precisam de string
--- vazia: é o que `create_login` preenche, e é justamente o que este shim tem
--- de reproduzir para o teste valer alguma coisa.
+-- padrões. A tabela continua completa de propósito: a partir da `0014` nada
+-- mais cria conta pelo banco, mas encolhê-la aqui só criaria uma diferença a
+-- mais entre teste e produção, sem ganho nenhum.
 create table if not exists auth.users (
   instance_id                 uuid,
   id                          uuid primary key default gen_random_uuid(),
@@ -94,25 +93,6 @@ create table if not exists auth.users (
   is_sso_user                 boolean not null default false,
   deleted_at                  timestamptz,
   is_anonymous                boolean not null default false
-);
-
--- Acompanha `auth.users`: as versões recentes do GoTrue esperam uma identidade
--- para a entrada por senha, e `create_login` cria as duas juntas.
---
--- `email` é **coluna gerada** no projeto hospedado — um `insert` que a
--- preencha é recusado. Reproduzida aqui como gerada pelo mesmo motivo: é o
--- tipo de diferença que faria o teste passar e a produção falhar.
-create table if not exists auth.identities (
-  provider_id     text not null,
-  user_id         uuid not null references auth.users(id) on delete cascade,
-  identity_data   jsonb not null,
-  provider        text not null,
-  last_sign_in_at timestamptz,
-  created_at      timestamptz,
-  updated_at      timestamptz,
-  email           text generated always as (lower(identity_data ->> 'email')) stored,
-  id              uuid primary key default gen_random_uuid(),
-  unique (provider_id, provider)
 );
 
 -- Identidade da sessão.

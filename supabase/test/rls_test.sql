@@ -505,7 +505,12 @@ begin
        'public_club', 'public_ranking', 'public_years', 'public_points_table',
        'public_year_status', 'public_statement', 'public_statement_header',
        -- Cálculo de data, sem acesso a dado.
-       'lions_year'
+       'lions_year',
+       -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
+       -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
+       -- código por vez, nunca lista, e o código tem seis caracteres num
+       -- alfabeto de 31 justamente porque ela é um oráculo exposto.
+       'invite_preview'
      );
 
   if v_leaked is not null then
@@ -598,20 +603,97 @@ $$;
 reset role;
 select set_config('request.jwt.claims', null, true);
 
--- ── O cadastro do clube, do começo ao fim ───────────────────────────────────
+-- ============================================================================
+-- Grupo 5 — O cadastro por convite, do link ao segundo dirigente
 --
--- Cobre o que a `0013` trouxe para dentro da transação: a conta do secretário
--- nasce aqui, junto com o clube. São três coisas que só a execução prova —
--- que a conta é criada com o formato que o provedor de autenticação espera,
--- que o número repetido é recusado, e que a recusa **não deixa nada para
--- trás**.
+-- Substitui o grupo do cadastro em uma etapa, que a `0014` encerrou. O que só a
+-- execução prova: que o convite é de uso único, que a recusa não deixa nada
+-- para trás, que o fundador escolhe o próprio cargo, e que a prévia não conta
+-- a um estranho o que ele não precisa saber.
+--
+-- Os `raise exception 'FALHOU: ...'` seguem a convenção do arquivo; os blocos
+-- de recusa capturam o `errcode` específico e deixam qualquer outro subir, para
+-- que "recusou" nunca seja confundido com "recusou pelo motivo errado".
+-- ============================================================================
 
--- Uma conta de presidente, como o aplicativo cria antes de chamar a função.
-insert into auth.users (id, email, aud, role, is_sso_user, is_anonymous)
-values (
-  '00000000-0000-0000-0000-0000000000c1', 'presidente-novo@clube.invalid',
-  'authenticated', 'authenticated', false, false
-);
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Três contas, como o provedor de autenticação as cria: fundador, segundo
+-- dirigente, e um terceiro que serve de estranho nos casos de prévia.
+insert into auth.users (id, email, aud, role, is_sso_user, is_anonymous) values
+  ('00000000-0000-0000-0000-0000000000c1', 'fundador@clube.invalid',
+   'authenticated', 'authenticated', false, false),
+  ('00000000-0000-0000-0000-0000000000c2', 'parceiro@clube.invalid',
+   'authenticated', 'authenticated', false, false),
+  ('00000000-0000-0000-0000-0000000000c3', 'estranho@clube.invalid',
+   'authenticated', 'authenticated', false, false),
+  ('00000000-0000-0000-0000-0000000000c4', 'sem-clube@clube.invalid',
+   'authenticated', 'authenticated', false, false);
+
+-- Os convites que o administrador emitiria no SQL Editor, mais os dois casos
+-- de borda que precisam existir prontos.
+insert into club_invite (code, kind, note, expires_at, revoked_at) values
+  ('LIONS-AAAAAA', 'founder', 'fundador do teste', now() + interval '30 days', null),
+  ('LIONS-BBBBBB', 'founder', 'primeiro do sem-clube', now() + interval '30 days', null),
+  ('LIONS-CCCCCC', 'founder', 'segundo do sem-clube', now() + interval '30 days', null),
+  ('LIONS-DDDDDD', 'founder', 'vencido', now() - interval '1 day', null),
+  ('LIONS-EEEEEE', 'founder', 'revogado', now() + interval '30 days', now());
+
+-- ── A prévia, vista pelo visitante anônimo ──────────────────────────────────
+--
+-- É como a tela do convite a consulta: quem abre o link ainda não tem conta.
+
+set local role anon;
+
+do $$
+declare v jsonb;
+begin
+  v := invite_preview('LIONS-AAAAAA');
+  if v ->> 'status' <> 'valid' then
+    raise exception 'FALHOU: convite em circulação não veio como válido: %', v;
+  end if;
+  if v ->> 'kind' <> 'founder' then
+    raise exception 'FALHOU: a prévia não disse que o convite é de fundador.';
+  end if;
+  -- Convite `founder` não define cargo: quem aceita escolhe.
+  if v ->> 'role' is not null then
+    raise exception 'FALHOU: convite de fundador chegou com cargo definido.';
+  end if;
+
+  -- Código inexistente e código revogado respondem **igual**, de propósito:
+  -- separá-los confirmaria a um estranho que aquele código existiu um dia.
+  if invite_preview('LIONS-ZZZZZZ') ->> 'status' <> 'unknown' then
+    raise exception 'FALHOU: código inexistente não veio como desconhecido.';
+  end if;
+  if invite_preview('LIONS-EEEEEE') ->> 'status' <> 'unknown' then
+    raise exception
+      'FALHOU: convite revogado se distinguiu do inexistente — a diferença '
+      'confirma a um estranho que o código existiu.';
+  end if;
+
+  if invite_preview('LIONS-DDDDDD') ->> 'status' <> 'expired' then
+    raise exception 'FALHOU: convite vencido não veio como vencido.';
+  end if;
+
+  -- Nenhum dos estados de recusa conta de que clube se tratava.
+  if invite_preview('LIONS-DDDDDD') ? 'club_name'
+     or invite_preview('LIONS-EEEEEE') ? 'club_id' then
+    raise exception
+      'FALHOU: a prévia entregou dados do clube a quem não vai prosseguir.';
+  end if;
+
+  -- Espaço e minúscula no meio do caminho não podem invalidar o convite: o
+  -- código viaja no link, mas às vezes é colado à mão.
+  if invite_preview('  lions-aaaaaa ') ->> 'status' <> 'valid' then
+    raise exception 'FALHOU: a prévia não normalizou o código recebido.';
+  end if;
+end;
+$$;
+
+reset role;
+
+-- ── O aceite do convite de fundador ─────────────────────────────────────────
 
 select set_config(
   'request.jwt.claims',
@@ -620,135 +702,160 @@ select set_config(
 );
 set local role authenticated;
 
--- A chamada roda como `authenticated`, que é como o aplicativo chama. As
--- conferências vêm depois, **fora desse papel**: no Supabase `authenticated`
--- não lê `auth.users`, e é justamente essa restrição que o teste precisa
--- respeitar para não afirmar mais do que a produção permite.
 do $$
-declare
-  v_resposta jsonb;
+declare v jsonb;
 begin
-  v_resposta := register_club(
-    'Lions Clube do Teste', 'Ji-Paraná', 'RO', 'A', 'LD-4',
-    '99888777000166', 'Rua do Teste, 1',
-    'Ana Souza', '69999990101',
-    'Carlos Lima', '69999990102',
-    'lions-clube-do-teste-9z9z',
-    'Ana', 'Souza', 'Carlos', 'Lima',
-    '69999990102@clube.invalid', '69999990102'
-  );
+  -- **O fundador escolhe o próprio cargo.** Aqui ele é secretário, que é o
+  -- caso comum em clube pequeno: quem opera o sistema não é o presidente.
+  v := accept_invite('LIONS-AAAAAA', 'Ana', 'Souza', '(69) 99999-0101', 'secretary');
 
-  if not (v_resposta -> 'secretary_access')::boolean then
+  if v ->> 'kind' <> 'founder' or v ->> 'role' <> 'secretary' then
+    raise exception 'FALHOU: o aceite não devolveu o convite de fundador: %', v;
+  end if;
+  if v ->> 'club_id' is not null then
     raise exception
-      'FALHOU: o cadastro não deu acesso ao secretário — é o que a tela lê '
-      'para dizer que ele já pode entrar.';
-  end if;
-
-  perform set_config(
-    'test.club_novo', v_resposta -> 'club' ->> 'id', true
-  );
-end;
-$$;
-
-reset role;
-
-do $$
-declare
-  n      int;
-  v_club uuid := current_setting('test.club_novo')::uuid;
-begin
-  -- A conta do secretário nasceu, e com o que o GoTrue exige para a entrada.
-  select count(*) into n
-    from auth.users u
-   where u.email = '69999990102@clube.invalid'
-     and u.encrypted_password is not null
-     and u.email_confirmed_at is not null
-     -- As quatro colunas de token: `null` faz o GoTrue falhar com
-     -- "Database error querying schema", que não diz nada sobre a causa.
-     and u.confirmation_token = ''
-     and u.recovery_token = ''
-     and u.email_change = ''
-     and u.email_change_token_new = ''
-     -- A marcação que obriga a trocar a senha inicial.
-     and (u.raw_user_meta_data ->> 'senha_inicial')::boolean;
-  if n <> 1 then
-    raise exception 'FALHOU: a conta do secretário não nasceu como o provedor espera.';
-  end if;
-
-  -- A senha inicial é o próprio número, e precisa conferir de verdade: é com
-  -- ela que o secretário entra da primeira vez.
-  select count(*) into n
-    from auth.users u
-   where u.email = '69999990102@clube.invalid'
-     and u.encrypted_password = extensions.crypt('69999990102', u.encrypted_password);
-  if n <> 1 then
-    raise exception 'FALHOU: a senha inicial do secretário não é o número dele.';
-  end if;
-
-  select count(*) into n
-    from auth.identities i
-    join auth.users u on u.id = i.user_id
-   where u.email = '69999990102@clube.invalid' and i.provider = 'email';
-  if n <> 1 then
-    raise exception
-      'FALHOU: a conta do secretário nasceu sem identidade — ela existe e não entra.';
-  end if;
-
-  -- E o vínculo com o clube, que é o que tira ele da tela "sem clube".
-  select count(*) into n
-    from club_access ca
-    join auth.users u on u.id = ca.auth_user_id
-   where ca.club_id = v_club and ca.role = 'secretary'
-     and u.email = '69999990102@clube.invalid';
-  if n <> 1 then
-    raise exception 'FALHOU: o secretário ficou sem vínculo com o clube.';
-  end if;
-
-  -- O mandato do ano sai do mesmo cadastro, por gatilho: é o que tira os dois
-  -- dirigentes do ranking sem ninguém precisar lembrar.
-  select count(*) into n from term where club_id = v_club;
-  if n <> 2 then
-    raise exception
-      'FALHOU: o cadastro registrou % mandato(s) dos dois esperados.', n;
+      'FALHOU: o aceite do fundador devolveu clube — ele ainda não existe.';
   end if;
 end;
 $$;
 
--- ── A recusa não deixa rastro ───────────────────────────────────────────────
---
--- Era o buraco que fechou: a conta do secretário ficava para trás quando o
--- cadastro falhava, ocupando o número dele, e a tentativa seguinte era
--- recusada pelo rastro da anterior.
+-- As recusas do aceite vêm de **outra** conta, e não é detalhe de arranjo: a
+-- conta que acabou de reivindicar um convite `founder` já é barrada por
+-- `P0004` antes de o código ser sequer olhado. Repetir com ela provaria a
+-- trava errada.
 reset role;
-insert into auth.users (id, email, aud, role, is_sso_user, is_anonymous)
-values (
-  '00000000-0000-0000-0000-0000000000c2', 'presidente-outro@clube.invalid',
-  'authenticated', 'authenticated', false, false
-);
 select set_config(
   'request.jwt.claims',
-  json_build_object('sub', '00000000-0000-0000-0000-0000000000c2')::text,
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
   true
 );
 set local role authenticated;
 
 do $$
 begin
+  -- Uso único: a segunda chamada é recusada, senão dois aceites concorrentes
+  -- criariam dois vínculos.
+  begin
+    perform accept_invite('LIONS-AAAAAA', 'Outra', 'Pessoa', '69999990199', 'president');
+    raise exception 'FALHOU: o mesmo convite foi aceito duas vezes.';
+  exception
+    when sqlstate 'P0006' then null;
+  end;
+
+  -- Vencido e revogado são recusados no aceite, e não só na prévia: a prévia é
+  -- conveniência da tela, a recusa é a garantia.
+  begin
+    perform accept_invite('LIONS-DDDDDD', 'Bia', 'Alves', '69999990198', 'president');
+    raise exception 'FALHOU: um convite vencido foi aceito.';
+  exception
+    when sqlstate 'P0006' then null;
+  end;
+  begin
+    perform accept_invite('LIONS-EEEEEE', 'Bia', 'Alves', '69999990198', 'president');
+    raise exception 'FALHOU: um convite revogado foi aceito.';
+  exception
+    when sqlstate 'P0006' then null;
+  end;
+
+  -- Convite `founder` sem cargo escolhido: a tela pergunta, e o banco cobra.
+  begin
+    perform accept_invite('LIONS-CCCCCC', 'Bia', 'Alves', '69999990198', null);
+    raise exception 'FALHOU: um fundador entrou sem cargo definido.';
+  exception
+    when sqlstate '22023' then null;
+  end;
+end;
+$$;
+
+reset role;
+
+do $$
+declare v club_invite;
+begin
+  select * into v from club_invite where code = 'LIONS-AAAAAA';
+
+  if v.claimed_by <> '00000000-0000-0000-0000-0000000000c1'::uuid then
+    raise exception 'FALHOU: o convite não ficou com quem o aceitou.';
+  end if;
+  if v.role <> 'secretary' then
+    raise exception 'FALHOU: o cargo escolhido no aceite não foi gravado.';
+  end if;
+  -- Os dados moram na linha do convite, e não na metadata da conta — que o
+  -- próprio interessado poderia reescrever entre uma etapa e outra.
+  if v.first_name <> 'Ana' or v.last_name <> 'Souza' then
+    raise exception 'FALHOU: o nome não foi gravado na linha do convite.';
+  end if;
+  -- Só dígitos: a máscara da tela não pode virar duplicata no banco.
+  if v.whatsapp <> '69999990101' then
+    raise exception 'FALHOU: o WhatsApp não foi normalizado: %', v.whatsapp;
+  end if;
+  -- A recusa da segunda chamada não deixou rastro na linha.
+  if v.club_id is not null then
+    raise exception 'FALHOU: o convite foi carimbado antes de o clube existir.';
+  end if;
+end;
+$$;
+
+-- ── A prévia depois do aceite: quem é o dono, e quem não é ──────────────────
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c1')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  -- É a retomada de quem fechou a aba no meio: a tela mostra "Continuar", e o
+  -- clube nulo é o que diz que o destino é o cadastro do clube.
+  v := invite_preview('LIONS-AAAAAA');
+  if v ->> 'status' <> 'claimed_by_me' then
+    raise exception 'FALHOU: o dono do convite não se reconheceu nele: %', v;
+  end if;
+  if v ->> 'club_id' is not null then
+    raise exception
+      'FALHOU: a prévia disse que o clube já existe — o botão levaria ao lugar errado.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  -- Para qualquer outra conta é só "já foi usado" — sem dizer por quem.
+  v := invite_preview('LIONS-AAAAAA');
+  if v ->> 'status' <> 'claimed' then
+    raise exception 'FALHOU: um estranho viu o convite como algo além de usado: %', v;
+  end if;
+  if v ? 'club_name' or v ? 'club_id' then
+    raise exception 'FALHOU: a prévia entregou dados a quem não é o dono.';
+  end if;
+end;
+$$;
+
+-- ── O cadastro do clube exige o convite reivindicado ────────────────────────
+
+do $$
+begin
+  -- O terceiro tem conta, mas nenhum convite: não funda clube.
   begin
     perform register_club(
-      'Lions Clube Repetido', 'Ji-Paraná', 'RO', 'A', 'LD-4',
-      '44555666000199', 'Rua do Teste, 2',
-      'Bia Alves', '69999990103',
-      'Dino Melo', '69999990104',
-      'lions-clube-repetido-8y8y',
-      'Bia', 'Alves', 'Dino', 'Melo',
-      -- O mesmo número do secretário do cadastro anterior.
-      '69999990102@clube.invalid', '69999990102'
+      'Lions Clube Sem Convite', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+      '11111111000191', 'Rua Sem Convite, 1', 'lions-clube-sem-convite-1a1a'
     );
-    raise exception 'FALHOU: o cadastro aceitou um número de secretário já usado.';
+    raise exception 'FALHOU: uma conta sem convite cadastrou um clube.';
   exception
-    when sqlstate 'P0005' then
-      null;  -- É o esperado: o código que a tela traduz no campo do secretário.
+    when sqlstate 'P0006' then null;
   end;
 end;
 $$;
@@ -758,17 +865,375 @@ reset role;
 do $$
 declare n int;
 begin
-  -- Nada do cadastro recusado sobreviveu.
-  select count(*) into n from club where cnpj = '44555666000199';
+  select count(*) into n from club where cnpj = '11111111000191';
   if n <> 0 then
     raise exception 'FALHOU: o clube do cadastro recusado ficou no banco.';
   end if;
+end;
+$$;
 
-  select count(*) into n from auth.users where email = '69999990104@clube.invalid';
-  if n <> 0 then
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c1')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  v := register_club(
+    'Lions Clube do Teste', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+    '99888777000166', 'Rua do Teste, 1', 'lions-clube-do-teste-9z9z'
+  );
+
+  perform set_config('test.club_novo', v -> 'club' ->> 'id', true);
+  perform set_config('test.partner',   v -> 'partner_invite' ->> 'code', true);
+
+  -- O convite do outro dirigente sai do mesmo cadastro, já com o cargo oposto
+  -- ao do fundador: é ele que o presidente vai copiar e mandar no WhatsApp.
+  if v -> 'partner_invite' ->> 'role' <> 'president' then
     raise exception
-      'FALHOU: a conta do secretário sobreviveu a um cadastro recusado — é o '
-      'rastro que barra a tentativa seguinte.';
+      'FALHOU: o convite emitido não é do cargo oposto ao do fundador: %',
+      v -> 'partner_invite';
+  end if;
+
+  -- Mesmo convite não funda dois clubes: o carimbo do `club_id` fecha isso.
+  begin
+    perform register_club(
+      'Lions Clube Bis', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+      '22222222000191', 'Rua Bis, 2', 'lions-clube-bis-2b2b'
+    );
+    raise exception 'FALHOU: a mesma conta cadastrou um segundo clube.';
+  exception
+    when sqlstate 'P0004' then null;
+  end;
+end;
+$$;
+
+reset role;
+
+do $$
+declare
+  n      int;
+  v_club uuid := current_setting('test.club_novo')::uuid;
+  v      club;
+begin
+  select * into v from club where id = v_club;
+
+  -- O fundador escolheu secretário: é o par de colunas dele que nasce
+  -- preenchido. O do presidente fica vazio até o convite `partner` ser aceito.
+  if v.secretary_name <> 'Ana Souza' or v.secretary_whatsapp <> '69999990101' then
+    raise exception 'FALHOU: o clube não guardou o fundador no cargo dele.';
+  end if;
+  if v.president_name <> '' or v.president_whatsapp <> '' then
+    raise exception
+      'FALHOU: o clube nasceu com um presidente que ninguém cadastrou.';
+  end if;
+
+  select count(*) into n
+    from club_access ca
+   where ca.club_id = v_club and ca.role = 'secretary'
+     and ca.auth_user_id = '00000000-0000-0000-0000-0000000000c1'::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o fundador ficou sem vínculo com o clube.';
+  end if;
+
+  -- O mandato sai por gatilho, e é ele que tira o dirigente do ranking. Um só:
+  -- o outro cargo ainda não tem ninguém.
+  select count(*) into n from term where club_id = v_club;
+  if n <> 1 then
+    raise exception 'FALHOU: o cadastro registrou % mandato(s), esperado 1.', n;
+  end if;
+
+  if (select club_id from club_invite where code = 'LIONS-AAAAAA') is distinct from v_club then
+    raise exception 'FALHOU: o convite do fundador não foi carimbado com o clube.';
+  end if;
+
+  -- Um único convite `partner` pendente, e o índice parcial é quem garante.
+  select count(*) into n
+    from club_invite
+   where club_id = v_club and kind = 'partner'
+     and claimed_at is null and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % convite(s) de parceiro pendentes, esperado 1.', n;
+  end if;
+end;
+$$;
+
+-- ── O segundo dirigente ─────────────────────────────────────────────────────
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  -- A prévia do convite `partner` diz o clube: é assim que a pessoa confirma
+  -- que abriu o link certo.
+  v := invite_preview(current_setting('test.partner'));
+  if v ->> 'status' <> 'valid' or v ->> 'club_name' <> 'Lions Clube do Teste' then
+    raise exception 'FALHOU: a prévia do convite de parceiro não mostrou o clube: %', v;
+  end if;
+  if v ->> 'role' <> 'president' then
+    raise exception 'FALHOU: o cargo do convite de parceiro não veio na prévia.';
+  end if;
+
+  -- Nome completo igual ao do fundador colide com `unique (club_id,
+  -- first_name, last_name)`. A transação inteira volta atrás e o convite
+  -- continua reivindicável: a pessoa corrige o nome e tenta de novo.
+  begin
+    perform accept_invite(current_setting('test.partner'), 'Ana', 'Souza',
+                          '69999990103', null);
+    raise exception 'FALHOU: dois associados com o mesmo nome completo entraram no clube.';
+  exception
+    when unique_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+
+do $$
+begin
+  if (select claimed_at from club_invite
+       where code = current_setting('test.partner')) is not null then
+    raise exception
+      'FALHOU: o convite ficou gasto depois de uma recusa — a pessoa não teria '
+      'como corrigir o nome e tentar de novo.';
+  end if;
+end;
+$$;
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c2')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  -- O cargo vem do convite: o que a pessoa mandar é ignorado.
+  v := accept_invite(current_setting('test.partner'), 'Carlos', 'Lima',
+                     '(69) 99999-0102', 'secretary');
+  if v ->> 'role' <> 'president' then
+    raise exception
+      'FALHOU: o aceite usou o cargo enviado pelo aplicativo em vez do cargo '
+      'do convite: %', v;
+  end if;
+end;
+$$;
+
+reset role;
+
+do $$
+declare
+  n      int;
+  v_club uuid := current_setting('test.club_novo')::uuid;
+  v      club;
+begin
+  select * into v from club where id = v_club;
+
+  if v.president_name <> 'Carlos Lima' or v.president_whatsapp <> '69999990102' then
+    raise exception 'FALHOU: o aceite não preencheu o cargo do clube.';
+  end if;
+
+  select count(*) into n
+    from club_access ca
+   where ca.club_id = v_club and ca.role = 'president'
+     and ca.auth_user_id = '00000000-0000-0000-0000-0000000000c2'::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o segundo dirigente ficou sem vínculo.';
+  end if;
+
+  select count(*) into n from term where club_id = v_club;
+  if n <> 2 then
+    raise exception 'FALHOU: o clube tem % mandato(s), esperado 2.', n;
+  end if;
+
+  select count(*) into n from club_access where club_id = v_club;
+  if n <> 2 then
+    raise exception
+      'FALHOU: o clube tem % acesso(s) — são dois dirigentes, e nem um a mais.', n;
+  end if;
+end;
+$$;
+
+-- ── Cargo ocupado: barrado antes de a pessoa gastar esforço ─────────────────
+--
+-- O limite existe desde a `0001`, como `unique (club_id, role)`. O que estes
+-- casos verificam é que a recusa chega **antes** do `insert` final — depois, a
+-- pessoa já teria criado a conta à toa.
+
+insert into club_invite (code, kind, role, club_id, expires_at)
+select 'LIONS-FFFFFF', 'partner', 'president',
+       current_setting('test.club_novo')::uuid, now() + interval '7 days';
+
+set local role anon;
+
+do $$
+begin
+  -- Do ponto de vista de quem abre o link, "alguém já ocupou este lugar" e
+  -- "alguém já usou este convite" pedem a mesma ação.
+  if invite_preview('LIONS-FFFFFF') ->> 'status' <> 'claimed' then
+    raise exception
+      'FALHOU: convite para cargo já ocupado apareceu como aproveitável.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  begin
+    perform accept_invite('LIONS-FFFFFF', 'Bia', 'Alves', '69999990104', null);
+    raise exception 'FALHOU: um terceiro acesso entrou no clube.';
+  exception
+    when sqlstate 'P0006' then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c1')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  -- E o fundador não consegue emitir outro para um cargo que já tem gente.
+  begin
+    perform issue_partner_invite();
+    raise exception 'FALHOU: foi emitido convite para um cargo ocupado.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  -- Quem já tem clube não aceita convite de outro.
+  begin
+    perform accept_invite('LIONS-BBBBBB', 'Ana', 'Souza', '69999990101', 'president');
+    raise exception 'FALHOU: quem já tem clube aceitou um convite.';
+  exception
+    when sqlstate 'P0004' then null;
+  end;
+end;
+$$;
+
+-- ── A conta sem clube é estado legítimo, mas não acumula convites ───────────
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c4')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  perform accept_invite('LIONS-BBBBBB', 'Dino', 'Melo', '69999990105', 'president');
+
+  -- Ela não tem linha em `club_access` e passaria pela primeira verificação.
+  -- Sem esta trava, `register_club` acharia duas linhas candidatas e escolheria
+  -- uma ao acaso.
+  begin
+    perform accept_invite('LIONS-CCCCCC', 'Dino', 'Melo', '69999990105', 'president');
+    raise exception 'FALHOU: uma conta sem clube reivindicou um segundo convite.';
+  exception
+    when sqlstate 'P0004' then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+begin
+  if (select claimed_at from club_invite where code = 'LIONS-CCCCCC') is not null then
+    raise exception
+      'FALHOU: o segundo convite foi gasto — ele precisa continuar livre para '
+      'outra pessoa.';
+  end if;
+end;
+$$;
+
+-- ── Apagar a conta não derruba nem trava a linha do convite ─────────────────
+--
+-- `claimed_by references auth.users(id)` **sem** `on delete` faria a exclusão
+-- falhar por chave estrangeira, e `delete_orphan_account` passaria a errar em
+-- silêncio para todo fundador. A linha é registro histórico: fica.
+
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000c4';
+
+do $$
+declare v club_invite;
+begin
+  select * into v from club_invite where code = 'LIONS-BBBBBB';
+  if not found then
+    raise exception 'FALHOU: a linha do convite sumiu junto com a conta.';
+  end if;
+  if v.claimed_by is not null then
+    raise exception 'FALHOU: `claimed_by` não foi anulado ao apagar a conta.';
+  end if;
+  if v.first_name <> 'Dino' then
+    raise exception 'FALHOU: o registro histórico do convite foi perdido.';
+  end if;
+end;
+$$;
+
+-- ── Isolamento: o convite de um clube não aparece para outro ────────────────
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.user_a'))::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare v jsonb;
+begin
+  -- O presidente do clube A não tem convite pendente; o do clube do teste tem.
+  -- Um vazamento aqui entregaria o código a quem pode usá-lo.
+  v := club_partner_invite();
+  if v is not null and (v ->> 'club_id')::uuid
+       = current_setting('test.club_novo')::uuid then
+    raise exception 'FALHOU: o convite de um clube apareceu para outro.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c2')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  -- Cancelar é operação de quem está dentro, e vale só para o próprio clube.
+  perform revoke_partner_invite();
+  if club_partner_invite() is not null then
+    raise exception 'FALHOU: o convite continuou pendente depois de cancelado.';
   end if;
 end;
 $$;
