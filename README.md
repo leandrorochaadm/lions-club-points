@@ -1,4 +1,4 @@
-# Pontos de participação
+# Lions Pontos
 
 Plataforma **multi-clube** de pontos de participação de associados de clubes de
 serviço, a começar pelo Lions Clube de Ji-Paraná. PWA em Flutter Web, com

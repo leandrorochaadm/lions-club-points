@@ -1,4 +1,4 @@
-# Requisitos — Pontos de participação de clubes de serviço
+# Requisitos — Lions Pontos
 
 _Primeiro cliente: Lions Clube de Ji-Paraná_
 

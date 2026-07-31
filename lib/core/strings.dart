@@ -17,7 +17,7 @@ library;
 /// Textos da interface, agrupados por tela.
 abstract final class S {
   // ── Produto ──────────────────────────────────────────────────────────────
-  static const String appName = 'Pontos de participação';
+  static const String appName = 'Lions Pontos';
   static const String appDescription =
       'Ranking de participação dos associados do clube.';
 
