@@ -1,0 +1,29 @@
+# Cabeçalhos do Worker de assets na Cloudflare.
+#
+# Este arquivo é copiado para `build/web` pelo `flutter build web` — é assim que
+# ele chega à raiz da pasta que o `wrangler.jsonc` publica. Sem ele, o padrão do
+# Worker é `Cache-Control: public, max-age=3600`: uma hora servindo o build
+# anterior sem sequer perguntar ao servidor.
+#
+# Isso é caro num app de uso esporádico. O secretário abre o sistema na reunião,
+# encontra um problema, o conserto é publicado, e ele continua com a versão
+# velha — inclusive com o rótulo de versão da tela de entrada apontando para um
+# build que não é mais o atual.
+#
+# `no-cache` **não** é "não guarde". É "guarde, mas pergunte antes de usar": o
+# navegador revalida com o servidor a cada abertura e recebe `304 Not Modified`
+# quando nada mudou, sem rebaixar o `main.dart.js` inteiro. Para "não guarde
+# nada" existe `no-store`, que faria o app baixar alguns MB toda vez — pior para
+# quem abre pelo celular na rua.
+#
+# Vale para tudo (`/*`) porque o Flutter web **não** versiona nome de arquivo:
+# `main.dart.js` se chama assim em todo build. Não há como distinguir "asset
+# imutável" de "asset que mudou" pelo caminho, que é a premissa do cache longo.
+#
+# O que isto **não** resolve: o service worker guarda sua própria cópia, em
+# CacheStorage, fora do controle destes cabeçalhos. O ganho aqui é o navegador
+# perceber na hora que existe um `flutter_service_worker.js` novo — em vez de
+# esperar até uma hora — e a versão nova passar a valer no carregamento
+# seguinte.
+/*
+  Cache-Control: no-cache

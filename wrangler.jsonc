@@ -12,6 +12,10 @@
   "assets": {
     "directory": "./build/web",
 
+    // Os cabeçalhos ficam em `web/_headers`, que o `flutter build web` copia
+    // para cá. É lá que o cache de uma hora do padrão da Cloudflare é trocado
+    // por revalidação a cada abertura — ver os comentários do próprio arquivo.
+
     // O go_router usa `usePathUrlStrategy()`, ou seja, URLs sem `#`:
     // `/c/lions-ji-parana-7k2m` é um caminho de verdade, e no servidor não
     // existe arquivo nenhum nesse caminho. Sem este ajuste, o link que o
