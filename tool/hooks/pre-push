@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 #
-# Barra o push enquanto o código gerado (`*.g.dart`, `*.freezed.dart`) não
-# corresponder à fonte.
+# Roda, antes do push, o mesmo que o CI vai rodar depois — e cancela o push se
+# algo reprovar. A ideia é não descobrir no GitHub Actions o que a máquina
+# local sabia: análise, testes, cobertura mínima e código gerado em dia.
 #
-# Por que aqui e não no CI: rodar o `build_runner` no runner custava ~10 min de
-# cota por push, sem cache que ajudasse. Localmente o build é incremental — o
-# `.dart_tool/build` já está quente — e custa segundos.
+# Espelha o job "Análise, testes e cobertura" do `.github/workflows/ci.yml`.
+# Mexeu em um, mexa no outro. O que **não** é espelhado é o job de isolamento
+# (RLS): ele precisa de um Postgres de pé, e roda por `./tool/db_test.sh` —
+# vale rodar à mão quando `supabase/` mudar.
 #
-# Por que aqui **e** no `pre-commit`: o `pre-commit` só olha commits que tocam
-# fonte `.dart`. Regenerar depois de commitar, commitar com `--no-verify`, ou
-# trazer commit de outro clone passa por ele sem conferência. O push é o último
-# ponto antes de o código sair da máquina — é onde a garantia tem de valer.
+# A regeneração do código saiu do CI porque lá custava mais de dez minutos, sem
+# cache que ajudasse. Aqui o build é incremental e custa segundos.
 #
-# Ativar (uma vez por clone, cobre os dois hooks):
+# Ativar (uma vez por clone, cobre este hook e o `pre-commit`):
 #
 #   git config core.hooksPath tool/hooks
 #
@@ -24,28 +24,49 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-# O gerador lê o disco, não o histórico. Com fonte alterada fora de commit, o
-# que ele produzir reflete o working tree, e o diff resultante não diria nada
-# sobre os commits que estão sendo enviados. Conferir aí seria ruído.
-if ! git diff --quiet -- '*.dart' || ! git diff --cached --quiet -- '*.dart'; then
-  echo 'pre-push: há .dart alterado fora de commit — conferência do gerado pulada.' >&2
-  exit 0
-fi
-
+flutter_cmd=(flutter)
 dart_cmd=(dart)
-command -v fvm >/dev/null 2>&1 && dart_cmd=(fvm dart)
-
-echo 'pre-push: conferindo o código gerado...'
+if command -v fvm >/dev/null 2>&1; then
+  flutter_cmd=(fvm flutter)
+  dart_cmd=(fvm dart)
+fi
 
 saida="$(mktemp)"
 trap 'rm -f "$saida"' EXIT
 
-if ! "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs >"$saida" 2>&1; then
-  cat "$saida" >&2
-  echo >&2
-  echo 'pre-push: o build_runner falhou. Push cancelado.' >&2
-  exit 1
+# Roda um passo em silêncio; se reprovar, despeja a saída e cancela o push.
+# Passo verde não polui o terminal — o que aparece é o que precisa de atenção.
+conferir() {
+  local rotulo="$1"
+  shift
+  echo "pre-push: $rotulo..."
+  if ! "$@" >"$saida" 2>&1; then
+    cat "$saida" >&2
+    echo >&2
+    echo "pre-push: $rotulo — reprovado. Push cancelado." >&2
+    exit 1
+  fi
+}
+
+conferir 'analisando' "${flutter_cmd[@]}" analyze
+
+# `--coverage` porque o passo seguinte lê `coverage/lcov.info`. É mais lento que
+# a suíte pura, e é o preço de conferir a cobertura antes do push em vez de
+# depois.
+conferir 'rodando os testes' "${flutter_cmd[@]}" test --coverage
+
+conferir 'conferindo a cobertura mínima' "${dart_cmd[@]}" run tool/check_coverage.dart
+
+# O gerador lê o disco, não o histórico. Com fonte alterada fora de commit, o
+# diff que ele produzir descreve o working tree, e não diria nada sobre os
+# commits que estão sendo enviados — conferir aí seria ruído.
+if ! git diff --quiet -- '*.dart' || ! git diff --cached --quiet -- '*.dart'; then
+  echo 'pre-push: há .dart alterado fora de commit — conferência do gerado pulada.'
+  exit 0
 fi
+
+conferir 'conferindo o código gerado' \
+  "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs
 
 desatualizados="$(git diff --name-only -- '*.g.dart' '*.freezed.dart')"
 
@@ -60,4 +81,4 @@ if [ -n "$desatualizados" ]; then
   exit 1
 fi
 
-echo 'pre-push: código gerado em dia.'
+echo 'pre-push: tudo em dia.'
