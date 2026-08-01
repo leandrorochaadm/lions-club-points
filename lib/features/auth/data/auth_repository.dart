@@ -21,8 +21,7 @@ class AuthRepository {
   /// [origin] existe para o teste: fora da web não há origem para `Uri.base`
   /// oferecer, e é justamente a origem que o retorno do OAuth precisa levar.
   /// Em produção fica `null` e quem responde é [_returnUrl].
-  const AuthRepository(this._client, {@visibleForTesting String? origin})
-    : _origin = origin;
+  const AuthRepository(this._client, {@visibleForTesting String? origin}) : _origin = origin;
 
   /// Domínio interno usado para transformar o nome de usuário escolhido pelo
   /// clube num e-mail, formato que o Supabase Auth exige.
@@ -124,8 +123,7 @@ class AuthRepository {
   /// Vem do provedor de autenticação, não de tabela nossa: é ele que sabe se a
   /// senha mudou, e assim a marcação acompanha a conta mesmo se o vínculo com
   /// o clube for refeito.
-  bool get mustChangePassword =>
-      _client.auth.currentUser?.userMetadata?[initialPasswordFlag] == true;
+  bool get mustChangePassword => _client.auth.currentUser?.userMetadata?[initialPasswordFlag] == true;
 
   /// Liga a conta do Google à conta que já existe.
   ///
@@ -242,8 +240,7 @@ class AuthRepository {
   /// Senha que ninguém precisa saber, usada para aposentar a inicial de quem
   /// passou a entrar pelo Google.
   String _randomPassword() {
-    const alphabet =
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     final random = Random.secure();
     return List.generate(
       40,

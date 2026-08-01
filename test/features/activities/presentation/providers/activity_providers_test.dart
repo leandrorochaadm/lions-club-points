@@ -55,8 +55,7 @@ class _FakeActivityRepository implements ActivityRepository {
   Future<Result<Activity>> byId(String id) async => Result.success(_activity);
 
   @override
-  Future<Result<Set<String>>> attendanceOf(String activityId) async =>
-      const Result.success({'m1'});
+  Future<Result<Set<String>>> attendanceOf(String activityId) async => const Result.success({'m1'});
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

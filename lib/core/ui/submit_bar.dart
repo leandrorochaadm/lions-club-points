@@ -176,9 +176,7 @@ class _SubmitBarState extends State<SubmitBar> {
     if (_unhandledFieldFailure != null) return _unhandledFieldFailure;
     final error = widget.state.error;
     if (error is! Failure) return null;
-    if (error is FieldFailure &&
-        error.field != null &&
-        widget.onFieldError != null) {
+    if (error is FieldFailure && error.field != null && widget.onFieldError != null) {
       return null;
     }
     return error;
@@ -189,11 +187,7 @@ class _SubmitBarState extends State<SubmitBar> {
   /// ali não há nada em andamento, é o usuário que está decidindo.
   bool get _isSubmitting => widget.state.isLoading;
 
-  bool get _canSubmit =>
-      widget.enabled &&
-      !_isSubmitting &&
-      !_awaitingResult &&
-      widget.blockedBy == null;
+  bool get _canSubmit => widget.enabled && !_isSubmitting && !_awaitingResult && widget.blockedBy == null;
 
   @override
   Widget build(BuildContext context) {

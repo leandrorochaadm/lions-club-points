@@ -100,8 +100,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.username],
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? S.requiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                   ),
                   const SizedBox(height: AppTheme.space16),
                   TextFormField(
@@ -115,20 +114,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           () => _obscurePassword = !_obscurePassword,
                         ),
                         icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                          _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                         ),
-                        tooltip: _obscurePassword
-                            ? S.showPassword
-                            : S.hidePassword,
+                        tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
                       ),
                     ),
                     obscureText: _obscurePassword,
                     autofillHints: const [AutofillHints.password],
                     onFieldSubmitted: (_) => _signIn(),
-                    validator: (value) =>
-                        (value ?? '').isEmpty ? S.requiredField : null,
+                    validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
                   ),
                   const SizedBox(height: AppTheme.space24),
                   // Sem envio de e-mail na 1ª versão: a redefinição passa pela

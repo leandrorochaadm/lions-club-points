@@ -45,9 +45,7 @@ abstract final class PasswordPolicy {
 
     // O número ao contrário, ou o número com algo colado na frente ou atrás,
     // é o mesmo segredo com um disfarce.
-    if (loginDigits.length >= 8 &&
-        (digits.contains(loginDigits) ||
-            digits.contains(_reversed(loginDigits)))) {
+    if (loginDigits.length >= 8 && (digits.contains(loginDigits) || digits.contains(_reversed(loginDigits)))) {
       return 'Escolha uma senha que não seja o seu WhatsApp.';
     }
 
@@ -68,11 +66,9 @@ abstract final class PasswordPolicy {
   static String? confirm(String password, String confirmation) =>
       password == confirmation ? null : 'As duas senhas não são iguais.';
 
-  static String _reversed(String value) =>
-      String.fromCharCodes(value.runes.toList().reversed);
+  static String _reversed(String value) => String.fromCharCodes(value.runes.toList().reversed);
 
-  static bool _allSameCharacter(String value) =>
-      value.split('').toSet().length == 1;
+  static bool _allSameCharacter(String value) => value.split('').toSet().length == 1;
 
   /// `123456`, `654321` e afins.
   static bool _isSequence(String digits) {

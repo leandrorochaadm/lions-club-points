@@ -33,8 +33,7 @@ class RankingList extends StatelessWidget {
     return ListView.separated(
       // O último item precisa passar da barra inferior fixa.
       padding: const EdgeInsets.only(bottom: AppTheme.space32),
-      itemCount:
-          entries.length + (header == null ? 0 : 1) + (footer == null ? 0 : 1),
+      itemCount: entries.length + (header == null ? 0 : 1) + (footer == null ? 0 : 1),
       separatorBuilder: (context, index) => const Divider(),
       itemBuilder: (context, index) {
         var position = index;

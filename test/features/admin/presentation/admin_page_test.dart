@@ -21,17 +21,14 @@ class _FakeAdminRepository implements AdminRepository {
   _FakeAdminRepository(this.clubs);
 
   List<AdminClub> clubs;
-  Result<void> Function({required String clubId, required bool blocked})?
-  onSetBlocked;
-  Result<void> Function({required String clubId, required LionsYear year})?
-  onReopenYear;
+  Result<void> Function({required String clubId, required bool blocked})? onSetBlocked;
+  Result<void> Function({required String clubId, required LionsYear year})? onReopenYear;
 
   ({String clubId, bool blocked})? blocked;
   ({String clubId, LionsYear year})? reopened;
 
   @override
-  Future<Result<List<AdminClub>>> listClubs() async =>
-      Result<List<AdminClub>>.success(clubs);
+  Future<Result<List<AdminClub>>> listClubs() async => Result<List<AdminClub>>.success(clubs);
 
   @override
   Future<Result<void>> setBlocked({
@@ -39,8 +36,7 @@ class _FakeAdminRepository implements AdminRepository {
     required bool blocked,
   }) async {
     this.blocked = (clubId: clubId, blocked: blocked);
-    return onSetBlocked?.call(clubId: clubId, blocked: blocked) ??
-        const Result<void>.success(null);
+    return onSetBlocked?.call(clubId: clubId, blocked: blocked) ?? const Result<void>.success(null);
   }
 
   @override
@@ -49,8 +45,7 @@ class _FakeAdminRepository implements AdminRepository {
     required LionsYear year,
   }) async {
     reopened = (clubId: clubId, year: year);
-    return onReopenYear?.call(clubId: clubId, year: year) ??
-        const Result<void>.success(null);
+    return onReopenYear?.call(clubId: clubId, year: year) ?? const Result<void>.success(null);
   }
 
   @override
@@ -79,16 +74,15 @@ const _clubeBloqueado = AdminClub(
 /// `pumpAndSettle` nunca assenta.
 Duration? _semRepetir(int count, Object error) => null;
 
-ProviderContainer _container(_FakeAdminRepository repo, {Object? erro}) =>
-    ProviderContainer(
-      retry: _semRepetir,
-      overrides: [
-        if (erro == null)
-          adminRepositoryProvider.overrideWithValue(repo)
-        else
-          adminClubsProvider.overrideWith((ref) async => throw erro),
-      ],
-    );
+ProviderContainer _container(_FakeAdminRepository repo, {Object? erro}) => ProviderContainer(
+  retry: _semRepetir,
+  overrides: [
+    if (erro == null)
+      adminRepositoryProvider.overrideWithValue(repo)
+    else
+      adminClubsProvider.overrideWith((ref) async => throw erro),
+  ],
+);
 
 void main() {
   testWidgets('lista os clubes com contagem e estado', (tester) async {
@@ -222,8 +216,7 @@ void main() {
     tester,
   ) async {
     final repo = _FakeAdminRepository([_clube])
-      ..onSetBlocked = ({required clubId, required blocked}) =>
-          const Result<void>.failure(NetworkFailure());
+      ..onSetBlocked = ({required clubId, required blocked}) => const Result<void>.failure(NetworkFailure());
     await pumpApp(tester, const AdminPage(), container: _container(repo));
     await tester.pumpAndSettle();
 
@@ -241,8 +234,7 @@ void main() {
     tester,
   ) async {
     final repo = _FakeAdminRepository([_clube])
-      ..onReopenYear = ({required clubId, required year}) =>
-          const Result<void>.failure(NetworkFailure());
+      ..onReopenYear = ({required clubId, required year}) => const Result<void>.failure(NetworkFailure());
     await pumpApp(tester, const AdminPage(), container: _container(repo));
     await tester.pumpAndSettle();
 

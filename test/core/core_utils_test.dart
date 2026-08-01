@@ -190,8 +190,7 @@ void main() {
 
     test('exceção já tipada atravessa sem ser reclassificada', () async {
       expect(
-        () =>
-            _Source().run<void>(() async => throw const YearClosedException()),
+        () => _Source().run<void>(() async => throw const YearClosedException()),
         throwsA(isA<YearClosedException>()),
       );
     });

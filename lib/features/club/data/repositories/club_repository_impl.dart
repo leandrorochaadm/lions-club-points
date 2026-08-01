@@ -97,8 +97,7 @@ class ClubRepositoryImpl implements ClubRepository {
 
   @override
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) => guard(
-    () async =>
-        (await _remote.yearsWithActivity(clubId)).map(LionsYear.new).toList(),
+    () async => (await _remote.yearsWithActivity(clubId)).map(LionsYear.new).toList(),
   );
 
   @override
@@ -110,30 +109,28 @@ class ClubRepositoryImpl implements ClubRepository {
   );
 
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) =>
-      guard(() async {
-        final row = await _remote.yearStatus(clubId, year.startYear);
-        // Ano sem registro é ano aberto: a ausência de linha não é falta de
-        // dado, é o estado inicial.
-        if (row == null) return YearStatus.open(year);
-        return YearStatus(
-          year: year,
-          closedAt: row.closedAt,
-          reopenedAt: row.reopenedAt,
-        );
-      });
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) => guard(() async {
+    final row = await _remote.yearStatus(clubId, year.startYear);
+    // Ano sem registro é ano aberto: a ausência de linha não é falta de
+    // dado, é o estado inicial.
+    if (row == null) return YearStatus.open(year);
+    return YearStatus(
+      year: year,
+      closedAt: row.closedAt,
+      reopenedAt: row.reopenedAt,
+    );
+  });
 
   @override
-  Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year) =>
-      guard(() async {
-        final row = await _remote.publicYearStatus(slug, year.startYear);
-        if (row == null) return YearStatus.open(year);
-        return YearStatus(
-          year: year,
-          closedAt: row.closedAt,
-          reopenedAt: row.reopenedAt,
-        );
-      }, notFoundLabel: 'este clube');
+  Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year) => guard(() async {
+    final row = await _remote.publicYearStatus(slug, year.startYear);
+    if (row == null) return YearStatus.open(year);
+    return YearStatus(
+      year: year,
+      closedAt: row.closedAt,
+      reopenedAt: row.reopenedAt,
+    );
+  }, notFoundLabel: 'este clube');
 
   @override
   Future<Result<void>> closeYear(String clubId, LionsYear year) =>
@@ -152,16 +149,14 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
   });
 
   @override
-  Future<Result<PartnerInvite?>> partnerInvite() =>
-      guard(() async => (await _remote.partnerInvite())?.toEntity());
+  Future<Result<PartnerInvite?>> partnerInvite() => guard(() async => (await _remote.partnerInvite())?.toEntity());
 
   @override
   Future<Result<PartnerInvite>> issuePartnerInvite() =>
       guard(() async => (await _remote.issuePartnerInvite()).toEntity());
 
   @override
-  Future<Result<void>> revokePartnerInvite() =>
-      guard(() => _remote.revokePartnerInvite());
+  Future<Result<void>> revokePartnerInvite() => guard(() => _remote.revokePartnerInvite());
 
   @override
   Future<Result<void>> transfer({
@@ -189,9 +184,7 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
       clubId: row['club_id'] as String,
       role: ClubRole.fromValue(row['role'] as String),
       memberId: row['member_id'] as String,
-      memberName: member == null
-          ? ''
-          : '${member['first_name']} ${member['last_name']}',
+      memberName: member == null ? '' : '${member['first_name']} ${member['last_name']}',
       authUserId: row['auth_user_id'] as String,
     );
   }

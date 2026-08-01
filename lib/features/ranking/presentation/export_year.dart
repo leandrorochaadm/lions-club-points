@@ -24,9 +24,7 @@ Future<void> exportYear(
     final activities = await ref.read(
       clubActivitiesProvider(club.id, year).future,
     );
-    final attendees = await ref
-        .read(activityRemoteDataSourceProvider)
-        .attendeesByActivity(club.id, year.startYear);
+    final attendees = await ref.read(activityRemoteDataSourceProvider).attendeesByActivity(club.id, year.startYear);
 
     final csv = const BuildYearCsv()(
       ranking: ranking,

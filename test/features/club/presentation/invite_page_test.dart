@@ -98,8 +98,7 @@ ProviderContainer _container({
               ),
       ),
     ),
-    if (aceite != null)
-      acceptInviteProvider.overrideWithValue(_FakeUseCase(aceite)),
+    if (aceite != null) acceptInviteProvider.overrideWithValue(_FakeUseCase(aceite)),
   ],
 );
 
@@ -347,10 +346,8 @@ void main() {
       // Um só visível é justamente quando o erro de digitação passa.
       await _pump(tester, _container());
 
-      List<TextField> campos() => tester
-          .widgetList<TextField>(find.byType(TextField))
-          .where((campo) => campo.obscureText)
-          .toList();
+      List<TextField> campos() =>
+          tester.widgetList<TextField>(find.byType(TextField)).where((campo) => campo.obscureText).toList();
 
       expect(campos(), hasLength(2));
 
@@ -470,8 +467,7 @@ void main() {
     });
 
     testWidgets('duplo toque não envia duas vezes', (tester) async {
-      final aceite = _SpyAccept()
-        ..pendente = Completer<Result<AcceptedInvite>>();
+      final aceite = _SpyAccept()..pendente = Completer<Result<AcceptedInvite>>();
       await _pump(tester, _container(aceite: aceite));
 
       await _preencher(tester);

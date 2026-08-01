@@ -18,8 +18,7 @@ library;
 abstract final class S {
   // ── Produto ──────────────────────────────────────────────────────────────
   static const String appName = 'Lions Pontos';
-  static const String appDescription =
-      'Ranking de participação dos associados do clube.';
+  static const String appDescription = 'Ranking de participação dos associados do clube.';
 
   // ── Ações gerais ─────────────────────────────────────────────────────────
   static const String back = 'Voltar';
@@ -33,20 +32,16 @@ abstract final class S {
   static const String pointsShort = 'pts';
 
   /// '12 participações' — plural cuidado, porque 1 participação aparece muito.
-  static String participations(int count) =>
-      count == 1 ? '1 participação' : '$count participações';
+  static String participations(int count) => count == 1 ? '1 participação' : '$count participações';
 
   /// '120 pontos' na forma longa; usada no extrato e no texto compartilhado.
-  static String pointsLabel(int value) =>
-      value == 1 ? '1 ponto' : '$value pontos';
+  static String pointsLabel(int value) => value == 1 ? '1 ponto' : '$value pontos';
 
   /// '12 atividades'.
-  static String activitiesCount(int count) =>
-      count == 1 ? '1 atividade' : '$count atividades';
+  static String activitiesCount(int count) => count == 1 ? '1 atividade' : '$count atividades';
 
   /// '5 associados'.
-  static String membersCount(int count) =>
-      count == 1 ? '1 associado' : '$count associados';
+  static String membersCount(int count) => count == 1 ? '1 associado' : '$count associados';
 
   // ── Estados (vazio, carregando, erro) ────────────────────────────────────
   static const String errorTitle = 'Não foi possível carregar';
@@ -67,8 +62,7 @@ abstract final class S {
 
   /// A confirmação não pode ser só "copiado": o app não abre o WhatsApp, e o
   /// secretário precisa saber que o próximo passo é dele.
-  static const String copiedToClipboard =
-      'Ranking copiado. Abra o WhatsApp e cole no grupo.';
+  static const String copiedToClipboard = 'Ranking copiado. Abra o WhatsApp e cole no grupo.';
 
   /// Navegador que bloqueia a área de transferência — resta copiar à mão.
   static const String copyFailed =
@@ -90,13 +84,11 @@ abstract final class S {
 
   /// Dica para o visitante do endereço público, que não tem o que cadastrar.
   /// Mandá-lo lançar atividade seria pedir o que ele não pode fazer.
-  static const String rankingEmptyHintPublic =
-      'Assim que o clube cadastrar os associados, eles aparecem aqui.';
+  static const String rankingEmptyHintPublic = 'Assim que o clube cadastrar os associados, eles aparecem aqui.';
   static const String yearSelectorLabel = 'Ano leonístico';
 
   /// Faixa do ano encerrado, logo abaixo do título do ranking.
-  static String officialResult(String date) =>
-      'Resultado oficial · encerrado em $date';
+  static String officialResult(String date) => 'Resultado oficial · encerrado em $date';
 
   /// A informação de reabertura nunca some da faixa.
   static String reopenedAt(String date) => 'Reaberto em $date';
@@ -104,35 +96,29 @@ abstract final class S {
   static String updatedAt(String dateTime) => 'Atualizado em $dateTime';
 
   static const String clubNotFoundTitle = 'Clube não encontrado';
-  static const String clubNotFoundHint =
-      'Confira o endereço com quem enviou o link.';
+  static const String clubNotFoundHint = 'Confira o endereço com quem enviou o link.';
 
   /// Ano leonístico sem nenhuma atividade lançada.
   ///
   /// Sem este aviso, abrir um ano vazio devolve a lista inteira do clube
   /// zerada — o que parece apuração errada, não ano sem movimento.
-  static String yearWithoutActivity(String year) =>
-      'Não há atividades no ano $year.';
+  static String yearWithoutActivity(String year) => 'Não há atividades no ano $year.';
   static const String availableYears = 'Anos com atividade lançada:';
 
   /// Nem sequer há outro ano a oferecer — clube que nunca lançou nada.
-  static const String noYearWithActivity =
-      'Este clube ainda não lançou nenhuma atividade.';
+  static const String noYearWithActivity = 'Este clube ainda não lançou nenhuma atividade.';
 
   // ── Tela 2 — Tabela de pontos ────────────────────────────────────────────
   static const String activitiesGroup = 'ATIVIDADES';
   static const String otherContributionsGroup = 'OUTRAS CONTRIBUIÇÕES';
-  static const String pointsTableFootnote =
-      'Presença conta cheia, mesmo chegando atrasado.';
+  static const String pointsTableFootnote = 'Presença conta cheia, mesmo chegando atrasado.';
 
   // ── Tela 3 — Extrato ─────────────────────────────────────────────────────
   static const String statementTotal = 'Total';
   static const String statementEmptyTitle = 'Nada lançado ainda';
-  static const String statementEmptyHint =
-      'As participações aparecem aqui assim que forem lançadas.';
+  static const String statementEmptyHint = 'As participações aparecem aqui assim que forem lançadas.';
 
-  static String rankPositionInYear(int position, String year) =>
-      '$positionº lugar em $year';
+  static String rankPositionInYear(int position, String year) => '$positionº lugar em $year';
 
   // ── Tela 4 — Login ───────────────────────────────────────────────────────
   static const String signInWithGoogle = 'Entrar com o Google';
@@ -150,8 +136,7 @@ abstract final class S {
   static const String hidePassword = 'Ocultar a senha';
   static const String signIn = 'Entrar';
   static const String signOut = 'Sair';
-  static const String forgotPassword =
-      'Esqueceu a senha? Peça ao presidente ou ao secretário do seu clube.';
+  static const String forgotPassword = 'Esqueceu a senha? Peça ao presidente ou ao secretário do seu clube.';
   static const String registerMyClub = 'Cadastrar meu clube';
 
   // ── Tela 5 — Cadastrar clube ─────────────────────────────────────────────
@@ -180,8 +165,7 @@ abstract final class S {
   static const String accessSectionHint =
       'É com este usuário e senha que você vai entrar para lançar presença. '
       'Guarde os dois: o sistema não envia e-mail de recuperação.';
-  static const String passwordTooShort =
-      'A senha precisa ter pelo menos 6 caracteres.';
+  static const String passwordTooShort = 'A senha precisa ter pelo menos 6 caracteres.';
   static const String usernameHint = 'Sem espaços e sem acento.';
 
   /// O clube guarda nome e sobrenome separados, e a lista de associados é
@@ -192,8 +176,7 @@ abstract final class S {
   // campos: com o convite, os dois nunca preenchem o mesmo formulário. Mesmo
   // número virou impossível por construção (o login **é** o número), e mesmo
   // nome completo é recusado pela unicidade em `member` — ver `inviteNameTaken`.
-  static const String invalidUsername =
-      'Use só letras, números, ponto, hífen ou traço baixo.';
+  static const String invalidUsername = 'Use só letras, números, ponto, hífen ou traço baixo.';
 
   static const String registerClubFootnote =
       'Ao terminar, você recebe um convite para mandar à outra pessoa do '
@@ -209,8 +192,7 @@ abstract final class S {
   /// existência de um cadastro alheio a quem só está preenchendo o formulário.
   /// O CNPJ é a única exceção, e por um motivo prático: sem ele a pessoa
   /// tentaria de novo indefinidamente, sem entender que o clube já está lá.
-  static const String registerClubFailed =
-      'Não foi possível concluir o cadastro. Confira os dados e tente de novo.';
+  static const String registerClubFailed = 'Não foi possível concluir o cadastro. Confira os dados e tente de novo.';
 
   static const String invalidState = 'UF inválida.';
 
@@ -221,27 +203,23 @@ abstract final class S {
   static const String inviteInvalid =
       'Este convite não é válido. Confira se abriu o link que você recebeu, '
       'ou peça um novo.';
-  static const String inviteExpired =
-      'Este convite venceu. Peça um novo a quem enviou o link.';
+  static const String inviteExpired = 'Este convite venceu. Peça um novo a quem enviou o link.';
   static const String inviteAlreadyUsed =
       'Este convite já foi usado. Se o acesso é seu, entre com o seu WhatsApp '
       'e a sua senha.';
-  static const String inviteAlreadyYours =
-      'Você já criou o seu acesso com este convite.';
+  static const String inviteAlreadyYours = 'Você já criou o seu acesso com este convite.';
 
   /// Texto próprio, e não o [signIn] que já existe: aquele é o rótulo do botão
   /// que envia o formulário de entrada, e reaproveitá-lo aqui acoplaria dois
   /// botões sem relação nenhuma.
   static const String goToSignIn = 'Ir para a entrada';
   static const String continueLabel = 'Continuar';
-  static const String inviteNoCode =
-      'Não tem um convite? Fale com quem administra a plataforma.';
+  static const String inviteNoCode = 'Não tem um convite? Fale com quem administra a plataforma.';
   static const String inviteForClub = 'Você foi convidado para o ';
   static const String inviteChooseRole =
       'Escolha o cargo que você ocupa. Os dois têm as mesmas permissões — o '
       'cargo aparece na tela de acessos e tira você do ranking do ano.';
-  static const String invitePasswordHint =
-      'Escolha uma senha só sua, que você lembre.';
+  static const String invitePasswordHint = 'Escolha uma senha só sua, que você lembre.';
   static const String confirmNewPassword = 'Repita a senha';
   static const String haveInvite = 'Tenho um convite';
 
@@ -254,8 +232,7 @@ abstract final class S {
 
   // ── Convite do outro dirigente ───────────────────────────────────────────
   static const String partnerInviteTitle = 'Convite do outro dirigente';
-  static const String partnerInvitePending =
-      'Convite enviado, aguardando o aceite.';
+  static const String partnerInvitePending = 'Convite enviado, aguardando o aceite.';
   static const String partnerInviteExpired = 'O convite venceu. Emita outro.';
   static const String partnerInviteNone = 'Ninguém foi convidado ainda.';
   static const String copyInvite = 'Copiar convite';
@@ -269,8 +246,7 @@ abstract final class S {
 
   // ── Tela 7 — Instalar no celular ─────────────────────────────────────────
   static const String installTitle = 'Instalar no celular';
-  static const String installHint =
-      'Coloque um ícone na tela inicial e abra direto, sem procurar o link.';
+  static const String installHint = 'Coloque um ícone na tela inicial e abra direto, sem procurar o link.';
   static const String installLater = 'Agora não';
   static const String install = 'Instalar';
 
@@ -278,8 +254,7 @@ abstract final class S {
   static const String membersTitle = 'Associados';
   static const String outOfDisputeGroup = 'FORA DA DISPUTA';
   static const String pasteNameList = 'Colar lista de nomes';
-  static const String pasteNameListHint =
-      'Um nome por linha, com nome e sobrenome:';
+  static const String pasteNameListHint = 'Um nome por linha, com nome e sobrenome:';
   static const String registerAll = 'Cadastrar todos';
   static const String viewStatement = 'Ver extrato';
   static const String editName = 'Editar nome';
@@ -289,16 +264,13 @@ abstract final class S {
   static const String firstName = 'Nome';
   static const String lastName = 'Sobrenome';
   static const String membersEmptyTitle = 'Nenhum associado cadastrado';
-  static const String membersEmptyHint =
-      'Comece colando a lista de nomes do clube.';
+  static const String membersEmptyHint = 'Comece colando a lista de nomes do clube.';
 
   /// '4 nomes reconhecidos' — contador vivo da tela de colar lista.
-  static String namesRecognized(int count) =>
-      count == 1 ? '1 nome reconhecido' : '$count nomes reconhecidos';
+  static String namesRecognized(int count) => count == 1 ? '1 nome reconhecido' : '$count nomes reconhecidos';
 
   /// '48 ativos · 2 fora da disputa'
-  static String membersSummary(int active, int inactive) =>
-      '$active ativos · $inactive fora da disputa';
+  static String membersSummary(int active, int inactive) => '$active ativos · $inactive fora da disputa';
 
   // ── Tela 9 — Atividades ──────────────────────────────────────────────────
   static const String activitiesTitle = 'Atividades';
@@ -311,8 +283,7 @@ abstract final class S {
   static const String cancelActivity = 'Cancelar atividade';
   static const String canceled = 'CANCELADA';
   static const String activitiesEmptyTitle = 'Nenhuma atividade neste ano';
-  static const String activitiesEmptyHint =
-      'Cadastre as reuniões que já aconteceram para o ranking ficar completo.';
+  static const String activitiesEmptyHint = 'Cadastre as reuniões que já aconteceram para o ranking ficar completo.';
   static const String confirmCancelActivity = 'Sim, cancelar';
   static const String cancelKeepsHistory = 'A atividade continua no histórico.';
 
@@ -325,8 +296,7 @@ abstract final class S {
       '$points pontos cada.';
 
   /// '10 pts · 38 presentes'
-  static String activitySubtitle(int points, int present) =>
-      '$points $pointsShort · $present presentes';
+  static String activitySubtitle(int points, int present) => '$points $pointsShort · $present presentes';
 
   // ── Tela 10 — Marcar presença ────────────────────────────────────────────
   static const String markAll = 'Marcar todos';
@@ -335,8 +305,7 @@ abstract final class S {
   static const String attendanceSaved = 'Presença salva.';
 
   /// '38 de 50 presentes' — conferência rápida com a sala.
-  static String attendanceCounter(int present, int total) =>
-      '$present de $total presentes';
+  static String attendanceCounter(int present, int total) => '$present de $total presentes';
 
   // ── Tela 11 — Pontos avulsos ─────────────────────────────────────────────
   static const String bonusTitle = 'Pontos avulsos';
@@ -359,24 +328,20 @@ abstract final class S {
   static String bonusFixedValue(int points) => 'Vale $points pontos (fixo)';
 
   /// '1 selecionado'
-  static String selectedCount(int count) =>
-      count == 1 ? '1 selecionado' : '$count selecionados';
+  static String selectedCount(int count) => count == 1 ? '1 selecionado' : '$count selecionados';
 
   /// 'por Secretário, 03/09'
   static String byAuthorOn(String author, String date) => 'por $author, $date';
 
   /// '7 lançamentos'
-  static String bonusCount(int count) =>
-      count == 1 ? '1 lançamento' : '$count lançamentos';
+  static String bonusCount(int count) => count == 1 ? '1 lançamento' : '$count lançamentos';
 
   // ── Tela 12 — Tipos de atividade e motivos ───────────────────────────────
   static const String activityTypesTitle = 'Tipos de atividade';
   static const String bonusReasonsTitle = 'Motivos de pontos avulsos';
   static const String defaultPoints = 'Valor padrão';
-  static const String activityTypesFootnote =
-      'Alterar o valor não muda as atividades já lançadas.';
-  static const String bonusReasonsFootnote =
-      'Alterar o valor não muda os lançamentos já feitos.';
+  static const String activityTypesFootnote = 'Alterar o valor não muda as atividades já lançadas.';
+  static const String bonusReasonsFootnote = 'Alterar o valor não muda os lançamentos já feitos.';
   static const String archive = 'Deixar de oferecer';
   static const String archived = 'não é mais oferecido';
 
@@ -429,8 +394,7 @@ abstract final class S {
       'É com este número que a pessoa vai entrar. Ele serve como usuário e '
       'como senha na primeira vez.';
   static const String copyAccessMessage = 'Copiar para o WhatsApp';
-  static const String accessMessageCopied =
-      'Mensagem copiada. Cole na conversa com essa pessoa.';
+  static const String accessMessageCopied = 'Mensagem copiada. Cole na conversa com essa pessoa.';
   static const String accessCreatedLater = 'Depois';
   static const String accessCreatedHint =
       'Copie a mensagem abaixo e cole na conversa do WhatsApp. Ela já explica '
@@ -440,15 +404,13 @@ abstract final class S {
       'só dela.';
 
   /// Título do aviso mostrado logo depois de criar o acesso.
-  static String accessCreatedTitle(String firstName) =>
-      '$firstName já pode entrar';
+  static String accessCreatedTitle(String firstName) => '$firstName já pode entrar';
   static const String changePerson = 'Trocar pessoa';
   static const String chooseMember = 'Qual associado é essa pessoa?';
   static const String resetPassword = 'Devolver o acesso';
 
   /// Título da confirmação de devolução de acesso.
-  static String resetAccessQuestion(String memberName) =>
-      'Devolver o acesso a $memberName?';
+  static String resetAccessQuestion(String memberName) => 'Devolver o acesso a $memberName?';
 
   /// O que acontece, em linguagem para leigo — sem "redefinir credencial".
   static String resetAccessWarning(String memberName) =>
@@ -459,8 +421,7 @@ abstract final class S {
   static const String noAccessYet = 'Ninguém com acesso ainda';
 
   /// Título do diálogo de concessão de acesso.
-  static String grantAccessQuestion(String role, String member) =>
-      'Dar acesso de $role a $member?';
+  static String grantAccessQuestion(String role, String member) => 'Dar acesso de $role a $member?';
 
   /// O aviso exigido antes de confirmar: o associado sai do ranking.
   static String grantAccessWarning(String member) =>
@@ -493,8 +454,7 @@ abstract final class S {
   static const String active = 'ativo';
 
   /// '3 clubes'
-  static String clubsCount(int count) =>
-      count == 1 ? '1 clube' : '$count clubes';
+  static String clubsCount(int count) => count == 1 ? '1 clube' : '$count clubes';
 
   // ── Validação de formulário ──────────────────────────────────────────────
   static const String requiredField = 'Preencha este campo.';
@@ -502,6 +462,5 @@ abstract final class S {
   static const String invalidWhatsApp = 'Telefone inválido.';
   static const String invalidAreaCode = 'Informe o DDD.';
   static const String fullNameRequired = 'Informe nome e sobrenome.';
-  static const String pointsMustBePositive =
-      'A pontuação precisa ser maior que zero.';
+  static const String pointsMustBePositive = 'A pontuação precisa ser maior que zero.';
 }

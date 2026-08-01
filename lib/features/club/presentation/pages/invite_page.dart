@@ -283,16 +283,11 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                     errorText: _passwordError,
                     suffixIcon: IconButton(
                       key: InviteKeys.togglePassword,
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                       icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                       ),
-                      tooltip: _obscurePassword
-                          ? S.showPassword
-                          : S.hidePassword,
+                      tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
                     ),
                   ),
                   onChanged: (_) {
@@ -300,8 +295,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                       setState(() => _passwordError = null);
                     }
                   },
-                  validator: (value) =>
-                      PasswordPolicy.validate(value ?? '', login: _login),
+                  validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                 ),
                 const SizedBox(height: AppTheme.space16),
                 TextFormField(
@@ -321,8 +315,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   },
                   // Digitada às cegas: errar aqui trancaria a pessoa para fora,
                   // e não há recuperação por e-mail neste sistema.
-                  validator: (value) =>
-                      PasswordPolicy.confirm(_password.text, value ?? ''),
+                  validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
                 ),
                 // Só o convite de fundador pergunta o cargo. No de parceiro ele
                 // vem do convite, e perguntar deixaria a pessoa escolher algo

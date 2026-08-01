@@ -5,8 +5,7 @@ part 'points_table.freezed.dart';
 /// Uma linha da tabela de pontos.
 @freezed
 abstract class PointsTableRow with _$PointsTableRow {
-  const factory PointsTableRow({required String name, required int points}) =
-      _PointsTableRow;
+  const factory PointsTableRow({required String name, required int points}) = _PointsTableRow;
 
   const PointsTableRow._();
 }
@@ -37,8 +36,7 @@ abstract class PointsTable with _$PointsTable {
   const PointsTable._();
 
   static List<PointsTableRow> _sorted(List<PointsTableRow> rows) =>
-      [...rows]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      [...rows]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   bool get isEmpty => activityTypes.isEmpty && bonusReasons.isEmpty;
 }

@@ -85,8 +85,7 @@ class _FakeClubRepository implements ClubRepository {
       const Result.success([_year, LionsYear(2025)]);
 
   @override
-  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) async =>
-      const Result.success([_year]);
+  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) async => const Result.success([_year]);
 
   @override
   Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
@@ -99,8 +98,7 @@ class _FakeClubRepository implements ClubRepository {
   ) async => Result.success(status ?? YearStatus.open(year));
 
   @override
-  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
-      const Result.success(null);
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async => const Result.success(null);
 
   @override
   Future<Result<ClubRegistration>> register({
@@ -117,14 +115,12 @@ class _FakeClubRepository implements ClubRepository {
   );
 
   @override
-  Future<Result<InvitePreview>> invitePreview(String code) async =>
-      const Result.success(
-        InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
-      );
+  Future<Result<InvitePreview>> invitePreview(String code) async => const Result.success(
+    InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
+  );
 
   @override
-  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
-      const Result.success(null);
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async => const Result.success(null);
 }
 
 class _FakeRankingRepository implements RankingRepository {
@@ -141,22 +137,21 @@ class _FakeRankingRepository implements RankingRepository {
   ) async => const Result.success(_scores);
 
   @override
-  Future<Result<Statement>> statement(String memberId, LionsYear year) async =>
-      Result.success(
-        Statement(
-          memberId: memberId,
-          memberName: 'Maria Silva',
-          year: year,
-          entries: [
-            StatementEntry(
-              date: DateTime(2026, 8, 5),
-              kind: ParticipationKind.attendance,
-              label: 'Reunião ordinária',
-              points: 10,
-            ),
-          ],
+  Future<Result<Statement>> statement(String memberId, LionsYear year) async => Result.success(
+    Statement(
+      memberId: memberId,
+      memberName: 'Maria Silva',
+      year: year,
+      entries: [
+        StatementEntry(
+          date: DateTime(2026, 8, 5),
+          kind: ParticipationKind.attendance,
+          label: 'Reunião ordinária',
+          points: 10,
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Future<Result<Statement>> publicStatement({
@@ -166,32 +161,29 @@ class _FakeRankingRepository implements RankingRepository {
   }) async => statement(memberId, year);
 
   @override
-  Future<Result<PointsTable>> pointsTable(String clubId) async =>
-      Result.success(
-        PointsTable.from(
-          activityTypes: const [PointsTableRow(name: 'Campanha', points: 15)],
-          bonusReasons: const [],
-        ),
-      );
+  Future<Result<PointsTable>> pointsTable(String clubId) async => Result.success(
+    PointsTable.from(
+      activityTypes: const [PointsTableRow(name: 'Campanha', points: 15)],
+      bonusReasons: const [],
+    ),
+  );
 
   @override
-  Future<Result<PointsTable>> publicPointsTable(String slug) async =>
-      pointsTable('c1');
+  Future<Result<PointsTable>> publicPointsTable(String slug) async => pointsTable('c1');
 }
 
 class _FakeMemberRepository implements MemberRepository {
   @override
-  Future<Result<List<Member>>> list(String clubId) async =>
-      const Result.success([
-        Member(id: 'm1', clubId: 'c1', firstName: 'Maria', lastName: 'Silva'),
-        Member(
-          id: 'm3',
-          clubId: 'c1',
-          firstName: 'Pedro',
-          lastName: 'Lima',
-          active: false,
-        ),
-      ]);
+  Future<Result<List<Member>>> list(String clubId) async => const Result.success([
+    Member(id: 'm1', clubId: 'c1', firstName: 'Maria', lastName: 'Silva'),
+    Member(
+      id: 'm3',
+      clubId: 'c1',
+      firstName: 'Pedro',
+      lastName: 'Lima',
+      active: false,
+    ),
+  ]);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -251,8 +243,7 @@ class _FakeActivityRepository implements ActivityRepository {
   Future<Result<Activity>> byId(String id) async => Result.success(_activity);
 
   @override
-  Future<Result<Set<String>>> attendanceOf(String activityId) async =>
-      const Result.success({'m1'});
+  Future<Result<Set<String>>> attendanceOf(String activityId) async => const Result.success({'m1'});
 
   @override
   Future<Result<void>> saveAttendance({
@@ -304,23 +295,21 @@ class _FakeBonusEntryRepository implements BonusEntryRepository {
   ]);
 
   @override
-  Future<Result<void>> create(BonusEntryDraft draft) async =>
-      const Result.success(null);
+  Future<Result<void>> create(BonusEntryDraft draft) async => const Result.success(null);
 }
 
 class _FakeClubAccessRepository implements ClubAccessRepository {
   @override
-  Future<Result<List<ClubAccess>>> list(String clubId) async =>
-      const Result.success([
-        ClubAccess(
-          id: 'ac1',
-          clubId: 'c1',
-          role: ClubRole.president,
-          memberId: 'm1',
-          memberName: 'Maria Silva',
-          authUserId: 'u1',
-        ),
-      ]);
+  Future<Result<List<ClubAccess>>> list(String clubId) async => const Result.success([
+    ClubAccess(
+      id: 'ac1',
+      clubId: 'c1',
+      role: ClubRole.president,
+      memberId: 'm1',
+      memberName: 'Maria Silva',
+      authUserId: 'u1',
+    ),
+  ]);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

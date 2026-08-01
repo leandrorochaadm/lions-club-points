@@ -99,9 +99,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     final initial = widget.initial;
     _name = TextEditingController(text: initial?.name ?? '');
     _points = TextEditingController(text: initial?.points.toString() ?? '');
-    _typeId =
-        initial?.activityTypeId ??
-        (widget.types.isEmpty ? null : widget.types.first.id);
+    _typeId = initial?.activityTypeId ?? (widget.types.isEmpty ? null : widget.types.first.id);
     _date = initial?.date ?? ref.read(nowProvider);
 
     if (initial == null) _applyTypeDefault();
@@ -213,8 +211,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               controller: _name,
               decoration: const InputDecoration(labelText: S.activityName),
               textCapitalization: TextCapitalization.sentences,
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? S.requiredField : null,
+              validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
             ),
             const SizedBox(height: AppTheme.space16),
             InputDecorator(

@@ -14,8 +14,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/pump_app.dart';
 
-class _MockBonusReasonRepository extends Mock
-    implements BonusReasonRepository {}
+class _MockBonusReasonRepository extends Mock implements BonusReasonRepository {}
 
 const _club = Club(
   id: 'c1',

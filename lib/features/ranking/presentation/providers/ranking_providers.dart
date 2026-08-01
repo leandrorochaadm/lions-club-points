@@ -14,12 +14,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'ranking_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-RankingRemoteDataSource rankingRemoteDataSource(Ref ref) =>
-    RankingRemoteDataSource(ref.watch(supabaseClientProvider));
+RankingRemoteDataSource rankingRemoteDataSource(Ref ref) => RankingRemoteDataSource(ref.watch(supabaseClientProvider));
 
 @Riverpod(keepAlive: true)
-RankingRepository rankingRepository(Ref ref) =>
-    RankingRepositoryImpl(ref.watch(rankingRemoteDataSourceProvider));
+RankingRepository rankingRepository(Ref ref) => RankingRepositoryImpl(ref.watch(rankingRemoteDataSourceProvider));
 
 @riverpod
 BuildShareText buildShareText(Ref ref) => const BuildShareText();
@@ -36,10 +34,7 @@ BuildShareText buildShareText(Ref ref) => const BuildShareText();
 /// torna a extração de um `GetClubRanking` obrigatória, não opcional.
 @riverpod
 Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) async {
-  final scores = await ref
-      .watch(rankingRepositoryProvider)
-      .scores(clubId, year)
-      .unwrap();
+  final scores = await ref.watch(rankingRepositoryProvider).scores(clubId, year).unwrap();
   final status = await ref.watch(yearStatusProvider(clubId, year).future);
   final years = await ref.watch(clubYearsProvider(clubId).future);
   return Ranking.from(
@@ -53,10 +48,7 @@ Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) async {
 /// Ranking pelo endereço público, sem login.
 @riverpod
 Future<Ranking> publicRanking(Ref ref, String slug, LionsYear year) async {
-  final scores = await ref
-      .watch(rankingRepositoryProvider)
-      .publicScores(slug, year)
-      .unwrap();
+  final scores = await ref.watch(rankingRepositoryProvider).publicScores(slug, year).unwrap();
   final status = await ref.watch(publicYearStatusProvider(slug, year).future);
   final years = await ref.watch(publicClubYearsProvider(slug).future);
   return Ranking.from(
@@ -80,10 +72,7 @@ Future<Statement> publicMemberStatement(
   String slug,
   LionsYear year,
   String memberId,
-) => ref
-    .watch(rankingRepositoryProvider)
-    .publicStatement(slug: slug, year: year, memberId: memberId)
-    .unwrap();
+) => ref.watch(rankingRepositoryProvider).publicStatement(slug: slug, year: year, memberId: memberId).unwrap();
 
 @riverpod
 Future<PointsTable> clubPointsTable(Ref ref, String clubId) =>

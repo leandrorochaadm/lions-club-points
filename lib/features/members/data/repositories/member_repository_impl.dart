@@ -17,8 +17,7 @@ class MemberRepositoryImpl implements MemberRepository {
 
   @override
   Future<Result<List<Member>>> list(String clubId) => guard(
-    () async =>
-        (await _remote.list(clubId)).map((model) => model.toEntity()).toList(),
+    () async => (await _remote.list(clubId)).map((model) => model.toEntity()).toList(),
   );
 
   @override

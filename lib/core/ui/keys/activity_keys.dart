@@ -23,16 +23,13 @@ abstract final class ActivitiesKeys {
   static Key menu(String activityId) => Key('activities-menu-$activityId');
 
   /// Item "marcar presença" do menu de uma atividade.
-  static Key menuAttendance(String activityId) =>
-      Key('activities-menu-attendance-$activityId');
+  static Key menuAttendance(String activityId) => Key('activities-menu-attendance-$activityId');
 
   /// Item "editar" do menu de uma atividade.
-  static Key menuEdit(String activityId) =>
-      Key('activities-menu-edit-$activityId');
+  static Key menuEdit(String activityId) => Key('activities-menu-edit-$activityId');
 
   /// Item "cancelar" do menu de uma atividade.
-  static Key menuCancel(String activityId) =>
-      Key('activities-menu-cancel-$activityId');
+  static Key menuCancel(String activityId) => Key('activities-menu-cancel-$activityId');
 
   // O diálogo de confirmação de cancelamento (segundo toque) é o
   // `confirmAction` de `core/ui/widgets.dart` — widget compartilhado fora

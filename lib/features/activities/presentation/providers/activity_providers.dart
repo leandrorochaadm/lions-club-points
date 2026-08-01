@@ -21,8 +21,7 @@ ActivityTypeRepository activityTypeRepository(Ref ref) =>
     ActivityTypeRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
 @Riverpod(keepAlive: true)
-ActivityRepository activityRepository(Ref ref) =>
-    ActivityRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
+ActivityRepository activityRepository(Ref ref) => ActivityRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
 @riverpod
 StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
@@ -31,8 +30,7 @@ StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
 );
 
 @riverpod
-CancelActivity cancelActivity(Ref ref) =>
-    CancelActivity(ref.watch(activityRepositoryProvider));
+CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));
 
 /// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
 @riverpod
@@ -42,10 +40,8 @@ Future<List<ActivityType>> offeredActivityTypes(Ref ref, String clubId) =>
 /// Todos os tipos, inclusive os que deixaram de ser oferecidos — a tela de
 /// manutenção precisa mostrá-los.
 @riverpod
-Future<List<ActivityType>> allActivityTypes(Ref ref, String clubId) => ref
-    .watch(activityTypeRepositoryProvider)
-    .list(clubId, onlyOffered: false)
-    .unwrap();
+Future<List<ActivityType>> allActivityTypes(Ref ref, String clubId) =>
+    ref.watch(activityTypeRepositoryProvider).list(clubId, onlyOffered: false).unwrap();
 
 @riverpod
 Future<List<Activity>> clubActivities(Ref ref, String clubId, LionsYear year) =>

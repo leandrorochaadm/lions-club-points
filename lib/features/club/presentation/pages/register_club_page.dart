@@ -89,8 +89,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     );
 
     final state = await AsyncValue.guard(
-      () async =>
-          _registered = await ref.read(registerClubProvider)(draft).unwrap(),
+      () async => _registered = await ref.read(registerClubProvider)(draft).unwrap(),
     );
 
     if (mounted) setState(() => _submitting = state);

@@ -29,8 +29,7 @@ class _FailingClubRepository implements ClubRepository {
   Future<Result<Club>> currentClub() async => Result<Club>.failure(failure);
 
   @override
-  Future<Result<Club>> bySlug(String slug) async =>
-      Result<Club>.failure(failure);
+  Future<Result<Club>> bySlug(String slug) async => Result<Club>.failure(failure);
 
   @override
   Future<Result<ClubRegistration>> register({
@@ -39,24 +38,20 @@ class _FailingClubRepository implements ClubRepository {
   }) async => Result<ClubRegistration>.failure(failure);
 
   @override
-  Future<Result<InvitePreview>> invitePreview(String code) async =>
-      Result<InvitePreview>.failure(failure);
+  Future<Result<InvitePreview>> invitePreview(String code) async => Result<InvitePreview>.failure(failure);
 
   @override
-  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
-      Result<void>.failure(failure);
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async => Result<void>.failure(failure);
 
   @override
-  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async =>
-      Result<List<LionsYear>>.failure(failure);
+  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async => Result<List<LionsYear>>.failure(failure);
 
   @override
   Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) async =>
       Result<List<LionsYear>>.failure(failure);
 
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
-      Result<YearStatus>.failure(failure);
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async => Result<YearStatus>.failure(failure);
 
   @override
   Future<Result<YearStatus>> publicYearStatus(
@@ -65,8 +60,7 @@ class _FailingClubRepository implements ClubRepository {
   ) async => Result<YearStatus>.failure(failure);
 
   @override
-  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
-      Result<void>.failure(failure);
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async => Result<void>.failure(failure);
 }
 
 /// Lê o erro que um provider assíncrono expõe.
@@ -226,8 +220,7 @@ void main() {
     test('a mensagem de duplicidade é a do contexto, não a genérica', () async {
       final result = await guard<void>(
         () async => throw const DuplicateException(field: 'cnpj'),
-        onDuplicate: (field) =>
-            Duplicate('Este clube já está na plataforma.', field: field),
+        onDuplicate: (field) => Duplicate('Este clube já está na plataforma.', field: field),
       );
 
       expect(

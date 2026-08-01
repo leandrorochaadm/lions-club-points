@@ -176,17 +176,16 @@ void main() {
   group('planilha do ano', () {
     const build = BuildYearCsv();
 
-    Activity activity({DateTime? canceledAt, String name = 'Reunião'}) =>
-        Activity(
-          id: 'a1',
-          clubId: 'c1',
-          activityTypeId: 't1',
-          typeName: 'Reunião ordinária',
-          name: name,
-          date: DateTime(2026, 8, 5),
-          points: 10,
-          canceledAt: canceledAt,
-        );
+    Activity activity({DateTime? canceledAt, String name = 'Reunião'}) => Activity(
+      id: 'a1',
+      clubId: 'c1',
+      activityTypeId: 't1',
+      typeName: 'Reunião ordinária',
+      name: name,
+      date: DateTime(2026, 8, 5),
+      points: 10,
+      canceledAt: canceledAt,
+    );
 
     test('traz o ranking e as atividades, com os mesmos números da tela', () {
       final csv = build(

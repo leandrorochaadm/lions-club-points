@@ -46,8 +46,7 @@ class BonusEntryFormPage extends ConsumerWidget {
             key: BonusEntryFormKeys.membersAsyncView,
             value: members,
             onRetry: () => ref.invalidate(activeMembersProvider(club.id)),
-            data: (members) =>
-                _BonusForm(clubId: club.id, reasons: reasons, members: members),
+            data: (members) => _BonusForm(clubId: club.id, reasons: reasons, members: members),
           ),
         );
       },
@@ -74,9 +73,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
   final _note = TextEditingController();
   final _selected = <String>{};
 
-  late String? _reasonId = widget.reasons.isEmpty
-      ? null
-      : widget.reasons.first.id;
+  late String? _reasonId = widget.reasons.isEmpty ? null : widget.reasons.first.id;
   late DateTime _date = ref.read(nowProvider);
 
   AsyncValue<void> _submitting = const AsyncData(null);
@@ -88,8 +85,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
     super.dispose();
   }
 
-  BonusReason? get _reason =>
-      widget.reasons.where((reason) => reason.id == _reasonId).firstOrNull;
+  BonusReason? get _reason => widget.reasons.where((reason) => reason.id == _reasonId).firstOrNull;
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -220,9 +216,7 @@ class _BonusFormState extends ConsumerState<_BonusForm> {
               ),
               TextButton(
                 key: BonusEntryFormKeys.clearSelectionButton,
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => setState(_selected.clear),
+                onPressed: _selected.isEmpty ? null : () => setState(_selected.clear),
                 child: const Text(S.clearSelection),
               ),
             ],

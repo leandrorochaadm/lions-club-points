@@ -24,16 +24,13 @@ part 'club_providers.g.dart';
 // qualquer nó com `overrideWith`.
 
 @Riverpod(keepAlive: true)
-ClubRemoteDataSource clubRemoteDataSource(Ref ref) =>
-    ClubRemoteDataSource(ref.watch(supabaseClientProvider));
+ClubRemoteDataSource clubRemoteDataSource(Ref ref) => ClubRemoteDataSource(ref.watch(supabaseClientProvider));
 
 @Riverpod(keepAlive: true)
-ClubRepository clubRepository(Ref ref) =>
-    ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
+ClubRepository clubRepository(Ref ref) => ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
 @Riverpod(keepAlive: true)
-ClubAccessRepository clubAccessRepository(Ref ref) =>
-    ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
+ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
 @riverpod
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
@@ -65,18 +62,15 @@ CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));
 
 /// Clube da sessão. Todo o trecho logado depende dele.
 @riverpod
-Future<Club> currentClub(Ref ref) =>
-    ref.watch(clubRepositoryProvider).currentClub().unwrap();
+Future<Club> currentClub(Ref ref) => ref.watch(clubRepositoryProvider).currentClub().unwrap();
 
 /// Clube pelo endereço público.
 @riverpod
-Future<Club> publicClub(Ref ref, String slug) =>
-    ref.watch(clubRepositoryProvider).bySlug(slug).unwrap();
+Future<Club> publicClub(Ref ref, String slug) => ref.watch(clubRepositoryProvider).bySlug(slug).unwrap();
 
 /// Ano leonístico em andamento.
 @riverpod
-LionsYear currentLionsYear(Ref ref) =>
-    LionsYear.fromDate(ref.watch(nowProvider));
+LionsYear currentLionsYear(Ref ref) => LionsYear.fromDate(ref.watch(nowProvider));
 
 /// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
 @riverpod
@@ -115,5 +109,4 @@ Future<InvitePreview> invitePreview(Ref ref, String code) =>
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
 @riverpod
-Future<PartnerInvite?> partnerInvite(Ref ref) =>
-    ref.watch(clubAccessRepositoryProvider).partnerInvite().unwrap();
+Future<PartnerInvite?> partnerInvite(Ref ref) => ref.watch(clubAccessRepositoryProvider).partnerInvite().unwrap();

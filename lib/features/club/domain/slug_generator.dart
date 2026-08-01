@@ -34,9 +34,7 @@ class SlugGenerator {
   /// sufixo aleatório.
   static String slugify(String value) {
     final normalized = _removeDiacritics(value.toLowerCase());
-    return normalized
-        .replaceAll(RegExp('[^a-z0-9]+'), '-')
-        .replaceAll(RegExp('^-+|-+\$'), '');
+    return normalized.replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp('^-+|-+\$'), '');
   }
 
   String _suffix() => List.generate(

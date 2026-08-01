@@ -29,16 +29,13 @@ abstract final class MembersPageKeys {
   static Key menu(String memberId) => Key('members-menu-$memberId');
 
   /// Item "ver extrato" do menu de um associado.
-  static Key menuStatement(String memberId) =>
-      Key('members-menu-statement-$memberId');
+  static Key menuStatement(String memberId) => Key('members-menu-statement-$memberId');
 
   /// Item "editar nome" do menu de um associado.
-  static Key menuRename(String memberId) =>
-      Key('members-menu-rename-$memberId');
+  static Key menuRename(String memberId) => Key('members-menu-rename-$memberId');
 
   /// Item "marcar/trazer de volta à disputa" do menu de um associado.
-  static Key menuToggle(String memberId) =>
-      Key('members-menu-toggle-$memberId');
+  static Key menuToggle(String memberId) => Key('members-menu-toggle-$memberId');
 }
 
 /// Chaves do diálogo de nome (cadastro avulso e correção de nome).

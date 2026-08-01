@@ -162,8 +162,7 @@ final String _sessionJson = jsonEncode({
 
 /// O `redirect_to` da URL que o Supabase mandou abrir, ou `null` se não foi
 /// informado.
-String? _launchedRedirect(_FakeLauncher launcher) =>
-    Uri.parse(launcher.opened.single).queryParameters['redirect_to'];
+String? _launchedRedirect(_FakeLauncher launcher) => Uri.parse(launcher.opened.single).queryParameters['redirect_to'];
 
 /// Depósito do verificador do PKCE, em memória.
 class _MemoryStorage extends GotrueAsyncStorage {
@@ -173,8 +172,7 @@ class _MemoryStorage extends GotrueAsyncStorage {
   Future<String?> getItem({required String key}) async => _values[key];
 
   @override
-  Future<void> setItem({required String key, required String value}) async =>
-      _values[key] = value;
+  Future<void> setItem({required String key, required String value}) async => _values[key] = value;
 
   @override
   Future<void> removeItem({required String key}) async => _values.remove(key);
@@ -185,8 +183,7 @@ class _MemoryStorage extends GotrueAsyncStorage {
 /// É o último passo de `signInWithOAuth` — o Supabase monta a URL do provedor e
 /// pede ao navegador que a abra. Guardá-la aqui é o que permite conferir o
 /// `redirect_to` sem navegador e sem rede.
-class _FakeLauncher extends UrlLauncherPlatform
-    with MockPlatformInterfaceMixin {
+class _FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
   final List<String> opened = <String>[];
 
   @override

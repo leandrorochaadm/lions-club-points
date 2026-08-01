@@ -17,13 +17,12 @@ MemberScore _score(
   participations: participations,
 );
 
-Ranking _rank(List<MemberScore> scores, {bool hasActivity = true}) =>
-    Ranking.from(
-      year: _year,
-      scores: scores,
-      status: YearStatus.open(_year),
-      hasActivity: hasActivity,
-    );
+Ranking _rank(List<MemberScore> scores, {bool hasActivity = true}) => Ranking.from(
+  year: _year,
+  scores: scores,
+  status: YearStatus.open(_year),
+  hasActivity: hasActivity,
+);
 
 void main() {
   group('ordem do ranking', () {
@@ -131,8 +130,7 @@ void main() {
 
     test('não há corte de quantidade: todos entram', () {
       final scores = [
-        for (var i = 0; i < 48; i++)
-          _score('Associado $i', points: 48 - i, participations: 1),
+        for (var i = 0; i < 48; i++) _score('Associado $i', points: 48 - i, participations: 1),
       ];
 
       expect(_rank(scores).entries.length, 48);
@@ -187,8 +185,7 @@ void main() {
 
     test('as três primeiras posições são pódio', () {
       final ranking = _rank([
-        for (var i = 0; i < 4; i++)
-          _score('Associado $i', points: 100 - i, participations: 1),
+        for (var i = 0; i < 4; i++) _score('Associado $i', points: 100 - i, participations: 1),
       ]);
 
       expect(ranking.entries.map((entry) => entry.isPodium), [
@@ -244,8 +241,7 @@ void main() {
   group('mensagem compartilhada', () {
     test('traz só as cinco primeiras posições', () {
       final ranking = _rank([
-        for (var i = 0; i < 50; i++)
-          _score('Associado $i', points: 50 - i, participations: 1),
+        for (var i = 0; i < 50; i++) _score('Associado $i', points: 50 - i, participations: 1),
       ]);
 
       expect(ranking.topPositions(5).length, 5);

@@ -96,9 +96,7 @@ abstract class Ranking with _$Ranking {
     for (var i = 0; i < sorted.length; i++) {
       final score = sorted[i];
       final tiedWithPrevious =
-          i > 0 &&
-          sorted[i - 1].points == score.points &&
-          sorted[i - 1].participations == score.participations;
+          i > 0 && sorted[i - 1].points == score.points && sorted[i - 1].participations == score.participations;
       // A posição pula o tanto de empatados que já passaram: 1º, 1º, 3º.
       if (!tiedWithPrevious) position = i + 1;
       entries.add(
@@ -153,8 +151,7 @@ abstract class Ranking with _$Ranking {
 
   /// Quem está na primeira posição. É lista porque o empate no topo é
   /// possível: dois associados podem terminar o ano como 1º.
-  List<RankingEntry> get leaders =>
-      entries.where((entry) => entry.isFirstPlace).toList();
+  List<RankingEntry> get leaders => entries.where((entry) => entry.isFirstPlace).toList();
 
   /// Associado mais atuante — quem termina o ano com mais pontos. `null`
   /// quando ninguém pontuou ou quando há empate na liderança, caso em que a
@@ -169,8 +166,7 @@ abstract class Ranking with _$Ranking {
   ///
   /// É a regra do extrato público: quem não está aqui — dirigente do ano, quem
   /// saiu do clube — não tem extrato aberto pelo link.
-  bool includes(String memberId) =>
-      entries.any((entry) => entry.memberId == memberId);
+  bool includes(String memberId) => entries.any((entry) => entry.memberId == memberId);
 
   /// Os associados das [count] primeiras **posições**, para a mensagem
   /// compartilhada no WhatsApp. A tela mostra todos; a mensagem, não.
@@ -180,6 +176,5 @@ abstract class Ranking with _$Ranking {
   /// lista de cinco posições — que sai com sete nomes. Cortar por quantidade
   /// deixaria de fora alguém empatado com quem entrou, o que o clube leria
   /// como erro de apuração.
-  List<RankingEntry> topPositions(int count) =>
-      entries.where((entry) => entry.position <= count).toList();
+  List<RankingEntry> topPositions(int count) => entries.where((entry) => entry.position <= count).toList();
 }

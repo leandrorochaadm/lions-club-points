@@ -65,10 +65,7 @@ class BuildYearCsv {
 
   /// Nome com ponto e vírgula ou aspas não pode quebrar a coluna.
   String _escape(String value) {
-    final needsQuotes =
-        value.contains(separator) ||
-        value.contains('"') ||
-        value.contains('\n');
+    final needsQuotes = value.contains(separator) || value.contains('"') || value.contains('\n');
     if (!needsQuotes) return value;
     return '"${value.replaceAll('"', '""')}"';
   }

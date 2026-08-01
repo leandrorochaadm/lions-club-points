@@ -93,8 +93,7 @@ GoRouter appRouter(Ref ref) {
       // circula no WhatsApp, e ele precisa sobreviver a ser colado inteiro.
       GoRoute(
         path: Routes.invite,
-        builder: (context, state) =>
-            InvitePage(code: state.uri.queryParameters['convite']),
+        builder: (context, state) => InvitePage(code: state.uri.queryParameters['convite']),
       ),
       GoRoute(
         path: Routes.registerClub,
@@ -130,8 +129,7 @@ GoRouter appRouter(Ref ref) {
               Routes.publicRanking,
               Routes.publicPointsTable,
             ),
-            builder: (context, state) =>
-                PointsTablePage(slug: state.pathParameters['slug']!),
+            builder: (context, state) => PointsTablePage(slug: state.pathParameters['slug']!),
           ),
           GoRoute(
             path: Routes.relativeTo(
@@ -188,13 +186,11 @@ GoRouter appRouter(Ref ref) {
               ),
               GoRoute(
                 path: Routes.relativeTo(Routes.activities, Routes.editActivity),
-                builder: (context, state) =>
-                    ActivityFormPage(activityId: state.pathParameters['id']),
+                builder: (context, state) => ActivityFormPage(activityId: state.pathParameters['id']),
               ),
               GoRoute(
                 path: Routes.relativeTo(Routes.activities, Routes.attendance),
-                builder: (context, state) =>
-                    AttendancePage(activityId: state.pathParameters['id']!),
+                builder: (context, state) => AttendancePage(activityId: state.pathParameters['id']!),
               ),
             ],
           ),
@@ -254,10 +250,7 @@ GoRouter appRouter(Ref ref) {
 ///    de prender a pessoa na tela de senha nova.
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh(Ref ref) {
-    _stream = ref
-        .read(authRepositoryProvider)
-        .changes
-        .listen((_) => notifyListeners());
+    _stream = ref.read(authRepositoryProvider).changes.listen((_) => notifyListeners());
 
     _provider = ref.listen(authChangesProvider, (_, _) => notifyListeners());
   }
@@ -276,8 +269,7 @@ class _AuthRefresh extends ChangeNotifier {
 /// Ano em formato inválido (`/2026`, `/abc`) cai no ano em andamento, em vez de
 /// virar erro: o link veio de um grupo de WhatsApp, e a pessoa quer ver o
 /// ranking.
-LionsYear _yearOrCurrent(String? value) =>
-    LionsYear.tryParse(value ?? '') ?? LionsYear.fromDate(DateTime.now());
+LionsYear _yearOrCurrent(String? value) => LionsYear.tryParse(value ?? '') ?? LionsYear.fromDate(DateTime.now());
 
 /// Página de "não encontrado".
 ///

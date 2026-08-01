@@ -37,10 +37,7 @@ class AdminRepository with RemoteDataSource {
   /// de leitura de `club` limita todo o resto ao próprio clube.
   Future<Result<List<AdminClub>>> listClubs() => guard(() async {
     final rows = await run(
-      () => _client
-          .from('club')
-          .select('id, name, state, blocked_at, member(count)')
-          .order('name'),
+      () => _client.from('club').select('id, name, state, blocked_at, member(count)').order('name'),
     );
 
     return rows.map((row) {

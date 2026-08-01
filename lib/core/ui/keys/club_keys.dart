@@ -12,12 +12,10 @@ abstract final class AccessesKeys {
   static Key moreMenu(ClubRole role) => Key('accesses-more-menu-${role.name}');
 
   /// Item "Trocar pessoa" do menu, por [role].
-  static Key changeOption(ClubRole role) =>
-      Key('accesses-change-option-${role.name}');
+  static Key changeOption(ClubRole role) => Key('accesses-change-option-${role.name}');
 
   /// Item "Devolver o acesso" do menu, por [role].
-  static Key resetOption(ClubRole role) =>
-      Key('accesses-reset-option-${role.name}');
+  static Key resetOption(ClubRole role) => Key('accesses-reset-option-${role.name}');
 
   /// Campo de WhatsApp no diálogo de concessão de acesso.
   static const Key whatsAppField = Key('accesses-whatsapp-field');
@@ -29,8 +27,7 @@ abstract final class AccessesKeys {
   static const Key whatsAppBack = Key('accesses-whatsapp-back');
 
   /// Opção de associado na lista de escolha, por [memberId].
-  static Key memberOption(String memberId) =>
-      Key('accesses-member-option-$memberId');
+  static Key memberOption(String memberId) => Key('accesses-member-option-$memberId');
 }
 
 /// Chaves da tela de encerramento do ano (`CloseYearPage`).

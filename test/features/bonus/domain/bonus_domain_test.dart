@@ -47,9 +47,7 @@ void main() {
         ),
       );
 
-      final captured =
-          verify(() => repository.create(captureAny())).captured.single
-              as BonusEntryDraft;
+      final captured = verify(() => repository.create(captureAny())).captured.single as BonusEntryDraft;
 
       expect(captured.memberIds.length, 5);
       expect(captured.note, 'comissão da campanha');
@@ -85,9 +83,7 @@ void main() {
 
       await CreateBonusEntries(repository)(_draft(note: '  comissão  '));
 
-      final captured =
-          verify(() => repository.create(captureAny())).captured.single
-              as BonusEntryDraft;
+      final captured = verify(() => repository.create(captureAny())).captured.single as BonusEntryDraft;
 
       expect(captured.note, 'comissão');
     });

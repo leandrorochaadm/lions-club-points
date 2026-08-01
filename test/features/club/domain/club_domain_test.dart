@@ -43,17 +43,13 @@ class _Auth {
     signUpCalls++;
     login = username;
     this.password = password;
-    return signUpFails
-        ? const Result<void>.failure(AccountTaken())
-        : const Result<void>.success(null);
+    return signUpFails ? const Result<void>.failure(AccountTaken()) : const Result<void>.success(null);
   }
 }
 
-RegisterClub _registerClub(ClubRepository repository) =>
-    RegisterClub(repository, SlugGenerator());
+RegisterClub _registerClub(ClubRepository repository) => RegisterClub(repository, SlugGenerator());
 
-AcceptInvite _acceptInvite(ClubRepository repository, _Auth auth) =>
-    AcceptInvite(repository, auth.signUp);
+AcceptInvite _acceptInvite(ClubRepository repository, _Auth auth) => AcceptInvite(repository, auth.signUp);
 
 const _year = LionsYear(2026);
 
@@ -354,9 +350,7 @@ void main() {
         _signUp.copyWith(role: ClubRole.secretary),
       );
 
-      final captured =
-          verify(() => repository.acceptInvite(captureAny())).captured.single
-              as InviteSignUp;
+      final captured = verify(() => repository.acceptInvite(captureAny())).captured.single as InviteSignUp;
       expect(captured.role, ClubRole.president);
     });
 
@@ -554,9 +548,7 @@ void main() {
 
     test('o link fica sozinho na linha, sem ponto final', () {
       // É o que garante que o WhatsApp o transforme em algo tocável.
-      final linha = mensagem()
-          .split('\n')
-          .firstWhere((l) => l.contains('criar-conta'));
+      final linha = mensagem().split('\n').firstWhere((l) => l.contains('criar-conta'));
       expect(
         linha,
         'https://lionspontos.com.br/criar-conta?convite=LIONS-3F8PQR',

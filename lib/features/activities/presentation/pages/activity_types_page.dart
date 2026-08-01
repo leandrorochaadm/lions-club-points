@@ -49,22 +49,21 @@ class ActivityTypesPage extends ConsumerWidget {
             ],
           ),
           onRetry: refresh,
-          onSave:
-              ({String? id, required String name, required int points}) async {
-                final result = id == null
-                    ? await repository.create(
-                        clubId: club.id,
-                        name: name,
-                        defaultPoints: points,
-                      )
-                    : await repository.update(
-                        id: id,
-                        name: name,
-                        defaultPoints: points,
-                      );
-                refresh();
-                return result.map((_) {});
-              },
+          onSave: ({String? id, required String name, required int points}) async {
+            final result = id == null
+                ? await repository.create(
+                    clubId: club.id,
+                    name: name,
+                    defaultPoints: points,
+                  )
+                : await repository.update(
+                    id: id,
+                    name: name,
+                    defaultPoints: points,
+                  );
+            refresh();
+            return result.map((_) {});
+          },
           onArchive: (id) async {
             final result = await repository.archive(id);
             refresh();

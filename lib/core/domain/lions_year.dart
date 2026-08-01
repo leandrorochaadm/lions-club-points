@@ -15,8 +15,7 @@ class LionsYear implements Comparable<LionsYear> {
   ///
   /// A virada é 1º de julho: 30/06/2027 pertence a `2026-2027`; 01/07/2027
   /// pertence a `2027-2028`.
-  factory LionsYear.fromDate(DateTime date) =>
-      LionsYear(date.month >= _firstMonth ? date.year : date.year - 1);
+  factory LionsYear.fromDate(DateTime date) => LionsYear(date.month >= _firstMonth ? date.year : date.year - 1);
 
   /// Ano leonístico em andamento em [now].
   factory LionsYear.current(DateTime now) => LionsYear.fromDate(now);
@@ -70,8 +69,7 @@ class LionsYear implements Comparable<LionsYear> {
   bool operator >(LionsYear other) => startYear > other.startYear;
 
   @override
-  bool operator ==(Object other) =>
-      other is LionsYear && other.startYear == startYear;
+  bool operator ==(Object other) => other is LionsYear && other.startYear == startYear;
 
   @override
   int get hashCode => startYear.hashCode;

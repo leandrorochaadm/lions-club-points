@@ -7,8 +7,7 @@ import 'package:flutter/services.dart';
 /// muda dado nenhum.
 abstract final class Masks {
   /// `12.345.678/0001-95` — para o campo de CNPJ.
-  static TextInputFormatter get cnpj =>
-      const _PatternMask('##.###.###/####-##');
+  static TextInputFormatter get cnpj => const _PatternMask('##.###.###/####-##');
 
   /// `(69) 3333-0001` até o décimo dígito, `(69) 99999-0001` a partir do
   /// décimo primeiro.
@@ -74,9 +73,7 @@ TextEditingValue _applyMask(
   // Backspace sobre um separador: o texto encurtou mas os dígitos são os
   // mesmos. Sem este caso a máscara recoloca o separador e o campo trava — a
   // tecla parece não funcionar. Apagar o separador apaga o dígito antes dele.
-  if (value.text.length < oldValue.text.length &&
-      digits == _onlyDigits(oldValue.text) &&
-      digits.isNotEmpty) {
+  if (value.text.length < oldValue.text.length && digits == _onlyDigits(oldValue.text) && digits.isNotEmpty) {
     digits = digits.substring(0, digits.length - 1);
     deletedDigit = true;
   }
@@ -85,9 +82,7 @@ TextEditingValue _applyMask(
   // `hintText` e faria o validador de obrigatório ver conteúdo.
   if (digits.isEmpty) return TextEditingValue.empty;
 
-  final limited = digits.length > maxDigits
-      ? digits.substring(0, maxDigits)
-      : digits;
+  final limited = digits.length > maxDigits ? digits.substring(0, maxDigits) : digits;
 
   var digitsBeforeCursor = _onlyDigits(
     value.text.substring(0, value.selection.end.clamp(0, value.text.length)),

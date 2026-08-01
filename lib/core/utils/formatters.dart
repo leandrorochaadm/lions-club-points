@@ -9,12 +9,10 @@ abstract final class Fmt {
   static const String locale = 'pt_BR';
 
   /// `05/08/2026` — data completa, usada em formulários e no cabeçalho.
-  static String date(DateTime value) =>
-      DateFormat('dd/MM/yyyy', locale).format(value);
+  static String date(DateTime value) => DateFormat('dd/MM/yyyy', locale).format(value);
 
   /// `05/08` — data curta, usada nas listas onde o ano já está no contexto.
-  static String dayMonth(DateTime value) =>
-      DateFormat('dd/MM', locale).format(value);
+  static String dayMonth(DateTime value) => DateFormat('dd/MM', locale).format(value);
 
   /// `28/07 às 21h14` — carimbo de atualização do ranking.
   static String dateTime(DateTime value) =>

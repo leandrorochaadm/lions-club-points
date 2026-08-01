@@ -80,8 +80,7 @@ class DemoStore {
 
   // ── Leituras ─────────────────────────────────────────────────────────────
 
-  Member? memberById(String id) =>
-      members.where((member) => member.id == id).firstOrNull;
+  Member? memberById(String id) => members.where((member) => member.id == id).firstOrNull;
 
   Activity? activityById(String id) {
     final found = activities.where((activity) => activity.id == id).firstOrNull;
@@ -101,11 +100,9 @@ class DemoStore {
         ..sort((a, b) => b.date.compareTo(a.date));
 
   List<BonusEntry> bonusEntriesOfYear(LionsYear year) =>
-      bonusEntries.where((entry) => entry.lionsYear == year).toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+      bonusEntries.where((entry) => entry.lionsYear == year).toList()..sort((a, b) => b.date.compareTo(a.date));
 
-  YearStatus statusOf(LionsYear year) =>
-      yearStatuses[year.startYear] ?? YearStatus.open(year);
+  YearStatus statusOf(LionsYear year) => yearStatuses[year.startYear] ?? YearStatus.open(year);
 
   /// Anos com atividade lançada — os únicos que o filtro oferece.
   List<LionsYear> yearsWithActivity() {

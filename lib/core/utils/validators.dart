@@ -8,8 +8,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 /// verificador válido" é uma regra da Receita, não do clube, e a decisão do
 /// clube ("CNPJ único") mora no banco e no repositório.
 abstract final class Validators {
-  static String? required(String? value) =>
-      (value ?? '').trim().isEmpty ? S.requiredField : null;
+  static String? required(String? value) => (value ?? '').trim().isEmpty ? S.requiredField : null;
 
   /// Nome com sobrenome.
   ///
@@ -34,8 +33,7 @@ abstract final class Validators {
     if (RegExp(r'^(\d)\1{13}$').hasMatch(digits)) return S.invalidCnpj;
 
     final numbers = digits.split('').map(int.parse).toList();
-    if (_checkDigit(numbers, 12) != numbers[12] ||
-        _checkDigit(numbers, 13) != numbers[13]) {
+    if (_checkDigit(numbers, 12) != numbers[12] || _checkDigit(numbers, 13) != numbers[13]) {
       return S.invalidCnpj;
     }
     return null;

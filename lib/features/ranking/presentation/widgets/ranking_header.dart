@@ -71,8 +71,7 @@ class YearSelector extends StatelessWidget {
       initialValue: selected,
       onSelected: onChanged,
       itemBuilder: (context) => [
-        for (final year in years)
-          PopupMenuItem(value: year, child: Text(year.label)),
+        for (final year in years) PopupMenuItem(value: year, child: Text(year.label)),
       ],
       child: Semantics(
         label: S.yearSelectorLabel,

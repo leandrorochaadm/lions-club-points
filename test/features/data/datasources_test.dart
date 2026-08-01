@@ -72,9 +72,7 @@ class _FakeSupabase {
 
       // `.single()` pede objeto, não lista — o cabeçalho diz qual. Funções
       // que devolvem um tipo de linha também respondem com objeto.
-      final wantsObject =
-          returnsObject ||
-          (request.headers['Accept']?.contains('vnd.pgrst.object') ?? false);
+      final wantsObject = returnsObject || (request.headers['Accept']?.contains('vnd.pgrst.object') ?? false);
 
       return http.Response(
         jsonEncode(wantsObject ? (rows.isEmpty ? null : rows.first) : rows),
@@ -543,12 +541,11 @@ void main() {
     test('cabeçalho vazio do extrato público devolve nulo', () async {
       final fake = _FakeSupabase(rows: const []);
 
-      final header = await RankingRemoteDataSource(fake.client)
-          .publicStatementHeader(
-            slug: 'lions-ji-parana-7k2m',
-            year: 2026,
-            memberId: 'm-dirigente',
-          );
+      final header = await RankingRemoteDataSource(fake.client).publicStatementHeader(
+        slug: 'lions-ji-parana-7k2m',
+        year: 2026,
+        memberId: 'm-dirigente',
+      );
 
       expect(header, isNull);
     });

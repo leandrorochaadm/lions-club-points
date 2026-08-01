@@ -81,9 +81,7 @@ class _SpyActivityRepository implements ActivityRepository {
 
   /// Libera todos os envios em andamento com o resultado configurado.
   void responder() {
-    final resultado = failure != null
-        ? Result<void>.failure(failure!)
-        : const Result<void>.success(null);
+    final resultado = failure != null ? Result<void>.failure(failure!) : const Result<void>.success(null);
     for (final pendente in _pendentes) {
       if (!pendente.isCompleted) pendente.complete(resultado);
     }

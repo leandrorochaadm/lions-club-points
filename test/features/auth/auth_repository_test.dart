@@ -275,8 +275,7 @@ void main() {
         status: 403,
         body: const {
           'code': '42501',
-          'message':
-              'Esta conta está ligada a um clube e não pode ser apagada aqui.',
+          'message': 'Esta conta está ligada a um clube e não pode ser apagada aqui.',
         },
       );
 

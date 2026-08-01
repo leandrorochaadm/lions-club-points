@@ -14,8 +14,7 @@ class MemberModel {
     required this.active,
   });
 
-  factory MemberModel.fromJson(Map<String, dynamic> json) =>
-      _$MemberModelFromJson(json);
+  factory MemberModel.fromJson(Map<String, dynamic> json) => _$MemberModelFromJson(json);
 
   factory MemberModel.fromEntity(Member member) => MemberModel(
     id: member.id,

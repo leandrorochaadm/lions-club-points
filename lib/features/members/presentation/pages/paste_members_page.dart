@@ -35,17 +35,13 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
     super.dispose();
   }
 
-  void _reparse(String raw) =>
-      setState(() => _parsed = ref.read(parseMemberListProvider)(raw));
+  void _reparse(String raw) => setState(() => _parsed = ref.read(parseMemberListProvider)(raw));
 
   Future<void> _submit(String clubId) async {
     setState(() => _submitting = const AsyncLoading());
 
     final state = await AsyncValue.guard(() async {
-      await ref
-          .read(memberRepositoryProvider)
-          .addMany(clubId: clubId, names: _parsed.names)
-          .unwrap();
+      await ref.read(memberRepositoryProvider).addMany(clubId: clubId, names: _parsed.names).unwrap();
       ref.invalidate(clubMembersProvider);
       ref.invalidate(clubRankingProvider);
     });

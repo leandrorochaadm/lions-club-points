@@ -15,8 +15,7 @@ class ActivityTypeModel {
     this.archivedAt,
   });
 
-  factory ActivityTypeModel.fromJson(Map<String, dynamic> json) =>
-      _$ActivityTypeModelFromJson(json);
+  factory ActivityTypeModel.fromJson(Map<String, dynamic> json) => _$ActivityTypeModelFromJson(json);
 
   final String id;
   final String clubId;
@@ -55,8 +54,7 @@ class ActivityModel {
     this.attendance,
   });
 
-  factory ActivityModel.fromJson(Map<String, dynamic> json) =>
-      _$ActivityModelFromJson(json);
+  factory ActivityModel.fromJson(Map<String, dynamic> json) => _$ActivityModelFromJson(json);
 
   final String id;
   final String clubId;

@@ -13,8 +13,7 @@ class _NotFoundSource implements ClubRemoteDataSource {
   Future<ClubModel> currentClub() async => throw const NotFoundException();
 
   @override
-  Future<ClubModel> bySlug(String slug) async =>
-      throw const NotFoundException();
+  Future<ClubModel> bySlug(String slug) async => throw const NotFoundException();
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

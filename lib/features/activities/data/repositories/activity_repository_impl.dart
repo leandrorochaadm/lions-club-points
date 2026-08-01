@@ -12,8 +12,7 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
 
   final ActivityRemoteDataSource _remote;
 
-  static Failure _duplicateName(String? field) =>
-      const Duplicate('Já existe um tipo com este nome.', field: 'name');
+  static Failure _duplicateName(String? field) => const Duplicate('Já existe um tipo com este nome.', field: 'name');
 
   @override
   Future<Result<List<ActivityType>>> list(
@@ -68,13 +67,12 @@ class ActivityRepositoryImpl implements ActivityRepository {
   final ActivityRemoteDataSource _remote;
 
   @override
-  Future<Result<List<Activity>>> listByYear(String clubId, LionsYear year) =>
-      guard(
-        () async => (await _remote.listByYear(
-          clubId,
-          year.startYear,
-        )).map((model) => model.toEntity()).toList(),
-      );
+  Future<Result<List<Activity>>> listByYear(String clubId, LionsYear year) => guard(
+    () async => (await _remote.listByYear(
+      clubId,
+      year.startYear,
+    )).map((model) => model.toEntity()).toList(),
+  );
 
   @override
   Future<Result<Activity>> byId(String id) => guard(
@@ -122,8 +120,7 @@ class ActivityRepositoryImpl implements ActivityRepository {
   );
 
   @override
-  Future<Result<void>> cancel(String id) =>
-      guard(() => _remote.cancel(id), notFoundLabel: 'esta atividade');
+  Future<Result<void>> cancel(String id) => guard(() => _remote.cancel(id), notFoundLabel: 'esta atividade');
 
   @override
   Future<Result<Set<String>>> attendanceOf(String activityId) => guard(

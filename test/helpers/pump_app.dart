@@ -37,8 +37,7 @@ Future<void> pumpAppWithRouter(
       for (final path in destinations)
         GoRoute(
           path: path,
-          builder: (context, state) =>
-              Scaffold(body: Text('destino: ${state.uri.path}')),
+          builder: (context, state) => Scaffold(body: Text('destino: ${state.uri.path}')),
         ),
     ],
   );

@@ -44,14 +44,11 @@ class AccessesPage extends ConsumerWidget {
                 // Só quando há cargo vago: com os dois ocupados não há convite
                 // a emitir, e o cartão só ofereceria um botão que o banco
                 // recusa.
-                if (accesses.length < ClubRole.values.length)
-                  PartnerInviteCard(clubName: club.name),
+                if (accesses.length < ClubRole.values.length) PartnerInviteCard(clubName: club.name),
                 for (final role in ClubRole.values)
                   _RoleSection(
                     role: role,
-                    access: accesses
-                        .where((access) => access.role == role)
-                        .firstOrNull,
+                    access: accesses.where((access) => access.role == role).firstOrNull,
                     members: members.value ?? const [],
                     clubId: club.id,
                   ),
@@ -97,9 +94,7 @@ class _RoleSection extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref
-        .read(clubAccessRepositoryProvider)
-        .resetAccess(role);
+    final result = await ref.read(clubAccessRepositoryProvider).resetAccess(role);
     if (!context.mounted) return;
 
     switch (result) {
@@ -193,9 +188,7 @@ class _RoleSection extends ConsumerWidget {
         else
           ListTile(
             title: Text(current.memberName, style: theme.textTheme.bodyLarge),
-            subtitle: current.identity == null
-                ? null
-                : Text(current.identity!, style: theme.textTheme.bodySmall),
+            subtitle: current.identity == null ? null : Text(current.identity!, style: theme.textTheme.bodySmall),
             trailing: PopupMenuButton<String>(
               key: AccessesKeys.moreMenu(role),
               onSelected: (value) async {
@@ -226,8 +219,7 @@ class _RoleSection extends ConsumerWidget {
 
 /// Escolhe o associado que passa a ocupar o cargo.
 Future<Member?> _pickMember(BuildContext context, List<Member> members) {
-  final sorted = [...members.where((member) => member.active)]
-    ..sort((a, b) => a.fullName.compareTo(b.fullName));
+  final sorted = [...members.where((member) => member.active)]..sort((a, b) => a.fullName.compareTo(b.fullName));
 
   return showDialog<Member>(
     context: context,

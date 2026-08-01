@@ -57,8 +57,7 @@ abstract class Statement with _$Statement {
   int get participations => entries.length;
 
   /// Entradas em ordem de data, como o extrato é lido.
-  List<StatementEntry> get byDate =>
-      [...entries]..sort((a, b) => a.date.compareTo(b.date));
+  List<StatementEntry> get byDate => [...entries]..sort((a, b) => a.date.compareTo(b.date));
 
   bool get isEmpty => entries.isEmpty;
 }

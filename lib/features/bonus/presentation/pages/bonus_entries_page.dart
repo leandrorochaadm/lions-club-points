@@ -44,8 +44,7 @@ class BonusEntriesPage extends ConsumerWidget {
           return AsyncView(
             key: BonusEntriesKeys.listAsyncView,
             value: entries,
-            onRetry: () =>
-                ref.invalidate(clubBonusEntriesProvider(club.id, year)),
+            onRetry: () => ref.invalidate(clubBonusEntriesProvider(club.id, year)),
             data: (entries) => entries.isEmpty
                 ? EmptyView(
                     key: BonusEntriesKeys.emptyAddAction,

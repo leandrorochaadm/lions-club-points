@@ -52,9 +52,7 @@ class AppScaffold extends StatelessWidget {
       // `shrinkWrap` é obrigatório na barra inferior: sem ele o `Align` se
       // expande até a altura máxima disponível e o corpo da tela fica com
       // altura zero — a lista some sem erro nenhum.
-      bottomNavigationBar: bottomBar == null
-          ? null
-          : _Centered(shrinkWrap: true, child: bottomBar!),
+      bottomNavigationBar: bottomBar == null ? null : _Centered(shrinkWrap: true, child: bottomBar!),
     );
   }
 

@@ -84,10 +84,8 @@ class _MembersList extends ConsumerWidget {
       );
     }
 
-    final active = members.where((member) => member.active).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
-    final out = members.where((member) => !member.active).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final active = members.where((member) => member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final out = members.where((member) => !member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
 
     return ListView(
       key: MembersPageKeys.list,

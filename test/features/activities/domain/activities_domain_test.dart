@@ -10,8 +10,7 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockActivityRepository extends Mock implements ActivityRepository {}
 
-class _MockActivityTypeRepository extends Mock
-    implements ActivityTypeRepository {}
+class _MockActivityTypeRepository extends Mock implements ActivityTypeRepository {}
 
 Activity _activity({
   DateTime? date,
@@ -30,14 +29,13 @@ Activity _activity({
   canceledAt: canceledAt,
 );
 
-ActivityType _type(String name, int points, {DateTime? archivedAt}) =>
-    ActivityType(
-      id: name,
-      clubId: 'c1',
-      name: name,
-      defaultPoints: points,
-      archivedAt: archivedAt,
-    );
+ActivityType _type(String name, int points, {DateTime? archivedAt}) => ActivityType(
+  id: name,
+  clubId: 'c1',
+  name: name,
+  defaultPoints: points,
+  archivedAt: archivedAt,
+);
 
 void main() {
   setUpAll(() => registerFallbackValue(DateTime(2026, 7)));

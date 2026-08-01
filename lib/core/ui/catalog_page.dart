@@ -155,8 +155,7 @@ class _Row extends StatelessWidget {
             onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text(S.edit)),
-              if (item.isOffered)
-                const PopupMenuItem(value: 'archive', child: Text(S.archive)),
+              if (item.isOffered) const PopupMenuItem(value: 'archive', child: Text(S.archive)),
             ],
           ),
         ],
@@ -189,8 +188,7 @@ Future<({String name, int points})?> _askItem(
               autofocus: true,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: S.name),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? S.requiredField : null,
+              validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
             ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(

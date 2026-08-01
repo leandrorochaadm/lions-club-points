@@ -241,8 +241,7 @@ void main() {
         offeredBonusReasonsProvider('c1').overrideWith((ref) async => _reasons),
         activeMembersProvider('c1').overrideWith((ref) async => _members),
         yearStatusProvider('c1', _year).overrideWith(
-          (ref) async =>
-              YearStatus(year: _year, closedAt: DateTime(2027, 6, 30)),
+          (ref) async => YearStatus(year: _year, closedAt: DateTime(2027, 6, 30)),
         ),
         bonusEntryRepositoryProvider.overrideWithValue(repository),
       ],

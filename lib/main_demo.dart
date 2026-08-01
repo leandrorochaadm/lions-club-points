@@ -131,8 +131,7 @@ class DemoAuthRepository implements AuthRepository {
 
   /// Na demonstração não há conta órfã a apagar: nada é criado de verdade.
   @override
-  Future<Result<void>> deleteOrphanAccount() async =>
-      const Result<void>.success(null);
+  Future<Result<void>> deleteOrphanAccount() async => const Result<void>.success(null);
 
   @override
   Future<Result<void>> signInWithGoogle() async {
@@ -163,12 +162,10 @@ class DemoAuthRepository implements AuthRepository {
   Future<Result<void>> linkGoogle() async => const Result<void>.success(null);
 
   @override
-  Future<Result<void>> finishGoogleSetup() async =>
-      const Result<void>.success(null);
+  Future<Result<void>> finishGoogleSetup() async => const Result<void>.success(null);
 
   @override
-  Future<Result<void>> changeOwnPassword(String password) async =>
-      const Result<void>.success(null);
+  Future<Result<void>> changeOwnPassword(String password) async => const Result<void>.success(null);
 
   @override
   Future<Result<void>> signOut() async {

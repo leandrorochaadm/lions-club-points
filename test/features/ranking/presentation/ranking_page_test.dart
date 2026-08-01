@@ -251,10 +251,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final positions = tester
-        .widgetList<RankingRow>(_rows)
-        .map((row) => row.entry.position)
-        .toList();
+    final positions = tester.widgetList<RankingRow>(_rows).map((row) => row.entry.position).toList();
 
     expect(positions, [1, 2, 2, 4, 5]);
   });
@@ -279,10 +276,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final names = tester
-        .widgetList<RankingRow>(_rows)
-        .map((row) => row.entry.fullName)
-        .toList();
+    final names = tester.widgetList<RankingRow>(_rows).map((row) => row.entry.fullName).toList();
 
     expect(names, [
       'Maria Silva',

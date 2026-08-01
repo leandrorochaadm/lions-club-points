@@ -24,8 +24,7 @@ abstract class PartnerInvite with _$PartnerInvite {
   ///
   /// [now] entra por parâmetro para que o teste não dependa do relógio — a
   /// mesma escolha de `LionsYear.fromDate`.
-  bool isExpired(DateTime now) =>
-      expiresAt != null && !expiresAt!.isAfter(now) && claimedAt == null;
+  bool isExpired(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now) && claimedAt == null;
 
   /// `true` quando ainda há alguém para aceitar: emitido, no prazo, e sem dono.
   ///

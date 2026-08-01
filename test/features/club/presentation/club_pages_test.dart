@@ -200,8 +200,7 @@ Future<void> _fillClubForm(
 }
 
 /// Localiza o botão de envio dentro de uma `SubmitBar` pela sua [key].
-Finder _submitButtonOf(Key key) =>
-    find.descendant(of: find.byKey(key), matching: find.byType(ElevatedButton));
+Finder _submitButtonOf(Key key) => find.descendant(of: find.byKey(key), matching: find.byType(ElevatedButton));
 
 void main() {
   group('validação de forma dos campos', () {
@@ -651,35 +650,34 @@ void main() {
   });
 
   group('trocar a pessoa do cargo', () {
-    ProviderContainer container(_SpyAccessRepository accesses) =>
-        ProviderContainer(
-          overrides: [
-            currentClubProvider.overrideWith((ref) async => _club),
-            clubAccessRepositoryProvider.overrideWithValue(accesses),
-            clubAccessesProvider('c1').overrideWith(
-              (ref) async => const [
-                ClubAccess(
-                  id: 'ac1',
-                  clubId: 'c1',
-                  role: ClubRole.secretary,
-                  memberId: 'm2',
-                  memberName: 'Carlos Souza',
-                  authUserId: 'u2',
-                ),
-              ],
-            ),
-            clubMembersProvider('c1').overrideWith(
-              (ref) async => const [
-                Member(
-                  id: 'm1',
-                  clubId: 'c1',
-                  firstName: 'Ana',
-                  lastName: 'Costa',
-                ),
-              ],
+    ProviderContainer container(_SpyAccessRepository accesses) => ProviderContainer(
+      overrides: [
+        currentClubProvider.overrideWith((ref) async => _club),
+        clubAccessRepositoryProvider.overrideWithValue(accesses),
+        clubAccessesProvider('c1').overrideWith(
+          (ref) async => const [
+            ClubAccess(
+              id: 'ac1',
+              clubId: 'c1',
+              role: ClubRole.secretary,
+              memberId: 'm2',
+              memberName: 'Carlos Souza',
+              authUserId: 'u2',
             ),
           ],
-        );
+        ),
+        clubMembersProvider('c1').overrideWith(
+          (ref) async => const [
+            Member(
+              id: 'm1',
+              clubId: 'c1',
+              firstName: 'Ana',
+              lastName: 'Costa',
+            ),
+          ],
+        ),
+      ],
+    );
 
     Future<void> startChange(WidgetTester tester) async {
       await tester.tap(find.byKey(AccessesKeys.moreMenu(ClubRole.secretary)));
@@ -714,8 +712,7 @@ void main() {
     testWidgets('falha na transferência mostra a mensagem da falha', (
       tester,
     ) async {
-      final accesses = _SpyAccessRepository()
-        ..failWith = const NetworkFailure();
+      final accesses = _SpyAccessRepository()..failWith = const NetworkFailure();
       await pumpApp(
         tester,
         const AccessesPage(),
@@ -894,8 +891,7 @@ void main() {
     });
 
     testWidgets('falha ao emitir mostra a mensagem da falha', (tester) async {
-      final accesses = _SpyAccessRepository()
-        ..failWith = const PermissionDenied();
+      final accesses = _SpyAccessRepository()..failWith = const PermissionDenied();
       await pumpApp(
         tester,
         const AccessesPage(),
@@ -911,26 +907,25 @@ void main() {
   });
 
   group('devolver o acesso a quem perdeu a senha', () {
-    ProviderContainer container(_SpyAccessRepository accesses) =>
-        ProviderContainer(
-          overrides: [
-            currentClubProvider.overrideWith((ref) async => _club),
-            clubAccessRepositoryProvider.overrideWithValue(accesses),
-            clubAccessesProvider('c1').overrideWith(
-              (ref) async => const [
-                ClubAccess(
-                  id: 'ac1',
-                  clubId: 'c1',
-                  role: ClubRole.secretary,
-                  memberId: 'm2',
-                  memberName: 'Carlos Souza',
-                  authUserId: 'u2',
-                ),
-              ],
+    ProviderContainer container(_SpyAccessRepository accesses) => ProviderContainer(
+      overrides: [
+        currentClubProvider.overrideWith((ref) async => _club),
+        clubAccessRepositoryProvider.overrideWithValue(accesses),
+        clubAccessesProvider('c1').overrideWith(
+          (ref) async => const [
+            ClubAccess(
+              id: 'ac1',
+              clubId: 'c1',
+              role: ClubRole.secretary,
+              memberId: 'm2',
+              memberName: 'Carlos Souza',
+              authUserId: 'u2',
             ),
-            clubMembersProvider('c1').overrideWith((ref) async => const []),
           ],
-        );
+        ),
+        clubMembersProvider('c1').overrideWith((ref) async => const []),
+      ],
+    );
 
     Future<void> abrirMenu(WidgetTester tester) async {
       await tester.tap(find.byKey(AccessesKeys.moreMenu(ClubRole.secretary)));
@@ -1008,8 +1003,7 @@ void main() {
     testWidgets('falha ao devolver o acesso mostra a mensagem da falha', (
       tester,
     ) async {
-      final accesses = _SpyAccessRepository()
-        ..failWith = const NetworkFailure();
+      final accesses = _SpyAccessRepository()..failWith = const NetworkFailure();
       await pumpApp(
         tester,
         const AccessesPage(),
@@ -1370,12 +1364,10 @@ void main() {
 /// Repositório cujo encerramento sempre dá certo.
 class _SuccessCloseYearRepository implements ClubRepository {
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
-      Result.success(YearStatus.open(year));
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async => Result.success(YearStatus.open(year));
 
   @override
-  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
-      const Result<void>.success(null);
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async => const Result<void>.success(null);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -1386,12 +1378,10 @@ class _SuccessCloseYearRepository implements ClubRepository {
 /// escrita não vai adiante.
 class _FailingCloseYearRepository implements ClubRepository {
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
-      Result.success(YearStatus.open(year));
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async => Result.success(YearStatus.open(year));
 
   @override
-  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
-      const Result<void>.failure(NetworkFailure());
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async => const Result<void>.failure(NetworkFailure());
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

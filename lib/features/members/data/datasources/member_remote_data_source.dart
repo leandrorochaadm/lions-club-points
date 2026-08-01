@@ -77,11 +77,7 @@ class MemberRemoteDataSource with RemoteDataSource {
     return MemberModel.fromJson(row);
   });
 
-  Future<void> setActive({required String memberId, required bool active}) =>
-      run(() async {
-        await _client
-            .from('member')
-            .update({'active': active})
-            .eq('id', memberId);
-      });
+  Future<void> setActive({required String memberId, required bool active}) => run(() async {
+    await _client.from('member').update({'active': active}).eq('id', memberId);
+  });
 }

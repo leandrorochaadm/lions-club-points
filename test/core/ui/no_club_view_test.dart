@@ -55,15 +55,14 @@ class _FakeAuth implements AuthRepository {
 /// temporizador pendente e o `pumpAndSettle` nunca assenta.
 Duration? _semRepetir(int count, Object error) => null;
 
-ProviderContainer _container(Object erro, {_FakeAuth? auth}) =>
-    ProviderContainer(
-      retry: _semRepetir,
-      overrides: [
-        nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-        currentClubProvider.overrideWith((ref) async => throw erro),
-        authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth()),
-      ],
-    );
+ProviderContainer _container(Object erro, {_FakeAuth? auth}) => ProviderContainer(
+  retry: _semRepetir,
+  overrides: [
+    nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+    currentClubProvider.overrideWith((ref) async => throw erro),
+    authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth()),
+  ],
+);
 
 void main() {
   testWidgets('conta sem clube não vira tela de erro genérica', (tester) async {

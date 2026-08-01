@@ -22,8 +22,7 @@ class InvitePreviewModel {
     this.clubId,
   });
 
-  factory InvitePreviewModel.fromJson(Map<String, dynamic> json) =>
-      _$InvitePreviewModelFromJson(json);
+  factory InvitePreviewModel.fromJson(Map<String, dynamic> json) => _$InvitePreviewModelFromJson(json);
 
   final String status;
   final String? kind;
@@ -54,8 +53,7 @@ class PartnerInviteModel {
     this.claimedAt,
   });
 
-  factory PartnerInviteModel.fromJson(Map<String, dynamic> json) =>
-      _$PartnerInviteModelFromJson(json);
+  factory PartnerInviteModel.fromJson(Map<String, dynamic> json) => _$PartnerInviteModelFromJson(json);
 
   final String code;
   final String role;

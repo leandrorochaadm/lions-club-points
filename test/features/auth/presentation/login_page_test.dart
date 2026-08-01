@@ -121,8 +121,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    TextField campoSenha() =>
-        tester.widget<TextField>(find.byType(TextField).last);
+    TextField campoSenha() => tester.widget<TextField>(find.byType(TextField).last);
 
     expect(campoSenha().obscureText, isTrue);
 

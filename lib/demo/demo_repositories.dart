@@ -38,8 +38,7 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 // visual.
 
 /// Espera curta, só para os estados de carregamento aparecerem na tela.
-Future<void> _latency() =>
-    Future<void>.delayed(const Duration(milliseconds: 250));
+Future<void> _latency() => Future<void>.delayed(const Duration(milliseconds: 250));
 
 /// Sucesso após a espera.
 Future<Result<T>> _ok<T>(T value) async {
@@ -115,20 +114,16 @@ class DemoClubRepository implements ClubRepository {
   }
 
   @override
-  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) =>
-      _ok(_store.yearsWithActivity());
+  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) => _ok(_store.yearsWithActivity());
 
   @override
-  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) =>
-      _ok(_store.yearsWithActivity());
+  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) => _ok(_store.yearsWithActivity());
 
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) =>
-      _ok(_store.statusOf(year));
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) => _ok(_store.statusOf(year));
 
   @override
-  Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year) =>
-      _ok(_store.statusOf(year));
+  Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year) => _ok(_store.statusOf(year));
 
   @override
   Future<Result<void>> closeYear(String clubId, LionsYear year) {
@@ -149,12 +144,10 @@ class DemoClubAccessRepository implements ClubAccessRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<ClubAccess>>> list(String clubId) =>
-      _ok(List<ClubAccess>.unmodifiable(_store.accesses));
+  Future<Result<List<ClubAccess>>> list(String clubId) => _ok(List<ClubAccess>.unmodifiable(_store.accesses));
 
   @override
-  Future<Result<PartnerInvite?>> partnerInvite() =>
-      _ok<PartnerInvite?>(_store.partnerInvite);
+  Future<Result<PartnerInvite?>> partnerInvite() => _ok<PartnerInvite?>(_store.partnerInvite);
 
   @override
   Future<Result<PartnerInvite>> issuePartnerInvite() {
@@ -185,16 +178,13 @@ class DemoClubAccessRepository implements ClubAccessRepository {
       authUserId: authUserId,
       identity: authUserId,
     );
-    _store.terms
-        .putIfAbsent(LionsYear.fromDate(DateTime.now()).startYear, () => {})
-        .add(memberId);
+    _store.terms.putIfAbsent(LionsYear.fromDate(DateTime.now()).startYear, () => {}).add(memberId);
     return _ok<void>(null);
   }
 
   /// Na demonstração o acesso nunca se perde: devolve o login de sempre.
   @override
-  Future<Result<String>> resetAccess(ClubRole role) =>
-      _ok<String>('69999990002');
+  Future<Result<String>> resetAccess(ClubRole role) => _ok<String>('69999990002');
 }
 
 class DemoMemberRepository implements MemberRepository {
@@ -203,8 +193,7 @@ class DemoMemberRepository implements MemberRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<Member>>> list(String clubId) =>
-      _ok(List<Member>.unmodifiable(_store.members));
+  Future<Result<List<Member>>> list(String clubId) => _ok(List<Member>.unmodifiable(_store.members));
 
   @override
   Future<Result<Member>> add({
@@ -293,9 +282,7 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     String clubId, {
     bool onlyOffered = true,
   }) => _ok(
-    _store.activityTypes
-        .where((type) => !onlyOffered || type.isOffered)
-        .toList()
+    _store.activityTypes.where((type) => !onlyOffered || type.isOffered).toList()
       ..sort((a, b) => a.name.compareTo(b.name)),
   );
 
@@ -355,8 +342,7 @@ class DemoActivityRepository implements ActivityRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<Activity>>> listByYear(String clubId, LionsYear year) =>
-      _ok(_store.activitiesOfYear(year));
+  Future<Result<List<Activity>>> listByYear(String clubId, LionsYear year) => _ok(_store.activitiesOfYear(year));
 
   @override
   Future<Result<Activity>> byId(String id) {
@@ -376,9 +362,7 @@ class DemoActivityRepository implements ActivityRepository {
     final closed = _closedYearOf(date);
     if (closed != null) return _fail(closed);
 
-    final type = _store.activityTypes
-        .where((type) => type.id == activityTypeId)
-        .firstOrNull;
+    final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
     if (type == null) return _fail(const NotFound('este tipo de atividade'));
 
     final activity = Activity(
@@ -409,9 +393,7 @@ class DemoActivityRepository implements ActivityRepository {
     final closed = _closedYearOf(date);
     if (closed != null) return _fail(closed);
 
-    final type = _store.activityTypes
-        .where((type) => type.id == activityTypeId)
-        .firstOrNull;
+    final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
     if (type == null) return _fail(const NotFound('este tipo de atividade'));
 
     final updated = _store.activities[index].copyWith(
@@ -480,9 +462,7 @@ class DemoBonusReasonRepository implements BonusReasonRepository {
     String clubId, {
     bool onlyOffered = true,
   }) => _ok(
-    _store.bonusReasons
-        .where((reason) => !onlyOffered || reason.isOffered)
-        .toList()
+    _store.bonusReasons.where((reason) => !onlyOffered || reason.isOffered).toList()
       ..sort((a, b) => a.name.compareTo(b.name)),
   );
 
@@ -542,8 +522,7 @@ class DemoBonusEntryRepository implements BonusEntryRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<BonusEntry>>> listByYear(String clubId, LionsYear year) =>
-      _ok(_store.bonusEntriesOfYear(year));
+  Future<Result<List<BonusEntry>>> listByYear(String clubId, LionsYear year) => _ok(_store.bonusEntriesOfYear(year));
 
   @override
   Future<Result<void>> create(BonusEntryDraft draft) {
@@ -552,9 +531,7 @@ class DemoBonusEntryRepository implements BonusEntryRepository {
       return _fail<void>(YearClosed(year.label));
     }
 
-    final reason = _store.bonusReasons
-        .where((reason) => reason.id == draft.bonusReasonId)
-        .firstOrNull;
+    final reason = _store.bonusReasons.where((reason) => reason.id == draft.bonusReasonId).firstOrNull;
     if (reason == null) return _fail<void>(const NotFound('este motivo'));
 
     // O valor é lido do motivo agora e gravado em cada linha: alterar o padrão
@@ -587,8 +564,7 @@ class DemoRankingRepository implements RankingRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) =>
-      _ok(_store.scoresOf(year));
+  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) => _ok(_store.scoresOf(year));
 
   @override
   Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) {
@@ -638,13 +614,11 @@ class DemoRankingRepository implements RankingRepository {
   PointsTable _pointsTable() => PointsTable.from(
     activityTypes: [
       for (final type in _store.activityTypes)
-        if (type.isOffered)
-          PointsTableRow(name: type.name, points: type.defaultPoints),
+        if (type.isOffered) PointsTableRow(name: type.name, points: type.defaultPoints),
     ],
     bonusReasons: [
       for (final reason in _store.bonusReasons)
-        if (reason.isOffered)
-          PointsTableRow(name: reason.name, points: reason.defaultPoints),
+        if (reason.isOffered) PointsTableRow(name: reason.name, points: reason.defaultPoints),
     ],
   );
 

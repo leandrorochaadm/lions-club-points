@@ -22,10 +22,8 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 /// Endereços concretos de todas as telas internas, com o pai de cada um.
 /// Espelha a lista de `test/core/routing/back_navigation_test.dart`.
 const Map<String, String> _telasInternas = {
-  '/c/lions-ji-parana-7k2m/2026-2027/pontos':
-      '/c/lions-ji-parana-7k2m/2026-2027',
-  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1':
-      '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/lions-ji-parana-7k2m/2026-2027/pontos': '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1': '/c/lions-ji-parana-7k2m/2026-2027',
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
@@ -179,13 +177,11 @@ void main() {
         ),
         GoRoute(
           path: Routes.bonusEntries,
-          builder: (context, state) =>
-              const AppScaffold(title: 'avulsos', body: Text('lista')),
+          builder: (context, state) => const AppScaffold(title: 'avulsos', body: Text('lista')),
           routes: [
             GoRoute(
               path: 'novo',
-              builder: (context, state) =>
-                  const AppScaffold(title: 'novo', body: Text('formulário')),
+              builder: (context, state) => const AppScaffold(title: 'novo', body: Text('formulário')),
             ),
           ],
         ),

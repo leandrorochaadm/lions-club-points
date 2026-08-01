@@ -72,9 +72,7 @@ class _SpyActivityRepository implements ActivityRepository {
   final _pendentes = <Completer<Result<Activity>>>[];
 
   void responder() {
-    final resultado = failure != null
-        ? Result<Activity>.failure(failure!)
-        : Result<Activity>.success(_activity);
+    final resultado = failure != null ? Result<Activity>.failure(failure!) : Result<Activity>.success(_activity);
     for (final pendente in _pendentes) {
       if (!pendente.isCompleted) pendente.complete(resultado);
     }

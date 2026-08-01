@@ -67,8 +67,7 @@ class StatementPage extends ConsumerWidget {
                       key: RankingKeys.statementList,
                       itemCount: statement.byDate.length,
                       separatorBuilder: (_, _) => const Divider(),
-                      itemBuilder: (context, index) =>
-                          _Entry(entry: statement.byDate[index]),
+                      itemBuilder: (context, index) => _Entry(entry: statement.byDate[index]),
                     ),
             ),
             const Divider(),

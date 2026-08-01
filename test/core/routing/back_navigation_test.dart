@@ -45,10 +45,8 @@ class _FakeAuth implements AuthRepository {
 /// A lista é a especificação: tela nova entra aqui, e o teste cobra a saída.
 const Map<String, String> _telasInternas = {
   // Público, por slug — o ranking é a raiz.
-  '/c/lions-ji-parana-7k2m/2026-2027/pontos':
-      '/c/lions-ji-parana-7k2m/2026-2027',
-  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1':
-      '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/lions-ji-parana-7k2m/2026-2027/pontos': '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1': '/c/lions-ji-parana-7k2m/2026-2027',
 
   // Logado — o ranking do clube é a raiz.
   '/clube/associados': '/clube',
@@ -168,9 +166,7 @@ void main() {
         final router = container.read(appRouterProvider);
         addTearDown(router.dispose);
 
-        final matches = router.configuration
-            .findMatch(Uri.parse(endereco))
-            .matches;
+        final matches = router.configuration.findMatch(Uri.parse(endereco)).matches;
 
         // Mais de uma página casada é o que torna `Navigator.canPop()`
         // verdadeiro — sem isso a seta de voltar não tem o que fazer.

@@ -88,9 +88,7 @@ Future<({String firstName, String lastName})?> _askName(
             labelText: S.name,
             helperText: S.fullNameRequired,
           ),
-          validator: (value) => Member.splitFullName(value ?? '') == null
-              ? S.fullNameRequired
-              : null,
+          validator: (value) => Member.splitFullName(value ?? '') == null ? S.fullNameRequired : null,
         ),
       ),
       actionsPadding: const EdgeInsets.all(AppTheme.space12),

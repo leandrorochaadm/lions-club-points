@@ -18,12 +18,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'admin_page.g.dart';
 
 @Riverpod(keepAlive: true)
-AdminRepository adminRepository(Ref ref) =>
-    AdminRepository(ref.watch(supabaseClientProvider));
+AdminRepository adminRepository(Ref ref) => AdminRepository(ref.watch(supabaseClientProvider));
 
 @riverpod
-Future<List<AdminClub>> adminClubs(Ref ref) =>
-    ref.watch(adminRepositoryProvider).listClubs().unwrap();
+Future<List<AdminClub>> adminClubs(Ref ref) => ref.watch(adminRepositoryProvider).listClubs().unwrap();
 
 /// Área do administrador da plataforma.
 ///
@@ -89,9 +87,7 @@ class _ClubRow extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref
-        .read(adminRepositoryProvider)
-        .setBlocked(clubId: club.id, blocked: !club.isBlocked);
+    final result = await ref.read(adminRepositoryProvider).setBlocked(clubId: club.id, blocked: !club.isBlocked);
     if (!context.mounted) return;
 
     switch (result) {
@@ -117,9 +113,7 @@ class _ClubRow extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref
-        .read(adminRepositoryProvider)
-        .reopenYear(clubId: club.id, year: year);
+    final result = await ref.read(adminRepositoryProvider).reopenYear(clubId: club.id, year: year);
     if (!context.mounted) return;
 
     if (result case Failed(:final failure)) showDone(context, failure.message);
@@ -143,9 +137,7 @@ class _ClubRow extends ConsumerWidget {
       ),
       trailing: PopupMenuButton<String>(
         key: AdminKeys.clubMenu(club.id),
-        onSelected: (value) => value == 'block'
-            ? _toggleBlock(context, ref)
-            : _reopenYear(context, ref),
+        onSelected: (value) => value == 'block' ? _toggleBlock(context, ref) : _reopenYear(context, ref),
         itemBuilder: (context) => [
           PopupMenuItem(
             value: 'block',

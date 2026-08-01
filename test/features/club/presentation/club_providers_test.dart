@@ -211,16 +211,13 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
   }
 
   @override
-  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async =>
-      const Result.success([LionsYear(2026)]);
+  Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) async => const Result.success([LionsYear(2026)]);
 
   @override
-  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) async =>
-      const Result.success([LionsYear(2026)]);
+  Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) async => const Result.success([LionsYear(2026)]);
 
   @override
-  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async =>
-      Result.success(YearStatus.open(year));
+  Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year) async => Result.success(YearStatus.open(year));
 
   @override
   Future<Result<YearStatus>> publicYearStatus(
@@ -229,8 +226,7 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
   ) async => Result.success(YearStatus.open(year));
 
   @override
-  Future<Result<void>> closeYear(String clubId, LionsYear year) async =>
-      const Result.success(null);
+  Future<Result<void>> closeYear(String clubId, LionsYear year) async => const Result.success(null);
 
   @override
   Future<Result<ClubRegistration>> register({
@@ -249,24 +245,19 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
   }
 
   @override
-  Future<Result<void>> acceptInvite(InviteSignUp draft) async =>
-      const Result.success(null);
+  Future<Result<void>> acceptInvite(InviteSignUp draft) async => const Result.success(null);
 
   @override
-  Future<Result<PartnerInvite?>> partnerInvite() async =>
-      const Result<PartnerInvite?>.success(_invite);
+  Future<Result<PartnerInvite?>> partnerInvite() async => const Result<PartnerInvite?>.success(_invite);
 
   @override
-  Future<Result<PartnerInvite>> issuePartnerInvite() async =>
-      const Result.success(_invite);
+  Future<Result<PartnerInvite>> issuePartnerInvite() async => const Result.success(_invite);
 
   @override
-  Future<Result<void>> revokePartnerInvite() async =>
-      const Result.success(null);
+  Future<Result<void>> revokePartnerInvite() async => const Result.success(null);
 
   @override
-  Future<Result<List<ClubAccess>>> list(String clubId) async =>
-      const Result.success([]);
+  Future<Result<List<ClubAccess>>> list(String clubId) async => const Result.success([]);
 
   @override
   Future<Result<void>> transfer({
@@ -276,6 +267,5 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
   }) async => const Result.success(null);
 
   @override
-  Future<Result<String>> resetAccess(ClubRole role) async =>
-      const Result.success('login');
+  Future<Result<String>> resetAccess(ClubRole role) async => const Result.success('login');
 }

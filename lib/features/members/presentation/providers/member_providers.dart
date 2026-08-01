@@ -10,20 +10,17 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'member_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-MemberRemoteDataSource memberRemoteDataSource(Ref ref) =>
-    MemberRemoteDataSource(ref.watch(supabaseClientProvider));
+MemberRemoteDataSource memberRemoteDataSource(Ref ref) => MemberRemoteDataSource(ref.watch(supabaseClientProvider));
 
 @Riverpod(keepAlive: true)
-MemberRepository memberRepository(Ref ref) =>
-    MemberRepositoryImpl(ref.watch(memberRemoteDataSourceProvider));
+MemberRepository memberRepository(Ref ref) => MemberRepositoryImpl(ref.watch(memberRemoteDataSourceProvider));
 
 @riverpod
 ParseMemberList parseMemberList(Ref ref) => const ParseMemberList();
 
 /// Todos os associados do clube, ativos e fora da disputa.
 @riverpod
-Future<List<Member>> clubMembers(Ref ref, String clubId) =>
-    ref.watch(memberRepositoryProvider).list(clubId).unwrap();
+Future<List<Member>> clubMembers(Ref ref, String clubId) => ref.watch(memberRepositoryProvider).list(clubId).unwrap();
 
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
 /// pontos avulsos.

@@ -14,13 +14,11 @@ part 'supabase_providers.g.dart';
 SupabaseClient supabaseClient(Ref ref) => Supabase.instance.client;
 
 @Riverpod(keepAlive: true)
-AuthRepository authRepository(Ref ref) =>
-    AuthRepository(ref.watch(supabaseClientProvider));
+AuthRepository authRepository(Ref ref) => AuthRepository(ref.watch(supabaseClientProvider));
 
 /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
 @Riverpod(keepAlive: true)
-Stream<AuthState> authChanges(Ref ref) =>
-    ref.watch(authRepositoryProvider).changes;
+Stream<AuthState> authChanges(Ref ref) => ref.watch(authRepositoryProvider).changes;
 
 /// `true` enquanto houver sessão.
 @riverpod

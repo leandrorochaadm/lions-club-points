@@ -48,8 +48,7 @@ abstract final class BonusEntryFormKeys {
   static const Key noteField = Key('bonus-entry-form-note-field');
 
   /// Marcação de um associado como beneficiário do lançamento.
-  static Key memberCheckbox(String memberId) =>
-      Key('bonus-entry-form-member-checkbox-$memberId');
+  static Key memberCheckbox(String memberId) => Key('bonus-entry-form-member-checkbox-$memberId');
 
   /// Botão que marca todos os associados de uma vez.
   static const Key selectAllButton = Key('bonus-entry-form-select-all-button');

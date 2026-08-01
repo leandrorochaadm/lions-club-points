@@ -27,9 +27,7 @@ class NotFound extends Failure {
   final String? what;
 
   @override
-  String get message => what == null
-      ? 'Não encontramos o que você procura.'
-      : 'Não encontramos $what.';
+  String get message => what == null ? 'Não encontramos o que você procura.' : 'Não encontramos $what.';
 }
 
 /// A conta entrou, mas não está ligada a clube nenhum.
@@ -74,8 +72,7 @@ class ClubBlocked extends Failure {
   const ClubBlocked();
 
   @override
-  String get message =>
-      'Este clube está bloqueado. Fale com o administrador da plataforma.';
+  String get message => 'Este clube está bloqueado. Fale com o administrador da plataforma.';
 }
 
 /// Falha que sabe **qual campo** do formulário está errado.

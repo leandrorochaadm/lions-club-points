@@ -36,11 +36,7 @@ abstract class Member with _$Member {
   /// tanto na colagem em lote quanto no cadastro avulso. Devolve `null` quando
   /// a linha não tem as duas partes.
   static ({String firstName, String lastName})? splitFullName(String line) {
-    final parts = line
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
+    final parts = line.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
     if (parts.length < 2) return null;
     return (firstName: parts.first, lastName: parts.sublist(1).join(' '));
   }

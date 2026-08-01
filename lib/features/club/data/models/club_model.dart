@@ -29,8 +29,7 @@ class ClubModel {
     this.blockedAt,
   });
 
-  factory ClubModel.fromJson(Map<String, dynamic> json) =>
-      _$ClubModelFromJson(json);
+  factory ClubModel.fromJson(Map<String, dynamic> json) => _$ClubModelFromJson(json);
 
   /// Monta o corpo do cadastro. Sem `id`: quem gera é o banco.
   ///

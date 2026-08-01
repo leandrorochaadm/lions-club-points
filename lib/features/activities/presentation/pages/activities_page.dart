@@ -44,8 +44,7 @@ class ActivitiesPage extends ConsumerWidget {
           return AsyncView(
             key: ActivitiesKeys.listAsyncView,
             value: activities,
-            onRetry: () =>
-                ref.invalidate(clubActivitiesProvider(club.id, year)),
+            onRetry: () => ref.invalidate(clubActivitiesProvider(club.id, year)),
             data: (activities) => activities.isEmpty
                 ? EmptyView(
                     key: ActivitiesKeys.emptyAddAction,
@@ -74,8 +73,7 @@ class ActivitiesPage extends ConsumerWidget {
                           key: ActivitiesKeys.list,
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
-                          itemBuilder: (context, index) =>
-                              _ActivityRow(activity: activities[index]),
+                          itemBuilder: (context, index) => _ActivityRow(activity: activities[index]),
                         ),
                       ),
                     ],

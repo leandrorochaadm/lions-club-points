@@ -73,10 +73,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
 
     setState(() => _submitting = const AsyncLoading());
     final state = await AsyncValue.guard(
-      () => ref
-          .read(authRepositoryProvider)
-          .changeOwnPassword(_password.text)
-          .unwrap(),
+      () => ref.read(authRepositoryProvider).changeOwnPassword(_password.text).unwrap(),
     );
     if (mounted) setState(() => _submitting = state);
     return true;
@@ -121,8 +118,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                       decoration: const InputDecoration(
                         labelText: S.newPassword,
                       ),
-                      validator: (value) =>
-                          PasswordPolicy.validate(value ?? '', login: _login),
+                      validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                     ),
                     const SizedBox(height: AppTheme.space16),
                     TextFormField(
@@ -134,8 +130,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                       ),
                       // Digitada às cegas: errar aqui trancaria a pessoa para
                       // fora, e não há recuperação por e-mail neste sistema.
-                      validator: (value) =>
-                          PasswordPolicy.confirm(_password.text, value ?? ''),
+                      validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
                     ),
                     const SizedBox(height: AppTheme.space24),
                     Text(

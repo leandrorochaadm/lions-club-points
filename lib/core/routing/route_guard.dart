@@ -29,8 +29,7 @@ String? redirectFor({
   // **`/cadastrar-clube` saiu daqui.** Enquanto era público, qualquer pessoa
   // na internet cadastrava um clube. Agora só chega lá quem já entrou pelo
   // convite, e é o convite reivindicado que o banco cobra.
-  final isPublic =
-      path == Routes.home || path == Routes.invite || path.startsWith('/c/');
+  final isPublic = path == Routes.home || path == Routes.invite || path.startsWith('/c/');
 
   // Rota logada sem sessão volta para a entrada guardando o destino, para
   // retomar depois de entrar.

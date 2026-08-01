@@ -72,9 +72,7 @@ class AcceptInvite {
     // No convite de parceiro o cargo vem do convite, e o do rascunho é
     // descartado. O banco faz o mesmo — isto é o espelho em Dart, para que a
     // tela nunca acredite ter escolhido algo que não escolheu.
-    final effective = confirmed.role == null
-        ? draft
-        : draft.copyWith(role: confirmed.role);
+    final effective = confirmed.role == null ? draft : draft.copyWith(role: confirmed.role);
 
     final session = await _signUp(
       username: effective.login,

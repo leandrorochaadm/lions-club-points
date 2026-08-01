@@ -11,8 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'bonus_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-BonusRemoteDataSource bonusRemoteDataSource(Ref ref) =>
-    BonusRemoteDataSource(ref.watch(supabaseClientProvider));
+BonusRemoteDataSource bonusRemoteDataSource(Ref ref) => BonusRemoteDataSource(ref.watch(supabaseClientProvider));
 
 @Riverpod(keepAlive: true)
 BonusReasonRepository bonusReasonRepository(Ref ref) =>
@@ -23,8 +22,7 @@ BonusEntryRepository bonusEntryRepository(Ref ref) =>
     BonusEntryRepositoryImpl(ref.watch(bonusRemoteDataSourceProvider));
 
 @riverpod
-CreateBonusEntries createBonusEntries(Ref ref) =>
-    CreateBonusEntries(ref.watch(bonusEntryRepositoryProvider));
+CreateBonusEntries createBonusEntries(Ref ref) => CreateBonusEntries(ref.watch(bonusEntryRepositoryProvider));
 
 /// Motivos oferecidos — os que aparecem no lançamento.
 @riverpod
@@ -33,10 +31,8 @@ Future<List<BonusReason>> offeredBonusReasons(Ref ref, String clubId) =>
 
 /// Todos os motivos, inclusive os arquivados — para a tela de manutenção.
 @riverpod
-Future<List<BonusReason>> allBonusReasons(Ref ref, String clubId) => ref
-    .watch(bonusReasonRepositoryProvider)
-    .list(clubId, onlyOffered: false)
-    .unwrap();
+Future<List<BonusReason>> allBonusReasons(Ref ref, String clubId) =>
+    ref.watch(bonusReasonRepositoryProvider).list(clubId, onlyOffered: false).unwrap();
 
 @riverpod
 Future<List<BonusEntry>> clubBonusEntries(

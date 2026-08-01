@@ -99,10 +99,9 @@ class _ClubRepositoryQueFalha implements ClubRepository {
   int chamadas = 0;
 
   @override
-  Future<Result<InvitePreview>> invitePreview(String code) async =>
-      const Result<InvitePreview>.success(
-        InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
-      );
+  Future<Result<InvitePreview>> invitePreview(String code) async => const Result<InvitePreview>.success(
+    InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
+  );
 
   @override
   Future<Result<void>> acceptInvite(InviteSignUp draft) async {
@@ -172,8 +171,7 @@ Future<void> _pumpApp(
   await tester.pumpAndSettle();
 }
 
-String _location(GoRouter router) =>
-    router.routerDelegate.currentConfiguration.uri.path;
+String _location(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
 
 /// Preenche o aceite do convite.
 Future<void> _preencherConvite(WidgetTester tester) async {
@@ -190,8 +188,7 @@ Future<void> _preencherConvite(WidgetTester tester) async {
 }
 
 /// Dá tempo de a emissão do fluxo de autenticação chegar ao provider.
-Future<void> _propagar() =>
-    Future<void>.delayed(const Duration(milliseconds: 10));
+Future<void> _propagar() => Future<void>.delayed(const Duration(milliseconds: 10));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

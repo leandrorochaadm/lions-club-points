@@ -169,8 +169,7 @@ void main() {
       overrides: [
         currentClubProvider.overrideWith((ref) async => _club),
         clubMembersProvider('c1').overrideWith((ref) async => members),
-        if (repository != null)
-          memberRepositoryProvider.overrideWithValue(repository),
+        if (repository != null) memberRepositoryProvider.overrideWithValue(repository),
       ],
     );
 
@@ -567,13 +566,12 @@ void main() {
   });
 
   group('colar lista de nomes', () {
-    ProviderContainer container(_SpyMemberRepository repository) =>
-        ProviderContainer(
-          overrides: [
-            currentClubProvider.overrideWith((ref) async => _club),
-            memberRepositoryProvider.overrideWithValue(repository),
-          ],
-        );
+    ProviderContainer container(_SpyMemberRepository repository) => ProviderContainer(
+      overrides: [
+        currentClubProvider.overrideWith((ref) async => _club),
+        memberRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
 
     testWidgets('o contador acompanha o que foi colado', (tester) async {
       await pumpApp(

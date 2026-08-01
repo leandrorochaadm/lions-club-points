@@ -62,9 +62,7 @@ class _Card extends ConsumerWidget {
   }
 
   Future<void> _issue(BuildContext context, WidgetRef ref) async {
-    final result = await ref
-        .read(clubAccessRepositoryProvider)
-        .issuePartnerInvite();
+    final result = await ref.read(clubAccessRepositoryProvider).issuePartnerInvite();
     if (!context.mounted) return;
 
     switch (result) {
@@ -86,9 +84,7 @@ class _Card extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref
-        .read(clubAccessRepositoryProvider)
-        .revokePartnerInvite();
+    final result = await ref.read(clubAccessRepositoryProvider).revokePartnerInvite();
     if (!context.mounted) return;
 
     switch (result) {

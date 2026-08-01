@@ -49,10 +49,8 @@ class PublicRankingPage extends ConsumerWidget {
         years: ref.watch(publicClubYearsProvider(slug)),
         ranking: ref.watch(publicRankingProvider(slug, year)),
         onRetry: () => ref.invalidate(publicRankingProvider(slug, year)),
-        onSelectYear: (selected) =>
-            context.go(Routes.toPublicRanking(slug, selected.label)),
-        onOpenPointsTable: () =>
-            context.go(Routes.toPublicPointsTable(slug, year.label)),
+        onSelectYear: (selected) => context.go(Routes.toPublicRanking(slug, selected.label)),
+        onOpenPointsTable: () => context.go(Routes.toPublicPointsTable(slug, year.label)),
         onTapMember: (entry) => context.go(
           Routes.toPublicStatement(slug, year.label, entry.memberId),
         ),
@@ -82,15 +80,12 @@ class ClubRankingPage extends ConsumerWidget {
         year: selectedYear,
         years: ref.watch(clubYearsProvider(club.id)),
         ranking: ref.watch(clubRankingProvider(club.id, selectedYear)),
-        onRetry: () =>
-            ref.invalidate(clubRankingProvider(club.id, selectedYear)),
-        onSelectYear: (selected) =>
-            context.go('${Routes.club}?ano=${selected.label}'),
+        onRetry: () => ref.invalidate(clubRankingProvider(club.id, selectedYear)),
+        onSelectYear: (selected) => context.go('${Routes.club}?ano=${selected.label}'),
         onOpenPointsTable: () => context.go(
           Routes.toPublicPointsTable(club.slug, selectedYear.label),
         ),
-        onTapMember: (entry) =>
-            context.go(Routes.toMemberStatement(entry.memberId)),
+        onTapMember: (entry) => context.go(Routes.toMemberStatement(entry.memberId)),
         club: club,
       ),
       loading: const _RankingLoading(),
@@ -184,9 +179,7 @@ class _RankingScaffold extends ConsumerWidget {
                     RankingBlank.noMembers => EmptyView(
                       icon: Icons.emoji_events_outlined,
                       title: S.rankingEmptyTitle,
-                      hint: _isSignedIn
-                          ? S.rankingEmptyHintForClub
-                          : S.rankingEmptyHintPublic,
+                      hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
                     ),
                     RankingBlank.yearWithoutActivity => _YearWithoutActivity(
                       year: year,
@@ -212,9 +205,7 @@ class _RankingScaffold extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: _isSignedIn
-          ? _ClubActions(club: club!, year: year, ranking: ranking.value)
-          : null,
+      bottomNavigationBar: _isSignedIn ? _ClubActions(club: club!, year: year, ranking: ranking.value) : null,
     );
   }
 }
@@ -385,10 +376,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
                 width: double.infinity,
                 child: OutlinedButton(
                   key: RankingKeys.downloadButton,
-                  onPressed: widget.ranking == null
-                      ? null
-                      : () =>
-                            exportYear(context, ref, widget.club, widget.year),
+                  onPressed: widget.ranking == null ? null : () => exportYear(context, ref, widget.club, widget.year),
                   child: const Text(S.downloadSheet),
                 ),
               ),

@@ -27,6 +27,5 @@ abstract final class AppConfig {
   );
 
   /// `true` quando as duas chaves do Supabase foram informadas.
-  static bool get isConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }

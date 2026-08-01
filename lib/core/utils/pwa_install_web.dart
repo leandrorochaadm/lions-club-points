@@ -13,15 +13,13 @@ class PwaInstall {
 
   static const String _dismissedKey = 'convite-instalacao-dispensado';
 
-  JSObject? get _deferred =>
-      globalContext.getProperty<JSObject?>('conviteInstalacao'.toJS);
+  JSObject? get _deferred => globalContext.getProperty<JSObject?>('conviteInstalacao'.toJS);
 
   bool get isAvailable => _deferred != null && !wasDismissed;
 
   /// Não volta depois de dispensado — a faixa aparece no primeiro acesso pelo
   /// celular e não insiste.
-  bool get wasDismissed =>
-      web.window.localStorage.getItem(_dismissedKey) != null;
+  bool get wasDismissed => web.window.localStorage.getItem(_dismissedKey) != null;
 
   Future<bool> prompt() async {
     final deferred = _deferred;

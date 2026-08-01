@@ -8,8 +8,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
 
   final SupabaseClient _client;
 
-  static const String _typeColumns =
-      'id, club_id, name, default_points, archived_at';
+  static const String _typeColumns = 'id, club_id, name, default_points, archived_at';
 
   static const String _activityColumns =
       'id, club_id, activity_type_id, name, date, points, canceled_at, '
@@ -23,10 +22,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     String clubId, {
     required bool onlyOffered,
   }) => run(() async {
-    var query = _client
-        .from('activity_type')
-        .select(_typeColumns)
-        .eq('club_id', clubId);
+    var query = _client.from('activity_type').select(_typeColumns).eq('club_id', clubId);
     if (onlyOffered) query = query.isFilter('archived_at', null);
     final rows = await query.order('name');
     return rows.map(ActivityTypeModel.fromJson).toList();
@@ -64,31 +60,23 @@ class ActivityRemoteDataSource with RemoteDataSource {
   });
 
   Future<void> archiveType(String id) => run(() async {
-    await _client
-        .from('activity_type')
-        .update({'archived_at': DateTime.now().toIso8601String()})
-        .eq('id', id);
+    await _client.from('activity_type').update({'archived_at': DateTime.now().toIso8601String()}).eq('id', id);
   });
 
   // ── Atividades ────────────────────────────────────────────────────────────
 
-  Future<List<ActivityModel>> listByYear(String clubId, int year) =>
-      run(() async {
-        final rows = await _client
-            .from('activity')
-            .select(_activityColumns)
-            .eq('club_id', clubId)
-            .eq('lions_year', year)
-            .order('date', ascending: false);
-        return rows.map(ActivityModel.fromJson).toList();
-      });
-
-  Future<ActivityModel> byId(String id) => run(() async {
-    final row = await _client
+  Future<List<ActivityModel>> listByYear(String clubId, int year) => run(() async {
+    final rows = await _client
         .from('activity')
         .select(_activityColumns)
-        .eq('id', id)
-        .single();
+        .eq('club_id', clubId)
+        .eq('lions_year', year)
+        .order('date', ascending: false);
+    return rows.map(ActivityModel.fromJson).toList();
+  });
+
+  Future<ActivityModel> byId(String id) => run(() async {
+    final row = await _client.from('activity').select(_activityColumns).eq('id', id).single();
     return ActivityModel.fromJson(row);
   });
 
@@ -148,10 +136,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
   // ── Presença ──────────────────────────────────────────────────────────────
 
   Future<Set<String>> attendanceOf(String activityId) => run(() async {
-    final rows = await _client
-        .from('attendance')
-        .select('member_id')
-        .eq('activity_id', activityId);
+    final rows = await _client.from('attendance').select('member_id').eq('activity_id', activityId);
     return rows.map((row) => row['member_id'] as String).toSet();
   });
 
@@ -170,11 +155,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     final toRemove = current.difference(presentMemberIds);
 
     if (toRemove.isNotEmpty) {
-      await _client
-          .from('attendance')
-          .delete()
-          .eq('activity_id', activityId)
-          .inFilter('member_id', toRemove.toList());
+      await _client.from('attendance').delete().eq('activity_id', activityId).inFilter('member_id', toRemove.toList());
     }
 
     if (toAdd.isNotEmpty) {

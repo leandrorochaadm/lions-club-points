@@ -15,31 +15,28 @@ class RankingRepositoryImpl implements RankingRepository {
   final RankingRemoteDataSource _remote;
 
   @override
-  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) =>
-      guard(() async {
-        final rows = await _remote.scores(clubId, year.startYear);
-        return rows.map((row) => row.toEntity()).toList();
-      }, notFoundLabel: 'o ranking deste ano');
+  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) => guard(() async {
+    final rows = await _remote.scores(clubId, year.startYear);
+    return rows.map((row) => row.toEntity()).toList();
+  }, notFoundLabel: 'o ranking deste ano');
 
   @override
-  Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) =>
-      guard(() async {
-        final rows = await _remote.publicScores(slug, year.startYear);
-        return rows.map((row) => row.toEntity()).toList();
-      }, notFoundLabel: 'este clube');
+  Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) => guard(() async {
+    final rows = await _remote.publicScores(slug, year.startYear);
+    return rows.map((row) => row.toEntity()).toList();
+  }, notFoundLabel: 'este clube');
 
   @override
-  Future<Result<Statement>> statement(String memberId, LionsYear year) =>
-      guard(() async {
-        final rows = await _remote.statement(memberId, year.startYear);
-        final name = await _remote.memberName(memberId);
-        return Statement(
-          memberId: memberId,
-          memberName: name,
-          year: year,
-          entries: rows.map((row) => row.toEntity()).toList(),
-        );
-      }, notFoundLabel: 'este associado');
+  Future<Result<Statement>> statement(String memberId, LionsYear year) => guard(() async {
+    final rows = await _remote.statement(memberId, year.startYear);
+    final name = await _remote.memberName(memberId);
+    return Statement(
+      memberId: memberId,
+      memberName: name,
+      year: year,
+      entries: rows.map((row) => row.toEntity()).toList(),
+    );
+  }, notFoundLabel: 'este associado');
 
   @override
   Future<Result<Statement>> publicStatement({
@@ -87,13 +84,7 @@ class RankingRepositoryImpl implements RankingRepository {
   /// Separa os dois grupos. A **ordem alfabética** dentro de cada um é
   /// aplicada pelo domínio, em `PointsTable.from`.
   PointsTable _toTable(List<PointsTableRowModel> rows) => PointsTable.from(
-    activityTypes: rows
-        .where((row) => row.isActivityType)
-        .map((row) => row.toEntity())
-        .toList(),
-    bonusReasons: rows
-        .where((row) => !row.isActivityType)
-        .map((row) => row.toEntity())
-        .toList(),
+    activityTypes: rows.where((row) => row.isActivityType).map((row) => row.toEntity()).toList(),
+    bonusReasons: rows.where((row) => !row.isActivityType).map((row) => row.toEntity()).toList(),
   );
 }

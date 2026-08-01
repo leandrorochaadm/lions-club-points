@@ -129,8 +129,7 @@ void main() {
     // A senha inicial é o WhatsApp da pessoa — número que meio clube conhece.
     // Enquanto ela valer, nada do clube é alcançável: é o que impede a senha
     // fraca de virar permanente.
-    String? bloqueado(String uri) =>
-        go(uri, signedIn: true, mustChangePassword: true);
+    String? bloqueado(String uri) => go(uri, signedIn: true, mustChangePassword: true);
 
     test('nenhuma tela do clube é alcançável', () {
       expect(bloqueado(Routes.club), Routes.newPassword);
@@ -183,8 +182,7 @@ void main() {
       expect(
         segundo,
         anyOf(isNull, equals(primeiro)),
-        reason:
-            '$uri desviou para $primeiro, que desviou de novo para $segundo',
+        reason: '$uri desviou para $primeiro, que desviou de novo para $segundo',
       );
     }
 

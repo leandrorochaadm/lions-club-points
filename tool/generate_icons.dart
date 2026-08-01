@@ -36,8 +36,7 @@ void main() {
 
 /// Logotipo redimensionado, ocupando toda a arte, sobre fundo branco.
 img.Image _plain(img.Image logo, int size) {
-  final canvas = img.Image(width: size, height: size, numChannels: 4)
-    ..clear(img.ColorRgba8(255, 255, 255, 255));
+  final canvas = img.Image(width: size, height: size, numChannels: 4)..clear(img.ColorRgba8(255, 255, 255, 255));
   final resized = img.copyResize(
     logo,
     width: size,
@@ -49,8 +48,7 @@ img.Image _plain(img.Image logo, int size) {
 
 /// Logotipo dentro da zona de segurança de 80%, para recorte do sistema.
 img.Image _maskable(img.Image logo, int size) {
-  final canvas = img.Image(width: size, height: size, numChannels: 4)
-    ..clear(img.ColorRgba8(255, 255, 255, 255));
+  final canvas = img.Image(width: size, height: size, numChannels: 4)..clear(img.ColorRgba8(255, 255, 255, 255));
   final inner = (size * 0.8).round();
   final offset = ((size - inner) / 2).round();
   final resized = img.copyResize(

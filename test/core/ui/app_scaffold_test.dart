@@ -79,9 +79,7 @@ void main() {
     // primeira da pilha — não há como voltar, então `automaticallyImplyLeading`
     // também apaga o ícone de menu automático; abre-se direto pelo
     // `ScaffoldState`, como o próprio `Scaffold` permite.
-    tester
-        .state<ScaffoldState>(find.byKey(AppScaffoldKeys.scaffold))
-        .openDrawer();
+    tester.state<ScaffoldState>(find.byKey(AppScaffoldKeys.scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
     expect(find.byType(Drawer), findsOneWidget);

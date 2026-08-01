@@ -70,10 +70,9 @@ class _FakeMemberRepository implements MemberRepository {
   }
 
   @override
-  Future<Result<List<Member>>> list(String clubId) async =>
-      const Result.success([
-        Member(id: 'm1', clubId: 'c1', firstName: 'Maria', lastName: 'Silva'),
-      ]);
+  Future<Result<List<Member>>> list(String clubId) async => const Result.success([
+    Member(id: 'm1', clubId: 'c1', firstName: 'Maria', lastName: 'Silva'),
+  ]);
 
   @override
   Future<Result<Member>> rename({
@@ -394,44 +393,42 @@ void main() {
   });
 
   group('ranking com login', () {
-    ProviderContainer container({_FakeActivityRepository? activities}) =>
-        ProviderContainer(
-          overrides: [
-            nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
-            currentClubProvider.overrideWith((ref) async => _club),
-            clubYearsProvider('c1').overrideWith((ref) async => [_year]),
-            clubRankingProvider('c1', _year).overrideWith(
-              (ref) async => Ranking.from(
-                year: _year,
-                status: YearStatus.open(_year),
-                hasActivity: true,
-                scores: const [
-                  MemberScore(
-                    memberId: 'm1',
-                    fullName: 'Maria Silva',
-                    points: 120,
-                    participations: 12,
-                  ),
-                ],
+    ProviderContainer container({_FakeActivityRepository? activities}) => ProviderContainer(
+      overrides: [
+        nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+        currentClubProvider.overrideWith((ref) async => _club),
+        clubYearsProvider('c1').overrideWith((ref) async => [_year]),
+        clubRankingProvider('c1', _year).overrideWith(
+          (ref) async => Ranking.from(
+            year: _year,
+            status: YearStatus.open(_year),
+            hasActivity: true,
+            scores: const [
+              MemberScore(
+                memberId: 'm1',
+                fullName: 'Maria Silva',
+                points: 120,
+                participations: 12,
               ),
+            ],
+          ),
+        ),
+        offeredActivityTypesProvider('c1').overrideWith(
+          (ref) async => const [
+            ActivityType(
+              id: 't1',
+              clubId: 'c1',
+              name: 'Reunião ordinária',
+              defaultPoints: 10,
             ),
-            offeredActivityTypesProvider('c1').overrideWith(
-              (ref) async => const [
-                ActivityType(
-                  id: 't1',
-                  clubId: 'c1',
-                  name: 'Reunião ordinária',
-                  defaultPoints: 10,
-                ),
-              ],
-            ),
-            activityTypeRepositoryProvider.overrideWithValue(
-              _FakeActivityTypeRepository(),
-            ),
-            if (activities != null)
-              activityRepositoryProvider.overrideWithValue(activities),
           ],
-        );
+        ),
+        activityTypeRepositoryProvider.overrideWithValue(
+          _FakeActivityTypeRepository(),
+        ),
+        if (activities != null) activityRepositoryProvider.overrideWithValue(activities),
+      ],
+    );
 
     testWidgets('quem lança vê o menu e as ações', (tester) async {
       await pumpApp(tester, const ClubRankingPage(), container: container());

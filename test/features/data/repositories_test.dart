@@ -25,8 +25,7 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockMemberDataSource extends Mock implements MemberRemoteDataSource {}
 
-class _MockActivityDataSource extends Mock
-    implements ActivityRemoteDataSource {}
+class _MockActivityDataSource extends Mock implements ActivityRemoteDataSource {}
 
 class _MockRankingDataSource extends Mock implements RankingRemoteDataSource {}
 

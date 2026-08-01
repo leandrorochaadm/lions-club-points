@@ -53,8 +53,7 @@ Failure _toFailure(
   YearClosedException() => YearClosed(year ?? 'selecionado'),
   ClubBlockedException() => const ClubBlocked(),
   DuplicateException(:final field) =>
-    onDuplicate?.call(field) ??
-        Duplicate('Este dado já está cadastrado.', field: field),
+    onDuplicate?.call(field) ?? Duplicate('Este dado já está cadastrado.', field: field),
   NetworkException() => const NetworkFailure(),
   ValidationException(:final field) => ValidationFailure(
     'Confira os dados informados.',

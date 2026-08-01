@@ -55,8 +55,7 @@ final class Failed<T> extends Result<T> {
   final Failure failure;
 
   @override
-  bool operator ==(Object other) =>
-      other is Failed<T> && other.failure.runtimeType == failure.runtimeType;
+  bool operator ==(Object other) => other is Failed<T> && other.failure.runtimeType == failure.runtimeType;
 
   @override
   int get hashCode => Object.hash(Failed<T>, failure.runtimeType);

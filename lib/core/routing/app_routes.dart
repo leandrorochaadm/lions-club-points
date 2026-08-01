@@ -65,25 +65,19 @@ abstract final class Routes {
 
   static String toPublicRanking(String slug, String year) => '/c/$slug/$year';
 
-  static String toPublicPointsTable(String slug, String year) =>
-      '/c/$slug/$year/pontos';
+  static String toPublicPointsTable(String slug, String year) => '/c/$slug/$year/pontos';
 
-  static String toPublicStatement(String slug, String year, String memberId) =>
-      '/c/$slug/$year/associado/$memberId';
+  static String toPublicStatement(String slug, String year, String memberId) => '/c/$slug/$year/associado/$memberId';
 
-  static String toMemberStatement(String memberId) =>
-      '/clube/associados/$memberId';
+  static String toMemberStatement(String memberId) => '/clube/associados/$memberId';
 
-  static String toAttendance(String activityId) =>
-      '/clube/atividades/$activityId/presenca';
+  static String toAttendance(String activityId) => '/clube/atividades/$activityId/presenca';
 
-  static String toEditActivity(String activityId) =>
-      '/clube/atividades/$activityId/editar';
+  static String toEditActivity(String activityId) => '/clube/atividades/$activityId/editar';
 
   /// Link do convite, pronto para colar no WhatsApp. Montá-lo à mão é onde se
   /// erra — por isso ninguém concatena isto fora daqui.
-  static String toInvite(String host, String code) =>
-      '$host/criar-conta?convite=$code';
+  static String toInvite(String host, String code) => '$host/criar-conta?convite=$code';
 
   /// Link divulgável do clube, o que vai no rodapé da mensagem do WhatsApp.
   /// Sem o ano: é o endereço curto, que **nunca muda**.

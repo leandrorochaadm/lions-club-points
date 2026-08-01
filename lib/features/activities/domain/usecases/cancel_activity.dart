@@ -18,10 +18,9 @@ class CancelActivity {
       Failed(:final failure) => Result<void>.failure(failure),
       // Cancelar o que já está cancelado não é erro de sistema: é a regra
       // dizendo que não há o que fazer.
-      Success(:final value) when !value.canBeCanceled =>
-        const Result<void>.failure(
-          ValidationFailure('Esta atividade já foi cancelada.'),
-        ),
+      Success(:final value) when !value.canBeCanceled => const Result<void>.failure(
+        ValidationFailure('Esta atividade já foi cancelada.'),
+      ),
       Success() => _repository.cancel(activityId),
     };
   }

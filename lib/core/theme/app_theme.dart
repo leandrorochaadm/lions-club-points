@@ -248,8 +248,7 @@ extension AppTextStyles on ThemeData {
   );
 
   /// Posição do 1º colocado — o único uso do amarelo no ranking.
-  TextStyle get firstPlaceStyle =>
-      textTheme.headlineSmall!.copyWith(color: AppTheme.lionsYellow);
+  TextStyle get firstPlaceStyle => textTheme.headlineSmall!.copyWith(color: AppTheme.lionsYellow);
 
   /// Posição do 2º e do 3º: mesmo tamanho, cor de texto comum.
   TextStyle get podiumStyle => textTheme.headlineSmall!;

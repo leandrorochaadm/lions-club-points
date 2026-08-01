@@ -14,8 +14,7 @@ class BonusRemoteDataSource with RemoteDataSource {
 
   final SupabaseClient _client;
 
-  static const String _reasonColumns =
-      'id, club_id, name, default_points, archived_at';
+  static const String _reasonColumns = 'id, club_id, name, default_points, archived_at';
 
   static const String _entryColumns =
       'id, club_id, bonus_reason_id, member_id, date, points, note, '
@@ -28,10 +27,7 @@ class BonusRemoteDataSource with RemoteDataSource {
     String clubId, {
     required bool onlyOffered,
   }) => run(() async {
-    var query = _client
-        .from('bonus_reason')
-        .select(_reasonColumns)
-        .eq('club_id', clubId);
+    var query = _client.from('bonus_reason').select(_reasonColumns).eq('club_id', clubId);
     if (onlyOffered) query = query.isFilter('archived_at', null);
     return query.order('name');
   });
@@ -66,32 +62,24 @@ class BonusRemoteDataSource with RemoteDataSource {
   );
 
   Future<void> archiveReason(String id) => run(() async {
-    await _client
-        .from('bonus_reason')
-        .update({'archived_at': DateTime.now().toIso8601String()})
-        .eq('id', id);
+    await _client.from('bonus_reason').update({'archived_at': DateTime.now().toIso8601String()}).eq('id', id);
   });
 
-  Future<List<Map<String, dynamic>>> listEntries(String clubId, int year) =>
-      run(
-        () => _client
-            .from('bonus_entry')
-            .select(_entryColumns)
-            .eq('club_id', clubId)
-            .eq('lions_year', year)
-            .order('date', ascending: false),
-      );
+  Future<List<Map<String, dynamic>>> listEntries(String clubId, int year) => run(
+    () => _client
+        .from('bonus_entry')
+        .select(_entryColumns)
+        .eq('club_id', clubId)
+        .eq('lions_year', year)
+        .order('date', ascending: false),
+  );
 
   /// Cria um lançamento por associado escolhido.
   ///
   /// O valor é lido do motivo aqui, no momento do lançamento, e gravado em cada
   /// linha: alterar o valor padrão depois não pode reescrever o passado.
   Future<void> createEntries(BonusEntryDraft draft) => run(() async {
-    final reason = await _client
-        .from('bonus_reason')
-        .select('default_points')
-        .eq('id', draft.bonusReasonId)
-        .single();
+    final reason = await _client.from('bonus_reason').select('default_points').eq('id', draft.bonusReasonId).single();
     final points = (reason['default_points'] as num).toInt();
 
     await _client.from('bonus_entry').insert([
@@ -119,8 +107,7 @@ class BonusReasonRepositoryImpl implements BonusReasonRepository {
 
   final BonusRemoteDataSource _remote;
 
-  static Failure _duplicateName(String? field) =>
-      const Duplicate('Já existe um motivo com este nome.', field: 'name');
+  static Failure _duplicateName(String? field) => const Duplicate('Já existe um motivo com este nome.', field: 'name');
 
   @override
   Future<Result<List<BonusReason>>> list(
@@ -167,17 +154,14 @@ class BonusReasonRepositoryImpl implements BonusReasonRepository {
   );
 
   @override
-  Future<Result<void>> archive(String id) =>
-      guard(() => _remote.archiveReason(id), notFoundLabel: 'este motivo');
+  Future<Result<void>> archive(String id) => guard(() => _remote.archiveReason(id), notFoundLabel: 'este motivo');
 
   BonusReason _toReason(Map<String, dynamic> row) => BonusReason(
     id: row['id'] as String,
     clubId: row['club_id'] as String,
     name: row['name'] as String,
     defaultPoints: (row['default_points'] as num).toInt(),
-    archivedAt: row['archived_at'] == null
-        ? null
-        : DateTime.parse(row['archived_at'] as String),
+    archivedAt: row['archived_at'] == null ? null : DateTime.parse(row['archived_at'] as String),
   );
 }
 
@@ -187,13 +171,12 @@ class BonusEntryRepositoryImpl implements BonusEntryRepository {
   final BonusRemoteDataSource _remote;
 
   @override
-  Future<Result<List<BonusEntry>>> listByYear(String clubId, LionsYear year) =>
-      guard(
-        () async => (await _remote.listEntries(
-          clubId,
-          year.startYear,
-        )).map(_toEntry).toList(),
-      );
+  Future<Result<List<BonusEntry>>> listByYear(String clubId, LionsYear year) => guard(
+    () async => (await _remote.listEntries(
+      clubId,
+      year.startYear,
+    )).map(_toEntry).toList(),
+  );
 
   @override
   Future<Result<void>> create(BonusEntryDraft draft) => guard(
@@ -210,15 +193,11 @@ class BonusEntryRepositoryImpl implements BonusEntryRepository {
       bonusReasonId: row['bonus_reason_id'] as String,
       reasonName: (reason?['name'] as String?) ?? '',
       memberId: row['member_id'] as String,
-      memberName: member == null
-          ? ''
-          : '${member['first_name']} ${member['last_name']}',
+      memberName: member == null ? '' : '${member['first_name']} ${member['last_name']}',
       date: DateTime.parse(row['date'] as String),
       points: (row['points'] as num).toInt(),
       note: row['note'] as String,
-      createdAt: row['created_at'] == null
-          ? null
-          : DateTime.parse(row['created_at'] as String),
+      createdAt: row['created_at'] == null ? null : DateTime.parse(row['created_at'] as String),
     );
   }
 }

@@ -32,8 +32,7 @@ class _Catalogo {
     required int points,
   }) async {
     salvo = (id: id, name: name, points: points);
-    return onSaveResult?.call(id: id, name: name, points: points) ??
-        const Result<void>.success(null);
+    return onSaveResult?.call(id: id, name: name, points: points) ?? const Result<void>.success(null);
   }
 
   Future<Result<void>> archive(String id) async {
@@ -123,10 +122,7 @@ void main() {
 
     // O formulário chega semeado com o que já existe.
     expect(
-      tester
-          .widget<TextFormField>(find.byKey(CatalogPageKeys.dialogName))
-          .controller
-          ?.text,
+      tester.widget<TextFormField>(find.byKey(CatalogPageKeys.dialogName)).controller?.text,
       'Reunião',
     );
 
@@ -179,8 +175,7 @@ void main() {
 
   testWidgets('falha ao salvar aparece na faixa de conclusão', (tester) async {
     final catalogo = _Catalogo([item])
-      ..onSaveResult = ({id, required name, required points}) =>
-          const Result<void>.failure(NetworkFailure());
+      ..onSaveResult = ({id, required name, required points}) => const Result<void>.failure(NetworkFailure());
     await _pump(tester, catalogo);
     await tester.pumpAndSettle();
 
@@ -197,8 +192,7 @@ void main() {
   testWidgets('falha ao arquivar aparece na faixa de conclusão', (
     tester,
   ) async {
-    final catalogo = _Catalogo([item])
-      ..onArchiveResult = (id) => const Result<void>.failure(NetworkFailure());
+    final catalogo = _Catalogo([item])..onArchiveResult = (id) => const Result<void>.failure(NetworkFailure());
     await _pump(tester, catalogo);
     await tester.pumpAndSettle();
 

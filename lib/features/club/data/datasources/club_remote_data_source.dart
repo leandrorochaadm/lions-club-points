@@ -94,11 +94,7 @@ class ClubRemoteDataSource with RemoteDataSource {
 
   /// Clube da sessão, pelo vínculo do usuário — nunca pelo slug da URL.
   Future<ClubModel> currentClub() => run(() async {
-    final row = await _client
-        .from('club_access')
-        .select('club:club_id(*)')
-        .eq('auth_user_id', _userId)
-        .single();
+    final row = await _client.from('club_access').select('club:club_id(*)').eq('auth_user_id', _userId).single();
     return ClubModel.fromJson(row['club'] as Map<String, dynamic>);
   });
 
@@ -134,10 +130,7 @@ class ClubRemoteDataSource with RemoteDataSource {
       'club_years',
       params: {'p_club_id': clubId},
     );
-    return rows
-        .cast<Map<String, dynamic>>()
-        .map((row) => (row['lions_year'] as num).toInt())
-        .toList();
+    return rows.cast<Map<String, dynamic>>().map((row) => (row['lions_year'] as num).toInt()).toList();
   });
 
   Future<List<int>> publicYearsWithActivity(String slug) => run(() async {
@@ -145,10 +138,7 @@ class ClubRemoteDataSource with RemoteDataSource {
       'public_years',
       params: {'p_slug': slug},
     );
-    return rows
-        .cast<Map<String, dynamic>>()
-        .map((row) => (row['lions_year'] as num).toInt())
-        .toList();
+    return rows.cast<Map<String, dynamic>>().map((row) => (row['lions_year'] as num).toInt()).toList();
   });
 
   Future<YearStatusModel?> yearStatus(String clubId, int year) => run(() async {
@@ -161,15 +151,14 @@ class ClubRemoteDataSource with RemoteDataSource {
     return row == null ? null : YearStatusModel.fromJson(row);
   });
 
-  Future<YearStatusModel?> publicYearStatus(String slug, int year) =>
-      run(() async {
-        final rows = await _client.rpc<List<dynamic>>(
-          'public_year_status',
-          params: {'p_slug': slug, 'p_year': year},
-        );
-        if (rows.isEmpty) return null;
-        return YearStatusModel.fromJson(rows.first as Map<String, dynamic>);
-      });
+  Future<YearStatusModel?> publicYearStatus(String slug, int year) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'public_year_status',
+      params: {'p_slug': slug, 'p_year': year},
+    );
+    if (rows.isEmpty) return null;
+    return YearStatusModel.fromJson(rows.first as Map<String, dynamic>);
+  });
 
   Future<void> closeYear(String clubId, int year) => run(() async {
     await _client.from('lions_year_status').upsert({
@@ -202,8 +191,7 @@ class ClubRemoteDataSource with RemoteDataSource {
     return PartnerInviteModel.fromJson(row);
   });
 
-  Future<void> revokePartnerInvite() =>
-      run(() => _client.rpc<void>('revoke_partner_invite'));
+  Future<void> revokePartnerInvite() => run(() => _client.rpc<void>('revoke_partner_invite'));
 
   /// Devolve o acesso: a senha volta a ser o login — o WhatsApp da pessoa — e
   /// a conta é remarcada como senha inicial. Devolve esse login.
@@ -219,9 +207,6 @@ class ClubRemoteDataSource with RemoteDataSource {
     required String memberId,
     required String authUserId,
   }) => run(() async {
-    await _client
-        .from('club_access')
-        .update({'member_id': memberId, 'auth_user_id': authUserId})
-        .eq('id', accessId);
+    await _client.from('club_access').update({'member_id': memberId, 'auth_user_id': authUserId}).eq('id', accessId);
   });
 }

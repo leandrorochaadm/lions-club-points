@@ -130,9 +130,7 @@ class _AttendanceFormState extends ConsumerState<_AttendanceForm> {
           yearStatusProvider(widget.activity.clubId, widget.activity.lionsYear),
         )
         .value;
-    final blocked = (yearStatus?.isClosed ?? false)
-        ? YearClosed(widget.activity.lionsYear.label)
-        : null;
+    final blocked = (yearStatus?.isClosed ?? false) ? YearClosed(widget.activity.lionsYear.label) : null;
 
     return AppScaffold(
       titleWidget: Column(
@@ -195,9 +193,7 @@ class _AttendanceFormState extends ConsumerState<_AttendanceForm> {
         state: state,
         blockedBy: blocked,
         onSubmit: () async {
-          await ref
-              .read(attendanceFormProvider(formKey.$1, formKey.$2).notifier)
-              .save(_present);
+          await ref.read(attendanceFormProvider(formKey.$1, formKey.$2).notifier).save(_present);
           return true;
         },
         onSuccess: () {

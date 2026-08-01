@@ -21,8 +21,7 @@ class MemberScoreModel {
     this.position,
   });
 
-  factory MemberScoreModel.fromJson(Map<String, dynamic> json) =>
-      _$MemberScoreModelFromJson(json);
+  factory MemberScoreModel.fromJson(Map<String, dynamic> json) => _$MemberScoreModelFromJson(json);
 
   final String memberId;
   final String fullName;
@@ -61,8 +60,7 @@ class StatementEntryModel {
     this.note,
   });
 
-  factory StatementEntryModel.fromJson(Map<String, dynamic> json) =>
-      _$StatementEntryModelFromJson(json);
+  factory StatementEntryModel.fromJson(Map<String, dynamic> json) => _$StatementEntryModelFromJson(json);
 
   final DateTime entryDate;
 
@@ -92,8 +90,7 @@ class PointsTableRowModel {
     required this.points,
   });
 
-  factory PointsTableRowModel.fromJson(Map<String, dynamic> json) =>
-      _$PointsTableRowModelFromJson(json);
+  factory PointsTableRowModel.fromJson(Map<String, dynamic> json) => _$PointsTableRowModelFromJson(json);
 
   /// `activity_type` ou `bonus_reason`.
   final String kind;
@@ -112,8 +109,7 @@ class PointsTableRowModel {
 class YearStatusModel {
   const YearStatusModel({this.closedAt, this.reopenedAt});
 
-  factory YearStatusModel.fromJson(Map<String, dynamic> json) =>
-      _$YearStatusModelFromJson(json);
+  factory YearStatusModel.fromJson(Map<String, dynamic> json) => _$YearStatusModelFromJson(json);
 
   final DateTime? closedAt;
   final DateTime? reopenedAt;
