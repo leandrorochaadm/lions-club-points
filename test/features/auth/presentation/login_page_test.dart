@@ -78,6 +78,81 @@ void main() {
     expect(find.byType(TextButton), findsNothing);
   });
 
+  testWidgets('a logo acompanha a altura da tela, dentro dos limites', (
+    tester,
+  ) async {
+    Future<double> alturaDaLogo(Size tela) async {
+      await pumpApp(
+        tester,
+        const LoginPage(),
+        container: _container(_FakeAuth()),
+        size: tela,
+      );
+      await tester.pumpAndSettle();
+
+      return tester.widget<Image>(find.byType(Image)).height!;
+    }
+
+    // Aparelho de referência do projeto (360x780).
+    expect(await alturaDaLogo(const Size(360, 780)), closeTo(144, 1));
+
+    // Tela baixa não faz a logo sumir...
+    expect(await alturaDaLogo(const Size(360, 400)), 108);
+
+    // ...e tela de computador não a deixa dominar o formulário.
+    expect(await alturaDaLogo(const Size(1280, 1600)), 240);
+  });
+
+  testWidgets('o conteúdo fica centrado, e rola quando não cabe', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+    );
+    await tester.pumpAndSettle();
+
+    // Centrado na vertical: a folga acima da logo é parecida com a folga
+    // abaixo do último elemento. Colado no topo, a de cima seria ~0.
+    final corpo = tester.getRect(find.byType(SingleChildScrollView));
+    final logo = tester.getRect(find.byType(Image));
+    final rodape = tester.getRect(find.byKey(LoginKeys.version));
+
+    final folgaAcima = logo.top - corpo.top;
+    final folgaAbaixo = corpo.bottom - rodape.bottom;
+
+    expect(folgaAcima, greaterThan(0));
+    expect(folgaAcima, closeTo(folgaAbaixo, 8));
+
+    // Centrado na horizontal: a logo fica no meio da largura disponível.
+    expect(logo.center.dx, closeTo(corpo.center.dx, 1));
+  });
+
+  testWidgets('em tela baixa o conteúdo rola, sem estourar o layout', (
+    tester,
+  ) async {
+    // Sem a rolagem, o campo de senha ficaria embaixo do teclado num celular
+    // pequeno. Estouro de layout derruba este teste sozinho.
+    await pumpApp(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+      size: const Size(360, 400),
+    );
+    await tester.pumpAndSettle();
+
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.byType(SingleChildScrollView),
+    );
+    expect(scroll.physics, isNot(isA<NeverScrollableScrollPhysics>()));
+
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -80));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(LoginKeys.password), findsOneWidget);
+  });
+
   testWidgets('mostra a versão publicada', (tester) async {
     // Responde "o que está no ar?" sem abrir o GitHub — a pergunta que aparece
     // quando alguém do clube relata problema já corrigido.

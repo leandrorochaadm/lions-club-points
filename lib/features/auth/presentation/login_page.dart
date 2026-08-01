@@ -63,78 +63,108 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppTheme.maxContentWidth,
-            ),
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(AppTheme.space24),
-                children: [
-                  const SizedBox(height: AppTheme.space32),
-                  Image.asset(
-                    'assets/images/logo.png',
-                    height: 96,
-                    semanticLabel: 'Lions Clube',
-                  ),
-                  const SizedBox(height: AppTheme.space16),
-                  Text(
-                    S.appName,
-                    style: theme.textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppTheme.space32),
-                  // Sem "Entrar com o Google": quem ainda não tem acesso tocava
-                  // nele por hábito, o provedor criava uma conta com o Gmail e
-                  // a pessoa caía em `NoClubView`, sem clube nenhum. A porta
-                  // foi retirada da interface; o repositório continua sabendo
-                  // fazer, para o dia em que a decisão for revista.
-                  TextFormField(
-                    key: LoginKeys.username,
-                    controller: _username,
-                    decoration: const InputDecoration(
-                      labelText: S.whatsApp,
-                      hintText: S.loginWhatsAppHint,
-                    ),
-                    keyboardType: TextInputType.phone,
-                    autofillHints: const [AutofillHints.username],
-                    validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
-                  ),
-                  const SizedBox(height: AppTheme.space16),
-                  TextFormField(
-                    key: LoginKeys.password,
-                    controller: _password,
-                    decoration: InputDecoration(
-                      labelText: S.password,
-                      suffixIcon: IconButton(
-                        key: LoginKeys.togglePassword,
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                        icon: Icon(
-                          _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                        ),
-                        tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
+        // `Center` com `SingleChildScrollView`, e não uma `ListView`: a lista
+        // ocupa toda a altura e alinha no topo por natureza, então não há como
+        // centralizar dentro dela. Esta combinação centra o conteúdo quando ele
+        // cabe e **rola** quando não cabe — que é o caso do teclado aberto num
+        // celular baixo. Sem a rolagem, o campo de senha ficaria embaixo do
+        // teclado, sem alcance.
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppTheme.space24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  // `min` para a coluna medir só o que tem — é o que permite
+                  // ao `Center` centrá-la. Com `max` ela esticaria e o
+                  // alinhamento voltaria a ser no topo.
+                  mainAxisSize: MainAxisSize.min,
+                  // Campos ocupam a largura disponível até `maxContentWidth`;
+                  // os textos se centram sozinhos pelo `textAlign`.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Image.asset(
+                      'assets/images/logo.png',
+                      // Proporcional à **altura** da tela, não à largura: o que
+                      // aperta aqui é a vertical — celular baixo, ou teclado
+                      // aberto. Preso entre 108 e 240 para não sumir no
+                      // aparelho pequeno nem dominar a tela do computador.
+                      //
+                      // Os 18,45% dão 144 px no aparelho de referência do
+                      // projeto (360x780) — metade a mais que os 96 px que a
+                      // tela tinha antes. Os limites acompanham a mesma
+                      // proporção.
+                      height: (MediaQuery.sizeOf(context).height * 0.1845).clamp(
+                        108.0,
+                        240.0,
                       ),
+                      semanticLabel: 'Lions Clube',
                     ),
-                    obscureText: _obscurePassword,
-                    autofillHints: const [AutofillHints.password],
-                    onFieldSubmitted: (_) => _signIn(),
-                    validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
-                  ),
-                  const SizedBox(height: AppTheme.space24),
-                  // Sem envio de e-mail na 1ª versão: a redefinição passa pela
-                  // outra pessoa do clube, e o texto diz isso sem rodeio.
-                  Text(S.forgotPassword, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: AppTheme.space32),
-                  // Rodapé da lista, não do `Scaffold`: o `bottomNavigationBar`
-                  // já é do `SubmitBar`. Com o teclado aberto o rótulo rola
-                  // para fora, e tudo bem — é diagnóstico, não parte do fluxo.
-                  const VersionLabel(key: LoginKeys.version),
-                ],
+                    const SizedBox(height: AppTheme.space16),
+                    Text(
+                      S.appName,
+                      style: theme.textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppTheme.space32),
+                    // Sem "Entrar com o Google": quem ainda não tem acesso tocava
+                    // nele por hábito, o provedor criava uma conta com o Gmail e
+                    // a pessoa caía em `NoClubView`, sem clube nenhum. A porta
+                    // foi retirada da interface; o repositório continua sabendo
+                    // fazer, para o dia em que a decisão for revista.
+                    TextFormField(
+                      key: LoginKeys.username,
+                      controller: _username,
+                      decoration: const InputDecoration(
+                        labelText: S.whatsApp,
+                        hintText: S.loginWhatsAppHint,
+                      ),
+                      keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.username],
+                      validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
+                    ),
+                    const SizedBox(height: AppTheme.space16),
+                    TextFormField(
+                      key: LoginKeys.password,
+                      controller: _password,
+                      decoration: InputDecoration(
+                        labelText: S.password,
+                        suffixIcon: IconButton(
+                          key: LoginKeys.togglePassword,
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          ),
+                          tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
+                        ),
+                      ),
+                      obscureText: _obscurePassword,
+                      autofillHints: const [AutofillHints.password],
+                      onFieldSubmitted: (_) => _signIn(),
+                      validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
+                    ),
+                    const SizedBox(height: AppTheme.space24),
+                    // Sem envio de e-mail na 1ª versão: a redefinição passa pela
+                    // outra pessoa do clube, e o texto diz isso sem rodeio.
+                    Text(
+                      S.forgotPassword,
+                      style: theme.textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppTheme.space32),
+                    // Fim do conteúdo rolável, não rodapé do `Scaffold`: o
+                    // `bottomNavigationBar` já é do `SubmitBar`. Com o teclado
+                    // aberto o rótulo sai da vista, e tudo bem — é diagnóstico,
+                    // não parte do fluxo.
+                    const VersionLabel(key: LoginKeys.version),
+                  ],
+                ),
               ),
             ),
           ),
