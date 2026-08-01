@@ -56,7 +56,9 @@ class ClubRepositoryImpl implements ClubRepository {
     required String slug,
   }) => guard(
     () async {
-      final created = await _remote.register(club: ClubModel.fromDraft(draft, slug));
+      final created = await _remote.register(
+        club: ClubModel.fromDraft(draft, slug),
+      );
       return ClubRegistration(
         club: created.club.toEntity(),
         partnerInvite: created.partnerInvite.toEntity(),

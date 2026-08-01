@@ -274,10 +274,7 @@ void main() {
     ) async {
       // Aqui `AsyncView` pode substituir a tela: formulário nenhum chegou a
       // ser mostrado, e não há o que perder.
-      await _pump(
-        tester,
-        _container(falhaDaPrevia: const NetworkFailure()),
-      );
+      await _pump(tester, _container(falhaDaPrevia: const NetworkFailure()));
 
       expect(find.text(S.tryAgain), findsOneWidget);
     });

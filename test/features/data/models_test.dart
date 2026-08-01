@@ -360,5 +360,4 @@ void main() {
       expect(entity.isPending(DateTime.utc(2026, 8, 8)), isFalse);
     });
   });
-
 }

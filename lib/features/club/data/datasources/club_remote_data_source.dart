@@ -198,9 +198,7 @@ class ClubRemoteDataSource with RemoteDataSource {
   });
 
   Future<PartnerInviteModel> issuePartnerInvite() => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>(
-      'issue_partner_invite',
-    );
+    final row = await _client.rpc<Map<String, dynamic>>('issue_partner_invite');
     return PartnerInviteModel.fromJson(row);
   });
 

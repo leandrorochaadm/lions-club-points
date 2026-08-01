@@ -259,10 +259,7 @@ class _AuthRefresh extends ChangeNotifier {
         .changes
         .listen((_) => notifyListeners());
 
-    _provider = ref.listen(
-      authChangesProvider,
-      (_, _) => notifyListeners(),
-    );
+    _provider = ref.listen(authChangesProvider, (_, _) => notifyListeners());
   }
 
   late final StreamSubscription<AuthState> _stream;

@@ -338,10 +338,7 @@ void main() {
           container: ProviderContainer(
             overrides: [
               registerClubProvider.overrideWithValue(
-                RegisterClub(
-                  repo,
-                  SlugGenerator(),
-                ),
+                RegisterClub(repo, SlugGenerator()),
               ),
             ],
           ),
@@ -375,10 +372,7 @@ void main() {
         container: ProviderContainer(
           overrides: [
             registerClubProvider.overrideWithValue(
-              RegisterClub(
-                _DuplicateRegisterClub(),
-                SlugGenerator(),
-              ),
+              RegisterClub(_DuplicateRegisterClub(), SlugGenerator()),
             ),
           ],
         ),
@@ -415,10 +409,7 @@ void main() {
         container: ProviderContainer(
           overrides: [
             registerClubProvider.overrideWithValue(
-              RegisterClub(
-                _NetworkFailRegisterClub(),
-                SlugGenerator(),
-              ),
+              RegisterClub(_NetworkFailRegisterClub(), SlugGenerator()),
             ),
           ],
         ),
@@ -829,9 +820,7 @@ void main() {
         SystemChannels.platform,
         (call) async {
           if (call.method == 'Clipboard.setData') {
-            copiado.add(
-              ((call.arguments as Map)['text'] as String?) ?? '',
-            );
+            copiado.add(((call.arguments as Map)['text'] as String?) ?? '');
           }
           return null;
         },
@@ -905,7 +894,8 @@ void main() {
     });
 
     testWidgets('falha ao emitir mostra a mensagem da falha', (tester) async {
-      final accesses = _SpyAccessRepository()..failWith = const PermissionDenied();
+      final accesses = _SpyAccessRepository()
+        ..failWith = const PermissionDenied();
       await pumpApp(
         tester,
         const AccessesPage(),

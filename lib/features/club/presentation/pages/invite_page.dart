@@ -283,9 +283,8 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                     errorText: _passwordError,
                     suffixIcon: IconButton(
                       key: InviteKeys.togglePassword,
-                      onPressed: () => setState(
-                        () => _obscurePassword = !_obscurePassword,
-                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
@@ -330,10 +329,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                 // que o banco vai ignorar.
                 if (_preview.choosesOwnRole) ...[
                   const SizedBox(height: AppTheme.space24),
-                  Text(
-                    S.inviteRoleQuestion,
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  Text(S.inviteRoleQuestion, style: theme.textTheme.titleSmall),
                   const SizedBox(height: AppTheme.space8),
                   Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
                   RadioGroup<ClubRole>(

@@ -117,27 +117,30 @@ void main() {
       expect(mapSupabaseError(error), isA<ClubBlockedException>());
     });
 
-    test('convite inválido percorre as três fronteiras como falha tipada', () async {
-      // O caminho inteiro num caso só, porque é o que importa: `P0006` sai do
-      // Postgres, vira exceção no mapeador, `Failure` no `guard`, e chega à
-      // tela como tipo — nunca como texto de mensagem nem exceção crua.
-      const error = sb.PostgrestException(
-        message: 'Este convite não é válido.',
-        code: 'P0006',
-      );
+    test(
+      'convite inválido percorre as três fronteiras como falha tipada',
+      () async {
+        // O caminho inteiro num caso só, porque é o que importa: `P0006` sai do
+        // Postgres, vira exceção no mapeador, `Failure` no `guard`, e chega à
+        // tela como tipo — nunca como texto de mensagem nem exceção crua.
+        const error = sb.PostgrestException(
+          message: 'Este convite não é válido.',
+          code: 'P0006',
+        );
 
-      final mapped = mapSupabaseError(error);
-      expect(mapped, isA<InvalidInviteException>());
+        final mapped = mapSupabaseError(error);
+        expect(mapped, isA<InvalidInviteException>());
 
-      final result = await guard<void>(() async => throw mapped);
-      expect(result.failureOrNull, isA<InvalidInvite>());
+        final result = await guard<void>(() async => throw mapped);
+        expect(result.failureOrNull, isA<InvalidInvite>());
 
-      // E `.unwrap()` a coloca no ramo de erro sem trocá-la por outra coisa.
-      expect(
-        () => const Result<String>.failure(InvalidInvite()).unwrap(),
-        throwsA(isA<InvalidInvite>()),
-      );
-    });
+        // E `.unwrap()` a coloca no ramo de erro sem trocá-la por outra coisa.
+        expect(
+          () => const Result<String>.failure(InvalidInvite()).unwrap(),
+          throwsA(isA<InvalidInvite>()),
+        );
+      },
+    );
 
     test('identidade já ligada é separada da senha errada', () async {
       // As duas são AuthException, e tratá-las igual daria "Usuário ou senha

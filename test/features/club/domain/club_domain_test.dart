@@ -169,14 +169,17 @@ void main() {
       );
     });
 
-    test('devolve o convite do outro cargo, emitido na mesma transação', () async {
-      // Sem isto o fundador cairia no ranking sem nada para mandar ao
-      // parceiro, e teria de descobrir sozinho que existe convite a copiar.
-      final result = await _registerClub(repositoryOk())(_draft);
+    test(
+      'devolve o convite do outro cargo, emitido na mesma transação',
+      () async {
+        // Sem isto o fundador cairia no ranking sem nada para mandar ao
+        // parceiro, e teria de descobrir sozinho que existe convite a copiar.
+        final result = await _registerClub(repositoryOk())(_draft);
 
-      expect(result.valueOrNull!.partnerInvite.code, 'LIONS-3F8PQR');
-      expect(result.valueOrNull!.partnerInvite.role, ClubRole.secretary);
-    });
+        expect(result.valueOrNull!.partnerInvite.code, 'LIONS-3F8PQR');
+        expect(result.valueOrNull!.partnerInvite.role, ClubRole.secretary);
+      },
+    );
 
     test(
       'guarda o CNPJ só com dígitos, para a máscara não duplicar clube',
@@ -332,9 +335,9 @@ void main() {
     test('a prévia vem antes do signUp, e a falha dela o impede', () async {
       final auth = _Auth();
       final repository = _MockClubRepository();
-      when(
-        () => repository.invitePreview(any()),
-      ).thenAnswer((_) async => const Result<InvitePreview>.failure(NetworkFailure()));
+      when(() => repository.invitePreview(any())).thenAnswer(
+        (_) async => const Result<InvitePreview>.failure(NetworkFailure()),
+      );
 
       final result = await _acceptInvite(repository, auth)(_signUp);
 
@@ -374,9 +377,9 @@ void main() {
       // aqui é o que apagou a conta de um usuário real.
       final auth = _Auth();
       final repository = repositoryOk();
-      when(() => repository.acceptInvite(any())).thenAnswer(
-        (_) async => const Result<void>.failure(InvalidInvite()),
-      );
+      when(
+        () => repository.acceptInvite(any()),
+      ).thenAnswer((_) async => const Result<void>.failure(InvalidInvite()));
 
       final result = await _acceptInvite(repository, auth)(_signUp);
 
@@ -415,7 +418,10 @@ void main() {
       test('senha que é o próprio número', () async {
         // A política já proíbe; este caso garante que ela é consultada.
         final failure = await problema(
-          _signUp.copyWith(password: '69999990002', confirmation: '69999990002'),
+          _signUp.copyWith(
+            password: '69999990002',
+            confirmation: '69999990002',
+          ),
         );
         expect(failure!.field, InviteSignUpFields.password);
       });
@@ -482,10 +488,7 @@ void main() {
   group('prévia do convite', () {
     test('só o estado válido monta o formulário', () {
       for (final status in InviteStatus.values) {
-        final preview = InvitePreview(
-          status: status,
-          kind: InviteKind.founder,
-        );
+        final preview = InvitePreview(status: status, kind: InviteKind.founder);
         expect(preview.canSignUp, status == InviteStatus.valid);
       }
     });

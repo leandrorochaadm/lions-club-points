@@ -143,6 +143,7 @@ abstract final class S {
   /// O login é o WhatsApp da pessoa — o exemplo evita a dúvida do formato.
   /// Só os dígitos contam, então qualquer jeito de digitar serve.
   static const String loginWhatsAppHint = '(00) 00000-0000';
+
   /// Rótulo de acessibilidade do botão que revela a senha — a senha inicial é
   /// um número longo, e digitar às cegas erra fácil.
   static const String showPassword = 'Mostrar a senha';
@@ -161,6 +162,7 @@ abstract final class S {
   static const String division = 'Divisão';
   static const String district = 'Distrito';
   static const String fullAddress = 'Endereço completo';
+
   /// Os dois cabeçalhos saíram do formulário do clube. **Ficam aqui de
   /// propósito**: é por eles que o teste afirma que os campos de pessoa não
   /// existem mais. Constante apagada tornaria esse teste impossível de
@@ -263,8 +265,7 @@ abstract final class S {
   static const String inviteCreatedLater = 'Depois';
   static const String noClubRegisterClub = 'Cadastrar meu clube';
 
-  static String inviteCreatedTitle(String roleLabel) =>
-      'Convite do $roleLabel';
+  static String inviteCreatedTitle(String roleLabel) => 'Convite do $roleLabel';
 
   // ── Tela 7 — Instalar no celular ─────────────────────────────────────────
   static const String installTitle = 'Instalar no celular';
@@ -405,6 +406,7 @@ abstract final class S {
 
   // ── Conta sem clube ──────────────────────────────────────────────────────
   static const String noClubTitle = 'Esta conta não está ligada a um clube';
+
   /// Cobre **os dois caminhos** que trazem alguém até aqui, porque quem chega
   /// pelo segundo não se reconhecia no texto e não entendia o botão:
   /// a conta criada pelo Google, e o cadastro de clube interrompido no meio —

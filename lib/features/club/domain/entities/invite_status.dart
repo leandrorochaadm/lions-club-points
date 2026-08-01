@@ -44,8 +44,9 @@ enum InviteStatus {
   /// Resposta desconhecida cai em [unknown]: diante de algo que não se entende,
   /// a tela recusa. O contrário deixaria passar um formulário sobre um convite
   /// que ninguém confirmou.
-  static InviteStatus fromValue(String? value) => InviteStatus.values.firstWhere(
-    (status) => status.value == value,
-    orElse: () => InviteStatus.unknown,
-  );
+  static InviteStatus fromValue(String? value) =>
+      InviteStatus.values.firstWhere(
+        (status) => status.value == value,
+        orElse: () => InviteStatus.unknown,
+      );
 }

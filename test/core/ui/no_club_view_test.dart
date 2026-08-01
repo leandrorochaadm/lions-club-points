@@ -102,10 +102,18 @@ void main() {
     );
     // O texto cobre os dois caminhos que trazem alguém até aqui.
     expect(find.textContaining('conta do Google'), findsOneWidget);
-    expect(find.textContaining('cadastro de clube foi interrompido'), findsOneWidget);
+    expect(
+      find.textContaining('cadastro de clube foi interrompido'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('a ação oferecida é a que resolve', (tester) async {
+  testWidgets('a ação principal é continuar, e sair fica em segundo plano', (
+    tester,
+  ) async {
+    // Com o cadastro por convite, a causa mais comum deste estado passou a ser
+    // a pessoa que criou a conta e ainda não cadastrou o clube — e para ela a
+    // saída é seguir, não desfazer.
     await pumpApp(
       tester,
       const ClubRankingPage(),
@@ -114,7 +122,29 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Desfazer esta conta e voltar'), findsOneWidget);
+    expect(find.byKey(NoClubViewKeys.registerClub), findsOneWidget);
+    expect(find.text(S.noClubRegisterClub), findsOneWidget);
+    expect(find.text(S.noClubSignOut), findsOneWidget);
+  });
+
+  testWidgets('continuar leva ao cadastro do clube', (tester) async {
+    // É a retomada de quem parou entre criar a conta e cadastrar o clube.
+    await pumpAppWithRouter(
+      tester,
+      const Scaffold(body: ErrorView(failure: NoClubForAccount())),
+      container: ProviderContainer(
+        retry: _semRepetir,
+        overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())],
+      ),
+      destinations: const ['/cadastrar-clube'],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(NoClubViewKeys.registerClub));
+    await tester.tap(find.byKey(NoClubViewKeys.registerClub));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /cadastrar-clube'), findsOneWidget);
   });
 
   testWidgets('quem não lança presença sabe que nem precisa entrar', (

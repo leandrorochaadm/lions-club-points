@@ -447,10 +447,9 @@ void main() {
         () => remote.register(club: any(named: 'club')),
       ).thenThrow(const DuplicateException(field: 'cnpj'));
 
-      final result = await ClubRepositoryImpl(remote).register(
-        draft: _draft,
-        slug: 'lions-ji-parana-7k2m',
-      );
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
 
       expect(result.failureOrNull!.message, contains('já está na plataforma'));
       // A mensagem não revela quem administra o clube.
@@ -466,10 +465,9 @@ void main() {
         () => remote.register(club: any(named: 'club')),
       ).thenThrow(const DuplicateException(field: 'slug'));
 
-      final result = await ClubRepositoryImpl(remote).register(
-        draft: _draft,
-        slug: 'lions-ji-parana-7k2m',
-      );
+      final result = await ClubRepositoryImpl(
+        remote,
+      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
 
       final failure = result.failureOrNull! as Duplicate;
       expect(failure.field, isNull);
@@ -515,29 +513,32 @@ void main() {
       ).called(1);
     });
 
-    test('nome já usado no clube aponta o campo, sem dizer de quem é', () async {
-      // Confirmar o nome do outro dirigente a quem está preenchendo um
-      // formulário entregaria dado de terceiro. A mensagem pede a conferência
-      // e para aí.
-      final remote = _MockClubDataSource();
-      when(
-        () => remote.acceptInvite(
-          code: any(named: 'code'),
-          firstName: any(named: 'firstName'),
-          lastName: any(named: 'lastName'),
-          whatsApp: any(named: 'whatsApp'),
-          role: any(named: 'role'),
-        ),
-      ).thenThrow(const DuplicateException());
+    test(
+      'nome já usado no clube aponta o campo, sem dizer de quem é',
+      () async {
+        // Confirmar o nome do outro dirigente a quem está preenchendo um
+        // formulário entregaria dado de terceiro. A mensagem pede a conferência
+        // e para aí.
+        final remote = _MockClubDataSource();
+        when(
+          () => remote.acceptInvite(
+            code: any(named: 'code'),
+            firstName: any(named: 'firstName'),
+            lastName: any(named: 'lastName'),
+            whatsApp: any(named: 'whatsApp'),
+            role: any(named: 'role'),
+          ),
+        ).thenThrow(const DuplicateException());
 
-      final result = await ClubRepositoryImpl(
-        remote,
-      ).acceptInvite(_inviteSignUp);
+        final result = await ClubRepositoryImpl(
+          remote,
+        ).acceptInvite(_inviteSignUp);
 
-      final failure = result.failureOrNull! as Duplicate;
-      expect(failure.field, InviteSignUpFields.fullName);
-      expect(failure.message, isNot(contains('Carlos')));
-    });
+        final failure = result.failureOrNull! as Duplicate;
+        expect(failure.field, InviteSignUpFields.fullName);
+        expect(failure.message, isNot(contains('Carlos')));
+      },
+    );
 
     test('convite inválido sobe como falha tipada', () async {
       final remote = _MockClubDataSource();

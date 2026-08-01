@@ -69,10 +69,7 @@ class DemoClubRepository implements ClubRepository {
   /// mostra, e o único em que há formulário para ver.
   @override
   Future<Result<InvitePreview>> invitePreview(String code) => _ok(
-    const InvitePreview(
-      status: InviteStatus.valid,
-      kind: InviteKind.founder,
-    ),
+    const InvitePreview(status: InviteStatus.valid, kind: InviteKind.founder),
   );
 
   @override
@@ -101,9 +98,7 @@ class DemoClubRepository implements ClubRepository {
       slug: slug,
     );
     _store.club = club;
-    return _ok(
-      ClubRegistration(club: club, partnerInvite: _demoInvite),
-    );
+    return _ok(ClubRegistration(club: club, partnerInvite: _demoInvite));
   }
 
   @override

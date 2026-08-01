@@ -120,14 +120,11 @@ class _Card extends ConsumerWidget {
           children: [
             Text(S.partnerInviteTitle, style: theme.textTheme.titleSmall),
             const SizedBox(height: AppTheme.space8),
-            Text(
-              switch ((pending, expired)) {
-                (true, _) => S.partnerInvitePending,
-                (_, true) => S.partnerInviteExpired,
-                _ => S.partnerInviteNone,
-              },
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(switch ((pending, expired)) {
+              (true, _) => S.partnerInvitePending,
+              (_, true) => S.partnerInviteExpired,
+              _ => S.partnerInviteNone,
+            }, style: theme.textTheme.bodySmall),
             const SizedBox(height: AppTheme.space12),
             Wrap(
               spacing: AppTheme.space8,
