@@ -47,9 +47,10 @@ abstract final class AppConfig {
 
   /// Hash curto do commit publicado. Vazio fora do build de publicação.
   ///
-  /// É o que distingue dois deploys da mesma versão: o número do `pubspec` só
-  /// muda quando alguém o edita, o commit muda a cada publicação. Sem ele, "o
-  /// que está no ar?" não tem resposta olhando a tela.
+  /// É o que identifica o código publicado: o `+N` ordena duas publicações,
+  /// mas não diz qual código foi ao ar. Sem o hash, "o que está no ar?" não tem
+  /// resposta olhando a tela.
+  ///
   /// Não há data no rótulo: com o `+N` crescendo a cada push, ela seria a
   /// terceira forma de dizer a mesma coisa — e a única que envelhece na leitura
   /// ("atualizado nesse dia") sem que nada tenha mudado.
