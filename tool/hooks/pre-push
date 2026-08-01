@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#
+# Barra o push enquanto o código gerado (`*.g.dart`, `*.freezed.dart`) não
+# corresponder à fonte.
+#
+# Por que aqui e não no CI: rodar o `build_runner` no runner custava ~10 min de
+# cota por push, sem cache que ajudasse. Localmente o build é incremental — o
+# `.dart_tool/build` já está quente — e custa segundos.
+#
+# Por que aqui **e** no `pre-commit`: o `pre-commit` só olha commits que tocam
+# fonte `.dart`. Regenerar depois de commitar, commitar com `--no-verify`, ou
+# trazer commit de outro clone passa por ele sem conferência. O push é o último
+# ponto antes de o código sair da máquina — é onde a garantia tem de valer.
+#
+# Ativar (uma vez por clone, cobre os dois hooks):
+#
+#   git config core.hooksPath tool/hooks
+#
+# Escape, para quando o push é urgente e você assume o risco:
+#
+#   git push --no-verify
+#
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# O gerador lê o disco, não o histórico. Com fonte alterada fora de commit, o
+# que ele produzir reflete o working tree, e o diff resultante não diria nada
+# sobre os commits que estão sendo enviados. Conferir aí seria ruído.
+if ! git diff --quiet -- '*.dart' || ! git diff --cached --quiet -- '*.dart'; then
+  echo 'pre-push: há .dart alterado fora de commit — conferência do gerado pulada.' >&2
+  exit 0
+fi
+
+dart_cmd=(dart)
+command -v fvm >/dev/null 2>&1 && dart_cmd=(fvm dart)
+
+echo 'pre-push: conferindo o código gerado...'
+
+saida="$(mktemp)"
+trap 'rm -f "$saida"' EXIT
+
+if ! "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs >"$saida" 2>&1; then
+  cat "$saida" >&2
+  echo >&2
+  echo 'pre-push: o build_runner falhou. Push cancelado.' >&2
+  exit 1
+fi
+
+desatualizados="$(git diff --name-only -- '*.g.dart' '*.freezed.dart')"
+
+if [ -n "$desatualizados" ]; then
+  echo >&2
+  echo 'pre-push: o código gerado no repositório não corresponde à fonte:' >&2
+  echo "$desatualizados" | sed 's/^/  /' >&2
+  echo >&2
+  echo 'Acabei de regerar esses arquivos — eles já estão corretos no disco.' >&2
+  echo 'Confira o diff, faça `git add` e um commit, e empurre de novo.' >&2
+  echo 'Push cancelado.' >&2
+  exit 1
+fi
+
+echo 'pre-push: código gerado em dia.'

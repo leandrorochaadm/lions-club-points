@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 #
-# Mantém o código gerado (`*.g.dart`, `*.freezed.dart`) em dia com a fonte.
+# Formata o código e mantém o gerado (`*.g.dart`, `*.freezed.dart`) em dia com
+# a fonte.
 #
 # Os arquivos gerados são versionados — clonar e rodar precisa funcionar sem
 # etapa de geração. O CI confere isso ("Conferir se o código gerado está
 # atualizado"), mas só depois do push, e uma falha ali segura o `Publicar`
 # atrás dela. Este hook antecipa a conferência para o commit.
+#
+# A formatação saiu do CI e mora só aqui: lá ela reclamava, aqui ela corrige.
+# A largura de linha vem do `analysis_options.yaml` (`formatter: page_width`).
+# Para o passe manual na base toda, use `tool/format.sh` — nunca
+# `dart format lib test tool`, que reformataria o código gerado junto.
 #
 # Ativar (uma vez por clone):
 #
@@ -35,6 +41,31 @@ fontes_sujas="$(
 
 dart_cmd=(dart)
 command -v fvm >/dev/null 2>&1 && dart_cmd=(fvm dart)
+
+# Formatação. O CI não confere mais isso — quem formata é este hook, e formatar
+# corrige em vez de reclamar: o commit sai pronto, sem um run de CI gasto para
+# apontar espaçamento.
+#
+# Mesma cautela do gerador: o formatador escreve no disco, não no índice. Num
+# arquivo com alteração fora do commit, `git add` gravaria o que não está
+# entrando. Esses ficam de fora — são formatados, mas não adicionados.
+fontes_limpas="$(
+  comm -23 <(echo "$fontes_staged" | sort) <(echo "${fontes_sujas:-}" | sort)
+)"
+
+if [ -n "$fontes_limpas" ]; then
+  echo 'pre-commit: formatando...'
+  formatados="$(
+    echo "$fontes_limpas" \
+      | xargs "${dart_cmd[@]}" format --summary=none \
+      | sed -n 's/^Formatted //p' || true
+  )"
+  if [ -n "$formatados" ]; then
+    echo "$formatados" | xargs git add --
+    echo 'pre-commit: arquivos reformatados e incluídos no commit:'
+    echo "$formatados" | sed 's/^/  /'
+  fi
+fi
 
 echo 'pre-commit: conferindo o código gerado...'
 

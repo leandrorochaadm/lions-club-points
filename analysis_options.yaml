@@ -1,5 +1,13 @@
 include: package:flutter_lints/flutter.yaml
 
+# Largura de linha do formatador. Vale para a IDE e para o `dart format` da
+# linha de comando — o hook de pre-commit não passa flag, lê daqui.
+formatter:
+  page_width: 120
+  # A vírgula final que já está escrita manda: onde ela existe, o formatador
+  # mantém um argumento por linha em vez de rejuntar tudo até caber em 120.
+  trailing_commas: preserve
+
 analyzer:
   language:
     strict-casts: true
