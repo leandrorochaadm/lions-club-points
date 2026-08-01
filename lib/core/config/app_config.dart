@@ -36,9 +36,10 @@ abstract final class AppConfig {
   /// trazer `package_info_plus` só para isto acrescentaria dependência e uma
   /// leitura assíncrona numa tela que hoje não tem nenhuma.
   ///
-  /// O valor padrão existe para o build local e **precisa acompanhar o
-  /// `pubspec.yaml` na mão** — é a duplicação que o `--dart-define` cobre só
-  /// no build de publicação.
+  /// O valor padrão existe para o build local. Ele acompanha o `pubspec.yaml`
+  /// automaticamente: o `tool/hooks/pre-push` incrementa os dois juntos a cada
+  /// push, e há teste comparando um com o outro. Mexeu num à mão, mexa no
+  /// outro — o push seguinte cobra.
   static const String appVersion = String.fromEnvironment(
     'APP_VERSION',
     defaultValue: '1.2.0+16',

@@ -86,11 +86,16 @@ echo 'pre-push: tudo em dia.'
 
 # Número do build, incrementado uma vez por push.
 #
-# O commit criado aqui **não entra no push que está acontecendo** — o Git já
-# resolveu o que enviar antes de chamar o hook, e reescrever isso agora deixaria
-# o push apontando para um commit que mudou. Ele viaja no push seguinte. Na
-# prática cada publicação sai com um número próprio e crescente; o que ela não
-# é é "o número mais alto que existe na máquina".
+# O commit criado aqui costuma entrar **no próprio push**: o `git push` só lê o
+# valor do ref local na hora de enviar os objetos, depois deste hook. Observado
+# no push de `1.2.0+16`, que subiu com o bump junto.
+#
+# "Costuma", e não "sempre": o Git passa os SHAs de antes por stdin (que este
+# hook ignora), e nada no contrato promete que o envio use o ref já avançado —
+# `push --atomic` ou outra versão do Git podem deixar o commit para o push
+# seguinte. Nos dois casos o resultado serve: cada publicação sai com um número
+# próprio e crescente. O que ele não é é "o número mais alto que existe na
+# máquina".
 #
 # Sobe junto o `defaultValue` de `AppConfig.appVersion`: a versão está escrita
 # nos dois lugares, e há teste comparando os dois (`test/core/
