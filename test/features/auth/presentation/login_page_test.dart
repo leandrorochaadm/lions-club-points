@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -57,7 +58,7 @@ ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
 );
 
 void main() {
-  testWidgets('mostra a entrada por senha e o cadastro do clube', (
+  testWidgets('mostra a entrada por senha, e nenhuma outra porta', (
     tester,
   ) async {
     await pumpApp(
@@ -69,8 +70,38 @@ void main() {
 
     expect(find.byKey(LoginKeys.username), findsOneWidget);
     expect(find.byKey(LoginKeys.password), findsOneWidget);
-    expect(find.byKey(LoginKeys.registerClub), findsOneWidget);
     expect(find.text(S.forgotPassword), findsOneWidget);
+
+    // O convite chega pronto pelo WhatsApp, com o link. Não há botão para
+    // quem já está com o link na mão — e quem não está não teria o que fazer
+    // na tela de aceite.
+    expect(find.byType(TextButton), findsNothing);
+  });
+
+  testWidgets('mostra a versão publicada', (tester) async {
+    // Responde "o que está no ar?" sem abrir o GitHub — a pergunta que aparece
+    // quando alguém do clube relata problema já corrigido.
+    await pumpApp(
+      tester,
+      const LoginPage(),
+      container: _container(_FakeAuth()),
+    );
+    await tester.pumpAndSettle();
+
+    // Aqui se confere que a tela **mostra** o rótulo; o formato dele tem teste
+    // próprio, sem widget, em `test/core/version_label_test.dart`.
+    expect(find.byKey(LoginKeys.version), findsOneWidget);
+    expect(find.text(VersionLabel.text), findsOneWidget);
+
+    // Copiável: o hash termina lido por WhatsApp quando alguém relata um
+    // problema.
+    final rotulo = tester.widget<SelectableText>(
+      find.descendant(
+        of: find.byKey(LoginKeys.version),
+        matching: find.byType(SelectableText),
+      ),
+    );
+    expect(rotulo.data, VersionLabel.text);
   });
 
   testWidgets('campos em branco não chegam a chamar o repositório', (
@@ -186,28 +217,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.senhaChamadas, 1);
-  });
-
-  testWidgets('"Tenho um convite" leva para o aceite do convite', (
-    tester,
-  ) async {
-    // O cadastro do clube deixou de ser a porta de entrada: quem funda um
-    // clube chega com um link, e quem não tem link não tem o que fazer no
-    // formulário do clube.
-    await pumpAppWithRouter(
-      tester,
-      const LoginPage(),
-      container: _container(_FakeAuth()),
-      destinations: const ['/criar-conta'],
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text(S.haveInvite), findsOneWidget);
-
-    await tester.tap(find.byKey(LoginKeys.registerClub));
-    await tester.pumpAndSettle();
-
-    expect(find.text('destino: /criar-conta'), findsOneWidget);
   });
 
   testWidgets('sucesso ao entrar sai para o clube', (tester) async {

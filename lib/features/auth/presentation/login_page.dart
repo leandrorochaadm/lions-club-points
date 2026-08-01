@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/ui/version_label.dart';
 
 /// Tela de entrada.
 ///
@@ -128,16 +129,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   // Sem envio de e-mail na 1ª versão: a redefinição passa pela
                   // outra pessoa do clube, e o texto diz isso sem rodeio.
                   Text(S.forgotPassword, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: AppTheme.space24),
-                  // "Tenho um convite", e não "Cadastrar meu clube": o
-                  // cadastro deixou de ser a porta de entrada. Quem funda um
-                  // clube chega com um link, e quem não tem link não tem o que
-                  // fazer no formulário do clube.
-                  TextButton(
-                    key: LoginKeys.registerClub,
-                    onPressed: () => context.go(Routes.invite),
-                    child: const Text(S.haveInvite),
-                  ),
+                  const SizedBox(height: AppTheme.space32),
+                  // Rodapé da lista, não do `Scaffold`: o `bottomNavigationBar`
+                  // já é do `SubmitBar`. Com o teclado aberto o rótulo rola
+                  // para fora, e tudo bem — é diagnóstico, não parte do fluxo.
+                  const VersionLabel(key: LoginKeys.version),
                 ],
               ),
             ),

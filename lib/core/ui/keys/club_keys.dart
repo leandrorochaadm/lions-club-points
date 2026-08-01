@@ -62,6 +62,9 @@ abstract final class ClubMenuKeys {
   static const Key accessesItem = Key('club-menu-accesses-item');
   static const Key closeYearItem = Key('club-menu-close-year-item');
   static const Key signOutItem = Key('club-menu-sign-out-item');
+
+  /// Rodapé com a versão publicada.
+  static const Key version = Key('club-menu-version');
 }
 
 /// Chaves do diálogo de acesso recém-criado (`showAccessCreatedDialog`).

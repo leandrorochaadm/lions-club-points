@@ -28,4 +28,29 @@ abstract final class AppConfig {
 
   /// `true` quando as duas chaves do Supabase foram informadas.
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  /// Versão do `pubspec.yaml`, **com o número do build** — `1.0.0+1`.
+  ///
+  /// O workflow `Publicar` lê a linha `version:` do próprio `pubspec.yaml` e a
+  /// repassa inteira. O Dart não lê o manifesto em tempo de compilação, e
+  /// trazer `package_info_plus` só para isto acrescentaria dependência e uma
+  /// leitura assíncrona numa tela que hoje não tem nenhuma.
+  ///
+  /// O valor padrão existe para o build local e **precisa acompanhar o
+  /// `pubspec.yaml` na mão** — é a duplicação que o `--dart-define` cobre só
+  /// no build de publicação.
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.2.0+15',
+  );
+
+  /// Hash curto do commit publicado. Vazio fora do build de publicação.
+  ///
+  /// É o que distingue dois deploys da mesma versão: o número do `pubspec` só
+  /// muda quando alguém o edita, o commit muda a cada publicação. Sem ele, "o
+  /// que está no ar?" não tem resposta olhando a tela.
+  /// Não há data no rótulo: com o `+N` crescendo a cada push, ela seria a
+  /// terceira forma de dizer a mesma coisa — e a única que envelhece na leitura
+  /// ("atualizado nesse dia") sem que nada tenha mudado.
+  static const String commitSha = String.fromEnvironment('COMMIT_SHA');
 }

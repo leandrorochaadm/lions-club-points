@@ -12,6 +12,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -1306,6 +1307,22 @@ void main() {
         expect(find.text('destino: ${item.$2}'), findsOneWidget);
       });
     }
+
+    testWidgets('o rodapé mostra a versão, abaixo do último item', (
+      tester,
+    ) async {
+      // Quem já entrou não vê a tela de entrada — sem isto, o presidente não
+      // teria como responder "qual versão você está usando?".
+      await pump(tester, container());
+
+      expect(find.byKey(ClubMenuKeys.version), findsOneWidget);
+      expect(find.text(VersionLabel.text), findsOneWidget);
+
+      // Rodapé de verdade: fica **abaixo** de "Sair", o último item da lista.
+      final versao = tester.getTopLeft(find.byKey(ClubMenuKeys.version)).dy;
+      final sair = tester.getBottomLeft(find.byKey(ClubMenuKeys.signOutItem)).dy;
+      expect(versao, greaterThanOrEqualTo(sair));
+    });
 
     testWidgets('sair encerra a sessão e volta para a entrada', (tester) async {
       // `Routes.home` é a própria raiz ('/'), então o menu precisa de um

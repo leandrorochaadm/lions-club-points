@@ -221,7 +221,10 @@ abstract final class S {
       'cargo aparece na tela de acessos e tira você do ranking do ano.';
   static const String invitePasswordHint = 'Escolha uma senha só sua, que você lembre.';
   static const String confirmNewPassword = 'Repita a senha';
-  static const String haveInvite = 'Tenho um convite';
+
+  /// Prefixo do rótulo de versão, na tela de entrada. **Sem espaço no fim** —
+  /// quem separa é quem compõe, em `versionLabelText`.
+  static const String versionPrefix = 'versão';
 
   /// Colisão de nome completo dentro do clube, dita **sem** revelar quem já
   /// está lá: confirmar o nome do outro dirigente a quem só está preenchendo

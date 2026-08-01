@@ -33,7 +33,15 @@ jobs:
       github.event.workflow_run.conclusion == 'success'
 
     steps:
+      # Publica **o commit que o CI aprovou**, não o topo da branch.
+      #
+      # Sem o `ref`, o checkout pega a `main` no instante em que o deploy roda.
+      # Dois pushes próximos e o CI aprova A enquanto o deploy compila B — e o
+      # `concurrency` acima torna isso mais provável, não menos: ele cancela a
+      # publicação antiga justamente para a nova assumir.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       - uses: subosito/flutter-action@v2
         with:
@@ -47,11 +55,41 @@ jobs:
         # As chaves são públicas por natureza: quem protege os dados é a RLS no
         # banco. Ainda assim entram por segredo, para não versionar o endereço
         # do projeto.
+        #
+        # Versão e commit vão para a tela de entrada (`VersionLabel`) e
+        # respondem "o que está no ar agora?" sem abrir o GitHub. A versão sai
+        # do próprio `pubspec.yaml`, com o número do build — `1.0.0+7` —, que o
+        # `tool/hooks/pre-push` incrementa a cada push.
+        #
+        # Sem data no rótulo: o `+N` já ordena duas publicações e o hash já
+        # identifica o código. A data seria a terceira forma de dizer isso, e a
+        # única lida como afirmação sobre o mundo ("atualizado nesse dia") — que
+        # envelhece sozinha, sem nada ter mudado.
+        #
+        # Segredos e variáveis entram por `env:`, não interpolados dentro do
+        # `run:`. O `${{ }}` é substituído como **texto** antes de o bash
+        # existir: um valor com aspas, `$` ou `;` viraria código. Por `env:` o
+        # valor chega como variável, e `"$VAR"` é sempre um argumento só. É o
+        # mesmo princípio de consulta parametrizada contra concatenar SQL.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
         run: |
+          versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+          # Sem esta guarda, um `pubspec.yaml` reorganizado faria o `sed` voltar
+          # vazio e o app publicaria "versão " — um rótulo que mente calado. É
+          # melhor o deploy parar aqui.
+          if [ -z "$versao" ]; then
+            echo 'pubspec.yaml sem linha `version:` — nada a publicar.' >&2
+            exit 1
+          fi
           flutter build web --release \
-            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
-            --dart-define=PUBLIC_HOST=${{ vars.PUBLIC_HOST }}
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=PUBLIC_HOST="$PUBLIC_HOST" \
+            --dart-define=APP_VERSION="$versao" \
+            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)"
 
       - name: Publicar na Cloudflare
         # `wrangler deploy` cria o Worker na primeira execução e sobe os

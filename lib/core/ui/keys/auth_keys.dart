@@ -12,7 +12,7 @@ abstract final class LoginKeys {
   static const Key password = Key('login-password');
   static const Key togglePassword = Key('login-toggle-password');
   static const Key signInWithGoogle = Key('login-sign-in-with-google');
-  static const Key registerClub = Key('login-register-club');
+  static const Key version = Key('login-version');
 }
 
 /// Chaves de `ChangePasswordPage`.

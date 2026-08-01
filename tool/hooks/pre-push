@@ -61,24 +61,74 @@ conferir 'conferindo a cobertura mínima' "${dart_cmd[@]}" run tool/check_covera
 # diff que ele produzir descreve o working tree, e não diria nada sobre os
 # commits que estão sendo enviados — conferir aí seria ruído.
 if ! git diff --quiet -- '*.dart' || ! git diff --cached --quiet -- '*.dart'; then
+  # Sem `exit`: o número do build, mais abaixo, é incrementado de qualquer
+  # forma — ele não depende de o working tree estar limpo.
   echo 'pre-push: há .dart alterado fora de commit — conferência do gerado pulada.'
-  exit 0
-fi
+else
+  conferir 'conferindo o código gerado' \
+    "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs
 
-conferir 'conferindo o código gerado' \
-  "${dart_cmd[@]}" run build_runner build --delete-conflicting-outputs
+  desatualizados="$(git diff --name-only -- '*.g.dart' '*.freezed.dart')"
 
-desatualizados="$(git diff --name-only -- '*.g.dart' '*.freezed.dart')"
-
-if [ -n "$desatualizados" ]; then
-  echo >&2
-  echo 'pre-push: o código gerado no repositório não corresponde à fonte:' >&2
-  echo "$desatualizados" | sed 's/^/  /' >&2
-  echo >&2
-  echo 'Acabei de regerar esses arquivos — eles já estão corretos no disco.' >&2
-  echo 'Confira o diff, faça `git add` e um commit, e empurre de novo.' >&2
-  echo 'Push cancelado.' >&2
-  exit 1
+  if [ -n "$desatualizados" ]; then
+    echo >&2
+    echo 'pre-push: o código gerado no repositório não corresponde à fonte:' >&2
+    echo "$desatualizados" | sed 's/^/  /' >&2
+    echo >&2
+    echo 'Acabei de regerar esses arquivos — eles já estão corretos no disco.' >&2
+    echo 'Confira o diff, faça `git add` e um commit, e empurre de novo.' >&2
+    echo 'Push cancelado.' >&2
+    exit 1
+  fi
 fi
 
 echo 'pre-push: tudo em dia.'
+
+# Número do build, incrementado uma vez por push.
+#
+# O commit criado aqui **não entra no push que está acontecendo** — o Git já
+# resolveu o que enviar antes de chamar o hook, e reescrever isso agora deixaria
+# o push apontando para um commit que mudou. Ele viaja no push seguinte. Na
+# prática cada publicação sai com um número próprio e crescente; o que ela não
+# é é "o número mais alto que existe na máquina".
+#
+# Sobe junto o `defaultValue` de `AppConfig.appVersion`: a versão está escrita
+# nos dois lugares, e há teste comparando os dois (`test/core/
+# version_label_test.dart`). Atualizar só o manifesto derrubaria o próximo push.
+versao_atual="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+base="${versao_atual%+*}"
+build="${versao_atual#*+}"
+
+# Versão sem `+N`, ou com sufixo que não é número: não há o que incrementar, e
+# chutar seria pior que não mexer.
+if [ "$base" = "$versao_atual" ] || ! [ "$build" -eq "$build" ] 2>/dev/null; then
+  echo "pre-push: 'version: $versao_atual' não tem +N numérico — build não incrementado." >&2
+  exit 0
+fi
+
+proxima="$base+$((build + 1))"
+
+# Confere o que vai ser gravado **antes** de gravar. Um `version:` malformado
+# (`1.2.0+`, sem número) não é erro que apareça no push: ele quebra todo comando
+# Flutter depois, com `ParsedYamlException`, longe daqui.
+if ! printf '%s' "$proxima" | grep -qE '^[0-9]+(\.[0-9]+)*\+[0-9]+$'; then
+  echo "pre-push: '$proxima' não é uma versão válida — build não incrementado." >&2
+  exit 0
+fi
+
+# `sed -i` com âncora no início da linha: dentro do pubspec, `version:` também
+# aparece indentado sob dependências.
+sed -i "s|^version:.*|version: $proxima|" pubspec.yaml
+sed -i "s|defaultValue: '$versao_atual'|defaultValue: '$proxima'|" lib/core/config/app_config.dart
+
+if git diff --quiet -- pubspec.yaml lib/core/config/app_config.dart; then
+  echo 'pre-push: nada mudou no número do build.' >&2
+  exit 0
+fi
+
+git add -- pubspec.yaml lib/core/config/app_config.dart
+# `--no-verify` porque o `pre-commit` rodaria o `build_runner` de novo, e o que
+# ele confere já foi conferido acima, neste mesmo hook.
+git commit --no-verify -q -m "chore(pubspec): build $((build + 1))"
+
+echo "pre-push: build $versao_atual -> $proxima (vai no próximo push)."
