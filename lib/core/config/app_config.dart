@@ -41,7 +41,7 @@ abstract final class AppConfig {
   /// no build de publicação.
   static const String appVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '1.2.0+15',
+    defaultValue: '1.2.0+16',
   );
 
   /// Hash curto do commit publicado. Vazio fora do build de publicação.
