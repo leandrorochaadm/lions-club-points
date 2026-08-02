@@ -48,13 +48,13 @@ void main() {
     expect(text, contains('só abrem o endereço do ranking e veem os pontos'));
   });
 
-  test('avisa que quem está no cargo fica fora do ranking, e por quê', () {
-    // Sem o aviso, a pessoa procura o próprio nome no ranking, não acha, e lê
-    // como defeito do sistema. Sem o motivo junto, lê como desconfiança.
+  test('não explica que quem está no cargo fica fora do ranking', () {
+    // A explicação é longa, e aqui ela empurraria para baixo o endereço, o
+    // usuário e a senha — o que esta mensagem existe para entregar. Ela aparece
+    // no primeiro acesso e na faixa do ranking, diante de quem já entrou.
     final text = message();
-    expect(text, contains('não aparece no ranking e não soma pontos'));
-    expect(text, contains('Não é desconfiança'));
-    expect(text, contains('volta a pontuar'));
+    expect(text, isNot(contains('não soma pontos')));
+    expect(text, isNot(contains('desconfiança')));
   });
 
   test('não usa jargão de software', () {

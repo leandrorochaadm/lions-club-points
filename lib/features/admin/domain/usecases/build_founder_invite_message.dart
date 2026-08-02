@@ -1,5 +1,4 @@
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:lions_club_points/features/club/domain/officer_ranking_notice.dart';
 
 /// Monta a mensagem que o administrador da plataforma cola no WhatsApp para
 /// convidar um clube novo a entrar.
@@ -16,6 +15,12 @@ import 'package:lions_club_points/features/club/domain/officer_ranking_notice.da
 /// O formato é conteúdo de negócio, não de tela: o clube leria a mesma coisa
 /// impressa. Por isso mora no domínio, com teste próprio, e não dentro do botão
 /// de copiar.
+///
+/// **Não explica por que quem está no cargo fica fora do ranking**
+/// (`OfficerRankingNotice`). Essa explicação é longa, e no WhatsApp ela empurra
+/// para baixo o link e o prazo — o que a mensagem existe para entregar. Ela
+/// aparece no primeiro acesso e na faixa do ranking, diante de quem já está
+/// dentro do sistema.
 class BuildFounderInviteMessage {
   const BuildFounderInviteMessage();
 
@@ -40,10 +45,6 @@ class BuildFounderInviteMessage {
         'presenças.',
     'Os outros associados não precisam de senha nem de cadastro: eles só abrem '
         'o endereço do ranking e veem os pontos.',
-    '',
-    // Sem `role`: quem funda escolhe o próprio cargo na segunda etapa, e o
-    // texto sai dizendo apenas "no cargo".
-    ...OfficerRankingNotice.paragraphs(),
     '',
     // **A data por extenso, e não "vale por 30 dias".** A mensagem é lida no
     // WhatsApp semanas depois, longe de qualquer tela: um prazo relativo não

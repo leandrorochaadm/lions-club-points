@@ -580,13 +580,12 @@ void main() {
       expect(mensagem(), contains('não precisam de senha'));
     });
 
-    test('avisa que o cargo fica fora do ranking, e por quê', () {
-      // Sem o aviso, a pessoa procura o próprio nome no ranking, não acha, e
-      // lê como defeito. Sem o motivo junto, lê como desconfiança.
-      expect(mensagem(), contains('no cargo de secretário'));
-      expect(mensagem(), contains('não aparece no ranking e não soma pontos'));
-      expect(mensagem(), contains('Não é desconfiança'));
-      expect(mensagem(), contains('volta a pontuar'));
+    test('não explica que o cargo fica fora do ranking', () {
+      // A explicação é longa, e aqui ela empurraria para baixo o link e o prazo
+      // — o que esta mensagem existe para entregar. Ela aparece no primeiro
+      // acesso e na faixa do ranking, diante de quem já entrou.
+      expect(mensagem(), isNot(contains('não soma pontos')));
+      expect(mensagem(), isNot(contains('desconfiança')));
     });
 
     test('o prazo vai como data, e não como "sete dias"', () {

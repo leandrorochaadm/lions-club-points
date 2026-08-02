@@ -4,10 +4,15 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 /// do clube, num lugar só.
 ///
 /// **É conteúdo de negócio, não de tela.** O clube leria a mesma coisa impressa,
-/// e a explicação precisa ser idêntica onde quer que apareça: nas três mensagens
-/// de convite coladas no WhatsApp e na faixa do próprio ranking. Estava copiada
-/// nas três mensagens, e a próxima revisão de redação teria de acertar as três —
-/// com a chance real de o clube ler duas versões diferentes da mesma regra.
+/// e a explicação precisa ser idêntica onde quer que apareça: no primeiro acesso
+/// e na faixa do próprio ranking. Uma redação só, num arquivo só — do contrário
+/// a próxima revisão de texto acerta um lugar e esquece o outro, e o clube lê
+/// duas versões diferentes da mesma regra.
+///
+/// **Fora das mensagens do WhatsApp, de propósito.** Ali ela empurrava para
+/// baixo o que aquelas mensagens existem para entregar — o endereço, a senha, o
+/// prazo. Estes dois lugares alcançam quem já está dentro do sistema, que é
+/// exatamente quem vai procurar o próprio nome no ranking e não achar.
 ///
 /// A segunda frase existe porque a primeira, sozinha, se lê como desconfiança.
 /// Quem recebe é justamente quem vai fazer o trabalho; dizer só "você não
