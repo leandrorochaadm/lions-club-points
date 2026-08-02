@@ -236,6 +236,18 @@ void main() {
       expect(ranking.includes('maria-silva'), isTrue);
       expect(ranking.includes('carlos-souza'), isFalse);
     });
+
+    test('excludes é a mesma pergunta pelo avesso', () {
+      // A faixa do ranking pergunta por aqui, em vez de negar `includes` na
+      // tela: quem está logado é dirigente, e a ausência dele é a regra do ano
+      // do mandato — não um dado faltando.
+      final ranking = _rank([
+        _score('Maria Silva', points: 120, participations: 12),
+      ]);
+
+      expect(ranking.excludes('carlos-souza'), isTrue);
+      expect(ranking.excludes('maria-silva'), isFalse);
+    });
   });
 
   group('mensagem compartilhada', () {

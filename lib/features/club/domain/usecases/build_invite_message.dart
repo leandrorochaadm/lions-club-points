@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/officer_ranking_notice.dart';
 
 /// Monta a mensagem que o fundador cola no WhatsApp para convidar a outra
 /// pessoa do clube.
@@ -49,6 +50,11 @@ class BuildInviteMessage {
         'presenças.',
     'Os outros associados não precisam de senha nem de cadastro: eles só abrem '
         'o endereço do ranking e veem os pontos.',
+    '',
+    // A pessoa descobriria isso sozinha ao não se achar no ranking, e leria
+    // como defeito do sistema. Dito antes, e com o motivo junto, vira regra do
+    // clube: quem lança os pontos não disputa os pontos.
+    ...OfficerRankingNotice.paragraphs(role: role),
     '',
     // **A data, e não "vale por sete dias".** A mensagem é lida no WhatsApp
     // horas ou dias depois, longe de qualquer tela: um prazo relativo não diz a

@@ -96,6 +96,27 @@ Future<YearStatus> publicYearStatus(Ref ref, String slug, LionsYear year) =>
 Future<List<ClubAccess>> clubAccesses(Ref ref, String clubId) =>
     ref.watch(clubAccessRepositoryProvider).list(clubId).unwrap();
 
+/// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+/// clube.
+///
+/// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+/// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+/// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+///
+/// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+/// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+/// ele sem quebrar.
+@riverpod
+Future<ClubAccess?> myClubAccess(Ref ref, String clubId) async {
+  final userId = ref.watch(authRepositoryProvider).currentUserId;
+  if (userId == null) return null;
+  final accesses = await ref.watch(clubAccessesProvider(clubId).future);
+  for (final access in accesses) {
+    if (access.authUserId == userId) return access;
+  }
+  return null;
+}
+
 /// Prévia do convite, por código.
 ///
 /// **Repasse puro**: um método, sem decisão e sem composição — o provider fala

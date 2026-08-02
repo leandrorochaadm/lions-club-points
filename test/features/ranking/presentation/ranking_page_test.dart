@@ -13,7 +13,10 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
@@ -201,13 +204,52 @@ class _SpyActivityDataSource implements ActivityRemoteDataSource {
 }
 
 /// Contêiner da tela logada (`ClubRankingPage`), com o clube e o ano prontos.
+/// Sessão de mentira: para a tela do ranking só importa se o dirigente já leu
+/// o aviso, e se a marcação chega a ser gravada.
+class _FakeAuth implements AuthRepository {
+  _FakeAuth(this.sawOfficerNotice);
+
+  @override
+  final bool sawOfficerNotice;
+
+  var marcou = false;
+
+  @override
+  Future<Result<void>> markOfficerNoticeSeen() async {
+    marcou = true;
+    return const Result<void>.success(null);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+/// O acesso de quem está logado, para a faixa do dirigente.
+const _myAccess = ClubAccess(
+  id: 'ac1',
+  clubId: 'c1',
+  role: ClubRole.secretary,
+  memberId: 'oficial',
+  memberName: 'Ana Dirigente',
+  authUserId: 'u1',
+);
+
 ProviderContainer _clubContainer({
   YearStatus? status,
   List<MemberScore>? scores,
   List<LionsYear> years = const [_year],
   ActivityTypeRepository? activityTypes,
+  ClubAccess? myAccess,
+  bool sawOfficerNotice = true,
+  AuthRepository? auth,
 }) => ProviderContainer(
   overrides: [
+    // O padrão é "já leu": o aviso do primeiro acesso é assunto de dois testes
+    // só, e abri-lo em todos os outros roubaria o toque de cada um deles.
+    authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth(sawOfficerNotice)),
+    // Sem isto o provider iria ao `authRepository` de verdade. O padrão é
+    // "não sei quem é": nenhuma faixa de dirigente aparece.
+    myClubAccessProvider(_club.id).overrideWith((ref) async => myAccess),
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     currentClubProvider.overrideWith((ref) async => _club),
     clubYearsProvider(_club.id).overrideWith((ref) async => years),
@@ -622,6 +664,112 @@ void main() {
   );
 
   group('acesso logado (ClubRankingPage)', () {
+    group('faixa do dirigente', () {
+      testWidgets('aparece para quem não está na lista, e explica ao ser tocada', (tester) async {
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(myAccess: _myAccess),
+        );
+        await tester.pumpAndSettle();
+
+        // Sucinta: uma linha só, porque o ranking é o que a pessoa veio ver.
+        expect(find.text('Você não pontua neste ano'), findsOneWidget);
+
+        await tester.tap(find.byKey(RankingKeys.officerBanner));
+        await tester.pumpAndSettle();
+
+        // A explicação inteira só no diálogo — e é a mesma dos convites.
+        expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
+        expect(
+          find.textContaining('Não é desconfiança'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('volta a pontuar'), findsOneWidget);
+      });
+
+      testWidgets('no primeiro acesso o aviso abre sozinho e só sai pelo "Entendi"', (tester) async {
+        final auth = _FakeAuth(false);
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(myAccess: _myAccess, auth: auth),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
+
+        // Tocar fora não fecha: é a única vez em que o sistema interrompe a
+        // pessoa com isto, e sair sem ler gastaria a interrupção à toa.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
+
+        await tester.tap(find.byKey(RankingKeys.officerDialogClose));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsNothing);
+        // Marcado na conta, não no aparelho: não volta no outro celular.
+        expect(auth.marcou, isTrue);
+        // E a faixa continua ali, para a dúvida que volta em outubro.
+        expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
+      });
+
+      testWidgets('quem já leu não é interrompido de novo', (tester) async {
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(myAccess: _myAccess),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsNothing);
+        expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
+      });
+
+      testWidgets('quem está na lista não recebe o aviso nem no primeiro acesso', (tester) async {
+        // A condição é sempre a mesma, do domínio: estar fora deste ranking.
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(
+            myAccess: _myAccess.copyWith(memberId: 'm1'),
+            sawOfficerNotice: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsNothing);
+      });
+
+      testWidgets('não aparece para quem está na lista', (tester) async {
+        // O dirigente de um ano anterior concorre normalmente naquele ano: a
+        // faixa some sozinha, sem a tela saber nada de mandato.
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(
+            myAccess: _myAccess.copyWith(memberId: 'm1'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerBanner), findsNothing);
+      });
+
+      testWidgets('não aparece no acesso público', (tester) async {
+        // No endereço público não há "você" — nem sessão para consultar.
+        await pumpApp(
+          tester,
+          const PublicRankingPage(slug: _slug, year: _year),
+          container: _container(),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerBanner), findsNothing);
+      });
+    });
+
     testWidgets('abre a tabela de pontos ao tocar no botão', (tester) async {
       await pumpAppWithRouter(
         tester,

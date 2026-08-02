@@ -17,11 +17,13 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
 import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 
@@ -158,6 +160,8 @@ class _RankingScaffold extends ConsumerWidget {
                 // celular, na tela mais aberta do sistema.
                 const InstallBanner(),
                 YearStatusBanner(status: ranking.status),
+                // Só no acesso logado: no endereço público não há "você".
+                if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
                 Padding(
                   padding: const EdgeInsets.all(AppTheme.screenPadding),
                   child: SizedBox(
@@ -207,6 +211,59 @@ class _RankingScaffold extends ConsumerWidget {
       ),
       bottomNavigationBar: _isSignedIn ? _ClubActions(club: club!, year: year, ranking: ranking.value) : null,
     );
+  }
+}
+
+/// Decide se a faixa do dirigente aparece — perguntando, não deduzindo.
+///
+/// A condição é do domínio (`ranking.excludes`), e o cargo vem do acesso da
+/// própria sessão. Enquanto o acesso não chegou, nada aparece: uma faixa que
+/// pisca no carregamento chama mais atenção do que a informação merece.
+///
+/// **Também é aqui que o aviso do primeiro acesso nasce**, e não numa etapa do
+/// login: é este o ponto em que se sabe as duas coisas ao mesmo tempo — que a
+/// pessoa está no cargo e que ela ficou de fora deste ranking. No login,
+/// nenhuma das duas está em mãos ainda.
+class _OfficerBanner extends ConsumerStatefulWidget {
+  const _OfficerBanner({required this.clubId, required this.ranking});
+
+  final String clubId;
+  final Ranking ranking;
+
+  @override
+  ConsumerState<_OfficerBanner> createState() => _OfficerBannerState();
+}
+
+class _OfficerBannerState extends ConsumerState<_OfficerBanner> {
+  /// Trava de uma vez por tela viva. O `sawOfficerNotice` só vira `true`
+  /// depois da ida ao servidor, e sem isto o diálogo se abriria de novo a cada
+  /// reconstrução acontecida nesse intervalo.
+  bool _asked = false;
+
+  Future<void> _acknowledge(ClubRole role) async {
+    await showOfficerNotice(context, role: role, mustAcknowledge: true);
+    // A falha ao gravar é engolida de propósito: o pior que acontece é o aviso
+    // voltar no próximo acesso, e travar a tela por causa disso seria pior do
+    // que mostrá-lo duas vezes. Ver `markOfficerNoticeSeen`.
+    await ref.read(authRepositoryProvider).markOfficerNoticeSeen();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = ref.watch(myClubAccessProvider(widget.clubId)).value;
+    if (access == null || !widget.ranking.excludes(access.memberId)) {
+      return const SizedBox.shrink();
+    }
+
+    if (!_asked && !ref.watch(authRepositoryProvider).sawOfficerNotice) {
+      _asked = true;
+      // Depois do quadro: abrir diálogo durante o `build` derruba a árvore.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _acknowledge(access.role);
+      });
+    }
+
+    return OfficerRankingBanner(role: access.role);
   }
 }
 

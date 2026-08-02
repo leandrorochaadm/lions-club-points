@@ -224,6 +224,55 @@ void main() {
     });
   });
 
+  group('aviso do dirigente', () {
+    test('a marcação vem do provedor, como a da senha inicial', () async {
+      // **Na conta, e não no aparelho.** O clube troca de celular e entra do
+      // computador da secretaria; guardar isso localmente faria o aviso voltar
+      // como se fosse a primeira vez.
+      final fake = _FakeAuth(
+        body: _session(metadata: {AuthRepository.officerNoticeFlag: true}),
+      );
+      final repository = AuthRepository(fake.client);
+
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      expect(repository.sawOfficerNotice, isTrue);
+    });
+
+    test('sem a marcação, o aviso ainda não foi lido', () async {
+      final fake = _FakeAuth(body: _session());
+      final repository = AuthRepository(fake.client);
+
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      expect(repository.sawOfficerNotice, isFalse);
+    });
+
+    test('confirmar o aviso grava a marcação, e só ela', () async {
+      // Sem senha junto: aqui não se troca credencial nenhuma.
+      final fake = _FakeAuth(body: _session());
+      final repository = AuthRepository(fake.client);
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      final result = await repository.markOfficerNoticeSeen();
+
+      expect(result.isSuccess, isTrue);
+      final sent = fake.calls.last;
+      expect((sent['data'] as Map)[AuthRepository.officerNoticeFlag], isTrue);
+      expect(sent.containsKey('password'), isFalse);
+    });
+
+    test('recusa do provedor chega tipada, para quem chama poder ignorá-la', () async {
+      // Falhar aqui é barato: o aviso reaparece no próximo acesso. O que não
+      // pode é chegar exceção crua à tela.
+      final fake = _FakeAuth(status: 400, body: const {'error': 'nope'});
+
+      final result = await AuthRepository(fake.client).markOfficerNoticeSeen();
+
+      expect(result.failureOrNull, isA<Failure>());
+    });
+  });
+
   group('configuração de ambiente', () {
     test('sem as chaves informadas, o aplicativo sabe que não está pronto', () {
       // As chaves entram por `--dart-define`; no teste, não existem.

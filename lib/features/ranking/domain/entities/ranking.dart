@@ -168,6 +168,14 @@ abstract class Ranking with _$Ranking {
   /// saiu do clube — não tem extrato aberto pelo link.
   bool includes(String memberId) => entries.any((entry) => entry.memberId == memberId);
 
+  /// `true` quando o associado **não** disputa este ranking.
+  ///
+  /// Existe para a tela não ter de negar `includes` por conta própria: quem
+  /// está logado é sempre presidente ou secretário, e a ausência dele na lista
+  /// é a regra do ano do mandato se aplicando — não um dado faltando. A tela
+  /// pergunta e mostra a faixa; não deduz nada.
+  bool excludes(String memberId) => !includes(memberId);
+
   /// Os associados das [count] primeiras **posições**, para a mensagem
   /// compartilhada no WhatsApp. A tela mostra todos; a mensagem, não.
   ///

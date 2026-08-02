@@ -117,6 +117,15 @@ class DemoAuthRepository implements AuthRepository {
   @override
   String? get currentUserId => 'user-secretario';
 
+  /// `false` de propósito: é o que faz o aviso do dirigente aparecer na
+  /// demonstração, que existe justamente para mostrar as telas como elas são
+  /// no primeiro acesso.
+  @override
+  bool get sawOfficerNotice => false;
+
+  @override
+  Future<Result<void>> markOfficerNoticeSeen() async => const Result<void>.success(null);
+
   @override
   Stream<AuthState> get changes => const Stream<AuthState>.empty();
 

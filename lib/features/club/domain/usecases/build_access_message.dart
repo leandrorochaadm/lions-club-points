@@ -1,3 +1,5 @@
+import 'package:lions_club_points/features/club/domain/officer_ranking_notice.dart';
+
 /// Monta a mensagem que o presidente cola no WhatsApp para avisar a pessoa
 /// que ela já pode entrar.
 ///
@@ -49,6 +51,11 @@ class BuildAccessMessage {
           'lançam as presenças.',
       'Os outros associados não precisam de senha nem de cadastro: eles só '
           'abrem o endereço do ranking e veem os pontos.',
+      '',
+      // Dito antes de a pessoa procurar o próprio nome no ranking e não achar.
+      // Sem o motivo junto, a ausência é lida como defeito do sistema. O texto
+      // é o mesmo da faixa do ranking e dos convites — mora num lugar só.
+      ...OfficerRankingNotice.paragraphs(),
     ].join('\n');
   }
 }

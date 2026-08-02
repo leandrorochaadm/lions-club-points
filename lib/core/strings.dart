@@ -95,6 +95,21 @@ abstract final class S {
 
   static String updatedAt(String dateTime) => 'Atualizado em $dateTime';
 
+  /// Faixa que explica ao dirigente por que ele não está na lista.
+  ///
+  /// **Cabe em uma linha de 360 px de propósito.** A explicação inteira é
+  /// longa, e ocupar meia tela com ela toda vez roubaria o espaço do ranking —
+  /// que é o motivo de a pessoa ter aberto o sistema. O texto completo vem no
+  /// diálogo, e mora no domínio (`OfficerRankingNotice`), junto com o dos
+  /// convites: é a mesma regra dita nos mesmos termos.
+  static const String officerNotRanked = 'Você não pontua neste ano';
+  static const String officerNotRankedAction = 'Por quê?';
+  static const String officerNotRankedTitle = 'Por que você não aparece aqui';
+
+  /// Fecha o aviso do primeiro acesso. **Não é "Fechar"**: o rótulo é o que
+  /// registra que a pessoa leu, e é o único jeito de sair daquele diálogo.
+  static const String understood = 'Entendi';
+
   static const String clubNotFoundTitle = 'Clube não encontrado';
   static const String clubNotFoundHint = 'Confira o endereço com quem enviou o link.';
 

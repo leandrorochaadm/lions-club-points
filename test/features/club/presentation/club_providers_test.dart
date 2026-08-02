@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -191,7 +192,73 @@ void main() {
       final accesses = await container2.read(clubAccessesProvider('c1').future);
       expect(accesses, isEmpty);
     });
+
+    group('myClubAccess', () {
+      /// Os dois acessos do clube — o teste escolhe qual é "o meu" pelo id da
+      /// sessão.
+      const outros = [
+        ClubAccess(
+          id: 'ac1',
+          clubId: 'c1',
+          role: ClubRole.president,
+          memberId: 'm-presidente',
+          memberName: 'Ana',
+          authUserId: 'u-presidente',
+        ),
+        ClubAccess(
+          id: 'ac2',
+          clubId: 'c1',
+          role: ClubRole.secretary,
+          memberId: 'm-secretario',
+          memberName: 'Bruno',
+          authUserId: 'u-secretario',
+        ),
+      ];
+
+      ProviderContainer comSessao(String? userId) {
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuth(userId)),
+            clubAccessesProvider('c1').overrideWith((ref) async => outros),
+          ],
+        );
+        addTearDown(container.dispose);
+        return container;
+      }
+
+      test('devolve o acesso da sessão, e não o do outro cargo', () async {
+        final meu = await comSessao('u-secretario').read(myClubAccessProvider('c1').future);
+        expect(meu?.role, ClubRole.secretary);
+        expect(meu?.memberId, 'm-secretario');
+      });
+
+      test('sem sessão, devolve nulo sem consultar o clube', () async {
+        // É o instante entre a saída e o redirecionamento: a tela precisa
+        // sobreviver a ele.
+        expect(await comSessao(null).read(myClubAccessProvider('c1').future), isNull);
+      });
+
+      test('sessão que não bate com acesso nenhum devolve nulo', () async {
+        expect(
+          await comSessao('u-desconhecido').read(myClubAccessProvider('c1').future),
+          isNull,
+        );
+      });
+    });
   });
+}
+
+/// Sessão de mentira: só o `currentUserId` importa para `myClubAccess`.
+class _FakeAuth implements AuthRepository {
+  _FakeAuth(this._userId);
+
+  final String? _userId;
+
+  @override
+  String? get currentUserId => _userId;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
 const _invite = PartnerInvite(code: 'LIONS-3F8PQR', role: ClubRole.secretary);

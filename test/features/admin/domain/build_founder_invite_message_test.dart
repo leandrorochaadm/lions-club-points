@@ -52,6 +52,16 @@ void main() {
     );
   });
 
+  test('avisa que quem está no cargo fica fora do ranking, e por quê', () {
+    // Sem o aviso, a pessoa procura o próprio nome no ranking, não acha, e lê
+    // como defeito do sistema. Sem o motivo junto, lê como desconfiança.
+    final mensagem = usecase.call(link: link, expiresAt: DateTime(2026, 9));
+
+    expect(mensagem, contains('não aparece no ranking e não soma pontos'));
+    expect(mensagem, contains('Não é desconfiança'));
+    expect(mensagem, contains('volta a pontuar'));
+  });
+
   group('o prazo', () {
     test('vai como data, e não como "30 dias"', () {
       // **A razão de a data estar aqui.** A mensagem é lida no WhatsApp

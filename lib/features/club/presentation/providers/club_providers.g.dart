@@ -972,6 +972,135 @@ final class ClubAccessesFamily extends $Family
   String toString() => r'clubAccessesProvider';
 }
 
+/// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+/// clube.
+///
+/// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+/// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+/// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+///
+/// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+/// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+/// ele sem quebrar.
+
+@ProviderFor(myClubAccess)
+final myClubAccessProvider = MyClubAccessFamily._();
+
+/// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+/// clube.
+///
+/// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+/// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+/// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+///
+/// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+/// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+/// ele sem quebrar.
+
+final class MyClubAccessProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ClubAccess?>,
+          ClubAccess?,
+          FutureOr<ClubAccess?>
+        >
+    with $FutureModifier<ClubAccess?>, $FutureProvider<ClubAccess?> {
+  /// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+  /// clube.
+  ///
+  /// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+  /// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+  /// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+  ///
+  /// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+  /// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+  /// ele sem quebrar.
+  MyClubAccessProvider._({
+    required MyClubAccessFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'myClubAccessProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$myClubAccessHash();
+
+  @override
+  String toString() {
+    return r'myClubAccessProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ClubAccess?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ClubAccess?> create(Ref ref) {
+    final argument = this.argument as String;
+    return myClubAccess(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MyClubAccessProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$myClubAccessHash() => r'bd432ab53dd3935343d14d44cee8843cc91d9add';
+
+/// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+/// clube.
+///
+/// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+/// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+/// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+///
+/// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+/// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+/// ele sem quebrar.
+
+final class MyClubAccessFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ClubAccess?>, String> {
+  MyClubAccessFamily._()
+    : super(
+        retry: null,
+        name: r'myClubAccessProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
+  /// clube.
+  ///
+  /// **Não é composição**: é a mesma leitura de [clubAccesses], reduzida à linha
+  /// de quem está autenticado. Nenhuma entidade nova é montada e nenhuma decisão
+  /// de domínio é tomada aqui — o que fazer com o cargo é assunto de quem lê.
+  ///
+  /// `null` quando a sessão não bate com acesso nenhum: é o que acontece no
+  /// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
+  /// ele sem quebrar.
+
+  MyClubAccessProvider call(String clubId) =>
+      MyClubAccessProvider._(argument: clubId, from: this);
+
+  @override
+  String toString() => r'myClubAccessProvider';
+}
+
 /// Prévia do convite, por código.
 ///
 /// **Repasse puro**: um método, sem decisão e sem composição — o provider fala

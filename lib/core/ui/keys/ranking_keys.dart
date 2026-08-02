@@ -32,6 +32,17 @@ abstract final class RankingKeys {
   /// Cria a reunião do dia e leva à presença.
   static const Key newMeetingButton = Key('ranking-new-meeting-button');
 
+  /// Faixa que avisa o dirigente de que ele não pontua no ano — e, tocada,
+  /// abre a explicação inteira.
+  static const Key officerBanner = Key('ranking-officer-banner');
+
+  /// Diálogo com a explicação inteira, aberto pela faixa ou, sozinho, no
+  /// primeiro acesso do dirigente.
+  static const Key officerDialog = Key('ranking-officer-dialog');
+
+  /// Único jeito de sair do diálogo quando ele exige o "Entendi".
+  static const Key officerDialogClose = Key('ranking-officer-dialog-close');
+
   /// Lista do extrato do associado.
   static const Key statementList = Key('statement-list');
 

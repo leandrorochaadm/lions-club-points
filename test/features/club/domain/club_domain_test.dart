@@ -580,6 +580,15 @@ void main() {
       expect(mensagem(), contains('não precisam de senha'));
     });
 
+    test('avisa que o cargo fica fora do ranking, e por quê', () {
+      // Sem o aviso, a pessoa procura o próprio nome no ranking, não acha, e
+      // lê como defeito. Sem o motivo junto, lê como desconfiança.
+      expect(mensagem(), contains('no cargo de secretário'));
+      expect(mensagem(), contains('não aparece no ranking e não soma pontos'));
+      expect(mensagem(), contains('Não é desconfiança'));
+      expect(mensagem(), contains('volta a pontuar'));
+    });
+
     test('o prazo vai como data, e não como "sete dias"', () {
       // A mensagem é lida no WhatsApp horas ou dias depois, longe de qualquer
       // tela: um prazo relativo não diz a partir de quando conta.

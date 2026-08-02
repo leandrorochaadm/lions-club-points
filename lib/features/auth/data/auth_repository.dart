@@ -33,6 +33,16 @@ class AuthRepository {
   /// Chave gravada na conta enquanto a senha for a inicial.
   static const String initialPasswordFlag = 'senha_inicial';
 
+  /// Chave gravada quando o dirigente já leu, e confirmou, o aviso de que não
+  /// pontua no ano do mandato.
+  ///
+  /// **Na conta, e não no aparelho.** O clube troca de celular, limpa o
+  /// navegador e entra do computador da secretaria; guardar isso localmente
+  /// faria o aviso voltar como se fosse a primeira vez, o que se lê como
+  /// defeito. Vai junto de [initialPasswordFlag], no mesmo lugar e pelo mesmo
+  /// motivo: acompanha a conta, sem tabela nossa e sem política de RLS nova.
+  static const String officerNoticeFlag = 'aviso_dirigente_lido';
+
   final SupabaseClient _client;
 
   /// Sessão em andamento, ou `null`.
@@ -93,6 +103,25 @@ class AuthRepository {
   /// senha mudou, e assim a marcação acompanha a conta mesmo se o vínculo com
   /// o clube for refeito.
   bool get mustChangePassword => _client.auth.currentUser?.userMetadata?[initialPasswordFlag] == true;
+
+  /// `true` depois que o dirigente confirmou o aviso do ranking.
+  bool get sawOfficerNotice => _client.auth.currentUser?.userMetadata?[officerNoticeFlag] == true;
+
+  /// Guarda que o aviso foi lido e confirmado.
+  ///
+  /// Falhar aqui é barato de propósito: o aviso simplesmente reaparece no
+  /// próximo acesso. Por isso quem chama não interrompe o usuário com a falha —
+  /// travar a entrada no sistema por causa de um aviso já lido seria pior do
+  /// que mostrá-lo duas vezes.
+  Future<Result<void>> markOfficerNoticeSeen() => guard(() async {
+    try {
+      await _client.auth.updateUser(
+        UserAttributes(data: const {officerNoticeFlag: true}),
+      );
+    } catch (error) {
+      throw mapSupabaseError(error);
+    }
+  });
 
   /// Troca a **própria** senha e apaga a marcação.
   ///
