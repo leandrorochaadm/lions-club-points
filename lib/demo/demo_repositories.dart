@@ -5,7 +5,10 @@ import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
-import 'package:lions_club_points/features/admin/data/admin_repository.dart';
+import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
+import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
+import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
+import 'package:lions_club_points/features/admin/domain/repositories/admin_repository.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
 import 'package:lions_club_points/features/bonus/domain/repositories/bonus_repository.dart';
@@ -639,14 +642,11 @@ class DemoRankingRepository implements RankingRepository {
   ).entries.where((entry) => entry.memberId == memberId).firstOrNull?.position;
 }
 
-/// As três ações do administrador da plataforma, sobre um só clube.
+/// O painel do administrador da plataforma, sobre um só clube.
 class DemoAdminRepository implements AdminRepository {
   DemoAdminRepository(this._store);
 
   final DemoStore _store;
-
-  @override
-  Future<T> run<T>(Future<T> Function() call) => call();
 
   @override
   Future<Result<List<AdminClub>>> listClubs() => _ok([
@@ -658,6 +658,86 @@ class DemoAdminRepository implements AdminRepository {
       isBlocked: _store.club.isBlocked,
     ),
   ]);
+
+  @override
+  Future<Result<AdminClubDetail>> clubDetail(String clubId) => _ok(
+    AdminClubDetail(
+      club: _store.club,
+      accesses: [
+        for (final access in _store.accesses)
+          AdminAccess(
+            role: access.role,
+            memberId: access.memberId,
+            memberName: access.memberName,
+            authUserId: access.authUserId,
+            identity: access.identity,
+          ),
+      ],
+      members: [..._store.members.where((member) => member.active)],
+      closedYears: [
+        for (final entry in _store.yearStatuses.entries)
+          if (entry.value.closedAt != null) LionsYear(entry.key),
+      ],
+      pendingPartnerInvite: _store.partnerInvite,
+    ),
+  );
+
+  @override
+  Future<Result<void>> revokeAccess({
+    required String clubId,
+    required ClubRole role,
+  }) {
+    final antes = _store.accesses.length;
+    _store.accesses.removeWhere((access) => access.role == role);
+
+    // Mesma recusa do banco: revogar cargo vago não é sucesso silencioso.
+    if (_store.accesses.length == antes) {
+      return _fail<void>(const NotFound('ninguém ocupando esse cargo'));
+    }
+    // O mandato do ano **não** é mexido — é a regra que a `0017` documenta.
+    return _ok<void>(null);
+  }
+
+  @override
+  Future<Result<PartnerInvite>> issuePartnerInvite({
+    required String clubId,
+    required ClubRole role,
+  }) {
+    _store.partnerInvite = PartnerInvite(
+      code: 'LIONS-DEMO02',
+      role: role,
+      expiresAt: DateTime.now().add(const Duration(days: 7)),
+    );
+    return _ok(_store.partnerInvite!);
+  }
+
+  @override
+  Future<Result<List<AdminInvite>>> listFounderInvites() => _ok([..._store.founderInvites]);
+
+  @override
+  Future<Result<AdminInvite>> issueFounderInvite({required String note}) {
+    final invite = AdminInvite(
+      // Sufixo pelo tamanho da lista: na vitrine não há banco para gerar
+      // código, e um valor aleatório mudaria a cada recarga.
+      code: 'LIONS-NOVO${_store.founderInvites.length}',
+      note: note,
+      createdAt: DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+    );
+    _store.founderInvites.insert(0, invite);
+    return _ok(invite);
+  }
+
+  @override
+  Future<Result<void>> revokeFounderInvite(String code) {
+    final index = _store.founderInvites.indexWhere((invite) => invite.code == code);
+    if (index < 0) return _fail<void>(const InvalidInvite());
+
+    _store.founderInvites[index] = _store.founderInvites[index].copyWith(
+      revokedAt: DateTime.now(),
+    );
+    return _ok<void>(null);
+  }
 
   @override
   Future<Result<void>> setBlocked({
@@ -686,19 +766,18 @@ class DemoAdminRepository implements AdminRepository {
   @override
   Future<Result<void>> restoreAccess({
     required String clubId,
-    required String role,
+    required ClubRole role,
     required String memberId,
     required String authUserId,
   }) {
     final member = _store.memberById(memberId);
     if (member == null) return _fail<void>(const NotFound('o associado'));
-    final parsed = ClubRole.fromValue(role);
-    _store.accesses.removeWhere((access) => access.role == parsed);
+    _store.accesses.removeWhere((access) => access.role == role);
     _store.accesses.add(
       ClubAccess(
         id: _store.nextId('acesso'),
         clubId: clubId,
-        role: parsed,
+        role: role,
         memberId: memberId,
         memberName: member.fullName,
         authUserId: authUserId,

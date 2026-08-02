@@ -56,6 +56,7 @@ class _Card extends ConsumerWidget {
       role: current.role,
       clubName: clubName,
       link: Routes.toInvite(AppConfig.publicHost, current.code),
+      expiresAt: current.expiresAt,
     );
     await Clipboard.setData(ClipboardData(text: message));
     if (context.mounted) showDone(context, S.inviteCopied);

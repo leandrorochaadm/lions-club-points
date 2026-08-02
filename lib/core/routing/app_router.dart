@@ -14,7 +14,8 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/attendance_page.dart';
-import 'package:lions_club_points/features/admin/presentation/admin_page.dart';
+import 'package:lions_club_points/features/admin/presentation/pages/admin_club_page.dart';
+import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
 import 'package:lions_club_points/features/auth/presentation/change_password_page.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entries_page.dart';
@@ -230,6 +231,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.admin,
         builder: (context, state) => const AdminPage(),
+        routes: [
+          GoRoute(
+            path: Routes.relativeTo(Routes.admin, Routes.adminClub),
+            builder: (context, state) => AdminClubPage(clubId: state.pathParameters['id']!),
+          ),
+        ],
       ),
     ],
     // Endereço inexistente não revela nada sobre o que existe.

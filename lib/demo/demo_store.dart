@@ -1,4 +1,5 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
@@ -62,6 +63,52 @@ class DemoStore {
   /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz
   /// o cartão da tela de acessos ter os três estados na vitrine.
   PartnerInvite? partnerInvite;
+
+  /// Convites de fundação da área do administrador.
+  ///
+  /// **Um em cada estado, de propósito.** É o que permite conferir a lista
+  /// inteira de uma olhada, sem banco: pendente, vencido, cancelado, aceito sem
+  /// clube ainda, e o que já fundou. Datas relativas a `DateTime.now()` para a
+  /// vitrine não envelhecer.
+  final List<AdminInvite> founderInvites = [
+    AdminInvite(
+      code: 'LIONS-PEND01',
+      note: 'Lions Ji-Paraná — falei com o Carlos',
+      createdAt: DateTime.now().subtract(const Duration(days: 2)),
+      expiresAt: DateTime.now().add(const Duration(days: 28)),
+    ),
+    AdminInvite(
+      code: 'LIONS-ACEIT1',
+      note: 'Lions Cacoal — indicação do distrito',
+      createdAt: DateTime.now().subtract(const Duration(days: 10)),
+      expiresAt: DateTime.now().add(const Duration(days: 20)),
+      claimedAt: DateTime.now().subtract(const Duration(days: 1)),
+      personName: 'Rita Prado',
+    ),
+    AdminInvite(
+      code: 'LIONS-FUNDO1',
+      note: 'Lions Vilhena',
+      createdAt: DateTime.now().subtract(const Duration(days: 60)),
+      expiresAt: DateTime.now().subtract(const Duration(days: 30)),
+      claimedAt: DateTime.now().subtract(const Duration(days: 55)),
+      clubId: 'clube-vilhena',
+      clubName: 'Lions Clube de Vilhena',
+      personName: 'Marcos Aurélio',
+    ),
+    AdminInvite(
+      code: 'LIONS-VENCI1',
+      note: 'Lions Pimenta Bueno — não deu retorno',
+      createdAt: DateTime.now().subtract(const Duration(days: 45)),
+      expiresAt: DateTime.now().subtract(const Duration(days: 15)),
+    ),
+    AdminInvite(
+      code: 'LIONS-CANCE1',
+      note: 'Lions Rolim de Moura — mandei para o número errado',
+      createdAt: DateTime.now().subtract(const Duration(days: 20)),
+      expiresAt: DateTime.now().add(const Duration(days: 10)),
+      revokedAt: DateTime.now().subtract(const Duration(days: 19)),
+    ),
+  ];
 
   /// Presença por atividade: ids dos associados marcados.
   final Map<String, Set<String>> attendance = {};

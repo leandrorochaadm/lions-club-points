@@ -62,6 +62,9 @@ const Map<String, String> _telasInternas = {
   '/clube/motivos': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
+
+  // Administração da plataforma — a lista de clubes é a raiz.
+  '/admin/clube/c1': '/admin',
 };
 
 /// Endereço completo de cada rota da árvore, com o `path` relativo das

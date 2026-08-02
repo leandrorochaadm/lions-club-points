@@ -1,3 +1,4 @@
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 
 /// Monta a mensagem que o fundador cola no WhatsApp para convidar a outra
@@ -20,11 +21,14 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 class BuildInviteMessage {
   const BuildInviteMessage();
 
-  /// [link] é o endereço completo, já com o código do convite.
+  /// [link] é o endereço completo, já com o código do convite. [expiresAt] é o
+  /// prazo **que o banco carimbou** — nunca um recalculado na tela, que
+  /// divergiria da data real assim que os dois relógios discordassem.
   String call({
     required ClubRole role,
     required String clubName,
     required String link,
+    required DateTime? expiresAt,
   }) => [
     'Você foi convidado para ser ${_article(role)} do $clubName no sistema de '
         'pontos do clube.',
@@ -46,8 +50,15 @@ class BuildInviteMessage {
     'Os outros associados não precisam de senha nem de cadastro: eles só abrem '
         'o endereço do ranking e veem os pontos.',
     '',
-    'Este convite vale por sete dias.',
+    // **A data, e não "vale por sete dias".** A mensagem é lida no WhatsApp
+    // horas ou dias depois, longe de qualquer tela: um prazo relativo não diz a
+    // partir de quando conta, e quem abre no dia seguinte não tem como saber.
+    _deadline(expiresAt),
   ].join('\n');
+
+  String _deadline(DateTime? expiresAt) => expiresAt == null
+      ? 'Este convite não tem prazo para ser usado.'
+      : 'Este convite vale até ${Fmt.date(expiresAt)}.';
 
   /// "o presidente" / "o secretário" — o artigo junto evita a concordância
   /// errada que sairia de concatenar o rótulo sozinho.

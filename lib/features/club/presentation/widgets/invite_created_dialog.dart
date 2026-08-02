@@ -30,6 +30,7 @@ Future<void> showInviteCreatedDialog(
     role: invite.role,
     clubName: clubName,
     link: link,
+    expiresAt: invite.expiresAt,
   );
 
   return showDialog<void>(

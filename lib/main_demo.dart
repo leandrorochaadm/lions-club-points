@@ -8,7 +8,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/demo/demo_repositories.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
-import 'package:lions_club_points/features/admin/presentation/admin_page.dart';
+import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/bonus/presentation/providers/bonus_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';

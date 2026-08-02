@@ -1,99 +1,61 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
-import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/keys/admin_keys.dart';
-import 'package:lions_club_points/features/admin/data/admin_repository.dart';
-import 'package:lions_club_points/features/admin/presentation/admin_page.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
+import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
+import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 
 import '../../../helpers/pump_app.dart';
+import '../admin_fakes.dart';
 
-/// A área do administrador da plataforma: as três ações excepcionais
-/// (bloquear clube, reabrir ano, devolver acesso) sem tocar direto no banco.
-///
-/// `implements AdminRepository`, e não um mock genérico: a classe real recebe
-/// um `SupabaseClient` no construtor, que este teste nunca deveria precisar
-/// tocar — `implements` só exige as assinaturas públicas, sem invocar o
-/// construtor de verdade.
-class _FakeAdminRepository implements AdminRepository {
-  _FakeAdminRepository(this.clubs);
-
-  List<AdminClub> clubs;
-  Result<void> Function({required String clubId, required bool blocked})? onSetBlocked;
-  Result<void> Function({required String clubId, required LionsYear year})? onReopenYear;
-
-  ({String clubId, bool blocked})? blocked;
-  ({String clubId, LionsYear year})? reopened;
-
-  @override
-  Future<Result<List<AdminClub>>> listClubs() async => Result<List<AdminClub>>.success(clubs);
-
-  @override
-  Future<Result<void>> setBlocked({
-    required String clubId,
-    required bool blocked,
-  }) async {
-    this.blocked = (clubId: clubId, blocked: blocked);
-    return onSetBlocked?.call(clubId: clubId, blocked: blocked) ?? const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<void>> reopenYear({
-    required String clubId,
-    required LionsYear year,
-  }) async {
-    reopened = (clubId: clubId, year: year);
-    return onReopenYear?.call(clubId: clubId, year: year) ?? const Result<void>.success(null);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
-const _clube = AdminClub(
-  id: 'c1',
-  name: 'Lions Clube Modelo',
-  state: 'RO',
-  memberCount: 42,
-  isBlocked: false,
-);
-
-const _clubeBloqueado = AdminClub(
-  id: 'c2',
-  name: 'Lions Clube Bloqueado',
-  state: 'SP',
-  memberCount: 10,
-  isBlocked: true,
-);
+/// A área do administrador da plataforma: emitir convites de fundação e chegar
+/// ao clube que precisa de socorro.
 
 /// O Riverpod 3 reagenda sozinho um provider que falhou. Sem desligar a
-/// repetição, o teste termina com um temporizador pendente e o
-/// `pumpAndSettle` nunca assenta.
+/// repetição, o teste termina com um temporizador pendente e o `pumpAndSettle`
+/// nunca assenta.
 Duration? _semRepetir(int count, Object error) => null;
 
-ProviderContainer _container(_FakeAdminRepository repo, {Object? erro}) => ProviderContainer(
+ProviderContainer _container(FakeAdminRepository repo, {Object? erroDeClubes}) => ProviderContainer(
   retry: _semRepetir,
   overrides: [
-    if (erro == null)
-      adminRepositoryProvider.overrideWithValue(repo)
-    else
-      adminClubsProvider.overrideWith((ref) async => throw erro),
+    adminRepositoryProvider.overrideWithValue(repo),
+    if (erroDeClubes != null) adminClubsProvider.overrideWith((ref) async => throw erroDeClubes),
   ],
 );
 
 void main() {
   testWidgets('lista os clubes com contagem e estado', (tester) async {
-    final repo = _FakeAdminRepository([_clube, _clubeBloqueado]);
+    final repo = FakeAdminRepository(clubs: [clubeModelo, clubeBloqueado]);
     await pumpApp(tester, const AdminPage(), container: _container(repo));
     await tester.pumpAndSettle();
 
     expect(find.text('Lions Clube Modelo'), findsOneWidget);
     expect(find.textContaining(S.membersCount(42)), findsOneWidget);
+    // Bloqueado dito em palavra, nunca só em cor.
     expect(find.textContaining(S.active), findsOneWidget);
     expect(find.textContaining(S.blocked), findsOneWidget);
+  });
+
+  testWidgets('tocar num clube abre o detalhe dele', (tester) async {
+    // A linha navega em vez de abrir menu: as ações sobre um clube pedem o
+    // contexto que só a tela de detalhe tem.
+    final repo = FakeAdminRepository(clubs: [clubeModelo]);
+    await pumpAppWithRouter(
+      tester,
+      const AdminPage(),
+      container: _container(repo),
+      destinations: [Routes.adminClub],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(AdminKeys.clubRow(clubeModelo.id)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /admin/clube/c1'), findsOneWidget);
   });
 
   testWidgets('quem não é administrador recebe a tela de rota inexistente', (
@@ -101,31 +63,151 @@ void main() {
   ) async {
     // A RLS nega o acesso; a área não se anuncia — mesma resposta de rota
     // inexistente, não uma mensagem de "sem permissão".
-    final repo = _FakeAdminRepository([]);
+    final repo = FakeAdminRepository();
     await pumpApp(
       tester,
       const AdminPage(),
-      container: _container(repo, erro: const PermissionDenied()),
+      container: _container(repo, erroDeClubes: const PermissionDenied()),
     );
     await tester.pumpAndSettle();
 
     expect(find.text(S.adminTitle), findsNothing);
-    expect(find.byType(AdminPage), findsOneWidget);
+    expect(find.text(S.clubNotFoundTitle), findsWidgets);
   });
 
-  testWidgets('falha de rede é a tela de erro comum, com tentar de novo', (
+  group('convites de fundação', () {
+    testWidgets('mostra o estado de cada convite em palavra', (tester) async {
+      final agora = DateTime.now();
+      final repo = FakeAdminRepository(
+        clubs: [clubeModelo],
+        invites: [
+          AdminInvite(
+            code: 'LIONS-PEND01',
+            note: 'Lions Ji-Paraná',
+            expiresAt: agora.add(const Duration(days: 20)),
+          ),
+          AdminInvite(
+            code: 'LIONS-VENCI1',
+            note: 'Lions Cacoal',
+            expiresAt: agora.subtract(const Duration(days: 1)),
+          ),
+          AdminInvite(
+            code: 'LIONS-FUNDO1',
+            note: 'Lions Vilhena',
+            clubId: 'c9',
+            clubName: 'Lions Clube de Vilhena',
+            claimedAt: agora,
+          ),
+        ],
+      );
+      await pumpApp(tester, const AdminPage(), container: _container(repo));
+      await tester.pumpAndSettle();
+
+      // O título é a anotação: é ela que identifica o convite para quem o
+      // emitiu, meses depois.
+      expect(find.text('Lions Ji-Paraná'), findsOneWidget);
+      expect(find.textContaining(S.founderPending), findsOneWidget);
+      expect(find.textContaining(S.founderExpired), findsOneWidget);
+      expect(find.textContaining(S.founderFounded('Lions Clube de Vilhena')), findsOneWidget);
+    });
+
+    testWidgets('só o convite pendente oferece copiar e cancelar', (tester) async {
+      final agora = DateTime.now();
+      final repo = FakeAdminRepository(
+        clubs: [clubeModelo],
+        invites: [
+          AdminInvite(code: 'LIONS-PEND01', note: 'em aberto', expiresAt: agora.add(const Duration(days: 5))),
+          AdminInvite(code: 'LIONS-VENCI1', note: 'vencido', expiresAt: agora.subtract(const Duration(days: 5))),
+          AdminInvite(code: 'LIONS-CANCE1', note: 'cancelado', revokedAt: agora),
+        ],
+      );
+      await pumpApp(tester, const AdminPage(), container: _container(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AdminKeys.inviteCopyButton('LIONS-PEND01')), findsOneWidget);
+      expect(find.byKey(AdminKeys.inviteRevokeButton('LIONS-PEND01')), findsOneWidget);
+
+      // Copiar um código que não funciona mais mandaria alguém para uma porta
+      // fechada; cancelar seria pedir ao banco algo que ele recusa.
+      expect(find.byKey(AdminKeys.inviteCopyButton('LIONS-VENCI1')), findsNothing);
+      expect(find.byKey(AdminKeys.inviteRevokeButton('LIONS-VENCI1')), findsNothing);
+      expect(find.byKey(AdminKeys.inviteCopyButton('LIONS-CANCE1')), findsNothing);
+    });
+
+    testWidgets('cancelar pede confirmação antes de chamar o repositório', (
+      tester,
+    ) async {
+      final repo = FakeAdminRepository(
+        clubs: [clubeModelo],
+        invites: [
+          AdminInvite(
+            code: 'LIONS-PEND01',
+            note: 'em aberto',
+            expiresAt: DateTime.now().add(const Duration(days: 5)),
+          ),
+        ],
+      );
+      await pumpApp(tester, const AdminPage(), container: _container(repo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(AdminKeys.inviteRevokeButton('LIONS-PEND01')));
+      await tester.pumpAndSettle();
+      // Desistir não cancela nada.
+      await tester.tap(find.text(S.back));
+      await tester.pumpAndSettle();
+      expect(repo.revokedInviteCode, isNull);
+
+      await tester.tap(find.byKey(AdminKeys.inviteRevokeButton('LIONS-PEND01')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.confirm));
+      await tester.pumpAndSettle();
+
+      expect(repo.revokedInviteCode, 'LIONS-PEND01');
+    });
+
+    testWidgets('lista vazia diz que ainda não há convite', (tester) async {
+      final repo = FakeAdminRepository(clubs: [clubeModelo]);
+      await pumpApp(tester, const AdminPage(), container: _container(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.founderInvitesEmpty), findsOneWidget);
+    });
+  });
+
+  testWidgets('falha nos convites não derruba a lista de clubes', (tester) async {
+    // As duas seções falham de forma independente: é por isso que cada uma tem
+    // o seu `AsyncView`.
+    final repo = FakeAdminRepository(clubs: [clubeModelo]);
+    final container = ProviderContainer(
+      retry: _semRepetir,
+      overrides: [
+        adminRepositoryProvider.overrideWithValue(repo),
+        adminInvitesProvider.overrideWith((ref) async => throw const NetworkFailure()),
+      ],
+    );
+
+    await pumpApp(tester, const AdminPage(), container: container);
+    await tester.pumpAndSettle();
+
+    expect(find.text(clubeModelo.name), findsOneWidget);
+    expect(find.text(S.errorTitle), findsOneWidget);
+  });
+
+  testWidgets('falha de rede nos clubes é a tela de erro comum, com tentar de novo', (
     tester,
   ) async {
     // Só `PermissionDenied`/`NotFound` viram a rota inexistente — outra falha
     // continua sendo o `ErrorView` comum, com a chance de tentar de novo.
     var tentativas = 0;
+    final repo = FakeAdminRepository();
     final container = ProviderContainer(
       retry: _semRepetir,
       overrides: [
+        adminRepositoryProvider.overrideWithValue(repo),
         adminClubsProvider.overrideWith((ref) async {
           tentativas++;
           if (tentativas == 1) throw const NetworkFailure();
-          return [_clube];
+          return [clubeModelo];
         }),
       ],
     );
@@ -134,120 +216,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(S.errorTitle), findsOneWidget);
-    expect(find.text(S.tryAgain), findsOneWidget);
 
     await tester.tap(find.text(S.tryAgain));
     await tester.pumpAndSettle();
 
-    expect(find.text(_clube.name), findsOneWidget);
-  });
-
-  testWidgets('bloquear um clube pede confirmação e chama o repositório', (
-    tester,
-  ) async {
-    final repo = _FakeAdminRepository([_clube]);
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clube.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.blockClub));
-    await tester.pumpAndSettle();
-
-    // O segundo toque é requisito: confirmar antes de tirar o clube do ar.
-    await tester.tap(find.text(S.confirm));
-    await tester.pumpAndSettle();
-
-    expect(repo.blocked, (clubId: _clube.id, blocked: true));
-  });
-
-  testWidgets('desbloquear um clube já bloqueado', (tester) async {
-    final repo = _FakeAdminRepository([_clubeBloqueado]);
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clubeBloqueado.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.unblockClub));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.confirm));
-    await tester.pumpAndSettle();
-
-    expect(repo.blocked, (clubId: _clubeBloqueado.id, blocked: false));
-  });
-
-  testWidgets('desistir da confirmação não bloqueia nada', (tester) async {
-    final repo = _FakeAdminRepository([_clube]);
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clube.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.blockClub));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.back));
-    await tester.pumpAndSettle();
-
-    expect(repo.blocked, isNull);
-  });
-
-  testWidgets('reabrir um ano pede o ano e depois confirma', (tester) async {
-    final repo = _FakeAdminRepository([_clube]);
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clube.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.reopenYear));
-    await tester.pumpAndSettle();
-
-    // Oferece os últimos anos, do atual para trás.
-    final current = LionsYear.fromDate(DateTime.now());
-    await tester.tap(find.text(current.label));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text(S.confirm));
-    await tester.pumpAndSettle();
-
-    expect(repo.reopened, (clubId: _clube.id, year: current));
-  });
-
-  testWidgets('falha ao bloquear aparece na faixa de conclusão', (
-    tester,
-  ) async {
-    final repo = _FakeAdminRepository([_clube])
-      ..onSetBlocked = ({required clubId, required blocked}) => const Result<void>.failure(NetworkFailure());
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clube.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.blockClub));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.confirm));
-    await tester.pumpAndSettle();
-
-    expect(find.text(const NetworkFailure().message), findsOneWidget);
-  });
-
-  testWidgets('falha ao reabrir o ano aparece na faixa de conclusão', (
-    tester,
-  ) async {
-    final repo = _FakeAdminRepository([_clube])
-      ..onReopenYear = ({required clubId, required year}) => const Result<void>.failure(NetworkFailure());
-    await pumpApp(tester, const AdminPage(), container: _container(repo));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(AdminKeys.clubMenu(_clube.id)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.reopenYear));
-    await tester.pumpAndSettle();
-    final current = LionsYear.fromDate(DateTime.now());
-    await tester.tap(find.text(current.label));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.confirm));
-    await tester.pumpAndSettle();
-
-    expect(find.text(const NetworkFailure().message), findsOneWidget);
+    expect(find.text(clubeModelo.name), findsOneWidget);
   });
 }

@@ -60,6 +60,11 @@ abstract final class Routes {
   // ── Administração da plataforma ──────────────────────────────────────────
   static const String admin = '/admin';
 
+  /// `/admin/clube/:id` — o detalhe de um clube, com acessos e ações de
+  /// socorro. Carrega o id porque o administrador não tem clube próprio: aqui
+  /// o clube **não** pode ser resolvido pelo vínculo de quem está logado.
+  static const String adminClub = '/admin/clube/:id';
+
   // ── Construtores de endereço ─────────────────────────────────────────────
   // Existem para que nenhuma tela monte URL concatenando string à mão.
 
@@ -74,6 +79,8 @@ abstract final class Routes {
   static String toAttendance(String activityId) => '/clube/atividades/$activityId/presenca';
 
   static String toEditActivity(String activityId) => '/clube/atividades/$activityId/editar';
+
+  static String toAdminClub(String clubId) => '/admin/clube/$clubId';
 
   /// Link do convite, pronto para colar no WhatsApp. Montá-lo à mão é onde se
   /// erra — por isso ninguém concatena isto fora daqui.
@@ -148,6 +155,7 @@ abstract final class Routes {
     bonusReasons,
     accesses,
     closeYear,
+    adminClub,
   ];
 
   /// Para onde voltar quando **não há histórico** — o caso do link colado no

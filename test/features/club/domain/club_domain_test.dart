@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
@@ -538,12 +540,17 @@ void main() {
   });
 
   group('mensagem do convite', () {
+    // A mensagem traz a data do prazo, e `Fmt` usa locale fixo `pt_BR` — que o
+    // `intl` só conhece depois de carregado.
+    setUpAll(() => initializeDateFormatting(Fmt.locale));
+
     const build = BuildInviteMessage();
 
-    String mensagem() => build(
+    String mensagem({DateTime? expiresAt}) => build(
       role: ClubRole.secretary,
       clubName: 'Lions Clube de Ji-Paraná',
       link: 'https://lionspontos.com.br/criar-conta?convite=LIONS-3F8PQR',
+      expiresAt: expiresAt ?? DateTime(2026, 8, 9),
     );
 
     test('o link fica sozinho na linha, sem ponto final', () {
@@ -571,6 +578,13 @@ void main() {
       // Sem isto, quem recebe imagina que precisa arranjar senha para os 50
       // associados.
       expect(mensagem(), contains('não precisam de senha'));
+    });
+
+    test('o prazo vai como data, e não como "sete dias"', () {
+      // A mensagem é lida no WhatsApp horas ou dias depois, longe de qualquer
+      // tela: um prazo relativo não diz a partir de quando conta.
+      expect(mensagem(), contains('09/08/2026'));
+      expect(mensagem(), isNot(contains('sete dias')));
     });
   });
 
