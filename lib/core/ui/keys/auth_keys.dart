@@ -11,7 +11,6 @@ abstract final class LoginKeys {
   static const Key username = Key('login-username');
   static const Key password = Key('login-password');
   static const Key togglePassword = Key('login-toggle-password');
-  static const Key signInWithGoogle = Key('login-sign-in-with-google');
   static const Key version = Key('login-version');
 }
 
@@ -19,7 +18,6 @@ abstract final class LoginKeys {
 abstract final class ChangePasswordKeys {
   static const Key password = Key('change-password-password');
   static const Key confirmation = Key('change-password-confirmation');
-  static const Key useGoogle = Key('change-password-use-google');
 }
 
 /// Chaves de `AdminPage`.

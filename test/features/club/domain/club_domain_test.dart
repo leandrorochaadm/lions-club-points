@@ -156,9 +156,9 @@ void main() {
 
     test('não cria conta nenhuma: quem cadastra já entrou pelo convite', () {
       // O construtor é a prova mais direta. Enquanto o cadastro criava a conta
-      // do presidente, ele precisava de `signUp`, `signOut` e
-      // `deleteOrphanAccount` — e era essa terceira que apagou a conta de um
-      // usuário real. Nenhuma delas tem mais lugar aqui.
+      // do presidente, ele precisava de `signUp`, `signOut` e de uma terceira
+      // chamada que apagava conta — e foi ela que apagou a de um usuário real.
+      // Nenhuma delas tem mais lugar aqui.
       expect(
         RegisterClub(_MockClubRepository(), SlugGenerator()),
         isA<RegisterClub>(),

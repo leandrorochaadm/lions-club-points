@@ -233,8 +233,7 @@ void main() {
       await _pumpApp(tester, container);
 
       expect(_location(container.read(appRouterProvider)), Routes.home);
-      // Localiza pelo campo de usuário: o botão do Google, que servia de
-      // marca da tela de entrada, deixou de existir.
+      // Localiza pelo campo de usuário — é a marca da tela de entrada.
       expect(find.byKey(LoginKeys.username), findsOneWidget);
     });
 

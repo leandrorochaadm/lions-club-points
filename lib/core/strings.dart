@@ -121,7 +121,6 @@ abstract final class S {
   static String rankPositionInYear(int position, String year) => '$positionº lugar em $year';
 
   // ── Tela 4 — Login ───────────────────────────────────────────────────────
-  static const String signInWithGoogle = 'Entrar com o Google';
   static const String or = 'ou';
   static const String username = 'Usuário';
   static const String password = 'Senha';
@@ -361,10 +360,6 @@ abstract final class S {
   static const String newPasswordHint =
       'Você entrou com o seu número de WhatsApp. Agora escolha uma senha só '
       'sua — é ela que garante que ninguém lance presença no seu lugar.';
-  static const String useGoogleInstead = 'Usar a minha conta Google';
-  static const String useGoogleHint =
-      'Se você já usa o Google no celular, entra por ali e não precisa '
-      'lembrar de senha nenhuma.';
   static const String newPassword = 'Nova senha';
   static const String confirmPassword = 'Digite a senha de novo';
   static const String savePassword = 'Salvar minha senha';
@@ -375,19 +370,19 @@ abstract final class S {
   // ── Conta sem clube ──────────────────────────────────────────────────────
   static const String noClubTitle = 'Esta conta não está ligada a um clube';
 
-  /// Cobre **os dois caminhos** que trazem alguém até aqui, porque quem chega
-  /// pelo segundo não se reconhecia no texto e não entendia o botão:
-  /// a conta criada pelo Google, e o cadastro de clube interrompido no meio —
-  /// a aba fechada entre a criação da conta e a criação do clube.
+  /// O cadastro de clube interrompido no meio — a aba fechada entre a criação
+  /// da conta e a criação do clube.
   static const String noClubExplanation =
-      'Isto acontece em dois casos: você entrou com uma conta do Google que o '
-      'seu clube ainda não conhece, ou um cadastro de clube foi interrompido '
+      'Isto costuma acontecer quando um cadastro de clube foi interrompido '
       'antes de terminar.';
   static const String noClubWhatToDo =
-      'Nos dois casos a saída é a mesma: use o botão abaixo. Ele desfaz esta '
-      'conta e leva você para a entrada — de onde dá para entrar com o seu '
-      'número de WhatsApp ou cadastrar o clube de novo, do começo.';
-  static const String noClubSignOut = 'Desfazer esta conta e voltar';
+      'Para continuar de onde parou, use o botão abaixo e cadastre o clube. '
+      'Se você entrou na conta errada, saia e entre de novo com o seu número '
+      'de WhatsApp.';
+
+  /// **Só sai da conta** — não apaga nada. O texto dizia "Desfazer esta
+  /// conta", promessa que a tela deixou de cumprir quando a limpeza saiu.
+  static const String noClubSignOut = 'Sair e voltar para a entrada';
   static const String noClubFootnote =
       'Se você não lança presença, não precisa entrar: peça o endereço do '
       'ranking a alguém do clube.';
@@ -419,8 +414,8 @@ abstract final class S {
   static String resetAccessWarning(String memberName) =>
       'A senha volta a ser o WhatsApp de $memberName, e o sistema vai pedir '
       'que ela escolha uma senha nova assim que entrar.\n\n'
-      'Use isto quando ela esquecer a senha ou perder a conta do Google. '
-      'A senha atual deixa de funcionar.';
+      'Use isto quando ela esquecer a senha. A senha atual deixa de '
+      'funcionar.';
   static const String noAccessYet = 'Ninguém com acesso ainda';
 
   /// Título do diálogo de concessão de acesso.

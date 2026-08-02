@@ -136,32 +136,6 @@ void main() {
       },
     );
 
-    test('identidade já ligada é separada da senha errada', () async {
-      // As duas são AuthException, e tratá-las igual daria "Usuário ou senha
-      // incorretos" a quem não digitou nada — o caso é a conta órfã do Google
-      // ainda ser dona daquele Gmail, e a saída é outra.
-      const taken = sb.AuthException(
-        'Identity is already linked to another user',
-        code: 'identity_already_exists',
-      );
-      expect(mapSupabaseError(taken), isA<IdentityTakenException>());
-      // E a falha que chega à tela diz o que fazer, não "tente de novo".
-      final result = await guard<void>(
-        () async => throw mapSupabaseError(taken),
-      );
-      expect(
-        result.failureOrNull,
-        isA<IdentityTaken>().having(
-          (f) => f.message,
-          'mensagem',
-          contains('redefinir o seu acesso'),
-        ),
-      );
-
-      const wrongPassword = sb.AuthException('Invalid login credentials');
-      expect(mapSupabaseError(wrongPassword), isA<AuthenticationException>());
-    });
-
     test('recusa da RLS vira PermissionDeniedException', () {
       final error = const sb.PostgrestException(
         message: 'denied',
@@ -288,8 +262,8 @@ void main() {
 
   group('sessão sem clube', () {
     test('vira um tipo próprio, não o "não encontrado" genérico', () async {
-      // Quem toca em "Entrar com o Google" antes de ligar o Google ao acesso
-      // recebe uma conta nova, sem clube. O tipo é o que importa: é por ele
+      // O cadastro interrompido no meio deixa a conta sem clube. O tipo é o
+      // que importa: é por ele
       // que o `ErrorView` desvia para a `NoClubView`, que explica o caso e
       // oferece a saída. A mensagem daqui é só o rótulo curto.
       final result = await guard<void>(
@@ -341,7 +315,6 @@ void main() {
         const UnexpectedFailure(),
         const AuthFailure(),
         const NoClubForAccount(),
-        const IdentityTaken(),
       ];
 
       for (final failure in failures) {

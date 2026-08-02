@@ -25,8 +25,8 @@ void main() {
     test('o clube da sessão vira NoClubForAccount, não NotFound', () async {
       // A mesma exceção do datasource precisa dar falhas diferentes conforme a
       // pergunta. Quem procura o próprio clube e não acha está quase sempre no
-      // caso da conta órfã do Google — e "não encontramos o seu clube" não
-      // diria a essa pessoa o que fazer.
+      // caso do cadastro interrompido no meio — e "não encontramos o seu
+      // clube" não diria a essa pessoa o que fazer.
       final result = await const ClubRepositoryImpl(
         _NotFoundSource(),
       ).currentClub();
@@ -36,7 +36,7 @@ void main() {
 
     test('procurar clube por slug continua sendo "não encontrado"', () async {
       // Aqui a história é outra: o link foi digitado errado ou o clube saiu do
-      // ar. Nada a ver com conta do Google, e nenhuma conta a apagar.
+      // ar. Nada a ver com a sessão de quem está procurando.
       final result = await const ClubRepositoryImpl(
         _NotFoundSource(),
       ).bySlug('clube-que-nao-existe');

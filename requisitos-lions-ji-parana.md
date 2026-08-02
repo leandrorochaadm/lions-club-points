@@ -153,7 +153,7 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
 11. **Acesso** — cada clube tem seu link de ranking, legível por gente e gerado a partir do
     nome do clube com um código curto no fim (ex.: `lions-ji-parana-7k2m`), aberto a quem
     o tiver; lançar e cadastrar exige entrar no sistema, e o acesso só vale para o próprio
-    clube. Quem tem conta Google entra com um toque; quem não tem usa usuário e senha.
+    clube. Entra-se com usuário e senha.
     O próprio clube administra quem tem acesso: presidente e secretário criam o acesso um
     do outro, trocam quem são as duas pessoas na virada da diretoria e redefinem a senha um
     do outro, sem passar pelo administrador da plataforma. Ao conceder um acesso, indica-se
@@ -281,8 +281,7 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
   sugerido: _"Ao receber o acesso, [Nome] sai do ranking e não concorre ao prêmio de
   associado mais atuante deste ano. As presenças dele continuam sendo registradas
   normalmente."_
-- Só há dois jeitos de entrar: conta Google, ou usuário e senha. O sistema não envia
-  e-mails.
+- Só há um jeito de entrar: usuário e senha. O sistema não envia e-mails.
 - O clube é autossuficiente: presidente e secretário criam o acesso um do outro, trocam
   quem ocupa esses acessos e redefinem a senha um do outro, sem o administrador. Ele só é
   acionado se as duas pessoas perderem o acesso ao mesmo tempo — e essa devolução também
@@ -562,6 +561,15 @@ Nenhum ponto em aberto. Documento pronto para aprovação.
   A tela do ranking não muda — continua mostrando todas as posições, inclusive quem tem zero.
   **Decisão tomada na construção, ainda não validada com o secretário** — confirmar junto com
   o restante do documento.
+
+- **02/08/2026 — o login pelo Google sai do sistema.** Passa a haver uma única forma de
+  entrar: usuário e senha, criados e administrados pelo próprio clube. O caminho pelo
+  Google já havia saído da interface durante a construção, porque quem ainda não tinha
+  acesso tocava no botão por hábito, o provedor criava uma conta nova com o Gmail e a
+  pessoa terminava dentro do sistema sem clube nenhum. Agora sai também por baixo: o
+  provedor é desligado no Supabase. **Nada muda para quem já usa** — quem tinha a conta do
+  Google ligada continua entrando pela senha, que nunca deixou de valer. A devolução de
+  acesso pelo outro dirigente continua sendo a saída de quem esquece a senha.
 
 **Pendência fora do documento:** as respostas vieram do solicitante, não do secretário do
 clube. Recomenda-se ler o documento junto com o secretário e o presidente antes de

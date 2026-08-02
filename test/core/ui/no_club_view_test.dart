@@ -21,20 +21,10 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import '../../helpers/pump_app.dart';
 
 /// Registra as chamadas — o que importa aqui é **quais** acontecem.
-///
-/// `deleteOrphanAccount` continua implementado de propósito: é o duplo que
-/// prova que a tela não a chama. Um duplo que lançasse `UnimplementedError`
-/// também acusaria a chamada, mas com uma falha de teste ilegível.
 class _FakeAuth implements AuthRepository {
   _FakeAuth();
 
   final List<String> calls = [];
-
-  @override
-  Future<Result<void>> deleteOrphanAccount() async {
-    calls.add('apagar');
-    return const Result<void>.success(null);
-  }
 
   @override
   Future<Result<void>> signOut() async {
@@ -66,9 +56,9 @@ ProviderContainer _container(Object erro, {_FakeAuth? auth}) => ProviderContaine
 
 void main() {
   testWidgets('conta sem clube não vira tela de erro genérica', (tester) async {
-    // O caso é a pessoa ter entrado pelo Google antes de ligar o Google ao
-    // acesso dela. "Não foi possível carregar" e um "tentar de novo" que
-    // repete o mesmo caminho não ajudariam em nada.
+    // O caso é o cadastro de clube interrompido no meio. "Não foi possível
+    // carregar" e um "tentar de novo" que repete o mesmo caminho não
+    // ajudariam em nada.
     await pumpApp(
       tester,
       const ClubRankingPage(),
@@ -96,11 +86,9 @@ void main() {
 
     expect(find.text('Esta conta não está ligada a um clube'), findsOneWidget);
     expect(
-      find.textContaining('entrar com o seu número de WhatsApp'),
+      find.textContaining('entre de novo com o seu número de WhatsApp'),
       findsOneWidget,
     );
-    // O texto cobre os dois caminhos que trazem alguém até aqui.
-    expect(find.textContaining('conta do Google'), findsOneWidget);
     expect(
       find.textContaining('cadastro de clube foi interrompido'),
       findsOneWidget,
@@ -300,6 +288,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.calls, ['sair']);
-    expect(auth.calls, isNot(contains('apagar')));
   });
 }

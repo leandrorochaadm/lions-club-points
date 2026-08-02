@@ -9,9 +9,8 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 /// A conta entrou, mas não está ligada a clube nenhum.
 ///
-/// O caso real é quase sempre o mesmo: a pessoa tocou em "Entrar com o Google"
-/// antes de ligar o Google ao acesso dela, e o provedor criou uma conta nova
-/// com o e-mail do Gmail.
+/// O caso real é o cadastro de clube interrompido no meio: a conta nasceu, e
+/// a aba fechou antes de o clube ser criado.
 ///
 /// **Não é uma falha de carregamento.** Por isso o `ErrorView` desvia para cá
 /// em vez de montar o erro comum: ali o título seria "Não foi possível
@@ -36,9 +35,8 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 /// pelo login que não funcionava mais.
 ///
 /// Apagar conta é irreversível; errar o palpite custa o acesso de alguém. A
-/// limpeza foi para o botão, onde havia uma pessoa confirmando — e, com a
-/// retirada do Google da interface, **saiu também do botão**. A tela não apaga
-/// conta em momento algum: só desloga.
+/// limpeza foi para o botão, onde havia uma pessoa confirmando — e saiu
+/// também dali. A tela não apaga conta em momento algum: só desloga.
 class NoClubView extends ConsumerStatefulWidget {
   const NoClubView({super.key});
 
@@ -98,10 +96,8 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                     onPressed: () async {
                       final auth = ref.read(authRepositoryProvider);
                       // **Só sai.** Esta tela não apaga mais conta nenhuma —
-                      // nem no `initState`, nem no botão. Sem as portas do
-                      // Google na interface, não há como criar conta órfã por
-                      // aqui, e a limpeza perdeu a razão de ser. O que restar
-                      // de antes se limpa à mão, pelo SQL Editor.
+                      // nem no `initState`, nem no botão. O que precisar de
+                      // limpeza se resolve à mão, pelo SQL Editor.
                       await auth.signOut();
                       if (context.mounted) context.go(Routes.home);
                     },

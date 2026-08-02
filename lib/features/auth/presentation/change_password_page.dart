@@ -34,35 +34,10 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   AsyncValue<void> _submitting = const AsyncData(null);
 
   @override
-  void initState() {
-    super.initState();
-    // O fluxo do Google sai da página e volta. Se a conta já tem a identidade
-    // ligada e a marcação continua na conta, a autorização acabou de voltar:
-    // é aqui que a configuração se fecha.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final auth = ref.read(authRepositoryProvider);
-      if (auth.hasGoogleIdentity && auth.mustChangePassword) {
-        _finishGoogle();
-      }
-    });
-  }
-
-  @override
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
-  }
-
-  /// Fecha a configuração depois que a autorização do Google volta.
-  Future<void> _finishGoogle() async {
-    setState(() => _submitting = const AsyncLoading());
-    final state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).finishGoogleSetup().unwrap(),
-    );
-    if (!mounted) return;
-    setState(() => _submitting = state);
-    if (state is! AsyncError) ref.invalidate(authChangesProvider);
   }
 
   /// O login é o WhatsApp: é contra ele que a senha nova é comparada.
@@ -104,13 +79,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     const SizedBox(height: AppTheme.space12),
                     Text(S.newPasswordHint, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: AppTheme.space24),
-                    // Sem "Usar a minha conta Google": a porta saiu junto com a
-                    // da tela de entrada, e as duas tinham de sair juntas —
-                    // `finishGoogleSetup` troca a senha por uma aleatória de 40
-                    // caracteres, então uma conta que ligasse o Google aqui e
-                    // não tivesse o botão de entrar lá ficaria sem porta
-                    // nenhuma. O retorno da autorização (`initState`) continua
-                    // sendo atendido, para quem ligou o Google antes disto.
                     TextFormField(
                       key: ChangePasswordKeys.password,
                       controller: _password,

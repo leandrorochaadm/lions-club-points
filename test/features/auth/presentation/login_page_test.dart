@@ -19,10 +19,8 @@ import '../../../helpers/pump_app.dart';
 /// Tela de entrada — o primeiro contato de quem lança presença ou pontos.
 class _FakeAuth implements AuthRepository {
   Completer<Result<void>>? pendingPassword;
-  Completer<Result<void>>? pendingGoogle;
 
   int senhaChamadas = 0;
-  int googleChamadas = 0;
   String? usuario;
   String? senha;
 
@@ -35,13 +33,6 @@ class _FakeAuth implements AuthRepository {
     usuario = username;
     senha = password;
     if (pendingPassword != null) return pendingPassword!.future;
-    return Future.value(const Result<void>.success(null));
-  }
-
-  @override
-  Future<Result<void>> signInWithGoogle() {
-    googleChamadas++;
-    if (pendingGoogle != null) return pendingGoogle!.future;
     return Future.value(const Result<void>.success(null));
   }
 
@@ -240,19 +231,14 @@ void main() {
     expect(campoSenha().obscureText, isTrue);
   });
 
-  testWidgets('não há mais porta de entrada pelo Google', (tester) async {
-    // A armadilha: quem ainda não tinha acesso tocava no botão por hábito, o
-    // provedor criava uma conta com o Gmail e a pessoa caía em `NoClubView`,
-    // sem clube nenhum. Sem este caso, a volta do botão passaria despercebida
-    // — remoção sem teste não se defende sozinha.
-    final auth = _FakeAuth();
-    await pumpApp(tester, const LoginPage(), container: _container(auth));
+  testWidgets('a única porta é usuário e senha', (tester) async {
+    // Não há alternativa a oferecer, então não há o "ou" que separava duas.
+    await pumpApp(tester, const LoginPage(), container: _container(_FakeAuth()));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(LoginKeys.signInWithGoogle), findsNothing);
-    expect(find.text(S.signInWithGoogle), findsNothing);
     expect(find.text(S.or), findsNothing);
-    expect(auth.googleChamadas, 0);
+    expect(find.byKey(LoginKeys.username), findsOneWidget);
+    expect(find.byKey(LoginKeys.password), findsOneWidget);
   });
 
   testWidgets('falha de rede aparece na faixa, sem perder o que foi digitado', (

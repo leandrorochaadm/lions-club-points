@@ -16,14 +16,15 @@ banco de verdade pela primeira vez.
 | Conta de teste | `secretario` / `teste123456`, presidente do Lions Clube Modelo |
 | Confirmação de e-mail | desligada |
 | Site URL e Redirect URLs | apontando para o `workers.dev` |
-| Provedor Google | ligado |
+| Provedor Google | **desligado** — ver `0015_drop_google_sso.sql` |
 | Segredos de publicação (GitHub) | os quatro, mais a variable `PUBLIC_HOST` |
 
 ## A `0010` e como reconferi-la
 
-Aplicada e verificada. `register_club`, `reset_club_access` e
-`delete_orphan_account` não são alcançáveis por `anon`, e a trava contra
-reincidência está nos dois níveis:
+Aplicada e verificada. `register_club` e `reset_club_access` não são
+alcançáveis por `anon`, e a trava contra reincidência está nos dois níveis.
+(A `0010` cobria também `delete_orphan_account`, removida pela `0015` junto com
+o login pelo Google.)
 
 | Onde | Estado esperado |
 |---|---|
@@ -111,35 +112,16 @@ técnico, não uma caixa de correio.
 | Redirect URLs | `http://localhost:*/**` |
 
 O curinga `/**` não é excesso de zelo: o roteador usa `usePathUrlStrategy()`, e
-o retorno do OAuth cai num caminho de verdade (`/clube`, `/primeiro-acesso`),
-não na raiz. A linha do `localhost` com porta curinga preserva o
-`fvm flutter run -d chrome`, que sorteia porta diferente a cada execução —
-sem ela, acertar produção quebra o desenvolvimento.
+os caminhos são de verdade (`/clube`, `/primeiro-acesso`), não a raiz. A linha
+do `localhost` com porta curinga preserva o `fvm flutter run -d chrome`, que
+sorteia porta diferente a cada execução — sem ela, acertar produção quebra o
+desenvolvimento.
 
-Endereço fora dessa lista não dá erro visível: o GoTrue devolve a pessoa para a
-**Site URL** e a sessão se perde no caminho. Antes deste ajuste, o padrão era
-`localhost:3000` — em produção, um beco.
-
-**Authentication → Providers → Google → ligado**, com o Client ID e o Secret de
-um OAuth client tipo *Web application* do Google Cloud Console. Lá, o
-**Authorized redirect URI** é `https://uvkkiozjarqylauohpdp.supabase.co/auth/v1/callback`
-— e esse valor **não muda quando o host do app muda**, porque o Google só
-conversa com o Supabase; o salto até o `workers.dev` é o seguinte, e quem o
-autoriza é a lista de Redirect URLs acima.
-
-O provedor é obrigatório, e não um extra: quem escolhe Google no primeiro
-acesso fica **preso na tela de troca de senha** se ele falhar — é
-`finishGoogleSetup()` que apaga a marcação `senha_inicial`, e ela não roda.
-
-**As duas chamadas de OAuth passam `redirectTo`** — a origem de onde a pessoa
-saiu (`AuthRepository._returnUrl`). Sem o parâmetro, o GoTrue devolveria para a
-Site URL, e autorizar em `localhost` terminaria em **produção**, com a sessão
-aberta no lugar errado.
-
-É a origem, e não a URL inteira: quem escolhe a tela do retorno é o roteador,
-lendo a sessão e a marcação de senha inicial. E é por isso que a linha
-`http://localhost:*/**` da lista acima não é conveniência — sem ela, o
-`redirectTo` do desenvolvimento é recusado e volta a cair na Site URL.
+**Authentication → Providers → Google → desligado.** O sistema entra só por
+usuário e senha. O provedor esteve ligado até a `0015`, que dropou a
+`delete_orphan_account` — a função que consertava o beco sem saída da conta
+órfã, exclusivo do OAuth. Não há Client ID nem Secret a manter, e o OAuth client
+correspondente no Google Cloud Console pode ser apagado.
 
 ## Publicação — o que fica no GitHub
 
@@ -266,18 +248,13 @@ troca obrigatória no primeiro acesso:
   endereço, e o gesto de voltar não fecha;
 - a senha nova **não pode ser o telefone** — nem com máscara, nem ao contrário,
   nem com algo colado (ver `PasswordPolicy`, 12 testes);
-- quem preferir pode ligar a **conta do Google** em vez de criar senha. Nesse
-  caso a senha é trocada por uma aleatória de 40 caracteres: ligar o Google não
-  invalida a senha antiga, e sem essa troca escolher Google seria a porta de
-  fuga da regra.
 
 O ranking público fica fora disso: quem só quer ver a pontuação não esbarra em
 tela de senha nenhuma.
 
 ### Devolver o acesso — `reset_club_access`
 
-Cobre os dois casos de perda: esqueceu a senha, ou perdeu a conta do Google
-(cuja senha aleatória ninguém conhece, de propósito).
+Cobre o caso de perda: esqueceu a senha.
 
 A senha volta a ser o login — o WhatsApp — e a conta é remarcada como senha
 inicial, o que obriga a trocá-la já na entrada. O presidente não comunica nada

@@ -111,11 +111,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: AppTheme.space32),
-                    // Sem "Entrar com o Google": quem ainda não tem acesso tocava
-                    // nele por hábito, o provedor criava uma conta com o Gmail e
-                    // a pessoa caía em `NoClubView`, sem clube nenhum. A porta
-                    // foi retirada da interface; o repositório continua sabendo
-                    // fazer, para o dia em que a decisão for revista.
                     TextFormField(
                       key: LoginKeys.username,
                       controller: _username,

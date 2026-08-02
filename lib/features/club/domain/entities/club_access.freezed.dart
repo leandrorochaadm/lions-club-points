@@ -14,8 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClubAccess {
 
- String get id; String get clubId; ClubRole get role; String get memberId; String get memberName; String get authUserId;/// Como a pessoa entra: e-mail do Google ou nome de usuário. Exibido na
-/// tela de acessos para o clube saber de quem é a conta.
+ String get id; String get clubId; ClubRole get role; String get memberId; String get memberName; String get authUserId;/// Como a pessoa entra: o nome de usuário. Exibido na tela de acessos
+/// para o clube saber de quem é a conta.
  String? get identity;
 /// Create a copy of ClubAccess
 /// with the given fields replaced by the non-null parameter values.
@@ -223,8 +223,8 @@ class _ClubAccess extends ClubAccess {
 @override final  String memberId;
 @override final  String memberName;
 @override final  String authUserId;
-/// Como a pessoa entra: e-mail do Google ou nome de usuário. Exibido na
-/// tela de acessos para o clube saber de quem é a conta.
+/// Como a pessoa entra: o nome de usuário. Exibido na tela de acessos
+/// para o clube saber de quem é a conta.
 @override final  String? identity;
 
 /// Create a copy of ClubAccess

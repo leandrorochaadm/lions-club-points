@@ -99,7 +99,7 @@ abstract interface class ClubAccessRepository {
 
   /// Redefine a senha da outra pessoa do clube, sem acionar o administrador da
   /// plataforma.
-  /// Devolve o acesso a quem perdeu a senha — ou perdeu a conta do Google.
+  /// Devolve o acesso a quem perdeu a senha.
   ///
   /// A senha volta a ser o **login da pessoa**, que é o WhatsApp dela, e a
   /// conta é remarcada como senha inicial: ela entra com o número e o sistema

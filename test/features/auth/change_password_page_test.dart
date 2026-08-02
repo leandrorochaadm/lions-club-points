@@ -16,14 +16,10 @@ import '../../helpers/pump_app.dart';
 
 /// Conta que acabou de entrar com a senha inicial — o WhatsApp da pessoa.
 class _FakeAuth implements AuthRepository {
-  _FakeAuth({this.googleLinked = false, this.mustChange = true});
-
-  bool googleLinked;
-  bool mustChange;
+  /// A tela só é montada para quem ainda está com a senha inicial.
+  bool mustChange = true;
 
   String? changedTo;
-  int linkGoogleCalls = 0;
-  int finishGoogleCalls = 0;
 
   /// Quantas vezes `changes` foi lida — sobe a cada rebuild de
   /// `authChangesProvider`, inclusive quando um `ref.invalidate` o força.
@@ -41,25 +37,10 @@ class _FakeAuth implements AuthRepository {
   bool get mustChangePassword => mustChange;
 
   @override
-  bool get hasGoogleIdentity => googleLinked;
-
-  @override
   Future<Result<void>> changeOwnPassword(String password) {
     changedTo = password;
     if (pendingChange != null) return pendingChange!.future;
     return Future.value(const Result<void>.success(null));
-  }
-
-  @override
-  Future<Result<void>> linkGoogle() async {
-    linkGoogleCalls++;
-    return const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<void>> finishGoogleSetup() async {
-    finishGoogleCalls++;
-    return const Result<void>.success(null);
   }
 
   @override
@@ -79,10 +60,8 @@ ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
 
 void main() {
   testWidgets('oferece uma forma só: escolher a senha', (tester) async {
-    // O caminho do Google saiu da interface, e saiu **junto** com o botão de
-    // entrar da tela de entrada: `finishGoogleSetup` troca a senha por uma
-    // aleatória de 40 caracteres, então ligar o Google aqui sem o botão de
-    // entrar lá deixaria a conta sem porta nenhuma.
+    // Escolher a senha é o único caminho: não há alternativa a oferecer nem
+    // um "ou" a separar duas opções.
     await pumpApp(
       tester,
       const ChangePasswordPage(),
@@ -90,8 +69,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(ChangePasswordKeys.useGoogle), findsNothing);
-    expect(find.text(S.useGoogleInstead), findsNothing);
     expect(find.text(S.or), findsNothing);
     expect(find.byKey(ChangePasswordKeys.password), findsOneWidget);
     expect(find.byKey(ChangePasswordKeys.confirmation), findsOneWidget);
@@ -190,52 +167,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.changedTo, 'reuniao2026');
-  });
-
-  testWidgets('a tela não liga conta do Google por conta própria', (
-    tester,
-  ) async {
-    // Sem o botão, não há nada que chame `linkGoogle` — e é preciso afirmar
-    // isso, senão a remoção volta em silêncio no próximo refactor.
-    final auth = _FakeAuth();
-    await pumpApp(
-      tester,
-      const ChangePasswordPage(),
-      container: _container(auth),
-    );
-    await tester.pumpAndSettle();
-
-    expect(auth.linkGoogleCalls, 0);
-  });
-
-  testWidgets('ao voltar do Google, a senha inicial é aposentada', (
-    tester,
-  ) async {
-    // Ligar o Google não invalida a senha antiga — e ela é o WhatsApp da
-    // pessoa. Sem esta etapa, escolher Google seria a porta de fuga da regra.
-    final auth = _FakeAuth(googleLinked: true);
-    await pumpApp(
-      tester,
-      const ChangePasswordPage(),
-      container: _container(auth),
-    );
-    await tester.pumpAndSettle();
-
-    expect(auth.finishGoogleCalls, 1);
-  });
-
-  testWidgets('quem já tem Google e já trocou a senha não é incomodado', (
-    tester,
-  ) async {
-    final auth = _FakeAuth(googleLinked: true, mustChange: false);
-    await pumpApp(
-      tester,
-      const ChangePasswordPage(),
-      container: _container(auth),
-    );
-    await tester.pumpAndSettle();
-
-    expect(auth.finishGoogleCalls, 0);
   });
 
   testWidgets(

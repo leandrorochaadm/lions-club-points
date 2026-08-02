@@ -76,7 +76,7 @@ class _RoleSection extends ConsumerWidget {
   final List<Member> members;
   final String clubId;
 
-  /// Devolve o acesso a quem perdeu a senha — ou perdeu a conta do Google.
+  /// Devolve o acesso a quem perdeu a senha.
   ///
   /// Resolve dentro do clube, "no mesmo dia", sem acionar o administrador da
   /// plataforma: a senha volta a ser o WhatsApp da pessoa, que ela já sabe, e

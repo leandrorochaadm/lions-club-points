@@ -1,0 +1,27 @@
+-- ============================================================================
+-- 0015 — Sair do login pelo Google
+--
+-- **A decisão.** O clube entra só por usuário e senha. O provedor Google sai do
+-- projeto Supabase (Authentication → Providers → Google → desligado), e com ele
+-- some a única coisa que a `0009` existia para consertar.
+--
+-- **Por que a função pode sair.** `delete_orphan_account` fechava um beco sem
+-- saída exclusivo do OAuth: `signInWithOAuth` não sabe "entrar sem criar", então
+-- quem tocava em "Entrar com o Google" antes de ligar a identidade ao acesso
+-- ganhava uma conta sem `club_access` — e essa conta virava dona da identidade
+-- daquele Gmail, bloqueando o `linkIdentity` correto depois. Sem `signInWithOAuth`
+-- e sem `linkIdentity` no aplicativo, nenhuma conta órfã nasce mais por esse
+-- caminho, e a função fica sem chamador: o Dart que a invocava saiu junto.
+--
+-- **Nada é apagado aqui além da função.** Contas que já existem continuam de pé,
+-- inclusive as que tenham identidade Google ligada — elas seguem entrando pela
+-- senha, que nunca deixou de valer. Esta migration não toca em `auth.users` nem
+-- em `auth.identities`: apagar conta é irreversível, e este projeto já pagou o
+-- preço de automatizar essa decisão (ver o cabeçalho da `0014`). Conta órfã
+-- remanescente, se houver, se resolve à mão pelo SQL Editor.
+--
+-- **O que continua valendo.** A `0008` (`reset_club_access`) fica como está: ela
+-- atende quem esqueceu a senha, que é a razão principal e independe do Google.
+-- ============================================================================
+
+drop function if exists delete_orphan_account();

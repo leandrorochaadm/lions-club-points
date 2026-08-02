@@ -1,6 +1,3 @@
-import 'dart:math';
-
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:lions_club_points/core/error/error_mapper.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -13,15 +10,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// plataforma. O associado **não** é usuário: não se cadastra, não tem senha e
 /// nunca autentica.
 ///
-/// Duas formas de entrar, ambas do Supabase Auth: Google, ou usuário e senha
+/// Uma única forma de entrar, pelo Supabase Auth: usuário e senha
 /// administrados pelo próprio clube. **O sistema não envia e-mails** — não há
 /// recuperação de senha por link, e é por isso que a redefinição passa pela
 /// outra pessoa do clube.
 class AuthRepository {
-  /// [origin] existe para o teste: fora da web não há origem para `Uri.base`
-  /// oferecer, e é justamente a origem que o retorno do OAuth precisa levar.
-  /// Em produção fica `null` e quem responde é [_returnUrl].
-  const AuthRepository(this._client, {@visibleForTesting String? origin}) : _origin = origin;
+  const AuthRepository(this._client);
 
   /// Domínio interno usado para transformar o nome de usuário escolhido pelo
   /// clube num e-mail, formato que o Supabase Auth exige.
@@ -41,20 +35,6 @@ class AuthRepository {
 
   final SupabaseClient _client;
 
-  final String? _origin;
-
-  /// `true` quando a conta já entra pelo Google.
-  ///
-  /// A identidade do Google é **acrescentada** à conta que já existe, e não
-  /// uma conta nova: assim o vínculo com o clube — que aponta para um
-  /// identificador só — continua valendo, e a pessoa passa a poder entrar dos
-  /// dois jeitos.
-  bool get hasGoogleIdentity =>
-      _client.auth.currentUser?.identities?.any(
-        (identity) => identity.provider == 'google',
-      ) ??
-      false;
-
   /// Sessão em andamento, ou `null`.
   Session? get currentSession => _client.auth.currentSession;
 
@@ -71,17 +51,6 @@ class AuthRepository {
       await _client.auth.signInWithPassword(
         email: _asEmail(username),
         password: password,
-      );
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
-  });
-
-  Future<Result<void>> signInWithGoogle() => guard(() async {
-    try {
-      await _client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: _returnUrl,
       );
     } catch (error) {
       throw mapSupabaseError(error);
@@ -125,50 +94,6 @@ class AuthRepository {
   /// o clube for refeito.
   bool get mustChangePassword => _client.auth.currentUser?.userMetadata?[initialPasswordFlag] == true;
 
-  /// Liga a conta do Google à conta que já existe.
-  ///
-  /// Não cria conta nova: acrescenta uma forma de entrar à mesma. É o que
-  /// preserva o vínculo com o clube — `club_access` aponta para um
-  /// identificador só, e uma conta Google separada deixaria a pessoa dentro do
-  /// sistema sem clube nenhum.
-  ///
-  /// Na web isto sai da página e volta depois da autorização; quem termina a
-  /// configuração é [finishGoogleSetup], no retorno.
-  Future<Result<void>> linkGoogle() => guard(() async {
-    try {
-      await _client.auth.linkIdentity(
-        OAuthProvider.google,
-        redirectTo: _returnUrl,
-      );
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
-  });
-
-  /// Fecha a configuração por Google: aposenta a senha inicial e apaga a
-  /// marcação.
-  ///
-  /// **A senha precisa sair de circulação.** Ligar o Google não invalida a
-  /// senha antiga, e ela é o WhatsApp da pessoa — número que meio clube
-  /// conhece. Sem esta troca, escolher Google seria a porta de fuga da regra
-  /// que obriga a abandonar a senha inicial.
-  ///
-  /// A senha nova é aleatória e ninguém a conhece, nem precisa: a pessoa
-  /// escolheu entrar pelo Google. Se um dia quiser voltar a usar senha, o
-  /// caminho é a outra pessoa do clube recriar o acesso.
-  Future<Result<void>> finishGoogleSetup() => guard(() async {
-    try {
-      await _client.auth.updateUser(
-        UserAttributes(
-          password: _randomPassword(),
-          data: const {initialPasswordFlag: false},
-        ),
-      );
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
-  });
-
   /// Troca a **própria** senha e apaga a marcação.
   ///
   /// Trocar a senha de outra pessoa exigiria privilégio administrativo; a
@@ -195,59 +120,12 @@ class AuthRepository {
     }
   });
 
-  /// Apaga a conta que o Google criou sem querer, liberando o Gmail.
-  ///
-  /// Só funciona para conta sem vínculo com clube — a trava está na função do
-  /// banco, não aqui. Sem esta chamada, a conta órfã continuaria dona da
-  /// identidade Google, e o "Usar a minha conta Google" da tela de primeiro
-  /// acesso seria recusado depois. Ver `0009_delete_orphan_account.sql`.
-  Future<Result<void>> deleteOrphanAccount() => guard(() async {
-    try {
-      await _client.rpc<void>('delete_orphan_account');
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
-  });
-
   /// Transforma o login em endereço técnico.
   ///
   /// O login é o **WhatsApp** da pessoa: único no país, e ela sabe de cor —
   /// não há nada para inventar nem anotar. Como cada um digita o número de um
   /// jeito, só os dígitos entram: `(69) 99999-0002` e `69999990002` são a
   /// mesma conta.
-  ///
-  /// Endereço já em forma de e-mail passa direto: é o caso de quem entrou pelo
-  /// Google.
-  ///
-  /// Endereço para onde o Google devolve a pessoa depois da autorização — a
-  /// origem de onde ela saiu.
-  ///
-  /// **Sem isto, o retorno é a `Site URL` do projeto Supabase**, que aponta
-  /// para produção: autorizar em `localhost` terminaria no aplicativo
-  /// publicado, com a sessão aberta no lugar errado. É a origem, e não a URL
-  /// inteira, porque quem decide a tela do retorno é o roteador — ele lê a
-  /// sessão e a marcação de senha inicial.
-  ///
-  /// O endereço precisa constar em **Authentication → URL Configuration →
-  /// Redirect URLs**; endereço fora da lista é ignorado em silêncio e cai na
-  /// `Site URL` de novo (ver `supabase/SETUP.md`).
-  ///
-  /// `null` fora da web: só lá existe origem. Em teste na máquina virtual
-  /// `Uri.base` é um caminho de arquivo, e `origin` lança — por isso o teste
-  /// informa a origem pelo construtor.
-  String? get _returnUrl => _origin ?? (kIsWeb ? Uri.base.origin : null);
-
-  /// Senha que ninguém precisa saber, usada para aposentar a inicial de quem
-  /// passou a entrar pelo Google.
-  String _randomPassword() {
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    final random = Random.secure();
-    return List.generate(
-      40,
-      (_) => alphabet[random.nextInt(alphabet.length)],
-    ).join();
-  }
-
   String _asEmail(String login) => emailFor(login);
 
   /// Endereço técnico de um login, disponível para quem precisa montá-lo fora

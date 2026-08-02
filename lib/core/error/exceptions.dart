@@ -58,15 +58,6 @@ class AuthenticationException extends AppException {
   const AuthenticationException({super.cause});
 }
 
-/// A conta do Google escolhida já pertence a outro acesso.
-///
-/// Acontece quando a pessoa tocou em "Entrar com o Google" antes de ligar o
-/// Google ao acesso do clube: o GoTrue criou uma conta com aquele Gmail, e é
-/// ela a dona da identidade agora.
-class IdentityTakenException extends AppException {
-  const IdentityTakenException({super.cause});
-}
-
 /// O número informado já tem conta no provedor de autenticação.
 ///
 /// Não diz de quem é a conta, e não deve passar a dizer: o número identifica

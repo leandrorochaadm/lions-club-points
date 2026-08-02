@@ -81,10 +81,9 @@ class ClubRepositoryImpl implements ClubRepository {
   @override
   Future<Result<Club>> currentClub() => guard(
     () async => (await _remote.currentClub()).toEntity(),
-    // Uma sessão sem clube quase sempre é a mesma história: a pessoa tocou em
-    // "Entrar com o Google" antes de ligar o Google ao acesso dela. O provedor
-    // cria uma conta nova com o e-mail do Gmail, que não tem vínculo nenhum, e
-    // "não encontramos o seu clube" não diria a ela o que fazer.
+    // Uma sessão sem clube quase sempre é o cadastro interrompido no meio: a
+    // conta nasceu, o clube não, e "não encontramos o seu clube" não diria a
+    // essa pessoa o que fazer.
     notFoundLabel: 'o seu clube',
     onNotFound: () => const NoClubForAccount(),
   );

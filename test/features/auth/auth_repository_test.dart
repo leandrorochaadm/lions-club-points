@@ -212,33 +212,6 @@ void main() {
       );
     });
 
-    test('escolher Google aposenta a senha inicial', () async {
-      // **A regra de segurança desta tela.** A senha inicial é o WhatsApp da
-      // pessoa — número que meio clube conhece. Ligar o Google não invalida a
-      // senha antiga por si só: sem esta troca, escolher Google seria a porta
-      // de fuga da regra que obriga a abandonar a senha inicial, e o número
-      // continuaria valendo como credencial.
-      final fake = _FakeAuth(
-        body: _session(metadata: {AuthRepository.initialPasswordFlag: true}),
-      );
-      final repository = AuthRepository(fake.client);
-      await repository.signInWithPassword(username: 'carlos', password: 'x');
-
-      final result = await repository.finishGoogleSetup();
-
-      expect(result.isSuccess, isTrue);
-      final sent = fake.calls.last;
-      // Uma senha nova foi enviada — e não é o WhatsApp de ninguém: é aleatória,
-      // e ninguém precisa conhecê-la, porque a pessoa entra pelo Google.
-      expect(sent['password'], isA<String>());
-      expect((sent['password'] as String).length, greaterThan(8));
-      // E a marcação sai, senão a pessoa fica presa na tela de troca.
-      expect(
-        (sent['data'] as Map)[AuthRepository.initialPasswordFlag],
-        isFalse,
-      );
-    });
-
     test('recusa do provedor ao trocar a senha chega tipada', () async {
       final fake = _FakeAuth(
         status: 400,
@@ -246,50 +219,6 @@ void main() {
       );
 
       final result = await AuthRepository(fake.client).changeOwnPassword('123');
-
-      expect(result.failureOrNull, isA<Failure>());
-    });
-  });
-
-  group('conta órfã do Google', () {
-    test('apagar chama a função do banco, não uma tabela', () async {
-      // Apagar conta exige privilégio administrativo, que o aplicativo não
-      // tem — a chave publicável é pública. Quem apaga é a função
-      // `security definer` da 0009; o aplicativo só a invoca.
-      final fake = _FakeAuth(body: const {});
-
-      final result = await AuthRepository(fake.client).deleteOrphanAccount();
-
-      expect(result.isSuccess, isTrue);
-      expect(
-        fake.urls.single.path,
-        endsWith('/rest/v1/rpc/delete_orphan_account'),
-      );
-    });
-
-    test('recusa do banco chega tipada, sem exceção crua', () async {
-      // A função recusa apagar conta ligada a clube, com 42501. É a trava que
-      // impede o presidente de apagar o próprio acesso por engano — e ela
-      // precisa chegar à tela como falha tipada.
-      final fake = _FakeAuth(
-        status: 403,
-        body: const {
-          'code': '42501',
-          'message': 'Esta conta está ligada a um clube e não pode ser apagada aqui.',
-        },
-      );
-
-      final result = await AuthRepository(fake.client).deleteOrphanAccount();
-
-      expect(result.failureOrNull, isA<PermissionDenied>());
-    });
-
-    test('rede caída não derruba a saída da tela', () async {
-      // A tela ignora este resultado de propósito: se a limpeza falhar, sair
-      // continua sendo o certo a fazer. O que não pode é a exceção escapar.
-      final fake = _FakeAuth(status: 500, body: const {'message': 'timeout'});
-
-      final result = await AuthRepository(fake.client).deleteOrphanAccount();
 
       expect(result.failureOrNull, isA<Failure>());
     });

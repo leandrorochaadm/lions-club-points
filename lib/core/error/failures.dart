@@ -32,10 +32,9 @@ class NotFound extends Failure {
 
 /// A conta entrou, mas não está ligada a clube nenhum.
 ///
-/// O caso real é quase sempre o mesmo: a pessoa tocou em "Entrar com o Google"
-/// antes de ligar o Google ao acesso dela. O provedor cria uma conta nova, com
-/// o e-mail do Gmail, que não tem vínculo com clube — e uma mensagem de "não
-/// encontrado" a deixaria sem saber o que fazer.
+/// O caso real é o cadastro de clube interrompido no meio — a aba fechada
+/// entre a criação da conta e a criação do clube. Uma mensagem de "não
+/// encontrado" deixaria a pessoa sem saber o que fazer.
 class NoClubForAccount extends Failure {
   const NoClubForAccount();
 
@@ -123,21 +122,6 @@ class AuthFailure extends Failure {
 
   @override
   final String message;
-}
-
-/// A conta do Google escolhida já pertence a outro acesso.
-///
-/// Diferente de [AuthFailure], aqui nada foi digitado errado: o vínculo é que
-/// não pode ser feito. Por isso a mensagem diz o que fazer em vez de sugerir
-/// que a pessoa tente de novo com mais cuidado.
-class IdentityTaken extends Failure {
-  const IdentityTaken();
-
-  @override
-  String get message =>
-      'Esta conta do Google já está sendo usada por outro acesso. '
-      'Peça a alguém do clube para redefinir o seu acesso em '
-      '"Acessos" — depois disso você poderá ligar o Google de novo.';
 }
 
 /// O número informado no cadastro não pode virar acesso.

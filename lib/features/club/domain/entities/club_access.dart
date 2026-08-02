@@ -20,8 +20,8 @@ abstract class ClubAccess with _$ClubAccess {
     required String memberName,
     required String authUserId,
 
-    /// Como a pessoa entra: e-mail do Google ou nome de usuário. Exibido na
-    /// tela de acessos para o clube saber de quem é a conta.
+    /// Como a pessoa entra: o nome de usuário. Exibido na tela de acessos
+    /// para o clube saber de quem é a conta.
     String? identity,
   }) = _ClubAccess;
 
