@@ -588,6 +588,33 @@ begin
       'FALHOU: o administrador enxergou % clube(s) dos dois esperados.', n;
   end if;
 
+  -- **A contagem de associados, que a lista do painel mostra.** É consulta
+  -- direta a `member`, sob RLS — e a política `member_all` sozinha exige
+  -- `club_id = current_club_id()`, que é nulo aqui. Sem a `member_read_admin`
+  -- da `0018` isto devolve zero, calado: a tela dizia "0 associados" em todos
+  -- os clubes e ninguém via erro nenhum.
+  select count(*) into n from member
+   where club_id = current_setting('test.club_a')::uuid;
+  if n = 0 then
+    raise exception
+      'FALHOU: o administrador não enxergou associado nenhum do clube A.';
+  end if;
+
+  -- E enxergar não é poder mexer: `member_read_admin` é `for select`, de
+  -- propósito. O painel nunca altera o quadro social — as ações dele são sobre
+  -- acesso, bloqueio e ano.
+  begin
+    update member set last_name = 'NAO DEVIA'
+     where club_id = current_setting('test.club_a')::uuid;
+    get diagnostics n = row_count;
+    if n > 0 then
+      raise exception
+        'FALHOU: o administrador alterou % associado(s) — a leitura virou escrita.', n;
+    end if;
+  exception
+    when insufficient_privilege then null;  -- recusado, que é o esperado
+  end;
+
   -- Reabrir o ano encerrado: o que o clube não pode fazer sozinho.
   update lions_year_status
      set closed_at = null, reopened_at = now(), reopened_by = auth.uid()
