@@ -62,14 +62,18 @@ não tem como ser recuperada; ninguém acompanha a própria pontuação durante 
 
 O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
 
-1. **Cadastro de clube na plataforma** — o clube se cadastra sozinho, informando nome do
-   clube, cidade, divisão, distrito, CNPJ, endereço completo, e nome e WhatsApp do
-   presidente e do secretário. O acesso é liberado na hora, sem esperar aprovação, e quem
-   preencheu o cadastro já entra como presidente. O administrador da plataforma pode
-   bloquear um clube depois, se for necessário.
-   - _Pronto quando:_ um segundo clube se cadastra, entra no mesmo instante, recebe seu
-     próprio endereço de ranking, cadastra seus associados, e nem ele enxerga os dados do
-     Lions de Ji-Paraná nem o contrário.
+1. **Cadastro de clube na plataforma** — o clube entra **por convite do administrador**, e
+   por nenhum outro caminho. Quem recebe o link cria a própria conta, com senha escolhida
+   por ele, informa nome e WhatsApp e escolhe se é presidente ou secretário; em seguida
+   cadastra o clube, informando nome, cidade, divisão, distrito, CNPJ e endereço completo.
+   O acesso é liberado na hora, sem aprovação posterior, e o sistema já emite o convite do
+   cargo oposto para a outra pessoa do clube. O administrador da plataforma pode bloquear
+   um clube depois, se for necessário.
+   - _Pronto quando:_ um segundo clube recebe o convite, cadastra-se, entra no mesmo
+     instante, recebe seu próprio endereço de ranking, cadastra seus associados, e nem ele
+     enxerga os dados do Lions de Ji-Paraná nem o contrário.
+   - _Pronto quando:_ quem está logado sem convite não alcança o cadastro de clube por
+     caminho nenhum — nem por botão na tela, nem digitando o endereço.
 2. **Manter a lista de associados** — incluir com nome e sobrenome, alterar, e marcar quem
    saiu do clube. O nome e sobrenome é o que diferencia dois associados de mesmo primeiro
    nome. No primeiro uso, o secretário pode colar a lista inteira de uma vez, um nome por
@@ -154,9 +158,10 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
     nome do clube com um código curto no fim (ex.: `lions-ji-parana-7k2m`), aberto a quem
     o tiver; lançar e cadastrar exige entrar no sistema, e o acesso só vale para o próprio
     clube. Entra-se com usuário e senha.
-    O próprio clube administra quem tem acesso: presidente e secretário criam o acesso um
-    do outro, trocam quem são as duas pessoas na virada da diretoria e redefinem a senha um
-    do outro, sem passar pelo administrador da plataforma. Ao conceder um acesso, indica-se
+    O próprio clube administra quem tem acesso: presidente e secretário **convidam** um ao
+    outro, trocam quem são as duas pessoas na virada da diretoria e redefinem a senha um
+    do outro, sem passar pelo administrador da plataforma. Quem recebe o convite cria a
+    própria conta e escolhe a própria senha. Ao entrar, indica-se
     qual associado da lista é aquela pessoa — é esse vínculo que tira o presidente e o
     secretário do ranking —, e o sistema avisa, ali mesmo, que aquele associado sairá do
     ranking e não concorrerá ao prêmio deste ano. Toda criação, troca ou redefinição de
@@ -259,16 +264,24 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
 
 - Todo dado pertence a um clube: associados, tipos de atividade, atividades, presenças e
   histórico. Um clube nunca vê nem altera dados de outro.
-- O clube se cadastra sozinho e começa a usar na mesma hora, sem aprovação prévia. Quem
-  preencheu o cadastro entra como presidente e convida o secretário.
-- Um CNPJ só pode ter um clube na plataforma. A plataforma não verifica se quem cadastrou
-  é mesmo da diretoria daquele clube — o risco é aceito, e o controle é o acompanhamento
-  do administrador, que bloqueia o que estiver errado.
+- **O clube só entra na plataforma por convite.** O administrador emite um convite de
+  fundador e o envia a quem vai operar o sistema; não há outra forma de cadastrar um
+  clube. Quem recebe o link cria a própria conta, com senha escolhida por ele, e em
+  seguida cadastra o clube — sem aprovação posterior de ninguém: terminado o cadastro, o
+  clube já está de pé e já pode lançar.
+- Quem aceita o convite **escolhe o cargo que ocupa**, presidente ou secretário. Os dois
+  têm exatamente os mesmos poderes; o cargo serve para tirar a pessoa do ranking e para
+  identificar quem é quem. Ao fim do cadastro, o sistema emite sozinho o convite do cargo
+  oposto, para ser enviado à outra pessoa do clube.
+- Um CNPJ só pode ter um clube na plataforma. A plataforma não verifica documento nem
+  vínculo de diretoria — quem responde por isso é o administrador, ao decidir a quem
+  entrega cada convite, e o controle posterior continua sendo o bloqueio do clube.
 - Clube bloqueado pelo administrador não lança nada e seu ranking sai do ar; os dados
   continuam guardados.
-- O administrador da plataforma participa apenas de três momentos, todos excepcionais:
-  bloquear um clube, reabrir um ano encerrado e socorrer um clube que ficou sem nenhum
-  acesso. Nenhum deles faz parte da rotina do clube.
+- O administrador da plataforma participa de quatro momentos, e só o primeiro é rotina:
+  emitir o convite de um clube novo, bloquear um clube, reabrir um ano encerrado e
+  socorrer um clube que ficou sem nenhum acesso. Nenhum deles faz parte da rotina do
+  clube já cadastrado.
 
 ### Quem entra e o que pode fazer
 
@@ -282,10 +295,11 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
   associado mais atuante deste ano. As presenças dele continuam sendo registradas
   normalmente."_
 - Só há um jeito de entrar: usuário e senha. O sistema não envia e-mails.
-- O clube é autossuficiente: presidente e secretário criam o acesso um do outro, trocam
-  quem ocupa esses acessos e redefinem a senha um do outro, sem o administrador. Ele só é
-  acionado se as duas pessoas perderem o acesso ao mesmo tempo — e essa devolução também
-  fica registrada.
+- O clube é autossuficiente: presidente e secretário **convidam** um ao outro, trocam quem
+  ocupa esses acessos e redefinem a senha um do outro, sem o administrador. O convite é o
+  caminho porque ninguém escolhe a senha de outra pessoa: quem recebe o link cria a
+  própria conta. O administrador só é acionado se as duas pessoas perderem o acesso ao
+  mesmo tempo — e essa devolução também fica registrada.
 
 ### O endereço do ranking
 
@@ -570,6 +584,23 @@ Nenhum ponto em aberto. Documento pronto para aprovação.
   provedor é desligado no Supabase. **Nada muda para quem já usa** — quem tinha a conta do
   Google ligada continua entrando pela senha, que nunca deixou de valer. A devolução de
   acesso pelo outro dirigente continua sendo a saída de quem esquece a senha.
+
+- **02/08/2026 — o clube só entra por convite, e o documento passa a dizer isso.** A regra
+  já valia no sistema desde a construção, mas o documento continuava afirmando que "o
+  clube se cadastra sozinho" e que "quem preencheu o cadastro entra como presidente" — as
+  duas coisas deixaram de ser verdade e foram corrigidas acima. O que vale: o
+  administrador emite um convite de fundador; quem o recebe cria a própria conta com senha
+  escolhida por ele, escolhe se é presidente ou secretário e cadastra o clube; o sistema
+  emite sozinho o convite do cargo oposto. **Nenhuma conta nasce mais com senha conhecida
+  por terceiro**, que era o preço do desenho anterior — o acesso do secretário era criado
+  pelo presidente com o número de WhatsApp dele como senha. Sobra um caminho em que a
+  senha volta a ser o número: a devolução de acesso pelo outro dirigente, que é a única
+  recuperação do sistema, já que ele não envia e-mails.
+  Duas consequências assumidas: **a emissão do convite é manual**, feita pelo
+  administrador direto no banco, sem tela — decisão consciente enquanto os clubes entram
+  um a um; e a conta que existe sem clube passou a ser um **estado legítimo e retomável**,
+  não um resíduo a limpar. Fechar a aba no meio do cadastro não perde nada: a pessoa entra
+  de novo e continua de onde parou.
 
 **Pendência fora do documento:** as respostas vieram do solicitante, não do secretário do
 clube. Recomenda-se ler o documento junto com o secretário e o presidente antes de
