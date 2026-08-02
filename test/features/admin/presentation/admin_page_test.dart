@@ -1,12 +1,18 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 
 import '../../../helpers/pump_app.dart';
 import '../admin_fakes.dart';
@@ -222,4 +228,67 @@ void main() {
 
     expect(find.text(clubeModelo.name), findsOneWidget);
   });
+
+  testWidgets('o administrador tem por onde sair', (tester) async {
+    // Esta área não tem gaveta, e a saída morava só na gaveta do clube: quem
+    // entrava como administrador da plataforma ficava sem saída nenhuma.
+    final auth = _FakeAuth();
+    final repo = FakeAdminRepository(clubs: [clubeModelo]);
+    final container = ProviderContainer(
+      retry: _semRepetir,
+      overrides: [
+        adminRepositoryProvider.overrideWithValue(repo),
+        authRepositoryProvider.overrideWithValue(auth),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // Roteador próprio, e não `pumpAppWithRouter`: o destino aqui é a entrada
+    // (`Routes.home`, que é `/`), justamente o caminho onde aquele helper monta
+    // a tela em teste — as duas rotas colidiriam.
+    final router = GoRouter(
+      initialLocation: Routes.admin,
+      routes: [
+        GoRoute(path: Routes.admin, builder: (context, state) => const AdminPage()),
+        GoRoute(
+          path: Routes.home,
+          builder: (context, state) => Scaffold(body: Text('destino: ${state.uri.path}')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(SignOutKeys.button));
+    await tester.pumpAndSettle();
+
+    // Os dois passos, na ordem: encerrar a sessão e sair da área logada.
+    expect(auth.saiu, isTrue);
+    expect(find.text('destino: ${Routes.home}'), findsOneWidget);
+  });
+}
+
+/// Autenticação de teste que só sabe sair.
+class _FakeAuth implements AuthRepository {
+  bool saiu = false;
+
+  @override
+  Future<Result<void>> signOut() async {
+    saiu = true;
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }

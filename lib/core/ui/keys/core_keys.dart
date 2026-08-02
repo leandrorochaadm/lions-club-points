@@ -47,6 +47,11 @@ abstract final class NoClubViewKeys {
   static const Key signOut = Key('no-club-view-sign-out');
 }
 
+/// Chave do `SignOutButton` — o botão de sair da `AppBar` das telas sem gaveta.
+abstract final class SignOutKeys {
+  static const Key button = Key('sign-out-button');
+}
+
 /// Chaves de `CatalogPage` — tela de manutenção de tipos de atividade e de
 /// motivos de pontos avulsos.
 abstract final class CatalogPageKeys {

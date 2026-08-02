@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 
@@ -119,14 +119,10 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                   // principal para quem não pode.
                   TextButton(
                     key: NoClubViewKeys.signOut,
-                    onPressed: () async {
-                      final auth = ref.read(authRepositoryProvider);
-                      // **Só sai.** Esta tela não apaga mais conta nenhuma —
-                      // nem no `initState`, nem no botão. O que precisar de
-                      // limpeza se resolve à mão, pelo SQL Editor.
-                      await auth.signOut();
-                      if (context.mounted) context.go(Routes.home);
-                    },
+                    // **Só sai.** Esta tela não apaga mais conta nenhuma — nem
+                    // no `initState`, nem no botão. O que precisar de limpeza
+                    // se resolve à mão, pelo SQL Editor.
+                    onPressed: () => signOutAndGoHome(context, ref),
                     child: const Text(S.noClubSignOut),
                   ),
                   const SizedBox(height: AppTheme.space16),

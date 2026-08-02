@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
 
 /// Menu do clube.
@@ -81,8 +81,7 @@ class ClubMenu extends ConsumerWidget {
                     title: const Text(S.signOut),
                     onTap: () async {
                       Navigator.of(context).pop();
-                      await ref.read(authRepositoryProvider).signOut();
-                      if (context.mounted) context.go(Routes.home);
+                      await signOutAndGoHome(context, ref);
                     },
                   ),
                 ],

@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
@@ -39,6 +40,9 @@ class AdminPage extends ConsumerWidget {
 
     return AppScaffold(
       title: S.adminTitle,
+      // Esta área não tem gaveta, então a saída vem na barra: sem ela, o
+      // administrador da plataforma entra e não tem por onde sair.
+      actions: const [SignOutButton()],
       body: ListView(
         children: const [
           SectionHeader(S.founderInvitesTitle),
