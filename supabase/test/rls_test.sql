@@ -1238,6 +1238,144 @@ begin
 end;
 $$;
 
+-- ── "Esta conta pode cadastrar clube?" (`my_founder_invite`, 0016) ──────────
+--
+-- A função existe para o aplicativo parar de oferecer o cadastro a quem o
+-- banco vai recusar. O que estes casos garantem é o alinhamento: **a resposta
+-- desta função e a decisão de `register_club` nunca podem discordar** — um
+-- `true` aqui com uma recusa lá deixaria a pessoa diante de um formulário que
+-- nunca envia, que é exatamente o problema que a `0016` veio resolver.
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+set local role anon;
+
+do $$
+begin
+  -- Ao contrário de `invite_preview`, esta não é para visitante: ela responde
+  -- sobre a conta em uso, e sem conta não há o que responder.
+  begin
+    perform my_founder_invite();
+    raise exception 'FALHOU: um visitante anônimo executou my_founder_invite().';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c1')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  -- O fundador do clube do teste: o convite dele está carimbado com o
+  -- `club_id` desde o cadastro. Sem esta checagem, a tela ofereceria um
+  -- segundo cadastro a quem já fundou.
+  if (my_founder_invite() ->> 'pending')::boolean then
+    raise exception
+      'FALHOU: quem já fundou o clube continua podendo cadastrar outro.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c2')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  -- Convite de parceiro dá acesso a um clube que já existe; não funda nada.
+  if (my_founder_invite() ->> 'pending')::boolean then
+    raise exception 'FALHOU: um convite de parceiro autorizou fundar clube.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  -- A conta que existe e nunca reivindicou convite nenhum. É a pessoa que a
+  -- interface mandava fundar um clube, e a razão de a `0016` existir.
+  if (my_founder_invite() ->> 'pending')::boolean then
+    raise exception 'FALHOU: uma conta sem convite pode cadastrar clube.';
+  end if;
+
+  -- E a recusa de `register_club` confirma que a resposta acima é a verdade,
+  -- e não um palpite que a interface vai desmentir.
+  begin
+    perform register_club(
+      'Lions Clube Desalinhado', 'Ji-Paraná', 'RO', 'A', 'LD-4',
+      '33333333000191', 'Rua Desalinhada, 3', 'lions-clube-desalinhado-3c3c'
+    );
+    raise exception
+      'FALHOU: my_founder_invite() e register_club discordam — a função disse '
+      'que não havia convite e o cadastro passou.';
+  exception
+    when sqlstate 'P0006' then null;
+  end;
+end;
+$$;
+
+-- O único caso verdadeiro: convite de fundador reivindicado e ainda sem clube.
+
+reset role;
+insert into club_invite (code, kind) values ('LIONS-GGGGGG', 'founder');
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  perform accept_invite('LIONS-GGGGGG', 'Eva', 'Nunes', '69999990106', 'secretary');
+
+  if not (my_founder_invite() ->> 'pending')::boolean then
+    raise exception
+      'FALHOU: quem tem convite de fundador reivindicado foi barrado — o '
+      'portão da interface prenderia quem tem direito.';
+  end if;
+end;
+$$;
+
+-- Revogar o convite fecha a porta na hora, sem apagar a linha.
+
+reset role;
+update club_invite set revoked_at = now() where code = 'LIONS-GGGGGG';
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000c3')::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  if (my_founder_invite() ->> 'pending')::boolean then
+    raise exception 'FALHOU: um convite revogado continuou autorizando o cadastro.';
+  end if;
+end;
+$$;
+
 reset role;
 select set_config('request.jwt.claims', null, true);
 

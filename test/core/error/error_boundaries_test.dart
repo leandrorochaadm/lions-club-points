@@ -15,6 +15,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -27,6 +28,9 @@ class _FailingClubRepository implements ClubRepository {
 
   @override
   Future<Result<Club>> currentClub() async => Result<Club>.failure(failure);
+
+  @override
+  Future<Result<FounderInvite>> founderInvite() async => Result<FounderInvite>.failure(failure);
 
   @override
   Future<Result<Club>> bySlug(String slug) async => Result<Club>.failure(failure);

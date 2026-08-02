@@ -10,6 +10,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
@@ -25,6 +26,12 @@ class ClubRepositoryImpl implements ClubRepository {
   @override
   Future<Result<InvitePreview>> invitePreview(String code) =>
       guard(() async => (await _remote.invitePreview(code)).toEntity());
+
+  /// A entidade é montada aqui, e não no datasource: a conversão do que veio
+  /// da rede em modelo de domínio é trabalho desta camada.
+  @override
+  Future<Result<FounderInvite>> founderInvite() =>
+      guard(() async => FounderInvite(pending: await _remote.founderInvite()));
 
   @override
   Future<Result<void>> acceptInvite(InviteSignUp draft) {

@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
@@ -76,6 +77,9 @@ class _FakeClubRepository implements ClubRepository {
 
   @override
   Future<Result<Club>> currentClub() async => const Result.success(_club);
+
+  @override
+  Future<Result<FounderInvite>> founderInvite() async => const Result.success(FounderInvite.none);
 
   @override
   Future<Result<Club>> bySlug(String slug) async => const Result.success(_club);

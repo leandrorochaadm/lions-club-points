@@ -6,6 +6,8 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 
 /// A conta entrou, mas não está ligada a clube nenhum.
 ///
@@ -49,6 +51,20 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    // **Nada de `AsyncView` aqui, e não é descuido.** Esta tela já é montada
+    // dentro do `ErrorView`, ou seja, no ramo de erro de outra leitura. Um
+    // `AsyncView` produziria erro dentro de erro: a explicação e o botão de
+    // sair seriam trocados por um "Não foi possível carregar / Tentar de novo"
+    // que repetiria uma leitura já falha — exatamente a tela que esta classe
+    // existe para evitar.
+    //
+    // Carregando ou falhando, portanto, o botão não aparece. Isso **não** é o
+    // mesmo que decidir "não tem convite": é não afirmar o que ainda não se
+    // sabe. Quem tem convite e esbarrou numa falha de rede continua com o
+    // caminho pelo link recebido, e o portão de verdade é a tela de cadastro,
+    // que faz a leitura de novo.
+    final invite = ref.watch(founderInviteProvider).value ?? FounderInvite.none;
+
     return Material(
       color: theme.colorScheme.surface,
       child: SafeArea(
@@ -77,20 +93,30 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                   const SizedBox(height: AppTheme.space16),
                   Text(S.noClubExplanation, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppTheme.space12),
-                  Text(S.noClubWhatToDo, style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: AppTheme.space32),
-                  // **A ação principal é continuar, não sair.** Com o cadastro
-                  // por convite, a causa mais comum deste estado passou a ser a
-                  // pessoa que criou a conta e ainda não cadastrou o clube — e
-                  // para ela a saída é seguir, não desfazer.
-                  ElevatedButton(
-                    key: NoClubViewKeys.registerClub,
-                    onPressed: () => context.go(Routes.registerClub),
-                    child: const Text(S.noClubRegisterClub),
+                  Text(
+                    invite.canRegisterClub ? S.noClubWhatToDo : S.noClubNoInviteWhatToDo,
+                    style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: AppTheme.space8),
-                  // Sair vira secundário: continua sendo o certo para quem
-                  // entrou na conta errada.
+                  const SizedBox(height: AppTheme.space32),
+                  // **A ação principal é continuar, não sair** — para quem tem
+                  // convite de fundador em mãos. É a pessoa que criou a conta e
+                  // ainda não cadastrou o clube, e para ela a saída é seguir.
+                  //
+                  // **Sem convite, o botão não existe.** Oferecê-lo mandaria a
+                  // pessoa preencher sete campos para tomar a recusa do banco
+                  // no fim — e o caso é real: quem teve o aceite de um convite
+                  // de parceiro recusado fica com conta em pé, sem clube, e
+                  // caía exatamente aqui.
+                  if (invite.canRegisterClub) ...[
+                    ElevatedButton(
+                      key: NoClubViewKeys.registerClub,
+                      onPressed: () => context.go(Routes.registerClub),
+                      child: const Text(S.noClubRegisterClub),
+                    ),
+                    const SizedBox(height: AppTheme.space8),
+                  ],
+                  // Sair é secundário para quem pode cadastrar, e a ação
+                  // principal para quem não pode.
                   TextButton(
                     key: NoClubViewKeys.signOut,
                     onPressed: () async {

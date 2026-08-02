@@ -1091,6 +1091,80 @@ final class InvitePreviewFamily extends $Family
   String toString() => r'invitePreviewProvider';
 }
 
+/// Se a conta em sessão pode cadastrar clube.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o `.unwrap()` é
+/// a fronteira inteira. A decisão está na entidade (`canRegisterClub`), e é ela
+/// que as duas telas consultam.
+///
+/// **Não invalide este provider enquanto o formulário de cadastro estiver
+/// aberto.** O `AsyncView` que o consome semeia a tela; um `invalidate` externo
+/// derrubaria a subárvore levando junto o que a pessoa digitou. O único
+/// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
+/// formulário nenhum chegou a ser montado.
+
+@ProviderFor(founderInvite)
+final founderInviteProvider = FounderInviteProvider._();
+
+/// Se a conta em sessão pode cadastrar clube.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o `.unwrap()` é
+/// a fronteira inteira. A decisão está na entidade (`canRegisterClub`), e é ela
+/// que as duas telas consultam.
+///
+/// **Não invalide este provider enquanto o formulário de cadastro estiver
+/// aberto.** O `AsyncView` que o consome semeia a tela; um `invalidate` externo
+/// derrubaria a subárvore levando junto o que a pessoa digitou. O único
+/// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
+/// formulário nenhum chegou a ser montado.
+
+final class FounderInviteProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<FounderInvite>,
+          FounderInvite,
+          FutureOr<FounderInvite>
+        >
+    with $FutureModifier<FounderInvite>, $FutureProvider<FounderInvite> {
+  /// Se a conta em sessão pode cadastrar clube.
+  ///
+  /// **Repasse puro**: um método, sem decisão e sem composição — o `.unwrap()` é
+  /// a fronteira inteira. A decisão está na entidade (`canRegisterClub`), e é ela
+  /// que as duas telas consultam.
+  ///
+  /// **Não invalide este provider enquanto o formulário de cadastro estiver
+  /// aberto.** O `AsyncView` que o consome semeia a tela; um `invalidate` externo
+  /// derrubaria a subárvore levando junto o que a pessoa digitou. O único
+  /// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
+  /// formulário nenhum chegou a ser montado.
+  FounderInviteProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'founderInviteProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$founderInviteHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<FounderInvite> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<FounderInvite> create(Ref ref) {
+    return founderInvite(ref);
+  }
+}
+
+String _$founderInviteHash() => r'195cc8e7a6b3676af281abb83e55036a1473686d';
+
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
 
 @ProviderFor(partnerInvite)

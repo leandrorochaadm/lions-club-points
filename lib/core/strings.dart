@@ -181,6 +181,14 @@ abstract final class S {
       'Ao terminar, você recebe um convite para mandar à outra pessoa do '
       'clube. Ela cria o acesso dela com uma senha só dela.';
   static const String registerAndStart = 'Cadastrar e começar';
+
+  /// O portão do cadastro: quem chega sem convite de fundador lê isto **no
+  /// lugar** do formulário, e não depois de preencher os sete campos.
+  static const String registerClubNeedsInviteTitle = 'O cadastro de clube é por convite';
+  static const String registerClubNeedsInviteHint =
+      'Esta conta não tem um convite para cadastrar clube. Peça o link a quem '
+      'administra a plataforma — é por ele que o cadastro abre. Se você já '
+      'recebeu um, abra o link que veio na mensagem.';
   static const String clubAlreadyRegistered =
       'Este clube já está na plataforma. Procure quem tem o acesso dentro do '
       'próprio clube.';
@@ -375,10 +383,19 @@ abstract final class S {
   static const String noClubExplanation =
       'Isto costuma acontecer quando um cadastro de clube foi interrompido '
       'antes de terminar.';
+
+  /// Para quem **tem** convite de fundador: o botão de continuar está na tela.
   static const String noClubWhatToDo =
       'Para continuar de onde parou, use o botão abaixo e cadastre o clube. '
       'Se você entrou na conta errada, saia e entre de novo com o seu número '
       'de WhatsApp.';
+
+  /// Para quem **não** tem convite. Sem esta versão, a tela mandaria cadastrar
+  /// um clube por um botão que não está lá — e a pessoa ficaria procurando.
+  static const String noClubNoInviteWhatToDo =
+      'Se você entrou na conta errada, saia e entre de novo com o seu número '
+      'de WhatsApp. Se é para cadastrar um clube novo, peça o convite a quem '
+      'administra a plataforma: o cadastro só abre com ele.';
 
   /// **Só sai da conta** — não apaga nada. O texto dizia "Desfazer esta
   /// conta", promessa que a tela deixou de cumprir quando a limpeza saiu.

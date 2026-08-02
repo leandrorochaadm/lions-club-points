@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
@@ -73,6 +74,11 @@ class DemoClubRepository implements ClubRepository {
 
   @override
   Future<Result<void>> acceptInvite(InviteSignUp draft) => _ok<void>(null);
+
+  /// Sempre com convite em mãos: sem isto a vitrine mostraria o portão em vez
+  /// do formulário de cadastro, e é o formulário que se quer demonstrar.
+  @override
+  Future<Result<FounderInvite>> founderInvite() => _ok(const FounderInvite(pending: true));
 
   @override
   Future<Result<ClubRegistration>> register({

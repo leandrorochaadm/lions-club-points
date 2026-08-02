@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
@@ -203,6 +204,9 @@ class _SpyRepository implements ClubRepository, ClubAccessRepository {
 
   @override
   Future<Result<Club>> currentClub() async => const Result.success(_club);
+
+  @override
+  Future<Result<FounderInvite>> founderInvite() async => const Result.success(FounderInvite(pending: true));
 
   @override
   Future<Result<Club>> bySlug(String slug) async {

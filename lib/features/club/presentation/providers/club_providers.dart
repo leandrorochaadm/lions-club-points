@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/club/data/datasources/club_remote_dat
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
@@ -106,6 +107,20 @@ Future<List<ClubAccess>> clubAccesses(Ref ref, String clubId) =>
 @riverpod
 Future<InvitePreview> invitePreview(Ref ref, String code) =>
     ref.watch(clubRepositoryProvider).invitePreview(code).unwrap();
+
+/// Se a conta em sessão pode cadastrar clube.
+///
+/// **Repasse puro**: um método, sem decisão e sem composição — o `.unwrap()` é
+/// a fronteira inteira. A decisão está na entidade (`canRegisterClub`), e é ela
+/// que as duas telas consultam.
+///
+/// **Não invalide este provider enquanto o formulário de cadastro estiver
+/// aberto.** O `AsyncView` que o consome semeia a tela; um `invalidate` externo
+/// derrubaria a subárvore levando junto o que a pessoa digitou. O único
+/// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
+/// formulário nenhum chegou a ser montado.
+@riverpod
+Future<FounderInvite> founderInvite(Ref ref) => ref.watch(clubRepositoryProvider).founderInvite().unwrap();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
 @riverpod

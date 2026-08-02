@@ -30,6 +30,17 @@ class ClubRemoteDataSource with RemoteDataSource {
     return InvitePreviewModel.fromJson(row);
   });
 
+  /// Se a conta da sessão tem convite de fundador pendente.
+  ///
+  /// **Devolve `bool`, e não um model.** A função responde `{"pending": true}`
+  /// — um booleano. Um DTO para transportá-lo custaria um arquivo e um
+  /// `.g.dart` versionado sem converter nada que este `as bool` não converta.
+  /// Mesmo caminho de `yearsWithActivity`, que devolve `List<int>`.
+  Future<bool> founderInvite() => run(() async {
+    final row = await _client.rpc<Map<String, dynamic>>('my_founder_invite');
+    return row['pending'] as bool;
+  });
+
   /// Reivindica o convite para a conta da sessão.
   ///
   /// O cargo vai como texto porque no convite de parceiro ele é ignorado: quem

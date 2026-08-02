@@ -1,0 +1,42 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'founder_invite.freezed.dart';
+
+/// O convite de fundador que a conta em sessão tem em mãos — ou a ausência
+/// dele.
+///
+/// **Existe como entidade, e não como `bool` solto, porque a decisão é de
+/// domínio.** "Pode cadastrar clube" é afirmação que continuaria verdadeira no
+/// papel: só funda clube quem recebeu um convite de fundador, reivindicou-o e
+/// ainda não fundou nada com ele. A tela **pergunta** — nunca decide.
+///
+/// **Não carrega o cargo, de propósito.** Ele já foi escolhido no aceite e o
+/// banco o lê da própria linha do convite na hora de cadastrar; nenhuma tela o
+/// exibe. Campo sem consumidor é campo que alguém preenche errado sem ninguém
+/// notar — ele entra quando existir a tela que diga "você vai entrar como
+/// secretário".
+///
+/// **Isto informa, não autoriza.** Quem recusa o cadastro é o banco, em
+/// `register_club`. Esta entidade existe para o aplicativo parar de oferecer o
+/// caminho a quem não pode segui-lo — a pessoa que preenchia sete campos para
+/// só então tomar a recusa.
+@freezed
+abstract class FounderInvite with _$FounderInvite {
+  const factory FounderInvite({
+    /// `false` quando a conta não reivindicou convite de fundador nenhum, e
+    /// também quando o que ela reivindicou já fundou o seu clube.
+    required bool pending,
+  }) = _FounderInvite;
+
+  const FounderInvite._();
+
+  /// A ausência de convite.
+  ///
+  /// Nomeada porque a tela precisa de um objeto para perguntar: `null` não
+  /// responde pergunta nenhuma, e obrigaria cada chamador a lembrar o que
+  /// fazer com ele.
+  static const FounderInvite none = FounderInvite(pending: false);
+
+  /// A pergunta que a tela de cadastro e a tela de conta sem clube fazem.
+  bool get canRegisterClub => pending;
+}

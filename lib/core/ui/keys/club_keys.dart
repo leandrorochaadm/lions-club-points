@@ -50,6 +50,10 @@ abstract final class RegisterClubKeys {
   /// A `SubmitBar` de cadastrar o clube — o botão em si não tem chave própria,
   /// então o teste localiza o `ElevatedButton` descendente desta.
   static const Key submitBar = Key('register-club-submit-bar');
+
+  /// O portão: quem chega sem convite de fundador vê isto no lugar do
+  /// formulário. O teste afirma pela chave que **nenhum** campo foi montado.
+  static const Key noInvite = Key('register-club-no-invite');
 }
 
 /// Chaves do menu do clube (`ClubMenu`).

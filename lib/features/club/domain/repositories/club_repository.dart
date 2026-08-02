@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
@@ -26,6 +27,15 @@ abstract interface class ClubRepository {
   /// mesma transação. No de fundador não cria nada além do carimbo: o clube
   /// ainda não existe, e quem o cria é [register].
   Future<Result<void>> acceptInvite(InviteSignUp draft);
+
+  /// Se a conta da sessão tem um convite de fundador em mãos.
+  ///
+  /// É a mesma condição que [register] vai cobrar no banco, perguntada
+  /// **antes** — para a interface parar de oferecer o cadastro a quem seria
+  /// recusado depois de sete campos preenchidos.
+  ///
+  /// Informa; não autoriza. Quem recusa continua sendo o banco.
+  Future<Result<FounderInvite>> founderInvite();
 
   /// Cadastra o clube de quem já reivindicou um convite de fundador.
   ///
