@@ -1,0 +1,96 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
+
+/// Monta o ranking de um ano a partir das três leituras que ele exige.
+///
+/// **É caso de uso porque compõe** — o critério de guia de convenções: três leituras e
+/// um construtor de entidade no fim. Enquanto isso morava no provider, a
+/// composição estava em `presentation/`, e o provider precisava importar
+/// `club_providers.dart` — a *presentation* de outra feature — para alcançar o
+/// estado do ano. Aqui a dependência é `ClubRepository`, a interface de domínio
+/// dela, que é o que a regra manda.
+///
+/// O que cada leitura traz, e por que nenhuma delas basta sozinha:
+///
+/// 1. **pontuações** — quem concorre e quanto somou. Já vem sem os dirigentes
+///    do ano e sem quem saiu do clube: a elegibilidade é decidida na consulta;
+/// 2. **estado do ano** — aberto, encerrado ou reaberto. É o que vira a faixa
+///    de resultado oficial e o que trava a escrita;
+/// 3. **anos com atividade** — para saber se o ano escolhido teve algum
+///    lançamento. Sem isso, um ano vazio apareceria como quarenta linhas
+///    zeradas em vez do aviso; ver `Ranking.hasActivity`.
+///
+/// Ordem, posição e empate continuam em `Ranking.from` — este caso de uso
+/// junta os dados, não decide o ranking.
+///
+/// **Uma falha em qualquer leitura falha tudo.** Não há ranking parcial: sem o
+/// estado do ano não dá para dizer se o que está na tela é resultado oficial,
+/// e mostrar a lista sem essa informação seria pior do que mostrar o erro.
+class GetClubRanking {
+  const GetClubRanking(this._ranking, this._club);
+
+  final RankingRepository _ranking;
+  final ClubRepository _club;
+
+  /// Ranking do clube da sessão.
+  Future<Result<Ranking>> byClub(String clubId, LionsYear year) => _compose(
+    year: year,
+    scores: () => _ranking.scores(clubId, year),
+    status: () => _club.yearStatus(clubId, year),
+    years: () => _club.yearsWithActivity(clubId),
+  );
+
+  /// Ranking pelo endereço público, sem login. Muda a origem das três
+  /// leituras — a RLS decide o que responde a quem —, nunca a montagem.
+  Future<Result<Ranking>> bySlug(String slug, LionsYear year) => _compose(
+    year: year,
+    scores: () => _ranking.publicScores(slug, year),
+    status: () => _club.publicYearStatus(slug, year),
+    years: () => _club.publicYearsWithActivity(slug),
+  );
+
+  Future<Result<Ranking>> _compose({
+    required LionsYear year,
+    required Future<Result<List<MemberScore>>> Function() scores,
+    required Future<Result<YearStatus>> Function() status,
+    required Future<Result<List<LionsYear>>> Function() years,
+  }) async {
+    final List<MemberScore> apurados;
+    switch (await scores()) {
+      case Failed(:final failure):
+        return Result<Ranking>.failure(failure);
+      case Success(:final value):
+        apurados = value;
+    }
+
+    final YearStatus estado;
+    switch (await status()) {
+      case Failed(:final failure):
+        return Result<Ranking>.failure(failure);
+      case Success(:final value):
+        estado = value;
+    }
+
+    final List<LionsYear> comAtividade;
+    switch (await years()) {
+      case Failed(:final failure):
+        return Result<Ranking>.failure(failure);
+      case Success(:final value):
+        comAtividade = value;
+    }
+
+    return Result<Ranking>.success(
+      Ranking.from(
+        year: year,
+        scores: apurados,
+        status: estado,
+        hasActivity: comAtividade.contains(year),
+      ),
+    );
+  }
+}

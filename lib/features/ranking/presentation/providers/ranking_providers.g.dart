@@ -145,44 +145,85 @@ final class BuildShareTextProvider
 
 String _$buildShareTextHash() => r'6879826b7f0ccf6e2d3f8ba17e84e5369f52641b';
 
+@ProviderFor(getClubRanking)
+final getClubRankingProvider = GetClubRankingProvider._();
+
+final class GetClubRankingProvider
+    extends $FunctionalProvider<GetClubRanking, GetClubRanking, GetClubRanking>
+    with $Provider<GetClubRanking> {
+  GetClubRankingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'getClubRankingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$getClubRankingHash();
+
+  @$internal
+  @override
+  $ProviderElement<GetClubRanking> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GetClubRanking create(Ref ref) {
+    return getClubRanking(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GetClubRanking value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GetClubRanking>(value),
+    );
+  }
+}
+
+String _$getClubRankingHash() => r'a4c2923238cb30b00dde8f0226f3f32c3793ee4e';
+
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações, o estado do ano e a lista de anos com
-/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-/// aparece no widget.
+/// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+/// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+/// regras aparece aqui nem no widget.
 ///
-/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+/// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+/// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+/// derruba a família inteira. O `close_year_page` invalida também o
+/// `yearStatusProvider`, que outras telas leem por conta própria.
 
 @ProviderFor(clubRanking)
 final clubRankingProvider = ClubRankingFamily._();
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações, o estado do ano e a lista de anos com
-/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-/// aparece no widget.
+/// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+/// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+/// regras aparece aqui nem no widget.
 ///
-/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+/// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+/// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+/// derruba a família inteira. O `close_year_page` invalida também o
+/// `yearStatusProvider`, que outras telas leem por conta própria.
 
 final class ClubRankingProvider
     extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
     with $FutureModifier<Ranking>, $FutureProvider<Ranking> {
   /// Ranking do clube logado.
   ///
-  /// O provider busca as pontuações, o estado do ano e a lista de anos com
-  /// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-  /// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-  /// aparece no widget.
+  /// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+  /// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+  /// regras aparece aqui nem no widget.
   ///
-  /// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-  /// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-  /// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+  /// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+  /// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+  /// derruba a família inteira. O `close_year_page` invalida também o
+  /// `yearStatusProvider`, que outras telas leem por conta própria.
   ClubRankingProvider._({
     required ClubRankingFamily super.from,
     required (String, LionsYear) super.argument,
@@ -226,18 +267,18 @@ final class ClubRankingProvider
   }
 }
 
-String _$clubRankingHash() => r'15ca43a969c16a1428bb63732798a5ae6e472cf6';
+String _$clubRankingHash() => r'330dd902fbf33dd9d12cae83a648329e2372f750';
 
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações, o estado do ano e a lista de anos com
-/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-/// aparece no widget.
+/// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+/// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+/// regras aparece aqui nem no widget.
 ///
-/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+/// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+/// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+/// derruba a família inteira. O `close_year_page` invalida também o
+/// `yearStatusProvider`, que outras telas leem por conta própria.
 
 final class ClubRankingFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
@@ -252,14 +293,14 @@ final class ClubRankingFamily extends $Family
 
   /// Ranking do clube logado.
   ///
-  /// O provider busca as pontuações, o estado do ano e a lista de anos com
-  /// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-  /// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-  /// aparece no widget.
+  /// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+  /// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+  /// regras aparece aqui nem no widget.
   ///
-  /// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-  /// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-  /// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+  /// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+  /// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+  /// derruba a família inteira. O `close_year_page` invalida também o
+  /// `yearStatusProvider`, que outras telas leem por conta própria.
 
   ClubRankingProvider call(String clubId, LionsYear year) =>
       ClubRankingProvider._(argument: (clubId, year), from: this);
@@ -322,7 +363,7 @@ final class PublicRankingProvider
   }
 }
 
-String _$publicRankingHash() => r'b073c71a1392347cebca5154cb23fcd780cba14b';
+String _$publicRankingHash() => r'57a4903a9f16140676af1a16eb01cb246eb1af4b';
 
 /// Ranking pelo endereço público, sem login.
 

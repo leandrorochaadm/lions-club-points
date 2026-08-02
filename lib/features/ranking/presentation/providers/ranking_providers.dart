@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/get_club_ranking.dart';
 import 'package:lions_club_points/features/ranking/data/repositories/ranking_repository_impl.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
@@ -22,42 +23,30 @@ RankingRepository rankingRepository(Ref ref) => RankingRepositoryImpl(ref.watch(
 @riverpod
 BuildShareText buildShareText(Ref ref) => const BuildShareText();
 
+@riverpod
+GetClubRanking getClubRanking(Ref ref) => GetClubRanking(
+  ref.watch(rankingRepositoryProvider),
+  ref.watch(clubRepositoryProvider),
+);
+
 /// Ranking do clube logado.
 ///
-/// O provider busca as pontuações, o estado do ano e a lista de anos com
-/// atividade; **quem decide ordem, posição e o que fazer quando não há lista é
-/// o domínio**, em `Ranking.from` e em `Ranking.blank`. Nenhuma dessas regras
-/// aparece no widget.
+/// Repasse puro para [GetClubRanking]: é lá que as três leituras se juntam, e
+/// em `Ranking.from` que ordem, posição e empate se decidem. Nenhuma dessas
+/// regras aparece aqui nem no widget.
 ///
-/// **Atenção ao crescer daqui.** São três leituras e um construtor de entidade
-/// no fim: pelo critério de guia de convenções isso já é composição, e um quarto dado
-/// torna a extração de um `GetClubRanking` obrigatória, não opcional.
+/// **Atualiza por invalidação explícita, não por cascata.** Toda tela que
+/// escreve chama `ref.invalidate(clubRankingProvider)` sem argumento, o que
+/// derruba a família inteira. O `close_year_page` invalida também o
+/// `yearStatusProvider`, que outras telas leem por conta própria.
 @riverpod
-Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) async {
-  final scores = await ref.watch(rankingRepositoryProvider).scores(clubId, year).unwrap();
-  final status = await ref.watch(yearStatusProvider(clubId, year).future);
-  final years = await ref.watch(clubYearsProvider(clubId).future);
-  return Ranking.from(
-    year: year,
-    scores: scores,
-    status: status,
-    hasActivity: years.contains(year),
-  );
-}
+Future<Ranking> clubRanking(Ref ref, String clubId, LionsYear year) =>
+    ref.watch(getClubRankingProvider).byClub(clubId, year).unwrap();
 
 /// Ranking pelo endereço público, sem login.
 @riverpod
-Future<Ranking> publicRanking(Ref ref, String slug, LionsYear year) async {
-  final scores = await ref.watch(rankingRepositoryProvider).publicScores(slug, year).unwrap();
-  final status = await ref.watch(publicYearStatusProvider(slug, year).future);
-  final years = await ref.watch(publicClubYearsProvider(slug).future);
-  return Ranking.from(
-    year: year,
-    scores: scores,
-    status: status,
-    hasActivity: years.contains(year),
-  );
-}
+Future<Ranking> publicRanking(Ref ref, String slug, LionsYear year) =>
+    ref.watch(getClubRankingProvider).bySlug(slug, year).unwrap();
 
 /// Extrato de qualquer associado — inclusive dirigentes e quem saiu do clube.
 /// Só com sessão.
