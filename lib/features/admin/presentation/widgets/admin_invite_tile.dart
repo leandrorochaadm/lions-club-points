@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -89,8 +89,7 @@ class AdminInviteTile extends ConsumerWidget {
       link: Routes.toInvite(AppConfig.publicHost, invite.code),
       expiresAt: invite.expiresAt,
     );
-    await Clipboard.setData(ClipboardData(text: message));
-    if (context.mounted) showDone(context, S.founderInviteCopied);
+    await copyToClipboard(context, message, successMessage: S.founderInviteCopied);
   }
 
   Future<void> _revoke(BuildContext context, WidgetRef ref) async {

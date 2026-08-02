@@ -74,11 +74,18 @@ Future<void> showInviteCreatedDialog(
           ),
           ElevatedButton.icon(
             key: InviteCreatedDialogKeys.copyButton,
+            // Sem `copyToClipboard`, pelo mesmo motivo de
+            // `access_created_dialog`: o link já está impresso acima. O
+            // `catch` existe para a recusa não levar junto o `pop`.
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: message));
-              if (context.mounted) {
-                showDone(context, S.inviteCopied);
-                Navigator.of(context).pop();
+              try {
+                await Clipboard.setData(ClipboardData(text: message));
+                if (context.mounted) {
+                  showDone(context, S.inviteCopied);
+                  Navigator.of(context).pop();
+                }
+              } on Object {
+                if (context.mounted) showDone(context, S.copyStillBlocked);
               }
             },
             icon: const Icon(Icons.copy),

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
@@ -127,18 +127,21 @@ class AdminAccessSection extends ConsumerWidget {
     switch (result) {
       case Success(value: final invite):
         const buildMessage = BuildInviteMessage();
-        await Clipboard.setData(
-          ClipboardData(
-            text: buildMessage(
-              role: invite.role,
-              clubName: detail.club.name,
-              link: Routes.toInvite(AppConfig.publicHost, invite.code),
-              expiresAt: invite.expiresAt,
-            ),
-          ),
-        );
+        // **A invalidação vem antes da cópia, e a ordem é o conserto.** O
+        // convite já existe no banco neste ponto; deixar a atualização da tela
+        // depender do que acontece na área de transferência é o que fazia a
+        // lista mentir quando o navegador recusava.
         ref.invalidate(adminClubDetailProvider(clubId));
-        if (context.mounted) showDone(context, S.inviteCopied);
+        await copyToClipboard(
+          context,
+          buildMessage(
+            role: invite.role,
+            clubName: detail.club.name,
+            link: Routes.toInvite(AppConfig.publicHost, invite.code),
+            expiresAt: invite.expiresAt,
+          ),
+          successMessage: S.inviteCopied,
+        );
       case Failed(:final failure):
         showDone(context, failure.message);
     }

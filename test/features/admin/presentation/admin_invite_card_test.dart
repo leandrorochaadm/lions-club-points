@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,6 +138,42 @@ void main() {
 
     expect(find.text(const NetworkFailure().message), findsOneWidget);
     expect(copiado(), isNull);
+  });
+
+  testWidgets('navegador que recusa a cópia não faz o convite sumir', (tester) async {
+    // **É o defeito que este bloco existe para travar.** O convite já está no
+    // banco quando a cópia é tentada; a `PlatformException` escapava e levava
+    // junto o `ref.invalidate` e a mensagem. O administrador via a tela igual
+    // ao que estava antes e emitia de novo — e o código do primeiro convite,
+    // que não aparece em lugar nenhum, ficava perdido para sempre.
+    final repo = FakeAdminRepository(clubs: [clubeModelo]);
+    await pumpApp(tester, const AdminPage(), container: _container(repo));
+    await tester.pumpAndSettle();
+
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          throw PlatformException(code: 'copy_fail');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final antes = repo.listInvitesCalls;
+
+    await abrirEEmitir(tester, 'Lions Guajará-Mirim');
+
+    // O código continua alcançável, e selecionável.
+    final texto = tester.widget<SelectableText>(find.byKey(CopyKeys.manualText));
+    expect(texto.data, contains('LIONS-NOVO02'));
+    // E a lista foi recarregada apesar da recusa — é o que a ordem conserta.
+    expect(repo.listInvitesCalls, greaterThan(antes));
   });
 
   testWidgets('desistir do diálogo não emite', (tester) async {

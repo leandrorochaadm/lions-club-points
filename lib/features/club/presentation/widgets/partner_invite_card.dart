@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -8,6 +7,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
@@ -58,8 +58,7 @@ class _Card extends ConsumerWidget {
       link: Routes.toInvite(AppConfig.publicHost, current.code),
       expiresAt: current.expiresAt,
     );
-    await Clipboard.setData(ClipboardData(text: message));
-    if (context.mounted) showDone(context, S.inviteCopied);
+    await copyToClipboard(context, message, successMessage: S.inviteCopied);
   }
 
   Future<void> _issue(BuildContext context, WidgetRef ref) async {

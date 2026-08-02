@@ -80,11 +80,20 @@ Future<void> showAccessCreatedDialog(
           ),
           ElevatedButton.icon(
             key: AccessCreatedDialogKeys.copyButton,
+            // Aqui **não** se usa `copyToClipboard`: o socorro dele é abrir um
+            // diálogo com o texto à vista, e o texto já está à vista neste
+            // diálogo. O que faltava era não engolir a recusa — sem o `catch`,
+            // a exceção levava junto o `pop` e a mensagem, e o botão parecia
+            // não fazer nada.
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: message));
-              if (context.mounted) {
-                showDone(context, S.accessMessageCopied);
-                Navigator.of(context).pop();
+              try {
+                await Clipboard.setData(ClipboardData(text: message));
+                if (context.mounted) {
+                  showDone(context, S.accessMessageCopied);
+                  Navigator.of(context).pop();
+                }
+              } on Object {
+                if (context.mounted) showDone(context, S.copyStillBlocked);
               }
             },
             icon: const Icon(Icons.copy),

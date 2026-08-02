@@ -938,13 +938,14 @@ void main() {
       await tester.tap(find.byKey(RankingKeys.copyButton));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Não foi possível copiar. Selecione o texto do ranking e copie '
-          'manualmente.',
-        ),
-        findsOneWidget,
-      );
+      // **Mudou o desfecho, e para melhor.** Antes saía um aviso dizendo para
+      // selecionar o texto do ranking — que não está na tela em forma copiável:
+      // ele é uma lista de widgets, não o texto montado para o WhatsApp. A
+      // orientação era impossível de seguir. Agora `copyToClipboard` abre o
+      // diálogo com o texto pronto e selecionável.
+      expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
+      final texto = tester.widget<SelectableText>(find.byKey(CopyKeys.manualText));
+      expect(texto.data, contains('Maria Silva'));
     });
 
     testWidgets('nova reunião criada com sucesso leva direto à presença', (

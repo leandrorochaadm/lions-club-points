@@ -63,6 +63,17 @@ abstract final class CatalogPageKeys {
   static Key rowMenu(String id) => Key('catalog-page-row-menu-$id');
 }
 
+/// Chaves de `copyToClipboard` — o socorro quando o navegador recusa a cópia.
+abstract final class CopyKeys {
+  static const Key manualDialog = Key('copy-manual-dialog');
+
+  /// O texto selecionável. É a última saída se o botão falhar de novo, e por
+  /// isso tem chave própria: o teste precisa provar que ele está lá.
+  static const Key manualText = Key('copy-manual-text');
+  static const Key manualCopy = Key('copy-manual-copy');
+  static const Key manualClose = Key('copy-manual-close');
+}
+
 /// Chaves de `InstallBanner`.
 abstract final class InstallBannerKeys {
   static const Key install = Key('install-banner-install');

@@ -69,6 +69,20 @@ abstract final class S {
       'Não foi possível copiar. Selecione o texto do ranking e copie '
       'manualmente.';
 
+  static const String close = 'Fechar';
+
+  /// Diálogo de `copyToClipboard`, quando o navegador recusa a cópia.
+  ///
+  /// O título não diz "erro": não houve erro nenhum do lado do sistema, e
+  /// chamar assim faria o administrador procurar defeito. Diz o que fazer.
+  static const String copyBlockedTitle = 'Copie o texto abaixo';
+  static const String copyBlockedMessage =
+      'O navegador não deixou copiar sozinho. Toque em Copiar, ou selecione o '
+      'texto e copie à mão.';
+
+  /// Segunda recusa, já com o texto à vista — resta a seleção manual.
+  static const String copyStillBlocked = 'O navegador recusou de novo. Selecione o texto e copie à mão.';
+
   /// Ranking sem nenhuma linha.
   ///
   /// O título fala de **associado**, não de atividade: a lista traz todos os

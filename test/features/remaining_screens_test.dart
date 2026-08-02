@@ -489,13 +489,10 @@ void main() {
       await tester.tap(find.byKey(RankingKeys.copyButton));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Não foi possível copiar. Selecione o texto do ranking e copie '
-          'manualmente.',
-        ),
-        findsOneWidget,
-      );
+      // O texto do ranking agora vai para o diálogo de `copyToClipboard`, em
+      // vez de virar um aviso mandando selecionar algo que não está na tela.
+      expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
+      expect(find.byKey(CopyKeys.manualText), findsOneWidget);
     });
 
     testWidgets('nova reunião cria a atividade com tipo padrão e data de hoje', (

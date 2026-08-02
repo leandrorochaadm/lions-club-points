@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
@@ -65,9 +65,11 @@ class AdminInviteCard extends ConsumerWidget {
           // os dois relógios discordarem.
           expiresAt: invite.expiresAt,
         );
-        await Clipboard.setData(ClipboardData(text: message));
+        // Antes da cópia, pelo mesmo motivo de `admin_access_section`: o
+        // convite existe no banco, e a lista tem de mostrá-lo mesmo que o
+        // navegador recuse a área de transferência.
         ref.invalidate(adminInvitesProvider);
-        if (context.mounted) showDone(context, S.founderInviteCopied);
+        await copyToClipboard(context, message, successMessage: S.founderInviteCopied);
       case Failed(:final failure):
         showDone(context, failure.message);
     }

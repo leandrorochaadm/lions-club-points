@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
@@ -11,6 +10,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -112,10 +112,11 @@ class _Identification extends StatelessWidget {
   }
 
   Future<void> _copyLink(BuildContext context, String slug) async {
-    await Clipboard.setData(
-      ClipboardData(text: Routes.shareLink(AppConfig.publicHost, slug)),
+    await copyToClipboard(
+      context,
+      Routes.shareLink(AppConfig.publicHost, slug),
+      successMessage: S.adminLinkCopied,
     );
-    if (context.mounted) showDone(context, S.adminLinkCopied);
   }
 }
 

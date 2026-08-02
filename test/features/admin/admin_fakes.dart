@@ -46,8 +46,19 @@ class FakeAdminRepository implements AdminRepository {
   @override
   Future<Result<List<AdminClub>>> listClubs() async => Result<List<AdminClub>>.success(clubs);
 
+  /// Quantas vezes a lista foi buscada.
+  ///
+  /// É como se prova que o `ref.invalidate` aconteceu. Importa porque ele
+  /// vinha **depois** da cópia: quando o navegador recusava a área de
+  /// transferência, a exceção o levava junto e a lista não mostrava o convite
+  /// que acabara de ser criado.
+  int listInvitesCalls = 0;
+
   @override
-  Future<Result<List<AdminInvite>>> listFounderInvites() async => Result<List<AdminInvite>>.success(invites);
+  Future<Result<List<AdminInvite>>> listFounderInvites() async {
+    listInvitesCalls++;
+    return Result<List<AdminInvite>>.success(invites);
+  }
 
   @override
   Future<Result<AdminClubDetail>> clubDetail(String clubId) async => detail == null

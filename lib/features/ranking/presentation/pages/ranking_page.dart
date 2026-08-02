@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -10,6 +9,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
@@ -20,8 +20,8 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
-import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
@@ -370,13 +370,11 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
       updatedAt: ref.read(nowProvider),
     );
     // O navegador pode recusar a área de transferência (permissão negada,
-    // contexto não seguro). Não é falha de domínio: não há `Result` aqui, e o
-    // usuário precisa saber que resta copiar à mão.
-    try {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) showDone(context, S.copiedToClipboard);
-    } on Object {
-      if (mounted) showDone(context, S.copyFailed);
+    // contexto não seguro). Quem trata é `copyToClipboard`, que também mostra o
+    // texto para copiar à mão — antes daqui saía só um aviso, e o ranking
+    // ficava fora de alcance.
+    if (mounted) {
+      await copyToClipboard(context, text, successMessage: S.copiedToClipboard);
     }
   }
 
