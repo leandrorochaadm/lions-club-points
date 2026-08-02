@@ -6,7 +6,9 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
+import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
@@ -98,153 +100,185 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final invite = ref.watch(founderInviteProvider);
+
+    // O envio só existe onde há formulário: sem convite não há barra, e é o
+    // que impede o botão de aparecer sozinho sobre a mensagem do portão.
+    final canRegister = invite.value?.canRegisterClub ?? false;
 
     return AppScaffold(
       title: S.registerMyClub,
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
-          children: [
-            TextFormField(
-              key: RegisterClubKeys.nameField,
-              controller: _name,
-              decoration: const InputDecoration(labelText: S.clubName),
-              textCapitalization: TextCapitalization.words,
-              validator: Validators.required,
-            ),
-            const SizedBox(height: AppTheme.space16),
-            TextFormField(
-              key: RegisterClubKeys.cnpjField,
-              controller: _cnpj,
-              decoration: InputDecoration(
-                labelText: S.cnpj,
-                hintText: S.cnpjHint,
-                errorText: _cnpjError,
+      // **`AsyncView` aqui é o caso permitido**: ele resolve o carregamento
+      // inicial, antes de existir formulário. Depois que a pessoa começa a
+      // digitar, nada mais o faz voltar — o convite não é semente de campo
+      // nenhum, e o único `invalidate` é o `onRetry`, que só existe no ramo de
+      // erro, onde formulário nenhum chegou a ser montado. Um `invalidate`
+      // externo derrubaria a subárvore levando junto o que foi digitado.
+      body: AsyncView(
+        value: invite,
+        onRetry: () => ref.invalidate(founderInviteProvider),
+        data: (invite) => invite.canRegisterClub
+            ? _form(context)
+            // O portão. Quem chega sem convite lê isto **no lugar** do
+            // formulário — e não depois de preencher os sete campos para
+            // tomar a recusa do banco no fim.
+            : const EmptyView(
+                key: RegisterClubKeys.noInvite,
+                icon: Icons.mail_lock_outlined,
+                title: S.registerClubNeedsInviteTitle,
+                hint: S.registerClubNeedsInviteHint,
               ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [Masks.cnpj],
-              // O aviso sai assim que a pessoa mexe no número. Preso até o
-              // próximo envio, ele acusa de errado o que já foi corrigido.
-              onChanged: (_) {
-                if (_cnpjError != null) setState(() => _cnpjError = null);
-              },
-              validator: Validators.cnpj,
-            ),
-            const SizedBox(height: AppTheme.space16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    key: RegisterClubKeys.cityField,
-                    controller: _city,
-                    decoration: const InputDecoration(labelText: S.city),
-                    textCapitalization: TextCapitalization.words,
-                    validator: Validators.required,
-                  ),
-                ),
-                const SizedBox(width: AppTheme.space12),
-                Expanded(
-                  child: TextFormField(
-                    key: RegisterClubKeys.stateField,
-                    controller: _state,
-                    decoration: InputDecoration(
-                      labelText: S.state,
-                      errorText: _stateError,
-                    ),
-                    maxLength: 2,
-                    textCapitalization: TextCapitalization.characters,
-                    onChanged: (_) {
-                      if (_stateError != null) {
-                        setState(() => _stateError = null);
-                      }
-                    },
-                    validator: Validators.required,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: RegisterClubKeys.divisionField,
-                    controller: _division,
-                    decoration: const InputDecoration(labelText: S.division),
-                    textCapitalization: TextCapitalization.characters,
-                    validator: Validators.required,
-                  ),
-                ),
-                const SizedBox(width: AppTheme.space12),
-                Expanded(
-                  child: TextFormField(
-                    key: RegisterClubKeys.districtField,
-                    controller: _district,
-                    decoration: const InputDecoration(labelText: S.district),
-                    textCapitalization: TextCapitalization.characters,
-                    validator: Validators.required,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.space16),
-            TextFormField(
-              key: RegisterClubKeys.addressField,
-              controller: _address,
-              decoration: const InputDecoration(labelText: S.fullAddress),
-              textCapitalization: TextCapitalization.words,
-              validator: Validators.required,
-            ),
-            const SizedBox(height: AppTheme.space24),
-            Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),
-          ],
-        ),
       ),
-      bottomBar: SubmitBar(
-        key: RegisterClubKeys.submitBar,
-        label: S.registerAndStart,
-        state: _submitting,
-        onSubmit: _submit,
-        // Falha que aponta campo não vira faixa: destaca o campo.
-        //
-        // **Só CNPJ e UF.** A tabela do clube tem duas colunas únicas — CNPJ e
-        // slug —, e aceitar qualquer campo aqui marcaria de vermelho um dado
-        // correto. O que a tela não conhece volta para a faixa, com o texto
-        // genérico: dizer qual dado colidiu revelaria o cadastro de outro
-        // clube a quem só está preenchendo um formulário.
-        onFieldError: (failure) {
-          switch (failure.field) {
-            case 'cnpj':
-              setState(() => _cnpjError = failure.message);
-            case ClubDraftFields.state:
-              setState(() => _stateError = failure.message);
-            // Campo que esta tela não tem — a faixa mostra a mensagem.
-            default:
-              return false;
-          }
-          return true;
-        },
-        onSuccess: () async {
-          ref.invalidate(currentClubProvider);
-          final registered = _registered;
-          // O fundador precisa sair daqui com o convite do outro dirigente na
-          // mão. Sem esta parada, ele cai no ranking e não descobre sozinho que
-          // existe um convite a copiar.
-          if (registered != null) {
-            await showInviteCreatedDialog(
-              context,
-              ref,
-              invite: registered.partnerInvite,
-              clubName: registered.club.name,
-            );
-          }
-          if (context.mounted) context.go(Routes.club);
-        },
+      bottomBar: canRegister ? _submitBar(context) : null,
+    );
+  }
+
+  Widget _form(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        children: [
+          TextFormField(
+            key: RegisterClubKeys.nameField,
+            controller: _name,
+            decoration: const InputDecoration(labelText: S.clubName),
+            textCapitalization: TextCapitalization.words,
+            validator: Validators.required,
+          ),
+          const SizedBox(height: AppTheme.space16),
+          TextFormField(
+            key: RegisterClubKeys.cnpjField,
+            controller: _cnpj,
+            decoration: InputDecoration(
+              labelText: S.cnpj,
+              hintText: S.cnpjHint,
+              errorText: _cnpjError,
+            ),
+            keyboardType: TextInputType.number,
+            inputFormatters: [Masks.cnpj],
+            // O aviso sai assim que a pessoa mexe no número. Preso até o
+            // próximo envio, ele acusa de errado o que já foi corrigido.
+            onChanged: (_) {
+              if (_cnpjError != null) setState(() => _cnpjError = null);
+            },
+            validator: Validators.cnpj,
+          ),
+          const SizedBox(height: AppTheme.space16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  key: RegisterClubKeys.cityField,
+                  controller: _city,
+                  decoration: const InputDecoration(labelText: S.city),
+                  textCapitalization: TextCapitalization.words,
+                  validator: Validators.required,
+                ),
+              ),
+              const SizedBox(width: AppTheme.space12),
+              Expanded(
+                child: TextFormField(
+                  key: RegisterClubKeys.stateField,
+                  controller: _state,
+                  decoration: InputDecoration(
+                    labelText: S.state,
+                    errorText: _stateError,
+                  ),
+                  maxLength: 2,
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: (_) {
+                    if (_stateError != null) {
+                      setState(() => _stateError = null);
+                    }
+                  },
+                  validator: Validators.required,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: RegisterClubKeys.divisionField,
+                  controller: _division,
+                  decoration: const InputDecoration(labelText: S.division),
+                  textCapitalization: TextCapitalization.characters,
+                  validator: Validators.required,
+                ),
+              ),
+              const SizedBox(width: AppTheme.space12),
+              Expanded(
+                child: TextFormField(
+                  key: RegisterClubKeys.districtField,
+                  controller: _district,
+                  decoration: const InputDecoration(labelText: S.district),
+                  textCapitalization: TextCapitalization.characters,
+                  validator: Validators.required,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.space16),
+          TextFormField(
+            key: RegisterClubKeys.addressField,
+            controller: _address,
+            decoration: const InputDecoration(labelText: S.fullAddress),
+            textCapitalization: TextCapitalization.words,
+            validator: Validators.required,
+          ),
+          const SizedBox(height: AppTheme.space24),
+          Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),
+        ],
       ),
     );
   }
+
+  Widget _submitBar(BuildContext context) => SubmitBar(
+    key: RegisterClubKeys.submitBar,
+    label: S.registerAndStart,
+    state: _submitting,
+    onSubmit: _submit,
+    // Falha que aponta campo não vira faixa: destaca o campo.
+    //
+    // **Só CNPJ e UF.** A tabela do clube tem duas colunas únicas — CNPJ e
+    // slug —, e aceitar qualquer campo aqui marcaria de vermelho um dado
+    // correto. O que a tela não conhece volta para a faixa, com o texto
+    // genérico: dizer qual dado colidiu revelaria o cadastro de outro
+    // clube a quem só está preenchendo um formulário.
+    onFieldError: (failure) {
+      switch (failure.field) {
+        case 'cnpj':
+          setState(() => _cnpjError = failure.message);
+        case ClubDraftFields.state:
+          setState(() => _stateError = failure.message);
+        // Campo que esta tela não tem — a faixa mostra a mensagem.
+        default:
+          return false;
+      }
+      return true;
+    },
+    onSuccess: () async {
+      ref.invalidate(currentClubProvider);
+      final registered = _registered;
+      // O fundador precisa sair daqui com o convite do outro dirigente na
+      // mão. Sem esta parada, ele cai no ranking e não descobre sozinho que
+      // existe um convite a copiar.
+      if (registered != null) {
+        await showInviteCreatedDialog(
+          context,
+          ref,
+          invite: registered.partnerInvite,
+          clubName: registered.club.name,
+        );
+      }
+      if (context.mounted) context.go(Routes.club);
+    },
+  );
 }

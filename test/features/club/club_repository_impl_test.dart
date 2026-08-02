@@ -20,7 +20,60 @@ class _NotFoundSource implements ClubRemoteDataSource {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
+/// Datasource que responde a pergunta do convite — e só ela.
+class _FounderInviteSource implements ClubRemoteDataSource {
+  const _FounderInviteSource(this._pending);
+
+  final bool _pending;
+
+  @override
+  Future<bool> founderInvite() async => _pending;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
+/// Datasource sem rede — a falha que mais importa neste caminho.
+class _OfflineSource implements ClubRemoteDataSource {
+  const _OfflineSource();
+
+  @override
+  Future<bool> founderInvite() async => throw const NetworkException();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
 void main() {
+  group('convite de fundador', () {
+    test('o booleano da RPC vira entidade de domínio', () async {
+      // A conversão é desta camada: o datasource devolve `bool` porque a
+      // função responde `{"pending": true}`, e quem monta a entidade é aqui.
+      final comConvite = await const ClubRepositoryImpl(
+        _FounderInviteSource(true),
+      ).founderInvite();
+      final semConvite = await const ClubRepositoryImpl(
+        _FounderInviteSource(false),
+      ).founderInvite();
+
+      expect(comConvite.valueOrNull?.canRegisterClub, isTrue);
+      expect(semConvite.valueOrNull?.canRegisterClub, isFalse);
+    });
+
+    test('sem rede é falha tipada, nunca "não tem convite"', () async {
+      // **A distinção que impede o portão de prender quem tem direito.** Se a
+      // queda de rede virasse `pending: false`, o fundador legítimo leria que
+      // o convite dele não existe e iria procurar o administrador.
+      final result = await const ClubRepositoryImpl(
+        _OfflineSource(),
+      ).founderInvite();
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+  });
+
   group('sessão sem clube', () {
     test('o clube da sessão vira NoClubForAccount, não NotFound', () async {
       // A mesma exceção do datasource precisa dar falhas diferentes conforme a

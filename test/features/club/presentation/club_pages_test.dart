@@ -18,6 +18,7 @@ import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
@@ -317,7 +318,15 @@ void main() {
       await pumpApp(
         tester,
         const RegisterClubPage(),
-        container: ProviderContainer(),
+        // Sem convite em mãos a tela mostra o portão, e nenhum campo é
+        // montado — o que este teste afirma é sobre o formulário.
+        container: ProviderContainer(
+          overrides: [
+            founderInviteProvider.overrideWith(
+              (ref) async => const FounderInvite(pending: true),
+            ),
+          ],
+        ),
         size: const Size(360, 2400),
       );
       await tester.pumpAndSettle();
@@ -337,6 +346,9 @@ void main() {
           const RegisterClubPage(),
           container: ProviderContainer(
             overrides: [
+              founderInviteProvider.overrideWith(
+                (ref) async => const FounderInvite(pending: true),
+              ),
               registerClubProvider.overrideWithValue(
                 RegisterClub(repo, SlugGenerator()),
               ),
@@ -371,6 +383,9 @@ void main() {
         const RegisterClubPage(),
         container: ProviderContainer(
           overrides: [
+            founderInviteProvider.overrideWith(
+              (ref) async => const FounderInvite(pending: true),
+            ),
             registerClubProvider.overrideWithValue(
               RegisterClub(_DuplicateRegisterClub(), SlugGenerator()),
             ),
@@ -408,6 +423,9 @@ void main() {
         const RegisterClubPage(),
         container: ProviderContainer(
           overrides: [
+            founderInviteProvider.overrideWith(
+              (ref) async => const FounderInvite(pending: true),
+            ),
             registerClubProvider.overrideWithValue(
               RegisterClub(_NetworkFailRegisterClub(), SlugGenerator()),
             ),
@@ -435,6 +453,9 @@ void main() {
         const RegisterClubPage(),
         container: ProviderContainer(
           overrides: [
+            founderInviteProvider.overrideWith(
+              (ref) async => const FounderInvite(pending: true),
+            ),
             registerClubProvider.overrideWithValue(
               RegisterClub(_DuplicateRegisterClub(), SlugGenerator()),
             ),
@@ -459,6 +480,9 @@ void main() {
         const RegisterClubPage(),
         container: ProviderContainer(
           overrides: [
+            founderInviteProvider.overrideWith(
+              (ref) async => const FounderInvite(pending: true),
+            ),
             registerClubProvider.overrideWithValue(
               RegisterClub(repo, SlugGenerator()),
             ),
@@ -484,6 +508,9 @@ void main() {
       // existe um convite a copiar e mandar.
       final container = ProviderContainer(
         overrides: [
+          founderInviteProvider.overrideWith(
+            (ref) async => const FounderInvite(pending: true),
+          ),
           registerClubProvider.overrideWithValue(
             RegisterClub(_SuccessRegisterClub(), SlugGenerator()),
           ),
