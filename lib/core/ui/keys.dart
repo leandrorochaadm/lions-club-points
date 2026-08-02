@@ -16,6 +16,7 @@
 library;
 
 export 'keys/activity_keys.dart';
+export 'keys/admin_keys.dart';
 export 'keys/auth_keys.dart';
 export 'keys/bonus_keys.dart';
 export 'keys/club_keys.dart';

@@ -4,7 +4,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
+import 'package:lions_club_points/core/ui/keys/admin_keys.dart';
 import 'package:lions_club_points/features/admin/data/admin_repository.dart';
 import 'package:lions_club_points/features/admin/presentation/admin_page.dart';
 

@@ -210,7 +210,14 @@ abstract final class S {
   static const String inviteInvalid =
       'Este convite não é válido. Confira se abriu o link que você recebeu, '
       'ou peça um novo.';
-  static const String inviteExpired = 'Este convite venceu. Peça um novo a quem enviou o link.';
+
+  /// **"para você" no fim não é enfeite.** O convite de parceiro vem do outro
+  /// dirigente, que a pessoa conhece; o de fundação vem do administrador da
+  /// plataforma, que ela não sabe como alcançar. A tela não distingue os dois —
+  /// `invite_preview` não devolve o tipo no estado vencido, de propósito —,
+  /// então a frase precisa servir aos dois casos. O rodapé com
+  /// [inviteNoCode] completa para quem não sabe a quem recorrer.
+  static const String inviteExpired = 'Este convite venceu. Peça um novo a quem enviou o link para você.';
   static const String inviteAlreadyUsed =
       'Este convite já foi usado. Se o acesso é seu, entre com o seu WhatsApp '
       'e a sua senha.';
@@ -470,6 +477,63 @@ abstract final class S {
 
   /// '3 clubes'
   static String clubsCount(int count) => count == 1 ? '1 clube' : '$count clubes';
+
+  // ── Administração — convites de fundação ─────────────────────────────────
+  static const String founderInvitesTitle = 'Convites de fundação';
+  static const String founderInvitesHint =
+      'O convite é o único caminho para um clube novo entrar na plataforma. '
+      'Vale por 30 dias.';
+  static const String newFounderInvite = 'Emitir convite';
+  static const String founderNoteLabel = 'Para quem é este convite';
+  static const String founderNoteHint = 'Ex.: Lions Ji-Paraná — falei com o Carlos';
+  static const String founderNoteRequired = 'Escreva para quem é o convite.';
+  static const String founderInvitesEmpty = 'Nenhum convite emitido ainda.';
+  static const String founderInviteCopied = 'Convite copiado. Cole no WhatsApp.';
+  static const String revokeFounderInvite = 'Cancelar convite';
+  static const String revokeFounderInviteWarning =
+      'O código deixa de funcionar. Quem já recebeu o link não conseguirá mais '
+      'cadastrar o clube.';
+
+  /// Estado do convite, sempre **em palavra** — nunca só em cor.
+  static const String founderPending = 'Aguardando';
+  static const String founderExpired = 'Vencido';
+  static const String founderRevoked = 'Cancelado';
+  static const String founderClaimed = 'Aceito, clube ainda não cadastrado';
+
+  static String founderFounded(String clubName) => 'Cadastrou $clubName';
+
+  static String founderExpiresOn(String date) => 'Vence em $date';
+
+  // ── Administração — detalhe do clube ─────────────────────────────────────
+  static const String adminClubTitle = 'Clube';
+  static const String adminAccessesTitle = 'QUEM TEM ACESSO';
+  static const String adminNoAccess = 'Cargo vago.';
+  static const String adminInvitePartner = 'Emitir convite para este cargo';
+  static const String adminReissuePartner = 'Emitir outro convite';
+  static const String adminPartnerInvitePending = 'Há um convite aguardando aceite para este cargo.';
+  static const String adminPartnerInviteReplaced = 'O convite anterior deixa de valer.';
+  static const String adminClubDataTitle = 'DADOS DO CLUBE';
+  static const String adminSituationTitle = 'SITUAÇÃO';
+  static const String adminClosedYears = 'ANOS ENCERRADOS';
+  static const String adminNoClosedYear = 'Nenhum ano encerrado.';
+  static const String adminCopyPublicLink = 'Copiar link do ranking';
+  static const String adminLinkCopied = 'Link copiado.';
+  static const String adminAuditFootnote =
+      'Toda ação desta tela fica registrada no histórico do clube, com data e '
+      'autor.';
+
+  static String restoreAccessQuestion(String roleLabel) => 'Devolver o acesso de $roleLabel?';
+
+  static const String restoreAccessWarning =
+      'Escolha o associado que passa a ocupar o cargo. Use quando as duas '
+      'pessoas do clube perderam o acesso.';
+  static const String revokeAccess = 'Revogar acesso';
+
+  static String revokeAccessQuestion(String name) => 'Revogar o acesso de $name?';
+
+  static const String revokeAccessWarning =
+      'A pessoa deixa de entrar no sistema. Ela continua fora do ranking do '
+      'ano, porque foi dirigente durante ele. Nenhum dado é apagado.';
 
   // ── Validação de formulário ──────────────────────────────────────────────
   static const String requiredField = 'Preencha este campo.';

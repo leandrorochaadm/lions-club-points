@@ -1,4 +1,4 @@
-// Chaves de widget das telas de autenticação e da área do administrador.
+// Chaves de widget das telas de autenticação.
 //
 // Convenção do valor: `<contexto>-<elemento>`, minúsculo, com hífen. Ver a doc
 // de `core/ui/keys.dart` para o porquê deste arquivo existir.
@@ -18,13 +18,4 @@ abstract final class LoginKeys {
 abstract final class ChangePasswordKeys {
   static const Key password = Key('change-password-password');
   static const Key confirmation = Key('change-password-confirmation');
-}
-
-/// Chaves de `AdminPage`.
-abstract final class AdminKeys {
-  /// Linha de um clube na lista de administração.
-  static Key clubRow(String id) => Key('admin-club-row-$id');
-
-  /// Menu de ações (bloquear/reabrir ano) de um clube.
-  static Key clubMenu(String id) => Key('admin-club-menu-$id');
 }
