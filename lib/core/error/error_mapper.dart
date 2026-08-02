@@ -11,6 +11,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 /// Códigos usados pelo esquema (ver `supabase/migrations/`):
 /// - `P0002` — escrita em ano leonístico encerrado
 /// - `P0003` — clube bloqueado pelo administrador
+/// - `P0004` — conta que já pertence a um clube
+/// - `P0005` — número já usado por outra conta
+/// - `P0006` — convite que não serve
+/// - `P0007` — alvo inexistente numa operação do administrador da plataforma
 AppException mapSupabaseError(Object error) {
   if (error is AppException) return error;
 
@@ -39,6 +43,12 @@ AppException mapSupabaseError(Object error) {
       // de permissão, e "você não tem permissão para fazer isso" não diria
       // nem o que houve nem o que fazer.
       'P0006' => InvalidInviteException(cause: error),
+      // Alvo que não existe numa operação do administrador da plataforma:
+      // clube inexistente, cargo vago. Código próprio, e **não** `P0001`: esse
+      // é o SQLSTATE padrão de todo `raise exception` sem `errcode`, e traduzi-lo
+      // faria qualquer exceção não classificada do banco — presente e futura —
+      // afirmar "não encontrado" sem base.
+      'P0007' => NotFoundException(cause: error),
       // RLS recusou a operação.
       '42501' || 'PGRST301' => PermissionDeniedException(cause: error),
       _ => _byMessage(error, error.message),

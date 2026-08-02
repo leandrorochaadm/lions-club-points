@@ -1379,6 +1379,414 @@ $$;
 reset role;
 select set_config('request.jwt.claims', null, true);
 
+-- ============================================================================
+-- O painel do administrador da plataforma (`0017`)
+--
+-- São duas garantias distintas, e as duas precisam valer:
+--
+-- 1. **a porta** — nenhuma das seis funções responde a quem não é
+--    administrador, nem a visitante anônimo. É a guarda `is_platform_admin()`,
+--    e sem estes casos ela sairia numa refatoração sem ninguém notar: as
+--    funções são `security definer`, então rodam como dono e **não** são
+--    barradas pela RLS. A guarda é a única barreira que existe ali.
+--
+-- 2. **o que cada uma faz** — com destaque para a que é frágil: revogar acesso
+--    **preserva o mandato do ano**. Ela depende de o gatilho
+--    `club_access_registers_term` não disparar em `delete`, o que é verdade
+--    hoje por omissão. Um dia alguém acrescenta `or delete` àquele gatilho por
+--    um motivo legítimo, e o ranking de um ano em apuração muda em silêncio.
+-- ============================================================================
+
+-- ── A porta: quem não é administrador não passa ─────────────────────────────
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.user_a'))::text,
+  true
+);
+set local role authenticated;
+
+do $$
+declare
+  v_club uuid := current_setting('test.club_a')::uuid;
+begin
+  -- O dirigente de um clube é uma conta legítima e autenticada: é justamente
+  -- ele que passaria se a guarda fosse esquecida.
+  begin
+    perform issue_founder_invite('tentativa');
+    raise exception 'FALHOU: um dirigente emitiu convite de fundação.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform list_founder_invites();
+    raise exception 'FALHOU: um dirigente listou os convites de fundação.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform revoke_founder_invite('LIONS-AAAAAA');
+    raise exception 'FALHOU: um dirigente cancelou um convite de fundação.';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Inclusive sobre o **próprio** clube: esta função é o painel da plataforma,
+  -- não uma segunda via da tela de acessos.
+  begin
+    perform admin_club_detail(v_club);
+    raise exception 'FALHOU: um dirigente abriu o detalhe administrativo do clube.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform admin_revoke_access(v_club, 'secretary');
+    raise exception 'FALHOU: um dirigente revogou acesso pela função do administrador.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform admin_issue_partner_invite(v_club, 'secretary');
+    raise exception 'FALHOU: um dirigente emitiu convite pela função do administrador.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+set local role anon;
+
+do $$
+begin
+  -- Sem sessão, `auth.uid()` é nulo e `is_platform_admin()` responde falso —
+  -- o visitante toma a mesma recusa, e não um erro de coluna inexistente.
+  begin
+    perform list_founder_invites();
+    raise exception 'FALHOU: um visitante anônimo listou os convites de fundação.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform issue_founder_invite('tentativa anônima');
+    raise exception 'FALHOU: um visitante anônimo emitiu convite de fundação.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+
+-- ── Os convites de fundação, pelo administrador ─────────────────────────────
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.admin'))::text,
+  true
+);
+set local role authenticated;
+
+-- **As asserções são sobre o `jsonb` que a função devolve, e não sobre a
+-- tabela.** Não é preferência de estilo: `club_invite` tem RLS ligada e
+-- **nenhuma política** desde a `0014`, então um `select` direto daqui — onde o
+-- papel é `authenticated` — não devolve linha nenhuma, e as comparações
+-- passariam contra `null` sem exercitar coisa alguma. Ler o retorno é também o
+-- que o aplicativo faz: é o contrato de verdade.
+
+do $$
+declare
+  v      jsonb;
+  v_code text;
+  n      int;
+begin
+  v := issue_founder_invite('Lions Ji-Paraná — falei com o Carlos');
+  v_code := v ->> 'code';
+  perform set_config('test.founder_code', v_code, true);
+
+  if v_code !~ '^LIONS-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$' then
+    raise exception 'FALHOU: o código emitido não segue o formato: %.', v_code;
+  end if;
+
+  -- As três chaves que definem um convite de fundação recém-emitido. `role`
+  -- nula é o que permite a quem aceita escolher o cargo; `club_id` nulo é o
+  -- que `register_club` carimba no fim.
+  if (v ->> 'kind') <> 'founder'
+     or (v ->> 'role') is not null
+     or (v ->> 'club_id') is not null then
+    raise exception 'FALHOU: o convite de fundação nasceu com cargo ou clube preenchido.';
+  end if;
+
+  if (v ->> 'note') is distinct from 'Lions Ji-Paraná — falei com o Carlos' then
+    raise exception 'FALHOU: a anotação do convite não foi gravada.';
+  end if;
+
+  -- Trinta dias, e não os sete do convite de parceiro. A folga de um dia
+  -- absorve o tempo de execução do próprio teste.
+  if (v ->> 'expires_at')::timestamptz < now() + interval '29 days'
+     or (v ->> 'expires_at')::timestamptz > now() + interval '31 days' then
+    raise exception 'FALHOU: o prazo do convite de fundação não é de 30 dias.';
+  end if;
+
+  -- A anotação em branco vira nulo, e não string vazia: a tela distingue "sem
+  -- anotação" de "anotação vazia" ao escolher o que mostrar no título.
+  v := issue_founder_invite('   ');
+  if (v ->> 'note') is not null then
+    raise exception 'FALHOU: anotação em branco virou texto vazio em vez de nulo.';
+  end if;
+
+  -- A lista traz os `founder` da massa e os dois recém-emitidos, e **não** traz
+  -- convite de parceiro nenhum.
+  select jsonb_array_length(list_founder_invites()) into n;
+  if n < 2 then
+    raise exception 'FALHOU: a lista de convites de fundação veio com % item(ns).', n;
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(list_founder_invites()) e
+     where e ->> 'code' = 'LIONS-FFFFFF'
+  ) then
+    raise exception 'FALHOU: um convite de parceiro apareceu na lista de fundação.';
+  end if;
+
+  -- Pendentes primeiro: é o que torna a lista utilizável quando houver
+  -- sessenta convites e três em aberto.
+  if (list_founder_invites() -> 0 ->> 'revoked_at') is not null
+     or (list_founder_invites() -> 0 ->> 'claimed_at') is not null then
+    raise exception 'FALHOU: a lista não trouxe um convite pendente em primeiro lugar.';
+  end if;
+
+  -- Cancelar o pendente: a segunda chamada é recusada, e é isso que prova que
+  -- a primeira gravou a revogação — sem precisar ler a tabela, que está
+  -- fechada. Responder "pronto" duas vezes faria o administrador acreditar que
+  -- agiu quando não havia o que fazer.
+  perform revoke_founder_invite(v_code);
+
+  begin
+    perform revoke_founder_invite(v_code);
+    raise exception 'FALHOU: um convite já cancelado foi cancelado de novo.';
+  exception when sqlstate 'P0006' then null;
+  end;
+
+  -- E o cancelado sai da lista de pendentes: como `list_founder_invites`
+  -- ordena os em aberto primeiro, ele não pode mais ser o primeiro item.
+  if (list_founder_invites() -> 0 ->> 'code') = v_code then
+    raise exception 'FALHOU: um convite cancelado continuou no topo da lista.';
+  end if;
+
+  if not exists (
+    select 1 from jsonb_array_elements(list_founder_invites()) e
+     where e ->> 'code' = v_code and (e ->> 'revoked_at') is not null
+  ) then
+    raise exception 'FALHOU: cancelar o convite não gravou a revogação.';
+  end if;
+
+  -- Convite já aceito não é cancelável: quem o reivindicou pode estar no meio
+  -- do cadastro do clube, e revogá-lo o deixaria sem caminho de volta.
+  begin
+    perform revoke_founder_invite('LIONS-AAAAAA');
+    raise exception 'FALHOU: um convite já aceito foi cancelado.';
+  exception when sqlstate 'P0006' then null;
+  end;
+end;
+$$;
+
+-- ── O detalhe do clube ──────────────────────────────────────────────────────
+
+do $$
+declare
+  v jsonb;
+begin
+  v := admin_club_detail(current_setting('test.club_a')::uuid);
+
+  -- A linha do clube vai inteira: o aplicativo a lê com o mesmo model de
+  -- sempre, que exige todas as colunas. Faltando uma, a conversão quebraria
+  -- com um erro de tipo — que não é erro do Postgres e escaparia da tradução.
+  if not (v -> 'club' ? 'address'
+      and v -> 'club' ? 'president_whatsapp'
+      and v -> 'club' ? 'secretary_whatsapp'
+      and v -> 'club' ? 'slug') then
+    raise exception 'FALHOU: o detalhe devolveu o clube sem todas as colunas.';
+  end if;
+
+  if jsonb_array_length(v -> 'accesses') < 1 then
+    raise exception 'FALHOU: o detalhe não trouxe os acessos do clube.';
+  end if;
+
+  -- `identity` é o nome de usuário, nunca o endereço inteiro: todo login é um
+  -- e-mail sintético, e o domínio não diz nada a ninguém.
+  if (v -> 'accesses' -> 0 ->> 'identity') like '%@%' then
+    raise exception 'FALHOU: o detalhe expôs o endereço de e-mail inteiro.';
+  end if;
+
+  -- Os associados vão inteiros pelo mesmo motivo do clube.
+  if jsonb_array_length(v -> 'members') < 1
+     or not (v -> 'members' -> 0 ? 'first_name' and v -> 'members' -> 0 ? 'active') then
+    raise exception 'FALHOU: o detalhe não trouxe os associados no formato esperado.';
+  end if;
+
+  -- Clube inexistente é recusado, e não devolve um objeto com campos nulos que
+  -- a tela mostraria como um clube sem nome.
+  begin
+    perform admin_club_detail('00000000-0000-0000-0000-0000000000ff');
+    raise exception 'FALHOU: o detalhe respondeu sobre um clube que não existe.';
+  exception when sqlstate 'P0007' then null;
+  end;
+end;
+$$;
+
+-- ── Revogar acesso: o mandato do ano permanece ──────────────────────────────
+--
+-- **É o caso mais importante deste arquivo.** A permanência do mandato não está
+-- escrita em lugar nenhum como código — ela acontece porque o gatilho
+-- `club_access_registers_term` é `after insert or update of member_id`. Se um
+-- dia ele passar a disparar em `delete`, o ranking de um ano em apuração muda
+-- sozinho, e só este caso avisa.
+
+-- O alvo é o **clube B**, e de propósito: o clube A é a massa dos casos de
+-- leitura pública e do ranking semeado, e mexer no acesso dele tiraria o chão
+-- de tudo que veio antes. O clube B existe justamente como clube vizinho.
+
+-- **A conferência do mandato sai do papel `authenticated`**, e a razão é ela
+-- própria uma garantia: `term_all` (`0005`) é `using (club_id =
+-- current_club_id())` e **não** menciona `is_platform_admin()` — o
+-- administrador da plataforma não enxerga mandato nenhum. Está certo assim: ele
+-- socorre acesso, não administra a diretoria de ninguém. Consequência para este
+-- teste: quem confere o antes e o depois é o dono da conexão, não o admin.
+
+reset role;
+
+do $$
+declare
+  v_club   uuid := current_setting('test.club_b')::uuid;
+  v_year   int  := current_setting('test.year')::int;
+  v_member uuid;
+  n        int;
+begin
+  select member_id into v_member
+    from club_access where club_id = v_club and role = 'president';
+
+  if v_member is null then
+    raise exception 'FALHOU: a massa não tem presidente no clube B.';
+  end if;
+
+  select count(*) into n
+    from term where club_id = v_club and member_id = v_member and lions_year = v_year;
+  if n <> 1 then
+    raise exception 'FALHOU: o mandato do presidente não existia antes da revogação.';
+  end if;
+
+  perform set_config('test.revoked_member', v_member::text, true);
+end;
+$$;
+
+set local role authenticated;
+
+do $$
+begin
+  perform admin_revoke_access(current_setting('test.club_b')::uuid, 'president');
+
+  -- Revogar cargo vago é recusado: um `delete` que não acha linha devolveria
+  -- sucesso, e o administrador acharia que agiu.
+  begin
+    perform admin_revoke_access(current_setting('test.club_b')::uuid, 'president');
+    raise exception 'FALHOU: revogar um cargo vago foi aceito em silêncio.';
+  exception when sqlstate 'P0007' then null;
+  end;
+end;
+$$;
+
+reset role;
+
+do $$
+declare
+  v_club uuid := current_setting('test.club_b')::uuid;
+  n      int;
+begin
+  if exists (select 1 from club_access where club_id = v_club and role = 'president') then
+    raise exception 'FALHOU: o acesso não foi revogado.';
+  end if;
+
+  select count(*) into n
+    from term
+   where club_id = v_club
+     and member_id = current_setting('test.revoked_member')::uuid
+     and lions_year = current_setting('test.year')::int;
+
+  if n <> 1 then
+    raise exception
+      'FALHOU: revogar o acesso apagou o mandato do ano — a pessoa voltaria a '
+      'concorrer num ranking já em apuração.';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+
+-- ── Emitir convite para o cargo vago de um clube ────────────────────────────
+
+do $$
+declare
+  v_club uuid := current_setting('test.club_b')::uuid;
+  v      jsonb;
+  n      int;
+begin
+  -- O cargo de presidente do clube B ficou vago no bloco anterior — é o caso
+  -- real: o clube perdeu o acesso e o administrador reabre a porta.
+  v := admin_issue_partner_invite(v_club, 'president');
+
+  if (v ->> 'kind') <> 'partner' or (v ->> 'role') <> 'president'
+     or (v ->> 'club_id') <> v_club::text then
+    raise exception 'FALHOU: o convite emitido não é o do cargo pedido.';
+  end if;
+
+  -- Emitir de novo revoga o anterior em vez de esbarrar no índice único
+  -- `club_invite_one_pending_partner` — que devolveria violação de unicidade
+  -- à tela em vez de um convite novo.
+  v := admin_issue_partner_invite(v_club, 'president');
+
+  -- A contagem vai por `club_partner_invite`? Não: aquela função responde
+  -- sobre o clube de quem chama, e o administrador não tem clube. Aqui a
+  -- leitura direta funciona porque o papel voltou a ser o dono da conexão no
+  -- `reset role` abaixo — dentro deste bloco, quem responde é `invite_preview`,
+  -- que é pública e diz se o código ainda vale.
+  if invite_preview(v ->> 'code') ->> 'status' <> 'valid' then
+    raise exception 'FALHOU: o convite recém-emitido não vale.';
+  end if;
+
+  -- Cargo ocupado é barrado antes de o convidado gastar esforço criando conta.
+  -- O clube A continua com o presidente dele.
+  begin
+    perform admin_issue_partner_invite(current_setting('test.club_a')::uuid, 'president');
+    raise exception 'FALHOU: emitiu convite para um cargo que já está ocupado.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- O convite anterior foi revogado, e não ficaram dois em circulação disputando
+-- o mesmo cargo. A leitura é direta porque `club_invite` só se deixa ler fora
+-- do papel `authenticated`.
+
+reset role;
+
+do $$
+declare n int;
+begin
+  select count(*) into n
+    from club_invite
+   where club_id = current_setting('test.club_b')::uuid
+     and kind = 'partner'
+     and claimed_at is null and revoked_at is null;
+
+  if n <> 1 then
+    raise exception
+      'FALHOU: o clube ficou com % convite(s) de parceiro pendente(s).', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
