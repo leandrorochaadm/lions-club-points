@@ -8,14 +8,19 @@
 #   ./tool/db.sh seed        # só a massa de dados de teste
 #   ./tool/db.sh reset       # apaga o esquema, aplica tudo e semeia
 #
-# **`apply` é o que o deploy roda**, com a `DATABASE_URL` vinda de um segredo do
-# GitHub, antes de publicar o aplicativo. Você não precisa aplicar nada à mão:
-# escreva a migration, commite, e ela sobe junto.
+# **O fluxo é `status` → `apply`, e quem lembra é o `pre-push`:** ele roda o
+# `status` e cancela o push com migration pendente. Você não precisa lembrar de
+# conferir; precisa rodar `apply` quando ele acusar.
+#
+# **Nenhum workflow aplica migration**, e é decisão registrada no `deploy.yml`:
+# fazê-lo exigiria a senha do Postgres como segredo do repositório, o que daria
+# DDL em produção a qualquer workflow. Enquanto todo push sair desta máquina, o
+# hook cobre o mesmo caso sem essa credencial existir no GitHub.
 #
 # **Não existe "banco local de desenvolvimento" neste projeto.** O `.env.local`
 # aponta para o Supabase hospedado, então rodar este script na sua máquina mexe
-# no banco do clube — é o mesmo destino do deploy, e a linha `── banco:` acima
-# de cada execução existe para você notar isso.
+# no banco do clube — e a linha `── banco:` acima de cada execução existe para
+# você notar isso.
 #
 # Para exercitar o esquema sem tocar em dado real há dois caminhos:
 #
@@ -40,9 +45,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# `.env.local` é a fonte na sua máquina, e não existe no runner do GitHub — lá
-# a conexão chega por `DATABASE_URL`, montada a partir de um segredo. Por isso o
-# arquivo só é exigido quando não há conexão no ambiente.
+# `.env.local` é a fonte normal. A conexão pelo ambiente continua aceita — é
+# como se aponta este script para o banco descartável, sem editar arquivo:
+#
+#   DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres \
+#     ./tool/db.sh status
 if [[ -f .env.local ]]; then
   set -a
   # shellcheck disable=SC1091
@@ -50,7 +57,7 @@ if [[ -f .env.local ]]; then
   set +a
 elif [[ -z "${DATABASE_URL:-}" && -z "${PGPASSWORD:-}" ]]; then
   echo 'Falta .env.local. Comece por: cp .env.local.example .env.local' >&2
-  echo '(Ou exporte DATABASE_URL, que é como o deploy conecta.)' >&2
+  echo '(Ou exporte DATABASE_URL / as PG*, para apontar a outro banco.)' >&2
   exit 1
 fi
 

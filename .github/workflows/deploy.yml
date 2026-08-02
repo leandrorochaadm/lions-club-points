@@ -22,55 +22,20 @@ env:
   # Mesma versão de `.fvmrc` e do CI.
   FLUTTER_VERSION: 3.44.8
 
+# **Este workflow não toca no banco, e é decisão.** Aplicar as migrations aqui
+# exigiria a senha do Postgres como segredo do repositório — o que daria DDL em
+# produção a qualquer workflow, inclusive a `action` de terceiro que se venha a
+# acrescentar. O `CLOUDFLARE_API_TOKEN` acima publica arquivos estáticos; aquela
+# credencial apagaria tabelas.
+#
+# Quem guarda a ordem é `tool/hooks/pre-push`, que roda `./tool/db.sh status` e
+# cancela o push com migration pendente. Cobre todos os pushes enquanto todos
+# saírem da mesma máquina — que é o caso hoje. Deixando de ser, este comentário
+# é o lugar de reabrir a conta.
 jobs:
-  # O schema **antes** do aplicativo, e nunca o contrário.
-  #
-  # Até a `0019` este passo não existia: as migrations eram aplicadas à mão, uma
-  # a uma, e o deploy publicava só o Flutter. Era o único artefato do projeto
-  # implantado fora do pipeline — e em 2026-08-02 o Supabase ficou quatro
-  # migrations atrás sem ninguém perceber. O painel do administrador respondia
-  # `404` numa função inexistente; a `0018` faltando devolvia "0 associados" em
-  # todos os clubes, sem erro nenhum. Schema atrasado mente calado.
-  #
-  # A ordem importa: o app novo pressupõe o schema novo. Publicar primeiro
-  # abriria uma janela em que o código no ar pede o que o banco ainda não tem.
-  banco:
-    name: Aplicar migrations pendentes
-    runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
-
-      - name: Aplicar o que falta
-        # `apply` aplica só as pendentes, na ordem, e para na primeira que
-        # falhar — `ON_ERROR_STOP` dentro do `psql`, `set -e` no script. Rodar
-        # com o banco em dia é um `select` e nada mais.
-        #
-        # O `psql` já vem no runner. A senha entra por `env:`, nunca
-        # interpolada no `run:` — um `${{ }}` é substituído como texto antes de
-        # o bash existir, e um valor com aspas ou `;` viraria código.
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo 'Falta o segredo DATABASE_URL — sem ele não há como aplicar' >&2
-            echo 'as migrations, e publicar o app contra um banco atrasado é' >&2
-            echo 'exatamente o que este passo existe para impedir.' >&2
-            exit 1
-          fi
-          ./tool/db.sh apply
-
   publicar:
     name: Compilar e publicar
     runs-on: ubuntu-latest
-    # Só publica depois de o banco estar em dia. Migration que falha cancela a
-    # publicação inteira — o app não vai ao ar contra um schema pela metade.
-    needs: banco
     # No gatilho `workflow_run` o CI pode ter falhado; aí não se publica. No
     # `workflow_dispatch` não existe conclusão a conferir.
     if: >-
