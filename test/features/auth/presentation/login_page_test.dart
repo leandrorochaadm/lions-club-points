@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -47,6 +48,9 @@ class _FakeAuth implements AuthRepository {
 ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
   overrides: [authRepositoryProvider.overrideWithValue(auth)],
 );
+
+/// O texto que está no campo de WhatsApp, já com a máscara aplicada.
+String _texto(WidgetTester tester) => tester.widget<TextFormField>(find.byKey(LoginKeys.username)).controller!.text;
 
 void main() {
   testWidgets('mostra a entrada por senha, e nenhuma outra porta', (
@@ -202,8 +206,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.senhaChamadas, 1);
-    expect(auth.usuario, '69999990001');
+    // O que sobe é o texto **mascarado**: quem normaliza é
+    // `AuthRepository.emailFor`, que extrai os dígitos. A tela não desfaz a
+    // própria máscara — seria a mesma regra em dois lugares.
+    expect(auth.usuario, '(69) 99999-0001');
     expect(auth.senha, 'reuniao2026');
+  });
+
+  testWidgets('o campo nunca passa de onze dígitos, e o excedente fica à vista', (
+    tester,
+  ) async {
+    // **É a falha que custou uma noite de investigação.** Sem máscara, este era
+    // o único campo de WhatsApp do aplicativo que aceitava treze dígitos:
+    // `5569999990001` virava outro endereço técnico, o Supabase respondia
+    // `invalid_credentials`, e a tela dizia "Usuário ou senha incorretos" —
+    // apontando para a senha, que estava certa.
+    //
+    // A máscara **não adivinha** que o `55` é código de país: ela trunca em
+    // onze dígitos contados do começo. O ganho não é impedir o erro, é
+    // torná-lo legível — `(55) 69999-9900` mostra um DDD que não existe, e
+    // quem digitou vê. Sem máscara, os treze dígitos passavam sem sinal algum.
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '+55 69 99999-0001');
+    await tester.pumpAndSettle();
+
+    expect(find.text('(55) 69999-9900'), findsOneWidget);
+    expect(Fmt.digits(_texto(tester)), hasLength(11));
+
+    // E o caminho certo continua chegando ao endereço de sempre.
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.pumpAndSettle();
+    expect(AuthRepository.emailFor(_texto(tester)), '69999990001@clube.invalid');
   });
 
   testWidgets('o botão do campo revela e volta a esconder a senha', (
@@ -259,7 +295,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(const NetworkFailure().message), findsOneWidget);
-    expect(find.text('69999990001'), findsOneWidget);
+    // Mascarado, porque é o que ficou na tela — e continuar lá é o ponto do
+    // teste: a faixa de erro não pode levar o que foi digitado.
+    expect(find.text('(69) 99999-0001'), findsOneWidget);
   });
 
   testWidgets('teclado "concluído" na senha também tenta entrar', (

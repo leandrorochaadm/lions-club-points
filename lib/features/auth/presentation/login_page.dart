@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
+import 'package:lions_club_points/core/utils/input_masks.dart';
 
 /// Tela de entrada.
 ///
@@ -119,6 +120,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         hintText: S.loginWhatsAppHint,
                       ),
                       keyboardType: TextInputType.phone,
+                      // **A máscara é o teto de dígitos, não enfeite.** Sem
+                      // ela este era o único campo de WhatsApp do aplicativo
+                      // que aceitava mais de onze dígitos: quem digitasse com
+                      // o `+55` montava outro endereço técnico, o Supabase
+                      // respondia `invalid_credentials`, e a tela dizia
+                      // "Usuário ou senha incorretos" — mandando procurar
+                      // defeito na senha. É a tela que menos perdoa esse erro,
+                      // porque quem não entrou não tem como investigar.
+                      inputFormatters: [Masks.phone],
                       autofillHints: const [AutofillHints.username],
                       validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                     ),
