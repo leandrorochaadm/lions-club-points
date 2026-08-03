@@ -66,8 +66,12 @@ const _semDescricao = ActivityType(
   defaultPoints: 20,
 );
 
+/// **Fora de ordem de propósito.** A ordem no dropdown é responsabilidade do
+/// domínio, e um teste que já recebesse a lista ordenada não provaria nada.
 const _causes = [
+  GlobalCause(id: 'causa-8', name: 'Visão'),
   GlobalCause(id: 'causa-4', name: 'Fome'),
+  GlobalCause(id: 'causa-1', name: 'Câncer Infantil'),
   GlobalCause(id: 'causa-5', name: 'Juventude'),
 ];
 
@@ -226,7 +230,9 @@ ProviderContainer _container(
     }),
     globalCausesProvider.overrideWith((ref) async {
       if (causesError != null) throw causesError;
-      return _causes;
+      // Passa pelo domínio, como o repositório de verdade faz — é o que o teste
+      // do dropdown mais abaixo verifica.
+      return GlobalCause.sortedByName(_causes);
     }),
     activityByIdProvider('a1').overrideWith((ref) async {
       if (activityError != null) throw activityError;
@@ -607,6 +613,44 @@ void main() {
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.lastArgs?.causeId, 'causa-4');
+    });
+
+    testWidgets('as causas aparecem em ordem alfabética no dropdown', (tester) async {
+      // A lista chega fora de ordem (`_causes`). Numa lista de oito nomes, fora
+      // de ordem obriga o secretário a ler todos para achar o que procura.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.causeField));
+
+      // `toSet()` preservando a ordem de inserção: com o dropdown aberto, a opção
+      // **selecionada** é renderizada duas vezes — uma no campo, uma na lista —, e
+      // a duplicata atrapalharia a comparação sem dizer nada sobre a ordem.
+      final nomes = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(DropdownMenuItem<String?>),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((t) => t.data)
+          .whereType<String>()
+          .toSet()
+          .toList();
+
+      // "Nenhuma" primeiro — é o padrão, e não entra na ordenação —, e as causas
+      // em ordem depois.
+      expect(nomes.first, S.globalCauseNone);
+      expect(nomes.sublist(1), [
+        'Câncer Infantil',
+        'Fome',
+        'Juventude',
+        'Visão',
+      ]);
     });
 
     testWidgets('"Nenhuma" é uma opção do dropdown de causa', (tester) async {

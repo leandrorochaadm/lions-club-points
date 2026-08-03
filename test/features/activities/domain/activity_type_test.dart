@@ -90,6 +90,72 @@ void main() {
       );
     });
 
+    group('a ordem alfabética', () {
+      test('ordena por nome', () {
+        final ordenadas = GlobalCause.sortedByName(const [
+          GlobalCause(id: '1', name: 'Visão'),
+          GlobalCause(id: '2', name: 'Diabetes'),
+          GlobalCause(id: '3', name: 'Fome'),
+        ]);
+
+        expect(ordenadas.map((c) => c.name), ['Diabetes', 'Fome', 'Visão']);
+      });
+
+      test('as oito causas do Lions saem na ordem esperada, venham como vierem', () {
+        // A ordem exata que o clube vê no dropdown. Fixada porque é ela que o
+        // requisito pede, e porque a lista chega do banco — se a colação do
+        // Postgres discordar do Dart num nome acentuado, é aqui que aparece.
+        final ordenadas = GlobalCause.sortedByName(const [
+          GlobalCause(id: '8', name: 'Visão'),
+          GlobalCause(id: '4', name: 'Fome'),
+          GlobalCause(id: '1', name: 'Câncer Infantil'),
+          GlobalCause(id: '7', name: 'Socorro em Catástrofes'),
+          GlobalCause(id: '2', name: 'Diabetes'),
+          GlobalCause(id: '6', name: 'Meio Ambiente'),
+          GlobalCause(id: '3', name: 'Esforços Humanitários'),
+          GlobalCause(id: '5', name: 'Juventude'),
+        ]);
+
+        expect(ordenadas.map((c) => c.name), [
+          'Câncer Infantil',
+          'Diabetes',
+          'Esforços Humanitários',
+          'Fome',
+          'Juventude',
+          'Meio Ambiente',
+          'Socorro em Catástrofes',
+          'Visão',
+        ]);
+      });
+
+      test('ignora maiúsculas e minúsculas', () {
+        // Sem `toLowerCase`, `compareTo` põe toda maiúscula antes de qualquer
+        // minúscula: 'Visão' vindo antes de 'fome'.
+        final ordenadas = GlobalCause.sortedByName(const [
+          GlobalCause(id: '1', name: 'Visão'),
+          GlobalCause(id: '2', name: 'fome'),
+        ]);
+
+        expect(ordenadas.map((c) => c.name), ['fome', 'Visão']);
+      });
+
+      test('não altera a lista recebida', () {
+        // A lista do demo é uma constante compartilhada: ordenar no lugar a
+        // mutaria para todo mundo, e no `demoGlobalCauses` isso lançaria.
+        const original = [
+          GlobalCause(id: '1', name: 'Visão'),
+          GlobalCause(id: '2', name: 'Diabetes'),
+        ];
+        GlobalCause.sortedByName(original);
+
+        expect(original.first.name, 'Visão');
+      });
+
+      test('lista vazia não quebra', () {
+        expect(GlobalCause.sortedByName(const []), isEmpty);
+      });
+    });
+
     test('a causa não tem clube: a lista é do Lions, não do clube', () {
       // Afirmado como teste porque é a única entidade assim, e acrescentar um
       // `clubId` aqui seria a forma natural — e errada — de "consertar" a

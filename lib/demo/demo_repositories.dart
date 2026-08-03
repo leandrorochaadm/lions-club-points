@@ -710,5 +710,8 @@ class DemoGlobalCauseRepository implements GlobalCauseRepository {
   const DemoGlobalCauseRepository();
 
   @override
-  Future<Result<List<GlobalCause>>> list() => _ok(demoGlobalCauses);
+  // Passa pelo mesmo `sortedByName` da produção. Sem isto, o demo devolveria a
+  // lista na ordem em que ela foi escrita, e uma causa acrescentada no fim
+  // apareceria fora de ordem só aqui — o demo existe para mostrar o app real.
+  Future<Result<List<GlobalCause>>> list() => _ok(GlobalCause.sortedByName(demoGlobalCauses));
 }

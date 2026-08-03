@@ -73,7 +73,13 @@ class GlobalCauseRepositoryImpl implements GlobalCauseRepository {
 
   @override
   Future<Result<List<GlobalCause>>> list() => guard(
-    () async => (await _remote.listGlobalCauses()).map((model) => model.toEntity()).toList(),
+    // A ordem é aplicada pelo **domínio**, não pelo `order by` da consulta. O
+    // `order by name` continua lá e não é redundante: ele torna a ordem estável
+    // já na resposta do banco, e esta linha é o que a garante — mesmo que a
+    // colação do Postgres discorde do `compareTo` do Dart num nome acentuado.
+    () async => GlobalCause.sortedByName(
+      (await _remote.listGlobalCauses()).map((model) => model.toEntity()),
+    ),
   );
 }
 
