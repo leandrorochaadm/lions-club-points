@@ -2,21 +2,23 @@ import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Acesso ao Supabase para tipos de atividade, atividades e presença.
+/// Acesso ao Supabase para tipos de participação, participações, presença e
+/// causas globais.
 class ActivityRemoteDataSource with RemoteDataSource {
   const ActivityRemoteDataSource(this._client);
 
   final SupabaseClient _client;
 
-  static const String _typeColumns = 'id, club_id, name, default_points, archived_at';
+  static const String _typeColumns = 'id, club_id, name, description, default_points, archived_at';
 
   static const String _activityColumns =
-      'id, club_id, activity_type_id, name, date, points, canceled_at, '
-      'activity_type:activity_type_id(name), attendance(count)';
+      'id, club_id, activity_type_id, name, date, points, canceled_at, note, '
+      'global_cause_id, activity_type:activity_type_id(name), '
+      'global_cause:global_cause_id(name), attendance(count)';
 
   String? get _userId => _client.auth.currentUser?.id;
 
-  // ── Tipos de atividade ────────────────────────────────────────────────────
+  // ── Tipos de participação ─────────────────────────────────────────────────
 
   Future<List<ActivityTypeModel>> listTypes(
     String clubId, {
@@ -32,12 +34,14 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String clubId,
     required String name,
     required int defaultPoints,
+    String? description,
   }) => run(() async {
     final row = await _client
         .from('activity_type')
         .insert({
           'club_id': clubId,
           'name': name,
+          'description': description,
           'default_points': defaultPoints,
         })
         .select(_typeColumns)
@@ -49,10 +53,18 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String id,
     required String name,
     required int defaultPoints,
+    String? description,
   }) => run(() async {
     final row = await _client
         .from('activity_type')
-        .update({'name': name, 'default_points': defaultPoints})
+        // `description` entra mesmo quando é nula: sem a chave no mapa, o
+        // PostgREST deixa o valor anterior de pé, e apagar a descrição na tela
+        // não a apagaria no banco.
+        .update({
+          'name': name,
+          'description': description,
+          'default_points': defaultPoints,
+        })
         .eq('id', id)
         .select(_typeColumns)
         .single();
@@ -63,7 +75,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     await _client.from('activity_type').update({'archived_at': DateTime.now().toIso8601String()}).eq('id', id);
   });
 
-  // ── Atividades ────────────────────────────────────────────────────────────
+  // ── Participações ─────────────────────────────────────────────────────────
 
   Future<List<ActivityModel>> listByYear(String clubId, int year) => run(() async {
     final rows = await _client
@@ -86,6 +98,8 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) => run(() async {
     final row = await _client
         .from('activity')
@@ -95,6 +109,8 @@ class ActivityRemoteDataSource with RemoteDataSource {
           'name': name,
           'date': _asDate(date),
           'points': points,
+          'note': note,
+          'global_cause_id': globalCauseId,
           'created_by': _userId,
         })
         .select(_activityColumns)
@@ -108,14 +124,20 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) => run(() async {
     final row = await _client
         .from('activity')
+        // As duas chaves opcionais entram mesmo nulas, pelo mesmo motivo do
+        // `updateType`: chave ausente é "não mexa", não "apague".
         .update({
           'activity_type_id': activityTypeId,
           'name': name,
           'date': _asDate(date),
           'points': points,
+          'note': note,
+          'global_cause_id': globalCauseId,
         })
         .eq('id', id)
         .select(_activityColumns)
@@ -140,7 +162,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     return rows.map((row) => row['member_id'] as String).toSet();
   });
 
-  /// Grava a presença da atividade inteira.
+  /// Grava a presença da participação inteira.
   ///
   /// Remove quem foi desmarcado e insere quem foi marcado. Não apaga tudo para
   /// reinserir: isso trocaria o autor e a data de lançamentos que não mudaram,
@@ -171,7 +193,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     }
   });
 
-  /// Presentes por atividade, para a exportação em planilha.
+  /// Presentes por participação, para a exportação em planilha.
   Future<Map<String, List<String>>> attendeesByActivity(
     String clubId,
     int year,
@@ -201,8 +223,30 @@ class ActivityRemoteDataSource with RemoteDataSource {
     return result;
   });
 
+  // ── Causas globais ────────────────────────────────────────────────────────
+
+  /// As causas ainda oferecidas, em ordem alfabética.
+  ///
+  /// **Sem `club_id`:** a tabela é global, e um filtro por clube aqui não
+  /// devolveria nada. É a única leitura deste arquivo que não é por clube, e a
+  /// RLS dela também é a única fora do molde (leitura para todos, escrita só do
+  /// administrador da plataforma).
+  ///
+  /// A ordenação é do Postgres, e não do Dart, porque a lista é curta e fixa:
+  /// oito nomes, sem acento que a colação `pt_BR` do banco trate diferente do
+  /// `compareTo` do Dart. Onde a ordem precisa valer sobre nome escrito pelo
+  /// clube — o catálogo de tipos —, ela é feita no domínio.
+  Future<List<GlobalCauseModel>> listGlobalCauses() => run(() async {
+    final rows = await _client
+        .from('global_cause')
+        .select('id, name, archived_at')
+        .isFilter('archived_at', null)
+        .order('name');
+    return rows.map(GlobalCauseModel.fromJson).toList();
+  });
+
   /// O Postgres guarda `date` sem hora; enviar o ISO completo faria o fuso
-  /// mover a data de uma atividade lançada à noite.
+  /// mover a data de uma participação lançada à noite.
   String _asDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'

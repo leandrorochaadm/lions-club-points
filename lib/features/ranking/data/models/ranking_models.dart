@@ -54,29 +54,29 @@ class MemberScoreModel {
 class StatementEntryModel {
   const StatementEntryModel({
     required this.entryDate,
-    required this.kind,
     required this.label,
     required this.points,
     this.note,
+    this.cause,
   });
 
   factory StatementEntryModel.fromJson(Map<String, dynamic> json) => _$StatementEntryModelFromJson(json);
 
   final DateTime entryDate;
-
-  /// `attendance` ou `bonus`.
-  final String kind;
   final String label;
   final String? note;
+
+  /// Nome da causa global, quando a participação se aplica a uma.
+  final String? cause;
   final int points;
 
   Map<String, dynamic> toJson() => _$StatementEntryModelToJson(this);
 
   StatementEntry toEntity() => StatementEntry(
     date: entryDate,
-    kind: ParticipationKind.fromValue(kind),
     label: label,
     note: note,
+    cause: cause,
     points: points,
   );
 }
@@ -85,23 +85,24 @@ class StatementEntryModel {
 @JsonSerializable(fieldRename: FieldRename.snake)
 class PointsTableRowModel {
   const PointsTableRowModel({
-    required this.kind,
     required this.name,
     required this.points,
+    this.description,
   });
 
   factory PointsTableRowModel.fromJson(Map<String, dynamic> json) => _$PointsTableRowModelFromJson(json);
 
-  /// `activity_type` ou `bonus_reason`.
-  final String kind;
   final String name;
+  final String? description;
   final int points;
 
   Map<String, dynamic> toJson() => _$PointsTableRowModelToJson(this);
 
-  bool get isActivityType => kind == 'activity_type';
-
-  PointsTableRow toEntity() => PointsTableRow(name: name, points: points);
+  PointsTableRow toEntity() => PointsTableRow(
+    name: name,
+    description: description,
+    points: points,
+  );
 }
 
 /// Linha devolvida por `public_year_status` e pela tabela `lions_year_status`.

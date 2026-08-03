@@ -73,30 +73,24 @@ class RankingRemoteDataSource with RemoteDataSource {
     return rows.cast<Map<String, dynamic>>().map(PointsTableRowModel.fromJson).toList();
   });
 
-  /// Tabela de pontos do clube logado, lida direto das tabelas.
+  /// Tabela de pontos do clube logado, lida direto da tabela.
+  ///
+  /// **Uma consulta, e não duas.** Havia uma segunda leitura em `bonus_reason`
+  /// para compor o outro grupo da tabela; com o catálogo único ela deixou de
+  /// existir, e com ela o caminho em que uma das duas falhava e a tabela saía
+  /// pela metade sem ninguém notar.
   Future<List<PointsTableRowModel>> pointsTable(String clubId) => run(() async {
     final types = await _client
         .from('activity_type')
-        .select('name, default_points')
-        .eq('club_id', clubId)
-        .isFilter('archived_at', null);
-    final reasons = await _client
-        .from('bonus_reason')
-        .select('name, default_points')
+        .select('name, description, default_points')
         .eq('club_id', clubId)
         .isFilter('archived_at', null);
 
     return [
       for (final row in types)
         PointsTableRowModel(
-          kind: 'activity_type',
           name: row['name'] as String,
-          points: (row['default_points'] as num).toInt(),
-        ),
-      for (final row in reasons)
-        PointsTableRowModel(
-          kind: 'bonus_reason',
-          name: row['name'] as String,
+          description: row['description'] as String?,
           points: (row['default_points'] as num).toInt(),
         ),
     ];

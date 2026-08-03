@@ -3,31 +3,32 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 
 part 'statement.freezed.dart';
 
-/// De onde veio uma participação.
-enum ParticipationKind {
-  /// Presença numa atividade.
-  attendance,
-
-  /// Lançamento avulso de pontos.
-  bonus;
-
-  static ParticipationKind fromValue(String value) =>
-      value == 'bonus' ? ParticipationKind.bonus : ParticipationKind.attendance;
-}
-
-/// Uma linha do extrato: uma presença ou um lançamento avulso.
+/// Uma linha do extrato: a presença do associado numa participação.
+///
+/// **Não há mais `kind`.** O enum `ParticipationKind` distinguia presença de
+/// lançamento avulso, e essa distinção era o que a unificação apagou — as duas
+/// eram a mesma coisa guardada em tabelas diferentes. A tela de extrato nunca o
+/// usou: ela sempre mostrou data, rótulo, observação e pontos.
 @freezed
 abstract class StatementEntry with _$StatementEntry {
   const factory StatementEntry({
     required DateTime date,
-    required ParticipationKind kind,
 
-    /// Nome da atividade, ou motivo do lançamento avulso.
+    /// Nome da participação.
     required String label,
     required int points,
 
-    /// Observação — existe só no lançamento avulso, onde é obrigatória.
+    /// Observação da participação: o que aconteceu, onde, com que impacto.
+    ///
+    /// Opcional, e vale para **todos** os participantes — é a participação que é
+    /// descrita, não a pessoa. Era obrigatória no lançamento avulso e inexistente
+    /// na presença; hoje é um campo só, com uma regra só.
     String? note,
+
+    /// Causa global do Lions a que a participação se aplica, quando se aplica.
+    ///
+    /// Nula na maioria das linhas: reunião ordinária não serve causa nenhuma.
+    String? cause,
   }) = _StatementEntry;
 
   const StatementEntry._();
@@ -53,7 +54,7 @@ abstract class Statement with _$Statement {
   /// ranking sem depender de um campo à parte.
   int get total => entries.fold(0, (sum, entry) => sum + entry.points);
 
-  /// Participações: cada presença ou lançamento avulso conta uma.
+  /// Participações: cada linha do extrato conta uma.
   int get participations => entries.length;
 
   /// Entradas em ordem de data, como o extrato é lido.

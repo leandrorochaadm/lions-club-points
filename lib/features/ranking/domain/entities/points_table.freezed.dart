@@ -14,7 +14,13 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PointsTableRow {
 
- String get name; int get points;
+ String get name; int get points;/// Frase que explica o tipo a quem não o cadastrou.
+///
+/// Ganhou lugar aqui no mesmo movimento em que a coluna `kind` saiu, e não é
+/// coincidência: `kind` dizia de qual dos dois catálogos a linha vinha, e a
+/// descrição diz o que a linha significa. A primeira era informação sobre a
+/// estrutura do banco; a segunda é a que o associado precisa.
+ String? get description;
 /// Create a copy of PointsTableRow
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +31,16 @@ $PointsTableRowCopyWith<PointsTableRow> get copyWith => _$PointsTableRowCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PointsTableRow&&(identical(other.name, name) || other.name == name)&&(identical(other.points, points) || other.points == points));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PointsTableRow&&(identical(other.name, name) || other.name == name)&&(identical(other.points, points) || other.points == points)&&(identical(other.description, description) || other.description == description));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,points);
+int get hashCode => Object.hash(runtimeType,name,points,description);
 
 @override
 String toString() {
-  return 'PointsTableRow(name: $name, points: $points)';
+  return 'PointsTableRow(name: $name, points: $points, description: $description)';
 }
 
 
@@ -45,7 +51,7 @@ abstract mixin class $PointsTableRowCopyWith<$Res>  {
   factory $PointsTableRowCopyWith(PointsTableRow value, $Res Function(PointsTableRow) _then) = _$PointsTableRowCopyWithImpl;
 @useResult
 $Res call({
- String name, int points
+ String name, int points, String? description
 });
 
 
@@ -62,11 +68,12 @@ class _$PointsTableRowCopyWithImpl<$Res>
 
 /// Create a copy of PointsTableRow
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? points = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? points = null,Object? description = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
-as int,
+as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -151,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  int points)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  int points,  String? description)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PointsTableRow() when $default != null:
-return $default(_that.name,_that.points);case _:
+return $default(_that.name,_that.points,_that.description);case _:
   return orElse();
 
 }
@@ -172,10 +179,10 @@ return $default(_that.name,_that.points);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  int points)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  int points,  String? description)  $default,) {final _that = this;
 switch (_that) {
 case _PointsTableRow():
-return $default(_that.name,_that.points);case _:
+return $default(_that.name,_that.points,_that.description);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +199,10 @@ return $default(_that.name,_that.points);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  int points)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  int points,  String? description)?  $default,) {final _that = this;
 switch (_that) {
 case _PointsTableRow() when $default != null:
-return $default(_that.name,_that.points);case _:
+return $default(_that.name,_that.points,_that.description);case _:
   return null;
 
 }
@@ -207,11 +214,18 @@ return $default(_that.name,_that.points);case _:
 
 
 class _PointsTableRow extends PointsTableRow {
-  const _PointsTableRow({required this.name, required this.points}): super._();
+  const _PointsTableRow({required this.name, required this.points, this.description}): super._();
   
 
 @override final  String name;
 @override final  int points;
+/// Frase que explica o tipo a quem não o cadastrou.
+///
+/// Ganhou lugar aqui no mesmo movimento em que a coluna `kind` saiu, e não é
+/// coincidência: `kind` dizia de qual dos dois catálogos a linha vinha, e a
+/// descrição diz o que a linha significa. A primeira era informação sobre a
+/// estrutura do banco; a segunda é a que o associado precisa.
+@override final  String? description;
 
 /// Create a copy of PointsTableRow
 /// with the given fields replaced by the non-null parameter values.
@@ -223,16 +237,16 @@ _$PointsTableRowCopyWith<_PointsTableRow> get copyWith => __$PointsTableRowCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PointsTableRow&&(identical(other.name, name) || other.name == name)&&(identical(other.points, points) || other.points == points));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PointsTableRow&&(identical(other.name, name) || other.name == name)&&(identical(other.points, points) || other.points == points)&&(identical(other.description, description) || other.description == description));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,points);
+int get hashCode => Object.hash(runtimeType,name,points,description);
 
 @override
 String toString() {
-  return 'PointsTableRow(name: $name, points: $points)';
+  return 'PointsTableRow(name: $name, points: $points, description: $description)';
 }
 
 
@@ -243,7 +257,7 @@ abstract mixin class _$PointsTableRowCopyWith<$Res> implements $PointsTableRowCo
   factory _$PointsTableRowCopyWith(_PointsTableRow value, $Res Function(_PointsTableRow) _then) = __$PointsTableRowCopyWithImpl;
 @override @useResult
 $Res call({
- String name, int points
+ String name, int points, String? description
 });
 
 
@@ -260,11 +274,12 @@ class __$PointsTableRowCopyWithImpl<$Res>
 
 /// Create a copy of PointsTableRow
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? points = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? points = null,Object? description = freezed,}) {
   return _then(_PointsTableRow(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
-as int,
+as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -274,7 +289,7 @@ as int,
 /// @nodoc
 mixin _$PointsTable {
 
- List<PointsTableRow> get activityTypes; List<PointsTableRow> get bonusReasons;
+ List<PointsTableRow> get rows;
 /// Create a copy of PointsTable
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -285,16 +300,16 @@ $PointsTableCopyWith<PointsTable> get copyWith => _$PointsTableCopyWithImpl<Poin
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PointsTable&&const DeepCollectionEquality().equals(other.activityTypes, activityTypes)&&const DeepCollectionEquality().equals(other.bonusReasons, bonusReasons));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PointsTable&&const DeepCollectionEquality().equals(other.rows, rows));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(activityTypes),const DeepCollectionEquality().hash(bonusReasons));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(rows));
 
 @override
 String toString() {
-  return 'PointsTable(activityTypes: $activityTypes, bonusReasons: $bonusReasons)';
+  return 'PointsTable(rows: $rows)';
 }
 
 
@@ -305,7 +320,7 @@ abstract mixin class $PointsTableCopyWith<$Res>  {
   factory $PointsTableCopyWith(PointsTable value, $Res Function(PointsTable) _then) = _$PointsTableCopyWithImpl;
 @useResult
 $Res call({
- List<PointsTableRow> activityTypes, List<PointsTableRow> bonusReasons
+ List<PointsTableRow> rows
 });
 
 
@@ -322,10 +337,9 @@ class _$PointsTableCopyWithImpl<$Res>
 
 /// Create a copy of PointsTable
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? activityTypes = null,Object? bonusReasons = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? rows = null,}) {
   return _then(_self.copyWith(
-activityTypes: null == activityTypes ? _self.activityTypes : activityTypes // ignore: cast_nullable_to_non_nullable
-as List<PointsTableRow>,bonusReasons: null == bonusReasons ? _self.bonusReasons : bonusReasons // ignore: cast_nullable_to_non_nullable
+rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
 as List<PointsTableRow>,
   ));
 }
@@ -411,10 +425,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<PointsTableRow> activityTypes,  List<PointsTableRow> bonusReasons)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<PointsTableRow> rows)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PointsTable() when $default != null:
-return $default(_that.activityTypes,_that.bonusReasons);case _:
+return $default(_that.rows);case _:
   return orElse();
 
 }
@@ -432,10 +446,10 @@ return $default(_that.activityTypes,_that.bonusReasons);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<PointsTableRow> activityTypes,  List<PointsTableRow> bonusReasons)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<PointsTableRow> rows)  $default,) {final _that = this;
 switch (_that) {
 case _PointsTable():
-return $default(_that.activityTypes,_that.bonusReasons);case _:
+return $default(_that.rows);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -452,10 +466,10 @@ return $default(_that.activityTypes,_that.bonusReasons);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<PointsTableRow> activityTypes,  List<PointsTableRow> bonusReasons)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<PointsTableRow> rows)?  $default,) {final _that = this;
 switch (_that) {
 case _PointsTable() when $default != null:
-return $default(_that.activityTypes,_that.bonusReasons);case _:
+return $default(_that.rows);case _:
   return null;
 
 }
@@ -467,21 +481,14 @@ return $default(_that.activityTypes,_that.bonusReasons);case _:
 
 
 class _PointsTable extends PointsTable {
-  const _PointsTable({required final  List<PointsTableRow> activityTypes, required final  List<PointsTableRow> bonusReasons}): _activityTypes = activityTypes,_bonusReasons = bonusReasons,super._();
+  const _PointsTable({required final  List<PointsTableRow> rows}): _rows = rows,super._();
   
 
- final  List<PointsTableRow> _activityTypes;
-@override List<PointsTableRow> get activityTypes {
-  if (_activityTypes is EqualUnmodifiableListView) return _activityTypes;
+ final  List<PointsTableRow> _rows;
+@override List<PointsTableRow> get rows {
+  if (_rows is EqualUnmodifiableListView) return _rows;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_activityTypes);
-}
-
- final  List<PointsTableRow> _bonusReasons;
-@override List<PointsTableRow> get bonusReasons {
-  if (_bonusReasons is EqualUnmodifiableListView) return _bonusReasons;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_bonusReasons);
+  return EqualUnmodifiableListView(_rows);
 }
 
 
@@ -495,16 +502,16 @@ _$PointsTableCopyWith<_PointsTable> get copyWith => __$PointsTableCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PointsTable&&const DeepCollectionEquality().equals(other._activityTypes, _activityTypes)&&const DeepCollectionEquality().equals(other._bonusReasons, _bonusReasons));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PointsTable&&const DeepCollectionEquality().equals(other._rows, _rows));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_activityTypes),const DeepCollectionEquality().hash(_bonusReasons));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_rows));
 
 @override
 String toString() {
-  return 'PointsTable(activityTypes: $activityTypes, bonusReasons: $bonusReasons)';
+  return 'PointsTable(rows: $rows)';
 }
 
 
@@ -515,7 +522,7 @@ abstract mixin class _$PointsTableCopyWith<$Res> implements $PointsTableCopyWith
   factory _$PointsTableCopyWith(_PointsTable value, $Res Function(_PointsTable) _then) = __$PointsTableCopyWithImpl;
 @override @useResult
 $Res call({
- List<PointsTableRow> activityTypes, List<PointsTableRow> bonusReasons
+ List<PointsTableRow> rows
 });
 
 
@@ -532,10 +539,9 @@ class __$PointsTableCopyWithImpl<$Res>
 
 /// Create a copy of PointsTable
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? activityTypes = null,Object? bonusReasons = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? rows = null,}) {
   return _then(_PointsTable(
-activityTypes: null == activityTypes ? _self._activityTypes : activityTypes // ignore: cast_nullable_to_non_nullable
-as List<PointsTableRow>,bonusReasons: null == bonusReasons ? _self._bonusReasons : bonusReasons // ignore: cast_nullable_to_non_nullable
+rows: null == rows ? _self._rows : rows // ignore: cast_nullable_to_non_nullable
 as List<PointsTableRow>,
   ));
 }

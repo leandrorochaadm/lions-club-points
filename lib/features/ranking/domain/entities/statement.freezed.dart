@@ -14,9 +14,16 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StatementEntry {
 
- DateTime get date; ParticipationKind get kind;/// Nome da atividade, ou motivo do lançamento avulso.
- String get label; int get points;/// Observação — existe só no lançamento avulso, onde é obrigatória.
- String? get note;
+ DateTime get date;/// Nome da participação.
+ String get label; int get points;/// Observação da participação: o que aconteceu, onde, com que impacto.
+///
+/// Opcional, e vale para **todos** os participantes — é a participação que é
+/// descrita, não a pessoa. Era obrigatória no lançamento avulso e inexistente
+/// na presença; hoje é um campo só, com uma regra só.
+ String? get note;/// Causa global do Lions a que a participação se aplica, quando se aplica.
+///
+/// Nula na maioria das linhas: reunião ordinária não serve causa nenhuma.
+ String? get cause;
 /// Create a copy of StatementEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,16 +34,16 @@ $StatementEntryCopyWith<StatementEntry> get copyWith => _$StatementEntryCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatementEntry&&(identical(other.date, date) || other.date == date)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.label, label) || other.label == label)&&(identical(other.points, points) || other.points == points)&&(identical(other.note, note) || other.note == note));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatementEntry&&(identical(other.date, date) || other.date == date)&&(identical(other.label, label) || other.label == label)&&(identical(other.points, points) || other.points == points)&&(identical(other.note, note) || other.note == note)&&(identical(other.cause, cause) || other.cause == cause));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,date,kind,label,points,note);
+int get hashCode => Object.hash(runtimeType,date,label,points,note,cause);
 
 @override
 String toString() {
-  return 'StatementEntry(date: $date, kind: $kind, label: $label, points: $points, note: $note)';
+  return 'StatementEntry(date: $date, label: $label, points: $points, note: $note, cause: $cause)';
 }
 
 
@@ -47,7 +54,7 @@ abstract mixin class $StatementEntryCopyWith<$Res>  {
   factory $StatementEntryCopyWith(StatementEntry value, $Res Function(StatementEntry) _then) = _$StatementEntryCopyWithImpl;
 @useResult
 $Res call({
- DateTime date, ParticipationKind kind, String label, int points, String? note
+ DateTime date, String label, int points, String? note, String? cause
 });
 
 
@@ -64,13 +71,13 @@ class _$StatementEntryCopyWithImpl<$Res>
 
 /// Create a copy of StatementEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? kind = null,Object? label = null,Object? points = null,Object? note = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? label = null,Object? points = null,Object? note = freezed,Object? cause = freezed,}) {
   return _then(_self.copyWith(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as DateTime,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ParticipationKind,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as DateTime,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
 as int,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,cause: freezed == cause ? _self.cause : cause // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -156,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime date,  ParticipationKind kind,  String label,  int points,  String? note)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime date,  String label,  int points,  String? note,  String? cause)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StatementEntry() when $default != null:
-return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case _:
+return $default(_that.date,_that.label,_that.points,_that.note,_that.cause);case _:
   return orElse();
 
 }
@@ -177,10 +184,10 @@ return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime date,  ParticipationKind kind,  String label,  int points,  String? note)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime date,  String label,  int points,  String? note,  String? cause)  $default,) {final _that = this;
 switch (_that) {
 case _StatementEntry():
-return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case _:
+return $default(_that.date,_that.label,_that.points,_that.note,_that.cause);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +204,10 @@ return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime date,  ParticipationKind kind,  String label,  int points,  String? note)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime date,  String label,  int points,  String? note,  String? cause)?  $default,) {final _that = this;
 switch (_that) {
 case _StatementEntry() when $default != null:
-return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case _:
+return $default(_that.date,_that.label,_that.points,_that.note,_that.cause);case _:
   return null;
 
 }
@@ -212,16 +219,23 @@ return $default(_that.date,_that.kind,_that.label,_that.points,_that.note);case 
 
 
 class _StatementEntry extends StatementEntry {
-  const _StatementEntry({required this.date, required this.kind, required this.label, required this.points, this.note}): super._();
+  const _StatementEntry({required this.date, required this.label, required this.points, this.note, this.cause}): super._();
   
 
 @override final  DateTime date;
-@override final  ParticipationKind kind;
-/// Nome da atividade, ou motivo do lançamento avulso.
+/// Nome da participação.
 @override final  String label;
 @override final  int points;
-/// Observação — existe só no lançamento avulso, onde é obrigatória.
+/// Observação da participação: o que aconteceu, onde, com que impacto.
+///
+/// Opcional, e vale para **todos** os participantes — é a participação que é
+/// descrita, não a pessoa. Era obrigatória no lançamento avulso e inexistente
+/// na presença; hoje é um campo só, com uma regra só.
 @override final  String? note;
+/// Causa global do Lions a que a participação se aplica, quando se aplica.
+///
+/// Nula na maioria das linhas: reunião ordinária não serve causa nenhuma.
+@override final  String? cause;
 
 /// Create a copy of StatementEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -233,16 +247,16 @@ _$StatementEntryCopyWith<_StatementEntry> get copyWith => __$StatementEntryCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StatementEntry&&(identical(other.date, date) || other.date == date)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.label, label) || other.label == label)&&(identical(other.points, points) || other.points == points)&&(identical(other.note, note) || other.note == note));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StatementEntry&&(identical(other.date, date) || other.date == date)&&(identical(other.label, label) || other.label == label)&&(identical(other.points, points) || other.points == points)&&(identical(other.note, note) || other.note == note)&&(identical(other.cause, cause) || other.cause == cause));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,date,kind,label,points,note);
+int get hashCode => Object.hash(runtimeType,date,label,points,note,cause);
 
 @override
 String toString() {
-  return 'StatementEntry(date: $date, kind: $kind, label: $label, points: $points, note: $note)';
+  return 'StatementEntry(date: $date, label: $label, points: $points, note: $note, cause: $cause)';
 }
 
 
@@ -253,7 +267,7 @@ abstract mixin class _$StatementEntryCopyWith<$Res> implements $StatementEntryCo
   factory _$StatementEntryCopyWith(_StatementEntry value, $Res Function(_StatementEntry) _then) = __$StatementEntryCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime date, ParticipationKind kind, String label, int points, String? note
+ DateTime date, String label, int points, String? note, String? cause
 });
 
 
@@ -270,13 +284,13 @@ class __$StatementEntryCopyWithImpl<$Res>
 
 /// Create a copy of StatementEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? date = null,Object? kind = null,Object? label = null,Object? points = null,Object? note = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? date = null,Object? label = null,Object? points = null,Object? note = freezed,Object? cause = freezed,}) {
   return _then(_StatementEntry(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as DateTime,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ParticipationKind,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as DateTime,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
 as int,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,cause: freezed == cause ? _self.cause : cause // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

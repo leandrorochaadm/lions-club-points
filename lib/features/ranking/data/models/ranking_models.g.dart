@@ -27,34 +27,34 @@ Map<String, dynamic> _$MemberScoreModelToJson(MemberScoreModel instance) =>
 StatementEntryModel _$StatementEntryModelFromJson(Map<String, dynamic> json) =>
     StatementEntryModel(
       entryDate: DateTime.parse(json['entry_date'] as String),
-      kind: json['kind'] as String,
       label: json['label'] as String,
       points: (json['points'] as num).toInt(),
       note: json['note'] as String?,
+      cause: json['cause'] as String?,
     );
 
 Map<String, dynamic> _$StatementEntryModelToJson(
   StatementEntryModel instance,
 ) => <String, dynamic>{
   'entry_date': instance.entryDate.toIso8601String(),
-  'kind': instance.kind,
   'label': instance.label,
   'note': instance.note,
+  'cause': instance.cause,
   'points': instance.points,
 };
 
 PointsTableRowModel _$PointsTableRowModelFromJson(Map<String, dynamic> json) =>
     PointsTableRowModel(
-      kind: json['kind'] as String,
       name: json['name'] as String,
       points: (json['points'] as num).toInt(),
+      description: json['description'] as String?,
     );
 
 Map<String, dynamic> _$PointsTableRowModelToJson(
   PointsTableRowModel instance,
 ) => <String, dynamic>{
-  'kind': instance.kind,
   'name': instance.name,
+  'description': instance.description,
   'points': instance.points,
 };
 

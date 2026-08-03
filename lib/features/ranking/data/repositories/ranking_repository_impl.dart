@@ -81,10 +81,8 @@ class RankingRepositoryImpl implements RankingRepository {
     notFoundLabel: 'este clube',
   );
 
-  /// Separa os dois grupos. A **ordem alfabética** dentro de cada um é
-  /// aplicada pelo domínio, em `PointsTable.from`.
-  PointsTable _toTable(List<PointsTableRowModel> rows) => PointsTable.from(
-    activityTypes: rows.where((row) => row.isActivityType).map((row) => row.toEntity()).toList(),
-    bonusReasons: rows.where((row) => !row.isActivityType).map((row) => row.toEntity()).toList(),
-  );
+  /// Converte e entrega ao domínio. A **ordem alfabética** é aplicada em
+  /// `PointsTable.from` — aqui não há mais nada a decidir, porque não há mais
+  /// dois grupos para separar.
+  PointsTable _toTable(List<PointsTableRowModel> rows) => PointsTable.from(rows.map((row) => row.toEntity()).toList());
 }

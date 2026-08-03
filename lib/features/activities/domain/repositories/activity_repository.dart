@@ -2,11 +2,13 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 
-/// Contrato dos tipos de atividade do clube.
+/// Contrato do catálogo de tipos de participação do clube.
 abstract interface class ActivityTypeRepository {
-  /// [onlyOffered] deixa de fora os tipos arquivados — usado nos cadastros
-  /// novos; a tela de manutenção lista todos.
+  /// [onlyOffered] deixa de fora os tipos arquivados — usado nos lançamentos
+  /// novos; a tela de manutenção lista todos, e o teto de tipos precisa de todos
+  /// para contar corretamente só os oferecidos.
   Future<Result<List<ActivityType>>> list(
     String clubId, {
     bool onlyOffered = true,
@@ -16,20 +18,32 @@ abstract interface class ActivityTypeRepository {
     required String clubId,
     required String name,
     required int defaultPoints,
+    String? description,
   });
 
   Future<Result<ActivityType>> update({
     required String id,
     required String name,
     required int defaultPoints,
+    String? description,
   });
 
-  /// Deixa de oferecer o tipo. Não exclui: as atividades passadas mantêm o
+  /// Deixa de oferecer o tipo. Não exclui: as participações passadas mantêm o
   /// tipo que tinham.
   Future<Result<void>> archive(String id);
 }
 
-/// Contrato das atividades e da presença.
+/// Contrato das causas globais do Lions.
+///
+/// **Só leitura, e é definitivo:** a lista é do Lions Internacional, mantida pelo
+/// administrador da plataforma direto no banco. Nenhuma tela do clube escreve
+/// aqui, e a RLS recusaria se tentasse.
+abstract interface class GlobalCauseRepository {
+  /// As causas ainda oferecidas, em ordem alfabética.
+  Future<Result<List<GlobalCause>>> list();
+}
+
+/// Contrato das participações e da presença.
 abstract interface class ActivityRepository {
   Future<Result<List<Activity>>> listByYear(String clubId, LionsYear year);
 
@@ -41,6 +55,8 @@ abstract interface class ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   });
 
   Future<Result<Activity>> update({
@@ -49,16 +65,18 @@ abstract interface class ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   });
 
-  /// Cancela a atividade. Os pontos deixam de contar para todos os presentes;
+  /// Cancela a participação. Os pontos deixam de contar para todos os presentes;
   /// o registro continua no histórico.
   Future<Result<void>> cancel(String id);
 
-  /// Ids dos associados com presença marcada na atividade.
+  /// Ids dos associados com presença marcada na participação.
   Future<Result<Set<String>>> attendanceOf(String activityId);
 
-  /// Grava a presença da atividade inteira, substituindo a marcação anterior.
+  /// Grava a presença da participação inteira, substituindo a marcação anterior.
   ///
   /// É uma operação só, e não uma marcação por associado: o secretário salva a
   /// sala inteira de uma vez, e uma falha no meio não pode deixar metade

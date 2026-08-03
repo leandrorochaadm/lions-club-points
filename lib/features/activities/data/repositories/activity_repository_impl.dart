@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
 class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
@@ -30,10 +31,12 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
     required String clubId,
     required String name,
     required int defaultPoints,
+    String? description,
   }) => guard(
     () async => (await _remote.createType(
       clubId: clubId,
       name: name,
+      description: description,
       defaultPoints: defaultPoints,
     )).toEntity(),
     onDuplicate: _duplicateName,
@@ -44,20 +47,33 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
     required String id,
     required String name,
     required int defaultPoints,
+    String? description,
   }) => guard(
     () async => (await _remote.updateType(
       id: id,
       name: name,
+      description: description,
       defaultPoints: defaultPoints,
     )).toEntity(),
-    notFoundLabel: 'este tipo de atividade',
+    notFoundLabel: 'este tipo de participação',
     onDuplicate: _duplicateName,
   );
 
   @override
   Future<Result<void>> archive(String id) => guard(
     () => _remote.archiveType(id),
-    notFoundLabel: 'este tipo de atividade',
+    notFoundLabel: 'este tipo de participação',
+  );
+}
+
+class GlobalCauseRepositoryImpl implements GlobalCauseRepository {
+  const GlobalCauseRepositoryImpl(this._remote);
+
+  final ActivityRemoteDataSource _remote;
+
+  @override
+  Future<Result<List<GlobalCause>>> list() => guard(
+    () async => (await _remote.listGlobalCauses()).map((model) => model.toEntity()).toList(),
   );
 }
 
@@ -77,7 +93,7 @@ class ActivityRepositoryImpl implements ActivityRepository {
   @override
   Future<Result<Activity>> byId(String id) => guard(
     () async => (await _remote.byId(id)).toEntity(),
-    notFoundLabel: 'esta atividade',
+    notFoundLabel: 'esta participação',
   );
 
   @override
@@ -87,6 +103,8 @@ class ActivityRepositoryImpl implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) => guard(
     () async => (await _remote.create(
       clubId: clubId,
@@ -94,8 +112,10 @@ class ActivityRepositoryImpl implements ActivityRepository {
       name: name,
       date: date,
       points: points,
+      note: note,
+      globalCauseId: globalCauseId,
     )).toEntity(),
-    // O ano vem da data da atividade: é o ano dela que pode estar
+    // O ano vem da data da participação: é o ano dela que pode estar
     // encerrado, não o de hoje.
     year: LionsYear.fromDate(date).label,
   );
@@ -107,6 +127,8 @@ class ActivityRepositoryImpl implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) => guard(
     () async => (await _remote.update(
       id: id,
@@ -114,18 +136,20 @@ class ActivityRepositoryImpl implements ActivityRepository {
       name: name,
       date: date,
       points: points,
+      note: note,
+      globalCauseId: globalCauseId,
     )).toEntity(),
-    notFoundLabel: 'esta atividade',
+    notFoundLabel: 'esta participação',
     year: LionsYear.fromDate(date).label,
   );
 
   @override
-  Future<Result<void>> cancel(String id) => guard(() => _remote.cancel(id), notFoundLabel: 'esta atividade');
+  Future<Result<void>> cancel(String id) => guard(() => _remote.cancel(id), notFoundLabel: 'esta participação');
 
   @override
   Future<Result<Set<String>>> attendanceOf(String activityId) => guard(
     () => _remote.attendanceOf(activityId),
-    notFoundLabel: 'esta atividade',
+    notFoundLabel: 'esta participação',
   );
 
   @override
@@ -139,6 +163,6 @@ class ActivityRepositoryImpl implements ActivityRepository {
       activityId: activityId,
       presentMemberIds: presentMemberIds,
     ),
-    notFoundLabel: 'esta atividade',
+    notFoundLabel: 'esta participação',
   );
 }

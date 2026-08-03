@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 
 part 'activity_model.g.dart';
 
@@ -12,6 +13,7 @@ class ActivityTypeModel {
     required this.clubId,
     required this.name,
     required this.defaultPoints,
+    this.description,
     this.archivedAt,
   });
 
@@ -21,6 +23,7 @@ class ActivityTypeModel {
   final String clubId;
   final String name;
   final int defaultPoints;
+  final String? description;
   final DateTime? archivedAt;
 
   Map<String, dynamic> toJson() => _$ActivityTypeModelToJson(this);
@@ -30,8 +33,32 @@ class ActivityTypeModel {
     clubId: clubId,
     name: name,
     defaultPoints: defaultPoints,
+    description: description,
     archivedAt: archivedAt,
   );
+}
+
+/// Linha da tabela `global_cause`.
+///
+/// **Não tem `clubId`**, e é a única do aplicativo assim: a lista é do Lions
+/// Internacional, igual para todo clube.
+@JsonSerializable(fieldRename: FieldRename.snake)
+class GlobalCauseModel {
+  const GlobalCauseModel({
+    required this.id,
+    required this.name,
+    this.archivedAt,
+  });
+
+  factory GlobalCauseModel.fromJson(Map<String, dynamic> json) => _$GlobalCauseModelFromJson(json);
+
+  final String id;
+  final String name;
+  final DateTime? archivedAt;
+
+  Map<String, dynamic> toJson() => _$GlobalCauseModelToJson(this);
+
+  GlobalCause toEntity() => GlobalCause(id: id, name: name, archivedAt: archivedAt);
 }
 
 /// Linha da tabela `activity`, com o nome do tipo e a contagem de presentes
@@ -50,7 +77,10 @@ class ActivityModel {
     required this.date,
     required this.points,
     this.canceledAt,
+    this.note,
+    this.globalCauseId,
     this.activityType,
+    this.globalCause,
     this.attendance,
   });
 
@@ -63,10 +93,17 @@ class ActivityModel {
   final DateTime date;
   final int points;
   final DateTime? canceledAt;
+  final String? note;
+  final String? globalCauseId;
 
   /// Relação embutida: `activity_type(name)`.
   @JsonKey(name: 'activity_type')
   final Map<String, dynamic>? activityType;
+
+  /// Relação embutida: `global_cause(name)`. Nula quando a participação não se
+  /// aplica a causa nenhuma, que é o caso da maioria.
+  @JsonKey(name: 'global_cause')
+  final Map<String, dynamic>? globalCause;
 
   /// Relação embutida: `attendance(count)`.
   final List<Map<String, dynamic>>? attendance;
@@ -82,6 +119,9 @@ class ActivityModel {
     date: date,
     points: points,
     canceledAt: canceledAt,
+    note: note,
+    globalCauseId: globalCauseId,
+    globalCauseName: globalCause?['name'] as String?,
     attendanceCount: _count,
   );
 
