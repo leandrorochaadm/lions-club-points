@@ -35,8 +35,8 @@ begin
 end;
 $$;
 
--- Cobertura exigida pelos requisitos: associados, tipos de atividade,
--- atividades e presenças. Estendida a tudo o que altera pontuação ou acesso —
+-- Cobertura exigida pelos requisitos: associados, tipos de participação,
+-- participações e presenças. Estendida a tudo o que altera pontuação ou acesso —
 -- inclusive as três ações excepcionais do administrador da plataforma
 -- (bloqueio de clube, reabertura de ano, devolução de acesso), que passam por
 -- `club`, `lions_year_status` e `club_access`.
@@ -52,10 +52,6 @@ create trigger activity_type_audit
   after insert or update or delete on activity_type
   for each row execute function write_audit_log();
 
-create trigger bonus_reason_audit
-  after insert or update or delete on bonus_reason
-  for each row execute function write_audit_log();
-
 create trigger activity_audit
   after insert or update or delete on activity
   for each row execute function write_audit_log();
@@ -64,8 +60,22 @@ create trigger attendance_audit
   after insert or update or delete on attendance
   for each row execute function write_audit_log();
 
-create trigger bonus_entry_audit
-  after insert or update or delete on bonus_entry
+-- Tabela **global**: não tem `club_id`, e a linha de auditoria dela sai com
+-- `club_id` nulo. Consequência prática, escrita aqui porque não é óbvia: o
+-- índice de `audit_log` é `(club_id, entity, entity_id)`, e toda consulta de
+-- auditoria do app filtra por clube — as causas globais **não aparecem em
+-- nenhuma delas**. Quem for auditar a lista de causas consulta por `entity`:
+--
+--   select occurred_at, action, actor, before, after
+--     from audit_log
+--    where entity = 'global_cause'
+--    order by occurred_at desc;
+--
+-- O gatilho existe justamente porque este é o caso em que o registro importa
+-- mais: a lista é escrita pelo administrador da plataforma direto no banco, sem
+-- tela e sem revisão, e o `audit_log` é o único rastro de quem mexeu nela.
+create trigger global_cause_audit
+  after insert or update or delete on global_cause
   for each row execute function write_audit_log();
 
 create trigger club_access_audit

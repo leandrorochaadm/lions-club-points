@@ -127,50 +127,143 @@ create table term (
 
 create index term_lookup_idx on term (club_id, lions_year);
 
--- ── Tipos e motivos ─────────────────────────────────────────────────────────
+-- ── Causas globais do Lions ─────────────────────────────────────────────────
 
--- `archived_at` em vez de exclusão: atividades e lançamentos passados mantêm o
--- tipo/motivo que tinham; o item apenas deixa de ser oferecido em cadastros
--- novos.
+-- Tabela **global**: não tem `club_id`. As causas são do Lions Clubs
+-- International, iguais para todo clube da plataforma — replicá-las por clube
+-- faria cada um manter a sua cópia e divergir do que a organização publica.
+--
+-- Quem administra é o administrador da plataforma, direto no SQL Editor: a
+-- lista muda de anos em anos, e uma tela de manutenção para oito linhas custa
+-- mais do que economiza. Se o LCI publicar uma causa nova, é um `insert`.
+--
+-- `archived_at` em vez de exclusão: a participação que citou a causa continua
+-- citando, e a causa apenas deixa de ser oferecida em lançamentos novos.
+--
+-- Sem coluna de ordenação: a lista é exibida em ordem alfabética, que se deriva
+-- do próprio nome. Um `sort` seria um segundo lugar para a mesma informação, e o
+-- primeiro a ficar errado quando o administrador inserir uma causa nova sem
+-- lembrar de renumerar.
+create table global_cause (
+  id           uuid primary key default gen_random_uuid(),
+  name         text not null unique check (length(btrim(name)) > 0),
+  archived_at  timestamptz,
+  created_at   timestamptz not null default now()
+);
+
+-- As causas já nascem cadastradas, **aqui na migration** e não em `seed.sql`:
+-- elas não são massa de teste. `seed.sql` é apagado pelo `cleanup_seed.sql`
+-- antes de o clube real entrar; as causas precisam existir em todo banco,
+-- sempre, desde a primeira aplicação do schema.
+--
+-- Nomes em português conforme o Distrito Múltiplo Lions Brasil. `on conflict`
+-- para que reaplicar o schema num banco que já as tem não falhe.
+--
+-- As oito causas de serviço do Lions, e só elas: dizem a quem o clube serve.
+-- Iniciativas de crescimento do quadro, como a Missão 1.5, ficam de fora de
+-- propósito — não são causa, e somá-las junto daria um número errado.
+--
+-- Inseridas em ordem alfabética, que é a ordem em que serão exibidas.
+insert into global_cause (name) values
+  ('Câncer Infantil'),
+  ('Diabetes'),
+  ('Esforços Humanitários'),
+  ('Fome'),
+  ('Juventude'),
+  ('Meio Ambiente'),
+  ('Socorro em Catástrofes'),
+  ('Visão')
+on conflict (name) do nothing;
+
+-- ── Tipos de participação ───────────────────────────────────────────────────
+
+-- `archived_at` em vez de exclusão: as participações passadas mantêm o tipo que
+-- tinham; o item apenas deixa de ser oferecido em cadastros novos.
 create table activity_type (
   id              uuid primary key default gen_random_uuid(),
   club_id         uuid not null references club(id) on delete cascade,
   name            text not null check (length(btrim(name)) > 0),
+  -- Frase curta que explica o tipo a quem não o cadastrou. Aparece na tabela
+  -- de pontos pública, então é texto para o associado, não nota interna.
+  description     text check (description is null or length(btrim(description)) between 1 and 128),
   default_points  int not null check (default_points > 0),
   archived_at     timestamptz,
   created_at      timestamptz not null default now(),
   unique (club_id, name)
 );
 
-create table bonus_reason (
-  id              uuid primary key default gen_random_uuid(),
-  club_id         uuid not null references club(id) on delete cascade,
-  name            text not null check (length(btrim(name)) > 0),
-  default_points  int not null check (default_points > 0),
-  archived_at     timestamptz,
-  created_at      timestamptz not null default now(),
-  unique (club_id, name)
-);
+-- Teto de 20 tipos de participação por clube.
+--
+-- Conta só os **oferecidos**: tipo arquivado não aparece em cadastro novo, e
+-- contá-lo faria o clube bater no teto por causa de história antiga. Como
+-- `activity_type` não tem exclusão, contar arquivado seria um teto sem saída.
+--
+-- O guardião é aqui; a expressão em Dart está em `CreateActivityType`. A
+-- duplicação é intencional: o banco garante mesmo que o app erre.
+--
+-- É `after`, para que a linha nova já esteja contada — daí `> 20`, e não
+-- `>= 20`. Um `before` contaria 20 e deixaria entrar a 21ª.
+--
+-- Há uma corrida teórica, aceita de olhos abertos: dois `insert` concorrentes
+-- podem ambos ler 20 e ambos passar. Fechá-la exigiria `lock table` em toda
+-- escrita de catálogo, e num app em que o secretário cadastra tipos um a um o
+-- custo não se paga.
+create or replace function enforce_activity_type_limit()
+returns trigger
+language plpgsql
+as $$
+begin
+  -- Só **consumir vaga** dispara: inserir oferecido, ou desarquivar. Renomear,
+  -- mudar pontos ou arquivar não consomem vaga e não passam por aqui.
+  --
+  -- Sem esta guarda o gatilho vira armadilha se o clube chegar a 21 pela
+  -- corrida acima: qualquer `update` numa linha oferecida — trocar o nome,
+  -- corrigir os pontos — releria 21 e falharia, deixando o catálogo inteiro
+  -- sem edição e sem caminho de volta.
+  if new.archived_at is null
+     and (tg_op = 'INSERT' or old.archived_at is not null)
+     and (select count(*) from activity_type
+           where club_id = new.club_id and archived_at is null) > 20 then
+    raise exception 'O clube já tem 20 tipos de participação.' using errcode = 'P0008';
+  end if;
+  return null;
+end;
+$$;
 
--- ── Atividade e presença ────────────────────────────────────────────────────
+create trigger activity_type_limit
+  after insert or update on activity_type
+  for each row execute function enforce_activity_type_limit();
+
+-- ── Participação e presença ─────────────────────────────────────────────────
 
 create table activity (
   id                uuid primary key default gen_random_uuid(),
   club_id           uuid not null references club(id) on delete cascade,
   activity_type_id  uuid not null references activity_type(id) on delete restrict,
   name              text not null check (length(btrim(name)) > 0),
-  -- Data livre, inclusive retroativa: as atividades entram a partir das atas.
+  -- Data livre, inclusive retroativa: as participações vêm das atas.
   date              date not null,
-  -- Copiado do tipo no cadastro e editável na atividade. Alterar o valor
+  -- Copiado do tipo no cadastro e editável na participação. Alterar o valor
   -- padrão do tipo não pode reescrever o passado.
   points            int not null check (points > 0),
+  -- Observação opcional: é o que explica no extrato por que a participação
+  -- existiu. Obrigatória em nada, mas é ela que transforma "50 pontos" em
+  -- prestação de contas.
+  --
+  -- Fica na participação, não na presença: todos os participantes veem a mesma
+  -- frase no extrato. É o que o lançamento avulso já fazia — gravava a mesma
+  -- observação em cada um dos associados escolhidos.
+  note              text check (note is null or length(btrim(note)) > 0),
+  -- Causa global do Lions a que a participação se aplica, quando se aplica.
+  -- `restrict` porque aposentar uma causa não pode apagar a participação.
+  global_cause_id   uuid references global_cause(id) on delete restrict,
   -- Cancelamento preserva o registro; os pontos deixam de contar porque o
-  -- cálculo do ranking ignora atividade cancelada (ver 0004).
+  -- cálculo do ranking ignora participação cancelada (ver 0004).
   canceled_at       timestamptz,
   canceled_by       uuid references auth.users(id),
   created_at        timestamptz not null default now(),
   created_by        uuid references auth.users(id),
-  -- Derivado da data da atividade, nunca do momento do lançamento.
+  -- Derivado da data da participação, nunca do momento do lançamento.
   lions_year        int generated always as (
                       extract(year from date)::int
                       - case when extract(month from date) >= 7 then 0 else 1 end
@@ -188,35 +281,11 @@ create table attendance (
   member_id    uuid not null references member(id) on delete cascade,
   created_at   timestamptz not null default now(),
   created_by   uuid references auth.users(id),
-  -- Presença é tudo ou nada: uma linha por associado por atividade.
+  -- Presença é tudo ou nada: uma linha por associado por participação.
   unique (activity_id, member_id)
 );
 
 create index attendance_member_idx on attendance (member_id);
-
--- ── Lançamento avulso ───────────────────────────────────────────────────────
-
-create table bonus_entry (
-  id               uuid primary key default gen_random_uuid(),
-  club_id          uuid not null references club(id) on delete cascade,
-  bonus_reason_id  uuid not null references bonus_reason(id) on delete restrict,
-  member_id        uuid not null references member(id) on delete cascade,
-  date             date not null,
-  -- Copiado do motivo no momento do lançamento e não editável na tela: a
-  -- pontuação segue a regra do clube, não a decisão de quem lança.
-  points           int not null check (points > 0),
-  -- Observação obrigatória: é o que explica o lançamento no extrato.
-  note             text not null check (length(btrim(note)) > 0),
-  created_at       timestamptz not null default now(),
-  created_by       uuid references auth.users(id),
-  lions_year       int generated always as (
-                     extract(year from date)::int
-                     - case when extract(month from date) >= 7 then 0 else 1 end
-                   ) stored
-);
-
-create index bonus_entry_year_idx on bonus_entry (club_id, lions_year);
-create index bonus_entry_member_idx on bonus_entry (member_id);
 
 -- ── Estado do ano leonístico ────────────────────────────────────────────────
 

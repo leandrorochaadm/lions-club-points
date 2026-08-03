@@ -76,10 +76,6 @@ create trigger attendance_year_open
   before insert or update or delete on attendance
   for each row execute function assert_year_open();
 
-create trigger bonus_entry_year_open
-  before insert or update or delete on bonus_entry
-  for each row execute function assert_year_open();
-
 -- ── Clube bloqueado não recebe escrita ──────────────────────────────────────
 
 create or replace function assert_club_active()
@@ -112,10 +108,6 @@ create trigger activity_club_active
 
 create trigger attendance_club_active
   before insert or update or delete on attendance
-  for each row execute function assert_club_active();
-
-create trigger bonus_entry_club_active
-  before insert or update or delete on bonus_entry
   for each row execute function assert_club_active();
 
 create trigger member_club_active
@@ -163,27 +155,10 @@ create trigger attendance_club_matches
   before insert or update on attendance
   for each row execute function assert_attendance_club_matches();
 
-create or replace function assert_bonus_entry_club_matches()
-returns trigger
-language plpgsql
-as $$
-begin
-  if new.club_id is distinct from (select r.club_id from bonus_reason r where r.id = new.bonus_reason_id)
-     or new.club_id is distinct from (select m.club_id from member m where m.id = new.member_id) then
-    raise exception 'Lançamento de outro clube.' using errcode = '42501';
-  end if;
-  return new;
-end;
-$$;
-
-create trigger bonus_entry_club_matches
-  before insert or update on bonus_entry
-  for each row execute function assert_bonus_entry_club_matches();
-
--- ── Tipos de atividade padrão ───────────────────────────────────────────────
+-- ── Tipos de participação padrão ────────────────────────────────────────────
 
 -- Um clube recém-criado já tem os três tipos disponíveis: o secretário cadastra
--- a primeira atividade sem precisar criar nenhum.
+-- a primeira participação sem precisar criar nenhum.
 -- `security definer` é obrigatório aqui: o gatilho roda no cadastro do clube,
 -- quando o presidente ainda não tem vínculo de acesso e `current_club_id()` é
 -- nulo. Sem isso, a política de `activity_type` recusaria a inserção e o
@@ -195,10 +170,14 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into activity_type (club_id, name, default_points) values
-    (new.id, 'Reunião ordinária', 10),
-    (new.id, 'Evento', 20),
-    (new.id, 'Campanha', 15);
+  -- Três tipos, bem abaixo do teto de 20: o gatilho do limite não interfere.
+  insert into activity_type (club_id, name, description, default_points) values
+    (new.id, 'Reunião ordinária',
+     'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.', 10),
+    (new.id, 'Evento',
+     'Evento aberto promovido pelo clube.', 20),
+    (new.id, 'Campanha',
+     'Campanha ou ação em prol da comunidade.', 15);
   return new;
 end;
 $$;

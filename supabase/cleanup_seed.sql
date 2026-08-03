@@ -8,7 +8,8 @@
 -- real evita que ela encontre um ranking inventado ao lado do dela.
 --
 -- Apaga **apenas** os dois clubes do seed, identificados pelo slug. Associados,
--- atividades, presenças e lançamentos vão junto, por `on delete cascade`. O
+-- tipos, participações e presenças vão junto, por `on delete cascade` — o mesmo
+-- que antes, com uma tabela a menos na cadeia. O
 -- histórico em `audit_log` fica: ele guarda `club_id` sem chave estrangeira, de
 -- propósito — nada é apagado de lá.
 --

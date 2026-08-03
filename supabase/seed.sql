@@ -4,7 +4,7 @@
 -- **Realista de propósito.** Com 5 registros de teste a tela de presença parece
 -- ótima e esconde os problemas reais: rolagem longa, nomes truncados, "marcar
 -- todos" fora do alcance do polegar, ranking que não cabe na tela do celular.
--- Aqui há 50 associados e um ano leonístico inteiro de atividades.
+-- Aqui há 50 associados e um ano leonístico inteiro de participações.
 --
 -- Cria **dois** clubes — o segundo existe para o teste de isolamento ter contra
 -- o que rodar: um clube nunca vê dados do outro.
@@ -27,7 +27,8 @@ declare
   v_type_id  uuid;
   v_activity uuid;
   v_member   uuid;
-  v_reason   uuid;
+  v_solo     uuid;
+  v_cause    uuid;
   v_pass     int;
   v_date     date;
   v_name     text;
@@ -97,13 +98,24 @@ begin
     (v_club_b, 'Tiago', 'Melo'),
     (v_club_b, 'Marcelo', 'Nunes');
 
-  -- ── Motivos de pontos avulsos ────────────────────────────────────────────
-  -- (os três tipos de atividade já vêm com o clube, por gatilho)
-  insert into bonus_reason (club_id, name, default_points) values
-    (v_club_a, 'Trazer associado novo', 20),
-    (v_club_a, 'Participar de comissão', 15),
-    (v_club_a, 'Representar o clube', 25),
-    (v_club_a, 'Doação', 10);
+  -- ── Mais tipos de participação ───────────────────────────────────────────
+  --
+  -- Os três primeiros já vêm com o clube, por gatilho. Estes quatro eram, até
+  -- esta refatoração, *motivos de pontos avulsos* — uma segunda tabela, com um
+  -- segundo catálogo e uma segunda tela. Hoje são tipos de participação como
+  -- qualquer outro: o que os diferenciava era só terem um participante, e isso
+  -- é característica do lançamento, não do catálogo.
+  --
+  -- Sete tipos, contra o teto de 20: sobra folga para o desenvolvedor criar
+  -- mais alguns na tela sem topar no limite sem querer.
+  insert into activity_type (club_id, name, description, default_points) values
+    (v_club_a, 'Trazer associado novo',
+     'Apadrinhar um novo associado que efetivou a filiação.', 20),
+    (v_club_a, 'Participar de comissão',
+     'Integrar comissão de trabalho do clube durante o ano.', 15),
+    (v_club_a, 'Representar o clube',
+     'Representar o clube em evento externo, distrital ou de outro clube.', 25),
+    (v_club_a, 'Doação', 'Doação de bem ou valor a uma campanha do clube.', 10);
 
   -- ── Dois anos leonísticos ────────────────────────────────────────────────
   --
@@ -127,7 +139,7 @@ begin
      where club_id = v_club_a
        and first_name = case when v_pass = v_year then 'Carlos' else 'Helena' end;
 
-    -- Uma atividade a cada duas semanas, até o fim do ano ou até hoje.
+    -- Uma participação a cada duas semanas, até o fim do ano ou até hoje.
     for i in 0..25 loop
       v_date := v_start + (i * 14);
       exit when v_date > current_date or v_date > make_date(v_pass + 1, 6, 30);
@@ -162,23 +174,50 @@ begin
          and m.n <= 42;                -- os últimos oito nunca participam
     end loop;
 
-    -- ── Lançamentos avulsos do ano ─────────────────────────────────────────
-    select id into v_reason
-      from bonus_reason
+    -- ── Participações de um só associado ───────────────────────────────────
+    --
+    -- É o que antes era *lançamento avulso*. Continua na massa de propósito:
+    -- ele é o caso extremo do formulário unificado — um participante marcado
+    -- entre cinquenta — e é o que revela se a tela ficou boa para os dois usos
+    -- ou só para o de marcar a reunião cheia.
+    select id into v_solo
+      from activity_type
      where club_id = v_club_a and name = 'Trazer associado novo';
     select id into v_member
       from member where club_id = v_club_a and first_name = 'Ana';
 
-    insert into bonus_entry (club_id, bonus_reason_id, member_id, date, points, note)
-    values (v_club_a, v_reason, v_member, v_start + 60, 20,
-            'trouxe o João Pereira');
+    -- `least(..., current_date)`: no ano em andamento, `v_start + 60` cairia no
+    -- futuro. Participação com data futura não é estado que o clube produza — a
+    -- ata é escrita depois da reunião —, e semeá-la faria a tela de
+    -- desenvolvimento mostrar um caso que não existe em produção.
+    insert into activity (club_id, activity_type_id, name, date, points, note)
+    values (v_club_a, v_solo, 'Trazer associado novo',
+            least(v_start + 60, current_date), 20,
+            'trouxe o João Pereira')
+    returning id into v_activity;
 
-    select id into v_reason
-      from bonus_reason
+    insert into attendance (club_id, activity_id, member_id)
+    values (v_club_a, v_activity, v_member);
+
+    -- Participação de grupo pequeno, **com causa global**: cinco associados na
+    -- mesma comissão. Antes eram cinco linhas de avulso repetindo o mesmo fato
+    -- cinco vezes; hoje é uma participação com cinco presenças, e a observação
+    -- é escrita uma vez só.
+    select id into v_solo
+      from activity_type
      where club_id = v_club_a and name = 'Participar de comissão';
+    select id into v_cause from global_cause where name = 'Fome';
 
-    insert into bonus_entry (club_id, bonus_reason_id, member_id, date, points, note)
-    select v_club_a, v_reason, m.id, v_start + 20, 15, 'comissão da campanha'
+    insert into activity (
+      club_id, activity_type_id, name, date, points, note, global_cause_id
+    ) values (
+      v_club_a, v_solo, 'Comissão da campanha do agasalho',
+      least(v_start + 20, current_date), 15, 'comissão da campanha', v_cause
+    )
+    returning id into v_activity;
+
+    insert into attendance (club_id, activity_id, member_id)
+    select v_club_a, v_activity, m.id
       from (
         select id from member
          where club_id = v_club_a and active
@@ -186,7 +225,24 @@ begin
       ) m;
   end loop;
 
-  -- Uma atividade cancelada: continua no histórico, não conta para ninguém.
+  -- ── Causa global nas campanhas ───────────────────────────────────────────
+  --
+  -- Nem toda participação tem causa — reunião ordinária não tem —, e é isso que
+  -- a massa precisa mostrar: a tela e o extrato têm de ficar bons **com e sem**
+  -- a causa preenchida. Semear todas seria esconder o caso mais comum.
+  select id into v_cause from global_cause where name = 'Socorro em Catástrofes';
+  update activity set global_cause_id = v_cause
+   where club_id = v_club_a and name = 'Campanha do agasalho';
+
+  select id into v_cause from global_cause where name = 'Juventude';
+  update activity set global_cause_id = v_cause
+   where club_id = v_club_a and name = 'Campanha do brinquedo';
+
+  select id into v_cause from global_cause where name = 'Esforços Humanitários';
+  update activity set global_cause_id = v_cause
+   where club_id = v_club_a and name = 'Mutirão de doação de sangue';
+
+  -- Uma participação cancelada: continua no histórico, não conta para ninguém.
   update activity
      set canceled_at = now()
    where id = (
@@ -196,7 +252,7 @@ begin
    );
 
   -- ── O ano anterior fica encerrado ────────────────────────────────────────
-  -- Precisa vir **depois** dos lançamentos: o gatilho que trava a escrita em
+  -- Precisa vir **depois** das participações: o gatilho que trava a escrita em
   -- ano encerrado recusaria tudo o que veio acima.
   insert into lions_year_status (club_id, lions_year, closed_at)
   values (v_club_a, v_year - 1, make_date(v_year, 6, 30) + interval '20 hours');

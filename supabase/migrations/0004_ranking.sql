@@ -5,11 +5,29 @@
 -- para o ranking logado, o ranking público, o extrato e a exportação.
 -- ============================================================================
 
+-- ── Três funções mudam as colunas que devolvem ──────────────────────────────
+--
+-- `create or replace function` **não** troca o tipo de retorno de uma função
+-- que já existe: o Postgres recusa com `cannot change return type of existing
+-- function`. Num banco criado do zero isso não morde; num banco que já tem a
+-- versão antiga — o `db_test.sh` reaplicando, o banco local de um colega — a
+-- migration falha inteira. O `drop` resolve, e precisa vir antes de tudo.
+--
+-- **O `drop` leva os `grant execute` junto.** Eles são refeitos na `0005`; se
+-- alguém aplicar só esta migration, a tabela de pontos pública responde
+-- `permission denied` ao visitante anônimo — falha que aparece só na rota
+-- `/c/<slug>`, fora do alcance de qualquer teste de widget.
+drop function if exists member_statement(uuid, int);
+drop function if exists public_points_table(text);
+drop function if exists public_statement(text, int, uuid);
+
 -- ── Ranking do clube num ano leonístico ─────────────────────────────────────
 --
 -- Regras aplicadas aqui, todas exigidas pelos requisitos:
---   · soma presenças em atividades **não canceladas** e lançamentos avulsos;
---   · participação = cada presença **ou** lançamento avulso (é o desempate);
+--   · soma as presenças em participações **não canceladas** — uma única
+--     origem de pontos, desde que o lançamento avulso passou a ser uma
+--     participação como qualquer outra;
+--   · participação (contagem) = cada presença, e é o critério de desempate;
 --   · mostra todas as posições, inclusive quem tem zero, sem corte;
 --   · exclui quem saiu do clube (`active = false`);
 --   · exclui quem ocupa presidência ou secretaria **no ano consultado** — pelo
@@ -74,28 +92,18 @@ as $$
       join activity a on a.id = at.activity_id
      where a.club_id = p_club_id
        and a.lions_year = p_year
-       -- Cancelar a atividade cancela os pontos junto: o registro continua no
-       -- histórico, mas não entra em soma nenhuma.
+       -- Cancelar a participação cancela os pontos junto: o registro continua
+       -- no histórico, mas não entra em soma nenhuma.
        and a.canceled_at is null
      group by at.member_id
-  ),
-  from_bonus as (
-    select b.member_id,
-           count(*)::int      as n,
-           sum(b.points)::int as pts
-      from bonus_entry b
-     where b.club_id = p_club_id
-       and b.lions_year = p_year
-     group by b.member_id
   ),
   totals as (
     select e.id,
            e.full_name,
-           coalesce(a.pts, 0) + coalesce(b.pts, 0) as points,
-           coalesce(a.n, 0)   + coalesce(b.n, 0)   as participations
+           coalesce(a.pts, 0) as points,
+           coalesce(a.n, 0)   as participations
       from eligible e
       left join from_attendance a on a.member_id = e.id
-      left join from_bonus b      on b.member_id = e.id
   )
   select t.id,
          t.full_name,
@@ -108,35 +116,35 @@ $$;
 
 -- ── Extrato do associado ────────────────────────────────────────────────────
 --
--- Presenças e lançamentos avulsos na mesma lista, por data. A observação só
--- existe no avulso.
+-- Uma lista, por data. **A coluna `kind` deixou de existir** e não foi
+-- substituída: ela distinguia presença de avulso, e essa distinção era o que a
+-- unificação apagou. Toda linha do extrato é hoje a presença do associado numa
+-- participação — a observação e a causa são da participação, e por isso valem
+-- para qualquer linha, não só para as que antes eram avulsas.
 create or replace function member_statement(p_member_id uuid, p_year int)
 returns table (
   entry_date  date,
-  kind        text,
   label       text,
   note        text,
+  cause       text,
   points      int
 )
 language sql
 stable
 as $$
-  select a.date, 'attendance', a.name, null::text, a.points
+  select a.date, a.name, a.note, c.name, a.points
     from attendance at
     join activity a on a.id = at.activity_id
+    -- `left join`: a causa global é opcional. Um `join` comum sumiria com as
+    -- participações sem causa — que são a maioria — e o extrato ficaria vazio.
+    left join global_cause c on c.id = a.global_cause_id
    where at.member_id = p_member_id
      and a.lions_year = p_year
      and a.canceled_at is null
-  union all
-  select b.date, 'bonus', r.name, b.note, b.points
-    from bonus_entry b
-    join bonus_reason r on r.id = b.bonus_reason_id
-   where b.member_id = p_member_id
-     and b.lions_year = p_year
-   order by 1, 3;
+   order by a.date, a.name;
 $$;
 
--- ── Anos com atividade lançada ──────────────────────────────────────────────
+-- ── Anos com participação lançada ───────────────────────────────────────────
 --
 -- O filtro do ranking oferece só estes: ano vazio não aparece na lista.
 create or replace function club_years(p_club_id uuid)
@@ -144,12 +152,10 @@ returns table (lions_year int)
 language sql
 stable
 as $$
-  select y from (
-    select a.lions_year as y from activity a where a.club_id = p_club_id
-    union
-    select b.lions_year from bonus_entry b where b.club_id = p_club_id
-  ) t
-  order by y desc;
+  select distinct a.lions_year
+    from activity a
+   where a.club_id = p_club_id
+   order by 1 desc;
 $$;
 
 -- ============================================================================
@@ -221,25 +227,23 @@ as $$
     from club_years(resolve_public_club(p_slug)) y;
 $$;
 
--- Tabela de pontos: tipos de atividade e motivos ainda oferecidos, em ordem
--- alfabética dentro de cada grupo.
+-- Tabela de pontos: os tipos de participação ainda oferecidos, em ordem
+-- alfabética. **Um catálogo só** — antes eram dois (tipos e motivos), exibidos
+-- em grupos separados, e a coluna `kind` existia para separá-los. Com um
+-- catálogo não há grupo, e a descrição do tipo entra no lugar dela: é o que
+-- explica ao visitante o que aquele nome significa.
 create or replace function public_points_table(p_slug text)
-returns table (kind text, name text, points int)
+returns table (name text, description text, points int)
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select 'activity_type', t.name, t.default_points
+  select t.name, t.description, t.default_points
     from activity_type t
    where t.club_id = resolve_public_club(p_slug)
      and t.archived_at is null
-  union all
-  select 'bonus_reason', r.name, r.default_points
-    from bonus_reason r
-   where r.club_id = resolve_public_club(p_slug)
-     and r.archived_at is null
-   order by 1, 2;
+   order by t.name;
 $$;
 
 create or replace function public_year_status(p_slug text, p_year int)
@@ -267,9 +271,9 @@ create or replace function public_statement(
 )
 returns table (
   entry_date  date,
-  kind        text,
   label       text,
   note        text,
+  cause       text,
   points      int
 )
 language sql

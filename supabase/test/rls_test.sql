@@ -167,8 +167,8 @@ begin
   end if;
 
   foreach t in array array[
-    'member', 'term', 'activity_type', 'bonus_reason', 'activity',
-    'attendance', 'bonus_entry', 'lions_year_status', 'club_access', 'audit_log'
+    'member', 'term', 'activity_type', 'activity', 'attendance',
+    'lions_year_status', 'club_access', 'audit_log'
   ] loop
     execute format('select count(*) from %I where club_id = $1', t)
        into n using v_b;
@@ -351,8 +351,11 @@ declare
   n int;
 begin
   foreach t in array array[
-    'club', 'member', 'club_access', 'term', 'activity_type', 'bonus_reason',
-    'activity', 'attendance', 'bonus_entry', 'lions_year_status',
+    -- `global_cause` fica **de fora de propósito**: ela é a única tabela que o
+    -- visitante anônimo pode ler, porque a tabela de pontos e o extrato
+    -- públicos citam a causa. O caso dela é adiante, e é positivo.
+    'club', 'member', 'club_access', 'term', 'activity_type',
+    'activity', 'attendance', 'lions_year_status',
     'platform_admin', 'audit_log'
   ] loop
     execute format('select count(*) from %I', t) into n;
@@ -1813,6 +1816,231 @@ $$;
 
 reset role;
 select set_config('request.jwt.claims', null, true);
+
+-- ============================================================================
+-- Grupo 8 — O teto de 20 tipos de participação, e o catálogo único
+--
+-- O teto existe no banco porque é regra de negócio com consequência de
+-- desempenho: o formulário de participação carrega o catálogo inteiro num
+-- dropdown, e catálogo sem limite transforma a tela principal do secretário
+-- numa lista infinita. O gatilho é o guardião; o `domain/` em Dart recusa antes,
+-- com mensagem.
+--
+-- **O invariante que estes casos protegem:** o teto conta **só** os tipos
+-- oferecidos (`archived_at is null`), e só dispara em operação que **consome
+-- vaga** — inserir oferecido, ou desarquivar. Renomear, corrigir pontos e
+-- arquivar não consomem vaga, e um gatilho que os barrasse deixaria o catálogo
+-- congelado sem saída.
+-- ============================================================================
+
+savepoint antes_do_teto;
+
+do $$
+declare
+  v_a     uuid := current_setting('test.club_a')::uuid;
+  v_b     uuid := current_setting('test.club_b')::uuid;
+  v_n     int;
+  v_id    uuid;
+  v_first uuid;
+begin
+  -- O `seed.sql` deixa 7 tipos no clube A. Enche até 20 — o último aceito.
+  select count(*) into v_n from activity_type
+   where club_id = v_a and archived_at is null;
+
+  for i in 1..(20 - v_n) loop
+    insert into activity_type (club_id, name, default_points)
+    values (v_a, 'Tipo de enchimento ' || i, 5);
+  end loop;
+
+  -- Caso 2 — o 20º passa.
+  select count(*) into v_n from activity_type
+   where club_id = v_a and archived_at is null;
+  if v_n <> 20 then
+    raise exception
+      'FALHOU: o clube deveria ter exatamente 20 tipos oferecidos, tem %.', v_n;
+  end if;
+
+  -- Caso 1 — o 21º é recusado, com o código que o app traduz.
+  begin
+    insert into activity_type (club_id, name, default_points)
+    values (v_a, 'O vigésimo primeiro', 5);
+    raise exception 'FALHOU: o 21º tipo de participação foi aceito.';
+  exception
+    when sqlstate 'P0008' then null;   -- o esperado
+  end;
+
+  -- Caso 6 — o teto é **por clube**: o clube B não é afetado pelo clube A.
+  insert into activity_type (club_id, name, default_points)
+  values (v_b, 'Tipo do vizinho', 5);
+
+  -- Caso 5b — renomear um tipo oferecido, com 20 oferecidos, **passa**.
+  -- É o caso que separa o gatilho correto do errado: um gatilho que só olhasse
+  -- `new.archived_at is null` recusaria isto, e o catálogo cheio ficaria sem
+  -- conserto de digitação possível.
+  select id into v_first from activity_type
+   where club_id = v_a and name = 'Tipo de enchimento 1';
+  update activity_type set name = 'Tipo de enchimento renomeado' where id = v_first;
+
+  -- E corrigir pontos, pelo mesmo motivo.
+  update activity_type set default_points = 7 where id = v_first;
+
+  -- Caso 5c — arquivar, com 20 oferecidos, **passa**: arquivar libera vaga.
+  update activity_type set archived_at = now() where id = v_first;
+
+  -- Caso 3 — com uma vaga liberada, inserir outro passa.
+  insert into activity_type (club_id, name, default_points)
+  values (v_a, 'O que entrou na vaga', 5)
+  returning id into v_id;
+
+  -- Caso 4 — desarquivar com 20 oferecidos é recusado. É o caminho pelo qual o
+  -- teto seria furado **sem `insert` nenhum**, e por isso o gatilho cobre
+  -- `update` também.
+  begin
+    update activity_type set archived_at = null where id = v_first;
+    raise exception 'FALHOU: desarquivar furou o teto de 20 tipos.';
+  exception
+    when sqlstate 'P0008' then null;   -- o esperado
+  end;
+
+  -- Caso 5 — o mesmo `update`, com 19 oferecidos, passa.
+  update activity_type set archived_at = now() where id = v_id;
+  update activity_type set archived_at = null where id = v_first;
+
+  -- Caso 7 — `description` acima de 128 caracteres é recusada pelo `check`.
+  begin
+    insert into activity_type (club_id, name, description, default_points)
+    values (v_b, 'Descrição longa', repeat('x', 129), 5);
+    raise exception 'FALHOU: descrição de 129 caracteres foi aceita.';
+  exception
+    when check_violation then null;    -- 23514, o esperado
+  end;
+
+  -- Caso 8 — descrição só com espaços é recusada: o `btrim` é do lado do banco,
+  -- e não depende de a tela ter lembrado de aparar o campo.
+  begin
+    insert into activity_type (club_id, name, description, default_points)
+    values (v_b, 'Descrição vazia', '   ', 5);
+    raise exception 'FALHOU: descrição só com espaços foi aceita.';
+  exception
+    when check_violation then null;    -- 23514, o esperado
+  end;
+end;
+$$;
+
+rollback to savepoint antes_do_teto;
+
+-- ============================================================================
+-- Grupo 9 — As causas globais do Lions
+--
+-- A única tabela do schema sem `club_id`. Ela é lida por todo mundo, inclusive
+-- pelo visitante anônimo, e escrita só pelo administrador da plataforma.
+-- ============================================================================
+
+savepoint antes_das_causas;
+
+-- Caso 9 — o visitante anônimo lê as causas: a tabela de pontos pública e o
+-- extrato público citam a causa, e são alcançados sem login.
+set local role anon;
+
+do $$
+declare n int;
+begin
+  select count(*) into n from global_cause;
+  if n <> 8 then
+    raise exception
+      'FALHOU: o visitante anônimo leu % causa(s) globais; esperado 8.', n;
+  end if;
+end;
+$$;
+
+-- Caso 10 — associado comum não escreve: a lista é do Lions, não do clube.
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.user_a'))::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  insert into global_cause (name) values ('Causa inventada pelo clube');
+  raise exception 'FALHOU: presidente de clube inseriu causa global.';
+exception
+  when insufficient_privilege then null;   -- 42501, o esperado
+end;
+$$;
+
+do $$
+begin
+  update global_cause set name = 'Renomeada pelo clube' where name = 'Visão';
+  -- `update` recusado pela RLS não levanta erro: a política filtra as linhas
+  -- antes, e o comando afeta zero. É por isso que este caso confere o **efeito**
+  -- em vez de esperar exceção.
+  if exists (select 1 from global_cause where name = 'Renomeada pelo clube') then
+    raise exception 'FALHOU: presidente de clube renomeou causa global.';
+  end if;
+end;
+$$;
+
+-- Caso 11 — o administrador da plataforma escreve.
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.admin'))::text,
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  insert into global_cause (name) values ('Causa nova do Lions');
+  if not exists (select 1 from global_cause where name = 'Causa nova do Lions') then
+    raise exception 'FALHOU: o administrador da plataforma não inseriu a causa.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Caso 12 — causa em uso não é apagada: `on delete restrict`. Apagar levaria a
+-- participação a perder a causa em silêncio, e o extrato de um ano já apurado
+-- mudaria sozinho.
+do $$
+begin
+  delete from global_cause where name = 'Fome';
+  raise exception 'FALHOU: causa em uso por uma participação foi apagada.';
+exception
+  when foreign_key_violation then null;   -- 23503, o esperado
+end;
+$$;
+
+-- Caso 13 — a escrita fica no `audit_log`. É o caso em que a auditoria importa
+-- mais: não há tela, não há revisão, e o administrador escreve direto no banco.
+--
+-- `club_id` é **nulo** nestas linhas, porque a tabela é global — daí o filtro
+-- por `entity`, e não por clube como em toda outra consulta de auditoria.
+do $$
+declare n int;
+begin
+  insert into global_cause (name) values ('Causa auditada');
+  update global_cause set name = 'Causa auditada, corrigida'
+   where name = 'Causa auditada';
+
+  select count(*) into n
+    from audit_log
+   where entity = 'global_cause' and club_id is null;
+
+  if n < 2 then
+    raise exception
+      'FALHOU: a auditoria de `global_cause` gravou % linha(s); esperado ao '
+      'menos 2 (o insert e o update).', n;
+  end if;
+end;
+$$;
+
+rollback to savepoint antes_das_causas;
 
 -- ============================================================================
 -- Grupo 10 — Dirigentes fora do ranking, inclusive no ano que acabou de virar

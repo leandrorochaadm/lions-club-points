@@ -165,14 +165,23 @@ a diretoria cadastrar o Lions de Ji-Paraná, nada colide.
 |---|---|---|
 | Endereço público | `/c/lions-clube-modelo-7k2m` | `/c/lions-clube-vizinho-3p9x` |
 | Associados | 50, sendo 1 fora da disputa | 3 |
-| Atividades | 29 em dois anos, 1 cancelada | nenhuma |
-| Presenças | 915 | — |
-| Pontos avulsos | 12 | — |
+| Tipos de participação | 7 (3 por gatilho, 4 pelo seed) | 3 |
+| Participações | 33 em dois anos, 1 cancelada | nenhuma |
+| Presenças | 927 | — |
+| Com causa global | 11 | — |
+| De um só associado | 2 | — |
 | Anos | 2025-2026 **encerrado**, 2026-2027 em andamento | — |
 
 O ano anterior entra completo e encerrado de propósito: é o que permite ver o
 filtro com duas opções, a faixa de resultado oficial e a escrita travada. O ano
-em andamento começou há poucas semanas e sozinho daria três atividades.
+em andamento começou há poucas semanas e sozinho daria três participações.
+
+As duas participações **de um só associado** são o que antes se chamava
+*lançamento avulso*, e continuam na massa de propósito: elas são o caso extremo
+do formulário unificado — um participante marcado entre cinquenta —, e é por elas
+que se vê se a tela ficou boa para os dois usos ou só para marcar a reunião
+cheia. A causa global fica em 11 das 33: nem toda participação tem causa
+(reunião ordinária não tem), e a tela precisa ficar boa **com e sem** ela.
 
 O segundo clube existe para o teste de isolamento ter contra o que rodar.
 
@@ -277,7 +286,7 @@ Todas passaram. Vale repeti-las depois de qualquer mexida em RLS ou gatilho.
 
 **Ranking** — posições compartilhadas (`3, 3, 5, 5, …`), 47 concorrentes de 50
 (menos quem saiu e os dois dirigentes daquele ano), zerados presentes, e a
-atividade cancelada sem pontuar para ninguém.
+participação cancelada sem pontuar para ninguém.
 
 **Mandato por ano** — Maria Silva aparece no ranking de 2025-2026 e some no de
 2026-2027, onde é presidente. É a regra que impede a troca de diretoria alterar

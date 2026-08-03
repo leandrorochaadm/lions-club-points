@@ -57,10 +57,9 @@ alter table member            enable row level security;
 alter table club_access       enable row level security;
 alter table term              enable row level security;
 alter table activity_type     enable row level security;
-alter table bonus_reason      enable row level security;
 alter table activity          enable row level security;
 alter table attendance        enable row level security;
-alter table bonus_entry       enable row level security;
+alter table global_cause      enable row level security;
 alter table lions_year_status enable row level security;
 alter table platform_admin    enable row level security;
 alter table audit_log         enable row level security;
@@ -97,11 +96,6 @@ create policy activity_type_all on activity_type
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
-create policy bonus_reason_all on bonus_reason
-  for all to authenticated
-  using (club_id = current_club_id())
-  with check (club_id = current_club_id());
-
 create policy activity_all on activity
   for all to authenticated
   using (club_id = current_club_id())
@@ -112,15 +106,26 @@ create policy attendance_all on attendance
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
-create policy bonus_entry_all on bonus_entry
-  for all to authenticated
-  using (club_id = current_club_id())
-  with check (club_id = current_club_id());
-
 create policy term_all on term
   for all to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
+
+-- ── Causas globais do Lions ─────────────────────────────────────────────────
+--
+-- A única tabela do schema **sem `club_id`**, e por isso a única cujas
+-- políticas não seguem o molde de cima. A lista é do Lions Internacional, não
+-- de um clube: nenhum clube acrescenta, renomeia ou arquiva causa.
+--
+-- Leitura para todos, **inclusive anônimo**: a tabela de pontos pública e o
+-- extrato público citam a causa, e são alcançados sem login.
+create policy global_cause_read on global_cause
+  for select to anon, authenticated using (true);
+
+-- Escrita só do administrador da plataforma, direto no banco — não há tela.
+create policy global_cause_write on global_cause
+  for all to authenticated
+  using (is_platform_admin()) with check (is_platform_admin());
 
 -- ── Estado do ano ───────────────────────────────────────────────────────────
 

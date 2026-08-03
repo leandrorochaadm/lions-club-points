@@ -15,7 +15,7 @@ recriar o ambiente e revisar mudança de esquema no diff.
 | `0010_revoke_execute.sql` | fecha o `execute` que o Postgres reabre a cada função nova |
 
 `seed.sql` popula dois clubes com massa realista — 50 associados e um ano de
-atividades. O segundo clube existe para o teste de isolamento ter contra o que
+participações. O segundo clube existe para o teste de isolamento ter contra o que
 rodar.
 
 ## Aplicar
@@ -61,8 +61,8 @@ redundância não fique inconsistente.
 posição (1º, 1º, 3º). O empate é em pontos *e* participações; o nome só ordena a
 exibição, para a listagem ser idêntica entre carregamentos.
 
-**Cancelar atividade não apaga nada.** Os pontos somem porque o cálculo do
-ranking ignora atividade com `canceled_at`; o registro continua no histórico.
+**Cancelar participação não apaga nada.** Os pontos somem porque o cálculo do
+ranking ignora participação com `canceled_at`; o registro continua no histórico.
 
 **O mandato é por ano leonístico**, não um campo do associado. Trocar a
 diretoria em julho não pode alterar o ranking de um ano já apurado e premiado.
