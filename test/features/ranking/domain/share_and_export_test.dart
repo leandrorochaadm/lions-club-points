@@ -232,28 +232,51 @@ void main() {
   });
 
   group('tabela de pontos', () {
-    test('ordena alfabeticamente dentro de cada grupo', () {
-      final table = PointsTable.from(
-        activityTypes: const [
-          PointsTableRow(name: 'Reunião ordinária', points: 10),
-          PointsTableRow(name: 'Campanha', points: 15),
-          PointsTableRow(name: 'Evento', points: 20),
-        ],
-        bonusReasons: const [
-          PointsTableRow(name: 'Trazer associado novo', points: 20),
-          PointsTableRow(name: 'Doação', points: 10),
-        ],
-      );
+    test('ordena alfabeticamente — uma lista, sem grupos', () {
+      // Eram duas listas, ordenadas dentro de cada grupo. Com um catálogo, a
+      // ordem é global; e continua sendo do domínio, não da tela.
+      final table = PointsTable.from(const [
+        PointsTableRow(name: 'Reunião ordinária', points: 10),
+        PointsTableRow(name: 'Trazer associado novo', points: 20),
+        PointsTableRow(name: 'Campanha', points: 15),
+        PointsTableRow(name: 'Doação', points: 10),
+        PointsTableRow(name: 'Evento', points: 20),
+      ]);
 
-      expect(table.activityTypes.map((row) => row.name), [
+      expect(table.rows.map((row) => row.name), [
         'Campanha',
+        'Doação',
         'Evento',
         'Reunião ordinária',
-      ]);
-      expect(table.bonusReasons.map((row) => row.name), [
-        'Doação',
         'Trazer associado novo',
       ]);
+    });
+
+    test('a ordem ignora maiúsculas e minúsculas', () {
+      final table = PointsTable.from(const [
+        PointsTableRow(name: 'evento', points: 20),
+        PointsTableRow(name: 'Campanha', points: 15),
+      ]);
+
+      expect(table.rows.map((row) => row.name), ['Campanha', 'evento']);
+    });
+
+    test('tabela vazia é vazia — com uma lista, deixa de ser a conjunção de duas', () {
+      expect(PointsTable.from(const []).isEmpty, isTrue);
+      expect(
+        PointsTable.from(const [PointsTableRow(name: 'X', points: 1)]).isEmpty,
+        isFalse,
+      );
+    });
+
+    test('a descrição acompanha a linha pela ordenação', () {
+      final table = PointsTable.from(const [
+        PointsTableRow(name: 'Evento', description: 'Evento aberto.', points: 20),
+        PointsTableRow(name: 'Campanha', description: 'Ação comunitária.', points: 15),
+      ]);
+
+      expect(table.rows.first.name, 'Campanha');
+      expect(table.rows.first.description, 'Ação comunitária.');
     });
   });
 
@@ -267,19 +290,19 @@ void main() {
 
     final attendance = StatementEntry(
       date: DateTime(2026, 8, 5),
-      kind: ParticipationKind.attendance,
       label: 'Reunião ordinária',
       points: 10,
     );
+    // O que antes era lançamento avulso: uma participação com observação. A
+    // linha do extrato é a mesma; não há mais duas origens a somar.
     final bonus = StatementEntry(
       date: DateTime(2026, 9, 3),
-      kind: ParticipationKind.bonus,
       label: 'Trazer associado novo',
       points: 20,
       note: 'trouxe o João Pereira',
     );
 
-    test('o total soma presenças e lançamentos avulsos', () {
+    test('o total soma todas as linhas, de uma origem só', () {
       expect(statement([attendance, bonus]).total, 30);
     });
 

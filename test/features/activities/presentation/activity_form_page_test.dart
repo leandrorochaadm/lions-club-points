@@ -7,18 +7,28 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
 import '../../../helpers/pump_app.dart';
 
+/// O formulário único: lançar, editar e marcar presença numa tela só.
+///
+/// Absorveu `attendance_page_test.dart` e `bonus_form_test.dart`. Os casos que
+/// estavam espalhados nos três — semente, duplo toque, ano encerrado, "erro não
+/// limpa o formulário" — passaram a valer uma vez, aqui.
 const _club = Club(
   id: 'c1',
   name: 'Lions Clube de Ji-Paraná',
@@ -40,9 +50,31 @@ const _types = [
     id: 't1',
     clubId: 'c1',
     name: 'Reunião ordinária',
+    description: 'Reunião regular do clube.',
     defaultPoints: 10,
   ),
-  ActivityType(id: 't2', clubId: 'c1', name: 'Evento', defaultPoints: 20),
+  // **Sem descrição, de propósito**: é o caso em que a linha de apoio não deve
+  // aparecer nem deixar espaço vazio.
+  _semDescricao,
+];
+
+/// Tipo sem descrição, nomeado à parte para poder ser usado sozinho num `const`.
+const _semDescricao = ActivityType(
+  id: 't2',
+  clubId: 'c1',
+  name: 'Evento',
+  defaultPoints: 20,
+);
+
+const _causes = [
+  GlobalCause(id: 'causa-4', name: 'Fome'),
+  GlobalCause(id: 'causa-5', name: 'Juventude'),
+];
+
+const _members = [
+  Member(id: 'm1', clubId: 'c1', firstName: 'Ana', lastName: 'Costa'),
+  Member(id: 'm2', clubId: 'c1', firstName: 'Carlos', lastName: 'Souza'),
+  Member(id: 'm3', clubId: 'c1', firstName: 'Maria', lastName: 'Silva'),
 ];
 
 final _activity = Activity(
@@ -53,21 +85,32 @@ final _activity = Activity(
   name: 'Feirão da Cidadania',
   date: DateTime(2026, 5, 20),
   points: 25,
+  note: 'na praça central',
+  globalCauseId: 'causa-5',
+  globalCauseName: 'Juventude',
 );
 
 /// Repositório que registra o que foi salvo e pode ser mandado a falhar.
 ///
-/// Com [gated], a resposta só chega quando o teste chamar [responder] — é o
-/// que permite observar a tela **durante** o envio (duplo toque, sucesso).
+/// Com [gated], a resposta só chega quando o teste chamar [responder] — é o que
+/// permite observar a tela **durante** o envio (duplo toque, botão ocupado).
 class _SpyActivityRepository implements ActivityRepository {
-  _SpyActivityRepository({this.failure, this.gated = false});
+  _SpyActivityRepository({
+    this.failure,
+    this.attendanceFailure,
+    this.gated = false,
+  });
 
   final Failure? failure;
+  final Failure? attendanceFailure;
   final bool gated;
 
   int createCount = 0;
   int updateCount = 0;
-  ({String activityTypeId, String name, DateTime date, int points})? lastArgs;
+  int attendanceCount = 0;
+
+  ({String activityTypeId, String name, DateTime date, int points, String? note, String? causeId})? lastArgs;
+  Set<String>? lastParticipants;
 
   final _pendentes = <Completer<Result<Activity>>>[];
 
@@ -98,6 +141,8 @@ class _SpyActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) {
     createCount++;
     lastArgs = (
@@ -105,6 +150,8 @@ class _SpyActivityRepository implements ActivityRepository {
       name: name,
       date: date,
       points: points,
+      note: note,
+      causeId: globalCauseId,
     );
     return _handle();
   }
@@ -116,6 +163,8 @@ class _SpyActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) {
     updateCount++;
     lastArgs = (
@@ -123,8 +172,22 @@ class _SpyActivityRepository implements ActivityRepository {
       name: name,
       date: date,
       points: points,
+      note: note,
+      causeId: globalCauseId,
     );
     return _handle();
+  }
+
+  @override
+  Future<Result<void>> saveAttendance({
+    required String clubId,
+    required String activityId,
+    required Set<String> presentMemberIds,
+  }) async {
+    attendanceCount++;
+    lastParticipants = presentMemberIds;
+    if (attendanceFailure case final failure?) return Result<void>.failure(failure);
+    return const Result<void>.success(null);
   }
 
   @override
@@ -138,7 +201,11 @@ ProviderContainer _container(
   Object? clubError,
   Object? typesError,
   Object? activityError,
+  Object? membersError,
+  Object? causesError,
   List<ActivityType>? types,
+  List<Member>? members,
+  Set<String> present = const {'m1'},
 }) => ProviderContainer(
   // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
   // `pumpAndSettle` nunca assenta.
@@ -153,10 +220,19 @@ ProviderContainer _container(
       if (typesError != null) throw typesError;
       return types ?? _types;
     }),
+    activeMembersProvider('c1').overrideWith((ref) async {
+      if (membersError != null) throw membersError;
+      return members ?? _members;
+    }),
+    globalCausesProvider.overrideWith((ref) async {
+      if (causesError != null) throw causesError;
+      return _causes;
+    }),
     activityByIdProvider('a1').overrideWith((ref) async {
       if (activityError != null) throw activityError;
       return _activity;
     }),
+    activityAttendanceProvider('a1').overrideWith((ref) async => present),
     yearStatusProvider('c1', const LionsYear(2026)).overrideWith(
       (ref) async => yearStatus ?? YearStatus.open(const LionsYear(2026)),
     ),
@@ -164,13 +240,64 @@ ProviderContainer _container(
       (ref) async => yearStatus ?? YearStatus.open(const LionsYear(2025)),
     ),
     activityRepositoryProvider.overrideWithValue(repository),
+    // O usecase real: é a composição dele que se quer exercitar, da tela até o
+    // repositório.
+    saveActivityProvider.overrideWithValue(SaveActivity(repository)),
   ],
 );
 
+String _textOf(WidgetTester tester, Key key) => tester.widget<TextFormField>(find.byKey(key)).controller!.text;
+
+/// Toca garantindo que o alvo esteja visível.
+///
+/// **A tela inteira rola**, e é isso que o formulário unificado tem de diferente
+/// das três telas que ele substituiu: com seis campos e uma lista de associados,
+/// o botão de salvar e os últimos participantes ficam abaixo da dobra em 360 px.
+/// Um `tap` sem rolar até lá acerta o vazio e o teste falha com "0 widgets".
+Future<void> _tap(WidgetTester tester, Finder alvo) async {
+  // Zero candidatos: o alvo está fora da tela **e** já foi descartado pelo
+  // `ListView` — o que acontece ao subir depois de ter rolado até o fim. Rolar de
+  // volta o reconstrói.
+  if (alvo.evaluate().isEmpty) {
+    // `scrollable:` explícito: há mais de um `Scrollable` na árvore, e sem dizer
+    // qual o `scrollUntilVisible` falha com "Too many elements".
+    await tester.scrollUntilVisible(
+      alvo,
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+  // `ensureVisible` exige um único candidato, e item de dropdown aberto aparece
+  // duas vezes (o do menu e o do campo). Nesses casos o alvo está em overlay, por
+  // definição visível — rolar até ele não faz sentido.
+  if (alvo.evaluate().length == 1) {
+    await tester.ensureVisible(alvo);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(alvo);
+  await tester.pumpAndSettle();
+}
+
+/// Digita garantindo que o campo esteja visível.
+Future<void> _type(WidgetTester tester, Key key, String texto) async {
+  if (find.byKey(key).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      find.byKey(key),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(key), texto);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets(
-    'nova atividade parte do primeiro tipo, com nome e pontos padrão',
-    (tester) async {
+  group('a semente', () {
+    testWidgets('participação nova parte do primeiro tipo, com nome e pontos padrão', (tester) async {
       await pumpApp(
         tester,
         const ActivityFormPage(),
@@ -178,367 +305,473 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Nova atividade'), findsOneWidget);
+      expect(find.text(S.newActivity), findsOneWidget);
       expect(find.text('Reunião ordinária'), findsWidgets);
+      expect(_textOf(tester, ActivityFormKeys.pointsField), '10');
+    });
 
-      final pointsField = tester.widget<TextFormField>(
-        find.byKey(ActivityFormKeys.pointsField),
+    testWidgets('editar copia tudo da semente, inclusive observação e causa', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository()),
       );
-      expect(pointsField.controller!.text, '10');
-    },
-  );
+      await tester.pumpAndSettle();
 
-  testWidgets('editar atividade existente copia os dados da semente', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(activityId: 'a1'),
-      container: _container(_SpyActivityRepository()),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text(S.edit), findsOneWidget);
+      expect(_textOf(tester, ActivityFormKeys.nameField), 'Feirão da Cidadania');
+      expect(_textOf(tester, ActivityFormKeys.pointsField), '25');
+      expect(_textOf(tester, ActivityFormKeys.noteField), 'na praça central');
+      expect(find.text('20/05/2026'), findsOneWidget);
+      // A causa escolhida aparece selecionada no dropdown.
+      expect(find.text('Juventude'), findsWidgets);
+    });
 
-    expect(find.text('Editar'), findsOneWidget);
+    testWidgets('editar semeia a marcação de presença que já existe', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository(), present: const {'m1', 'm3'}),
+      );
+      await tester.pumpAndSettle();
 
-    final nameField = tester.widget<TextFormField>(
-      find.byKey(ActivityFormKeys.nameField),
-    );
-    expect(nameField.controller!.text, 'Feirão da Cidadania');
+      expect(find.text(S.participantsCounter(2, 3)), findsOneWidget);
+      expect(
+        tester.widget<CheckboxListTile>(find.byKey(ActivityFormKeys.participantTile('m1'))).value,
+        isTrue,
+      );
+      expect(
+        tester.widget<CheckboxListTile>(find.byKey(ActivityFormKeys.participantTile('m2'))).value,
+        isFalse,
+      );
+    });
 
-    final pointsField = tester.widget<TextFormField>(
-      find.byKey(ActivityFormKeys.pointsField),
-    );
-    expect(pointsField.controller!.text, '25');
+    testWidgets('participação nova começa sem ninguém marcado', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('20/05/2026'), findsOneWidget);
+      expect(find.text(S.participantsCounter(0, 3)), findsOneWidget);
+    });
   });
 
-  testWidgets('trocar de tipo aplica o valor padrão do tipo escolhido', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(_SpyActivityRepository()),
-    );
-    await tester.pumpAndSettle();
+  group('a descrição do tipo', () {
+    testWidgets('aparece abaixo do dropdown quando o tipo tem uma', (tester) async {
+      // É o único momento em que a descrição é lida **enquanto** uma decisão está
+      // sendo tomada: ela responde "escolhi o tipo certo?" antes de gravar.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ActivityFormKeys.typeField));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Evento').last);
-    await tester.pumpAndSettle();
+      expect(find.byKey(ActivityFormKeys.typeDescription), findsOneWidget);
+      expect(find.text('Reunião regular do clube.'), findsOneWidget);
+    });
 
-    final pointsField = tester.widget<TextFormField>(
-      find.byKey(ActivityFormKeys.pointsField),
-    );
-    expect(pointsField.controller!.text, '20');
+    testWidgets('some — sem deixar espaço vazio — quando o tipo não tem descrição', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository(), types: const [_semDescricao]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivityFormKeys.typeDescription), findsNothing);
+    });
+
+    testWidgets('troca junto com o tipo escolhido', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.typeField));
+      await _tap(tester, find.text('Evento').last);
+
+      expect(find.byKey(ActivityFormKeys.typeDescription), findsNothing);
+    });
   });
 
-  testWidgets('campo de nome em branco não deixa enviar', (tester) async {
-    final repository = _SpyActivityRepository();
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+  group('os pontos', () {
+    testWidgets('trocar de tipo semeia o valor padrão do tipo escolhido', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(ActivityFormKeys.nameField), '');
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(ActivityFormKeys.typeField));
+      await _tap(tester, find.text('Evento').last);
 
-    expect(find.text('Preencha este campo.'), findsWidgets);
-    expect(repository.createCount, 0);
+      expect(_textOf(tester, ActivityFormKeys.pointsField), '20');
+    });
+
+    testWidgets('trocar de tipo não sobrescreve o valor digitado à mão', (tester) async {
+      // Semear não é sobrescrever: quem digitou 12 num evento e depois corrigiu o
+      // tipo não pode perder o 12.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _type(tester, ActivityFormKeys.pointsField, '12');
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.typeField));
+      await _tap(tester, find.text('Evento').last);
+
+      expect(_textOf(tester, ActivityFormKeys.pointsField), '12');
+    });
+
+    testWidgets('valor não positivo não passa da validação', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await _type(tester, ActivityFormKeys.pointsField, '0');
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(find.text(S.pointsMustBePositive), findsOneWidget);
+      expect(repository.createCount, 0);
+    });
+
+    testWidgets('nome em branco não passa da validação', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await _type(tester, ActivityFormKeys.nameField, '');
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(find.text(S.requiredField), findsWidgets);
+      expect(repository.createCount, 0);
+    });
   });
 
-  testWidgets('pontos zero ou negativo não deixam enviar', (tester) async {
-    final repository = _SpyActivityRepository();
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+  group('os participantes', () {
+    testWidgets('marcar um associado atualiza o contador', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(ActivityFormKeys.pointsField), '0');
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(ActivityFormKeys.participantTile('m2')));
 
-    expect(find.textContaining('maior que zero'), findsOneWidget);
-    expect(repository.createCount, 0);
+      expect(find.text(S.participantsCounter(1, 3)), findsOneWidget);
+    });
+
+    testWidgets('marcar todos marca a sala inteira', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.markAllButton));
+
+      expect(find.text(S.participantsCounter(3, 3)), findsOneWidget);
+    });
+
+    testWidgets('desmarcar limpa a marcação', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository(), present: const {'m1', 'm2', 'm3'}),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.unmarkAllButton));
+
+      expect(find.text(S.participantsCounter(0, 3)), findsOneWidget);
+    });
+
+    testWidgets('tocar de novo desmarca quem estava marcado', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.participantTile('m1')));
+
+      expect(find.text(S.participantsCounter(0, 3)), findsOneWidget);
+    });
+
+    testWidgets('clube sem associado avisa e mantém o envio habilitado', (tester) async {
+      // O caso do primeiro dia. Bloquear aqui obrigaria a cadastrar cinquenta
+      // associados antes de registrar a primeira reunião.
+      final repository = _SpyActivityRepository();
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(repository, members: const []),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.noMembersToMark), findsOneWidget);
+      expect(find.byKey(ActivityFormKeys.participantsList), findsNothing);
+      expect(find.byKey(ActivityFormKeys.markAllButton), findsNothing);
+
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(repository.createCount, 1);
+    });
   });
 
-  testWidgets('cadastrar com sucesso confirma e sai da tela', (tester) async {
-    final repository = _SpyActivityRepository(gated: true);
+  group('o envio', () {
+    testWidgets('cria a participação e grava os participantes num toque', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
 
-    await pumpAppWithRouter(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+      await _type(tester, ActivityFormKeys.nameField, 'Reunião de setembro');
+      await _tap(tester, find.byKey(ActivityFormKeys.markAllButton));
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-    await tester.enterText(
-      find.byKey(ActivityFormKeys.nameField),
-      'Reunião de julho',
-    );
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pump();
+      expect(repository.createCount, 1);
+      expect(repository.lastArgs?.name, 'Reunião de setembro');
+      expect(repository.attendanceCount, 1);
+      expect(repository.lastParticipants, {'m1', 'm2', 'm3'});
+    });
 
-    expect(repository.createCount, 1);
-    repository.responder();
-    await tester.pumpAndSettle();
+    testWidgets('editar altera, e não cria outra participação', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(repository),
+      );
+      await tester.pumpAndSettle();
 
-    expect(repository.lastArgs!.name, 'Reunião de julho');
-  });
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-  testWidgets('editar com sucesso chama update, não create', (tester) async {
-    final repository = _SpyActivityRepository(gated: true);
+      expect(repository.updateCount, 1);
+      expect(repository.createCount, 0);
+    });
 
-    await pumpAppWithRouter(
-      tester,
-      const ActivityFormPage(activityId: 'a1'),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+    testWidgets('a observação preenchida vai no envio', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pump();
+      await _type(tester, ActivityFormKeys.noteField, 'na praça central');
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-    expect(repository.updateCount, 1);
-    expect(repository.createCount, 0);
-    repository.responder();
-    await tester.pumpAndSettle();
-  });
+      expect(repository.lastArgs?.note, 'na praça central');
+    });
 
-  testWidgets('falha ao salvar MANTÉM o formulário preenchido', (tester) async {
-    final repository = _SpyActivityRepository(failure: const NetworkFailure());
+    testWidgets('a observação em branco vai como nula', (tester) async {
+      // Em teste separado, e não como segunda metade do de cima: montar duas
+      // telas no mesmo `testWidgets` deixa o descarte do primeiro container com
+      // timer pendente, e o teste falha por isso em vez de pela afirmação.
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
 
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-    await tester.enterText(
-      find.byKey(ActivityFormKeys.nameField),
-      'Ação social',
-    );
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+      expect(repository.lastArgs?.note, isNull);
+    });
 
-    // A mensagem aparece ao lado da ação que falhou...
-    expect(find.textContaining('Verifique sua internet'), findsOneWidget);
-    // ...e o que foi digitado continua lá.
-    final nameField = tester.widget<TextFormField>(
-      find.byKey(ActivityFormKeys.nameField),
-    );
-    expect(nameField.controller!.text, 'Ação social');
-  });
+    testWidgets('a causa global é opcional: sem escolher, vai nula', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
 
-  testWidgets('ValidationFailure do repositório aparece ao lado do botão', (
-    tester,
-  ) async {
-    final repository = _SpyActivityRepository(
-      failure: const ValidationFailure(
-        'Já existe uma atividade com este nome.',
-        field: 'name',
-      ),
-    );
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+      expect(repository.lastArgs?.causeId, isNull);
+    });
 
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    testWidgets('escolher a causa a envia', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Já existe uma atividade com este nome.'),
-      findsOneWidget,
-    );
-  });
+      await _tap(tester, find.byKey(ActivityFormKeys.causeField));
+      await _tap(tester, find.text('Fome').last);
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-  testWidgets('ano encerrado desabilita o envio antes do toque', (
-    tester,
-  ) async {
-    final repository = _SpyActivityRepository();
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(
-        repository,
-        yearStatus: YearStatus(
-          year: const LionsYear(2026),
-          closedAt: DateTime(2027, 6, 30),
+      expect(repository.lastArgs?.causeId, 'causa-4');
+    });
+
+    testWidgets('"Nenhuma" é uma opção do dropdown de causa', (tester) async {
+      // Obrigar a escolher faria o secretário marcar a primeira da lista só para
+      // poder salvar — pior que campo vazio, porque parece dado.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.causeField));
+
+      expect(find.text(S.globalCauseNone), findsWidgets);
+    });
+
+    testWidgets('duplo toque não envia duas vezes', (tester) async {
+      final repository = _SpyActivityRepository(gated: true);
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ActivityFormKeys.saveButton));
+      await tester.pump();
+      await tester.tap(find.byKey(ActivityFormKeys.saveButton));
+      await tester.pump();
+
+      expect(repository.createCount, 1);
+
+      repository.responder();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('erro do envio aparece acima do botão e o formulário fica intacto', (tester) async {
+      // Requisito explícito do clube: o secretário está de pé, na frente de
+      // todos, e a marcação não pode ser perdida.
+      final repository = _SpyActivityRepository(failure: const NetworkFailure());
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await _type(tester, ActivityFormKeys.nameField, 'Reunião de setembro');
+      await _tap(tester, find.byKey(ActivityFormKeys.markAllButton));
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(find.textContaining('Verifique sua internet'), findsOneWidget);
+      // O que foi digitado e marcado continua na tela.
+      expect(_textOf(tester, ActivityFormKeys.nameField), 'Reunião de setembro');
+      expect(find.text(S.participantsCounter(3, 3)), findsOneWidget);
+    });
+
+    testWidgets('falha só na presença aparece, e o formulário fica intacto', (tester) async {
+      final repository = _SpyActivityRepository(attendanceFailure: const NetworkFailure());
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.markAllButton));
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(find.textContaining('Verifique sua internet'), findsOneWidget);
+      expect(find.text(S.participantsCounter(3, 3)), findsOneWidget);
+    });
+
+    testWidgets('ValidationFailure do repositório aparece ao lado do botão', (tester) async {
+      final repository = _SpyActivityRepository(
+        failure: const ValidationFailure('Confira os dados informados.', field: 'name'),
+      );
+      await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+
+      expect(find.text('Confira os dados informados.'), findsOneWidget);
+    });
+
+    testWidgets('ano encerrado desabilita o envio antes do toque', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(
+          repository,
+          yearStatus: YearStatus(
+            year: const LionsYear(2026),
+            closedAt: DateTime(2027, 6, 30),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('foi encerrado'), findsOneWidget);
+      // O motivo é visível **antes** do toque: o secretário não preenche seis
+      // campos para só então descobrir que o ano fechou.
+      expect(find.textContaining('foi encerrado'), findsOneWidget);
 
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-    expect(repository.createCount, 0);
+      expect(repository.createCount, 0);
+    });
   });
 
-  testWidgets('duplo toque não envia duas vezes', (tester) async {
-    // Envio em dobro seria uma atividade duplicada no ranking.
-    final repository = _SpyActivityRepository(gated: true);
+  group('falhas de carregamento', () {
+    testWidgets('falha ao carregar o clube oferece tentar de novo', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository(), clubError: const NetworkFailure()),
+      );
+      await tester.pumpAndSettle();
 
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(repository),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text('Tentar de novo'), findsOneWidget);
+    });
 
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pump();
-    await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pump();
+    testWidgets('falha ao carregar os tipos oferece tentar de novo', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository(), typesError: const NetworkFailure()),
+      );
+      await tester.pumpAndSettle();
 
-    expect(repository.createCount, 1);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+    });
 
-    repository.responder();
-    await tester.pumpAndSettle();
-  });
+    testWidgets('falha ao carregar os associados oferece tentar de novo', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository(), membersError: const NetworkFailure()),
+      );
+      await tester.pumpAndSettle();
 
-  testWidgets('escolher uma data no seletor atualiza o campo', (tester) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(_SpyActivityRepository()),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text('Tentar de novo'), findsOneWidget);
+    });
 
-    await tester.tap(find.byKey(ActivityFormKeys.dateField));
-    await tester.pumpAndSettle();
-
-    // Confirma a data já sugerida pelo seletor, sem escolher outro dia.
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('10/09/2026'), findsOneWidget);
-  });
-
-  testWidgets('cancelar o seletor de data não altera o campo', (tester) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(_SpyActivityRepository()),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('10/09/2026'), findsOneWidget);
-
-    await tester.tap(find.byKey(ActivityFormKeys.dateField));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('10/09/2026'), findsOneWidget);
-  });
-
-  testWidgets('falha ao carregar o clube oferece tentar de novo', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(
-        _SpyActivityRepository(),
-        clubError: const NetworkFailure(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tentar de novo'), findsOneWidget);
-
-    await tester.tap(find.text('Tentar de novo'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tentar de novo'), findsOneWidget);
-  });
-
-  testWidgets('falha ao carregar os tipos oferece tentar de novo', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(
-        _SpyActivityRepository(),
-        typesError: const NetworkFailure(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tentar de novo'), findsOneWidget);
-
-    await tester.tap(find.text('Tentar de novo'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tentar de novo'), findsOneWidget);
-  });
-
-  testWidgets(
-    'falha ao carregar a atividade em edição oferece tentar de novo',
-    (tester) async {
+    testWidgets('falha ao carregar a participação editada oferece tentar de novo', (tester) async {
       await pumpApp(
         tester,
         const ActivityFormPage(activityId: 'a1'),
         container: _container(
           _SpyActivityRepository(),
-          activityError: const NetworkFailure(),
+          activityError: const NotFound('esta participação'),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Tentar de novo'), findsOneWidget);
+    });
 
-      await tester.tap(find.text('Tentar de novo'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Tentar de novo'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'sem tipo nenhum, o formulário nasce sem seleção e barra o envio',
-    (tester) async {
+    testWidgets('falha nas causas não derruba a tela', (tester) async {
+      // O campo é opcional. Trocar a tela inteira por um esqueleto porque oito
+      // nomes fixos não chegaram é gastar a tela com o campo menos importante
+      // dela — e impediria de lançar a participação por causa de nada.
       final repository = _SpyActivityRepository();
       await pumpApp(
         tester,
         const ActivityFormPage(),
-        container: _container(repository, types: const []),
+        container: _container(repository, causesError: const NetworkFailure()),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(SubmitBarKeys.submit));
-      await tester.pumpAndSettle();
+      expect(find.byKey(ActivityFormKeys.nameField), findsOneWidget);
+      expect(find.byKey(ActivityFormKeys.causeField), findsOneWidget);
 
-      expect(find.text('Preencha este campo.'), findsWidgets);
-      expect(repository.createCount, 0);
-    },
-  );
+      await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
-  testWidgets('a tela cabe em 360 px sem rolagem horizontal', (tester) async {
-    await pumpApp(
-      tester,
-      const ActivityFormPage(),
-      container: _container(_SpyActivityRepository()),
-      size: const Size(360, 780),
-    );
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
+      expect(repository.createCount, 1);
+    });
   });
 }

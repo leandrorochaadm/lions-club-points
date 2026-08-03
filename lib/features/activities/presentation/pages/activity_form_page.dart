@@ -441,18 +441,26 @@ class _Participants extends StatelessWidget {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppTheme.space8),
+          // `Expanded` nos dois: o tema dá aos botões largura cheia
+          // (`minimumSize` infinito, para o alvo de toque não ficar pequeno), e
+          // dois deles soltos num `Row` estouram a linha. Divididos ao meio, cada
+          // um continua com alvo confortável em 360 px.
           Row(
             children: [
-              OutlinedButton(
-                key: ActivityFormKeys.markAllButton,
-                onPressed: onMarkAll,
-                child: const Text(S.markAll),
+              Expanded(
+                child: OutlinedButton(
+                  key: ActivityFormKeys.markAllButton,
+                  onPressed: onMarkAll,
+                  child: const Text(S.markAll),
+                ),
               ),
               const SizedBox(width: AppTheme.space8),
-              OutlinedButton(
-                key: ActivityFormKeys.unmarkAllButton,
-                onPressed: onUnmarkAll,
-                child: const Text(S.unmarkAll),
+              Expanded(
+                child: OutlinedButton(
+                  key: ActivityFormKeys.unmarkAllButton,
+                  onPressed: onUnmarkAll,
+                  child: const Text(S.unmarkAll),
+                ),
               ),
             ],
           ),

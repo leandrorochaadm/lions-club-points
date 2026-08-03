@@ -5,8 +5,6 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
-import 'package:lions_club_points/features/bonus/data/bonus_data.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
@@ -30,8 +28,6 @@ class _MockActivityDataSource extends Mock implements ActivityRemoteDataSource {
 class _MockRankingDataSource extends Mock implements RankingRemoteDataSource {}
 
 class _MockClubDataSource extends Mock implements ClubRemoteDataSource {}
-
-class _MockBonusDataSource extends Mock implements BonusRemoteDataSource {}
 
 const _year = LionsYear(2026);
 
@@ -87,15 +83,6 @@ const _inviteSignUp = InviteSignUp(
 void main() {
   setUpAll(() {
     registerFallbackValue(_clubModel);
-    registerFallbackValue(
-      BonusEntryDraft(
-        clubId: 'c1',
-        bonusReasonId: 'r1',
-        date: DateTime(2026, 9, 3),
-        note: '',
-        memberIds: const [],
-      ),
-    );
   });
 
   group('associados', () {
@@ -159,7 +146,7 @@ void main() {
     });
   });
 
-  group('atividades', () {
+  group('participações', () {
     ActivityModel model({DateTime? canceledAt}) => ActivityModel(
       id: 'a1',
       clubId: 'c1',
@@ -271,16 +258,16 @@ void main() {
       expect(result.failureOrNull!.message, contains('2025-2026'));
     });
 
-    test('atividade apagada vira NotFound com o rótulo da tela', () async {
+    test('participação apagada vira NotFound com o rótulo da tela', () async {
       // A semente do formulário de edição. O rótulo é o que o usuário lê: "não
-      // encontramos esta atividade" em vez de um "não encontrado" seco.
+      // encontramos esta participação" em vez de um "não encontrado" seco.
       final remote = _MockActivityDataSource();
       when(() => remote.byId('a1')).thenThrow(const NotFoundException());
 
       final result = await ActivityRepositoryImpl(remote).byId('a1');
 
       expect(result.failureOrNull, isA<NotFound>());
-      expect(result.failureOrNull!.message, contains('esta atividade'));
+      expect(result.failureOrNull!.message, contains('esta participação'));
     });
 
     test('tipo com nome repetido vira falha apontando o campo', () async {
@@ -389,7 +376,6 @@ void main() {
           (_) async => [
             StatementEntryModel(
               entryDate: DateTime(2026, 8, 5),
-              kind: 'attendance',
               label: 'Reunião ordinária',
               points: 10,
             ),
@@ -409,21 +395,19 @@ void main() {
       },
     );
 
-    test('a tabela de pontos separa os grupos e ordena', () async {
+    test('a tabela de pontos vem numa lista só, em ordem alfabética', () async {
+      // Eram duas listas, e a ordem valia dentro de cada grupo. Com um catálogo,
+      // a ordenação é global — e continua sendo do domínio, em `PointsTable.from`.
       final remote = _MockRankingDataSource();
       when(() => remote.publicPointsTable('s')).thenAnswer(
         (_) async => const [
+          PointsTableRowModel(name: 'Reunião ordinária', points: 10),
           PointsTableRowModel(
-            kind: 'activity_type',
-            name: 'Reunião ordinária',
-            points: 10,
-          ),
-          PointsTableRowModel(
-            kind: 'activity_type',
             name: 'Campanha',
+            description: 'Ação em prol da comunidade.',
             points: 15,
           ),
-          PointsTableRowModel(kind: 'bonus_reason', name: 'Doação', points: 10),
+          PointsTableRowModel(name: 'Doação', points: 10),
         ],
       );
 
@@ -431,11 +415,12 @@ void main() {
         remote,
       ).publicPointsTable('s')).valueOrNull!;
 
-      expect(table.activityTypes.map((row) => row.name), [
+      expect(table.rows.map((row) => row.name), [
         'Campanha',
+        'Doação',
         'Reunião ordinária',
       ]);
-      expect(table.bonusReasons.length, 1);
+      expect(table.rows.first.description, 'Ação em prol da comunidade.');
     });
   });
 
@@ -656,73 +641,97 @@ void main() {
     });
   });
 
-  group('pontos avulsos', () {
-    test('os motivos chegam convertidos', () async {
-      final remote = _MockBonusDataSource();
-      when(() => remote.listReasons('c1', onlyOffered: true)).thenAnswer(
-        (_) async => [
-          {
-            'id': 'r1',
-            'club_id': 'c1',
-            'name': 'Doação',
-            'default_points': 10,
-            'archived_at': null,
-          },
+  group('o catálogo único e a causa global', () {
+    test('o tipo chega convertido, com a descrição', () async {
+      final remote = _MockActivityDataSource();
+      when(() => remote.listTypes('c1', onlyOffered: true)).thenAnswer(
+        (_) async => const [
+          ActivityTypeModel(
+            id: 't1',
+            clubId: 'c1',
+            name: 'Doação',
+            description: 'Doação de bem ou valor.',
+            defaultPoints: 10,
+          ),
         ],
       );
 
-      final result = await BonusReasonRepositoryImpl(remote).list('c1');
+      final result = await ActivityTypeRepositoryImpl(remote).list('c1');
 
+      expect(result.valueOrNull!.single.isOffered, isTrue);
+      expect(result.valueOrNull!.single.description, 'Doação de bem ou valor.');
+    });
+
+    test('o teto do banco vira a falha tipada do teto', () async {
+      // A tradução completa: gatilho → exceção → falha. Sem ela, a recusa do
+      // banco viraria "tente de novo" e o secretário tentaria para sempre.
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.createType(
+          clubId: any(named: 'clubId'),
+          name: any(named: 'name'),
+          defaultPoints: any(named: 'defaultPoints'),
+          description: any(named: 'description'),
+        ),
+      ).thenThrow(const ActivityTypeLimitException());
+
+      final result = await ActivityTypeRepositoryImpl(remote).create(
+        clubId: 'c1',
+        name: 'O vigésimo primeiro',
+        defaultPoints: 5,
+      );
+
+      expect(result.failureOrNull, isA<ActivityTypeLimitReached>());
+      expect((result.failureOrNull! as FieldFailure).field, 'name');
+    });
+
+    test('as causas globais chegam convertidas', () async {
+      final remote = _MockActivityDataSource();
+      when(() => remote.listGlobalCauses()).thenAnswer(
+        (_) async => const [GlobalCauseModel(id: 'causa-4', name: 'Fome')],
+      );
+
+      final result = await GlobalCauseRepositoryImpl(remote).list();
+
+      expect(result.valueOrNull!.single.name, 'Fome');
       expect(result.valueOrNull!.single.isOffered, isTrue);
     });
 
-    test('os lançamentos do ano trazem motivo e associado', () async {
-      final remote = _MockBonusDataSource();
-      when(() => remote.listEntries('c1', 2026)).thenAnswer(
-        (_) async => [
-          {
-            'id': 'b1',
-            'club_id': 'c1',
-            'bonus_reason_id': 'r1',
-            'member_id': 'm1',
-            'date': '2026-09-03',
-            'points': 20,
-            'note': 'trouxe o João Pereira',
-            'created_at': '2026-09-03T18:00:00.000Z',
-            'bonus_reason': {'name': 'Trazer associado novo'},
-            'member': {'first_name': 'Ana', 'last_name': 'Costa'},
-          },
-        ],
-      );
+    test('a falha de rede na leitura das causas chega tipada', () async {
+      final remote = _MockActivityDataSource();
+      when(() => remote.listGlobalCauses()).thenThrow(const NetworkException());
 
-      final entry = (await BonusEntryRepositoryImpl(
-        remote,
-      ).listByYear('c1', _year)).valueOrNull!.single;
+      final result = await GlobalCauseRepositoryImpl(remote).list();
 
-      expect(entry.reasonName, 'Trazer associado novo');
-      expect(entry.memberName, 'Ana Costa');
-      expect(entry.note, 'trouxe o João Pereira');
-      expect(entry.lionsYear.label, '2026-2027');
+      expect(result.failureOrNull, isA<NetworkFailure>());
     });
 
-    test('lançar em ano encerrado vira YearClosed', () async {
-      final remote = _MockBonusDataSource();
+    test('lançar participação em ano encerrado vira YearClosed com o ano da data', () async {
+      // O ano que bloqueia é o **da participação**, não o de hoje: lançar em
+      // julho uma participação de junho esbarra no ano anterior.
+      final remote = _MockActivityDataSource();
       when(
-        () => remote.createEntries(any()),
+        () => remote.create(
+          clubId: any(named: 'clubId'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          points: any(named: 'points'),
+          note: any(named: 'note'),
+          globalCauseId: any(named: 'globalCauseId'),
+        ),
       ).thenThrow(const YearClosedException());
 
-      final result = await BonusEntryRepositoryImpl(remote).create(
-        BonusEntryDraft(
-          clubId: 'c1',
-          bonusReasonId: 'r1',
-          date: DateTime(2026, 9, 3),
-          note: 'comissão',
-          memberIds: const ['m1'],
-        ),
+      final result = await ActivityRepositoryImpl(remote).create(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Reunião',
+        date: DateTime(2026, 6, 30),
+        points: 10,
       );
 
       expect(result.failureOrNull, isA<YearClosed>());
-      expect(result.failureOrNull!.message, contains('2026-2027'));
+      expect(result.failureOrNull!.message, contains('2025-2026'));
     });
   });
 }

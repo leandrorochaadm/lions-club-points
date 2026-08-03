@@ -6,16 +6,11 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
-import 'package:lions_club_points/core/ui/catalog_page.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
-import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
-import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entries_page.dart';
-import 'package:lions_club_points/features/bonus/presentation/providers/bonus_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -117,6 +112,7 @@ class _FakeActivityTypeRepository implements ActivityTypeRepository {
     required String clubId,
     required String name,
     required int defaultPoints,
+    String? description,
   }) async {
     saved = (name: name, points: defaultPoints);
     return Result.success(
@@ -150,6 +146,8 @@ class _FakeActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) async {
     created = Activity(
       id: 'nova',
@@ -169,154 +167,12 @@ class _FakeActivityRepository implements ActivityRepository {
 }
 
 void main() {
-  group('catálogo de pontuação', () {
-    testWidgets('lista os itens e marca o que não é mais oferecido', (
-      tester,
-    ) async {
-      final repository = _FakeActivityTypeRepository();
-      final container = ProviderContainer(
-        overrides: [
-          currentClubProvider.overrideWith((ref) async => _club),
-          activityTypeRepositoryProvider.overrideWithValue(repository),
-        ],
-      );
-
-      await pumpApp(tester, const ActivityTypesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Campanha'), findsOneWidget);
-      expect(find.text('15 pts'), findsOneWidget);
-      // Arquivado aparece em palavra, não só em cor.
-      expect(find.text('Tipo antigo (não é mais oferecido)'), findsOneWidget);
-      expect(
-        find.text('Alterar o valor não muda as atividades já lançadas.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('cadastra um tipo novo pelo diálogo', (tester) async {
-      final repository = _FakeActivityTypeRepository();
-      final container = ProviderContainer(
-        overrides: [
-          currentClubProvider.overrideWith((ref) async => _club),
-          activityTypeRepositoryProvider.overrideWithValue(repository),
-        ],
-      );
-
-      await pumpApp(tester, const ActivityTypesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(CatalogPageKeys.addButton));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(CatalogPageKeys.dialogName), 'Mutirão');
-      await tester.enterText(find.byKey(CatalogPageKeys.dialogPoints), '25');
-      await tester.tap(find.byKey(CatalogPageKeys.dialogSave));
-      await tester.pumpAndSettle();
-
-      expect(repository.saved?.name, 'Mutirão');
-      expect(repository.saved?.points, 25);
-    });
-
-    testWidgets('valor zero ou negativo é recusado', (tester) async {
-      final repository = _FakeActivityTypeRepository();
-      final container = ProviderContainer(
-        overrides: [
-          currentClubProvider.overrideWith((ref) async => _club),
-          activityTypeRepositoryProvider.overrideWithValue(repository),
-        ],
-      );
-
-      await pumpApp(tester, const ActivityTypesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(CatalogPageKeys.addButton));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(CatalogPageKeys.dialogName), 'Mutirão');
-      await tester.enterText(find.byKey(CatalogPageKeys.dialogPoints), '0');
-      await tester.tap(find.byKey(CatalogPageKeys.dialogSave));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('A pontuação precisa ser maior que zero.'),
-        findsOneWidget,
-      );
-      expect(repository.saved, isNull);
-    });
-
-    testWidgets('deixar de oferecer não exclui', (tester) async {
-      final repository = _FakeActivityTypeRepository();
-      final container = ProviderContainer(
-        overrides: [
-          currentClubProvider.overrideWith((ref) async => _club),
-          activityTypeRepositoryProvider.overrideWithValue(repository),
-        ],
-      );
-
-      await pumpApp(tester, const ActivityTypesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(CatalogPageKeys.rowMenu('t1')));
-      await tester.pumpAndSettle();
-      // O item do menu não tem chave própria: é montado pelo `CatalogPage` a
-      // partir do rótulo, então o texto **é** o identificador aqui.
-      await tester.tap(find.text('Deixar de oferecer').last);
-      await tester.pumpAndSettle();
-
-      expect(repository.archived, 't1');
-    });
-  });
-
-  group('conferência dos pontos avulsos', () {
-    testWidgets('mostra o que foi dado, para quem e por quê', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-          currentClubProvider.overrideWith((ref) async => _club),
-          clubBonusEntriesProvider('c1', _year).overrideWith(
-            (ref) async => [
-              BonusEntry(
-                id: 'b1',
-                clubId: 'c1',
-                bonusReasonId: 'r1',
-                reasonName: 'Trazer associado novo',
-                memberId: 'm1',
-                memberName: 'Ana Costa',
-                date: DateTime(2026, 9, 3),
-                points: 20,
-                note: 'trouxe o João Pereira',
-              ),
-            ],
-          ),
-        ],
-      );
-
-      await pumpApp(tester, const BonusEntriesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      expect(find.text('2026-2027 · 1 lançamento'), findsOneWidget);
-      expect(find.text('Trazer associado novo'), findsOneWidget);
-      expect(find.text('Ana Costa · 20 pts'), findsOneWidget);
-      expect(find.text('"trouxe o João Pereira"'), findsOneWidget);
-    });
-
-    testWidgets('ano sem lançamento explica e oferece a ação', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-          currentClubProvider.overrideWith((ref) async => _club),
-          clubBonusEntriesProvider('c1', _year).overrideWith((ref) async => []),
-        ],
-      );
-
-      await pumpApp(tester, const BonusEntriesPage(), container: container);
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(StateViewsKeys.emptyView), findsOneWidget);
-      expect(find.text('Nenhum lançamento avulso neste ano'), findsOneWidget);
-    });
-  });
+  // O catálogo de tipos e a conferência dos antigos avulsos saíram deste arquivo.
+  // O primeiro tem teste dedicado — `activities/presentation/
+  // activity_types_page_test.dart`, com os 31 casos do teto, da descrição e das
+  // falhas —, e manter uma cópia rasa aqui só criaria duas versões da mesma
+  // afirmação para desencontrar. A segunda deixou de existir: a lista de
+  // participações mostra o que antes era avulso, e é ela que a cobre.
 
   group('cadastro de associado pelo diálogo', () {
     testWidgets('exige nome e sobrenome', (tester) async {
@@ -504,7 +360,7 @@ void main() {
         tester,
         const ClubRankingPage(),
         container: container(activities: activities),
-        destinations: const ['/clube/atividades/:id/presenca'],
+        destinations: const ['/clube/participacoes/:id/editar'],
       );
       await tester.pumpAndSettle();
 
@@ -514,7 +370,7 @@ void main() {
       // Um toque cria a atividade e leva **direto** à presença: é o caminho
       // mais usado do sistema, e não passa por formulário nenhum.
       expect(
-        find.textContaining('/clube/atividades/nova/presenca'),
+        find.textContaining('/clube/participacoes/nova/editar'),
         findsOneWidget,
       );
 
@@ -536,11 +392,9 @@ void main() {
 
       expect(find.byType(ClubMenu), findsOneWidget);
       for (final item in const [
-        'Atividades',
+        'Participações',
         'Associados',
-        'Pontos avulsos',
-        'Tipos de atividade',
-        'Motivos de pontos avulsos',
+        'Tipos de participação',
         'Quem tem acesso',
         'Encerrar o ano',
         'Sair',
@@ -553,19 +407,23 @@ void main() {
     });
   });
 
-  group('itens de catálogo', () {
-    test('o item sabe se ainda é oferecido', () {
-      const offered = CatalogItem(
+  group('tipos do catálogo', () {
+    test('o tipo sabe se ainda é oferecido', () {
+      // Era `CatalogItem`, um espelho do tipo criado para a tela genérica servir
+      // a dois catálogos. Com um catálogo, a tela usa a entidade direto — e o
+      // espelho, que precisava ser mantido em sincronia à mão, deixou de existir.
+      const offered = ActivityType(
         id: 't1',
+        clubId: 'c1',
         name: 'Campanha',
-        points: 15,
-        isOffered: true,
+        defaultPoints: 15,
       );
-      const archived = CatalogItem(
+      final archived = ActivityType(
         id: 't2',
+        clubId: 'c1',
         name: 'Antigo',
-        points: 5,
-        isOffered: false,
+        defaultPoints: 5,
+        archivedAt: DateTime(2026, 8),
       );
 
       expect(offered.isOffered, isTrue);

@@ -25,16 +25,22 @@ void main() {
       entries: [
         StatementEntry(
           date: DateTime(2026, 8, 5),
-          kind: ParticipationKind.attendance,
           label: 'Reunião ordinária',
           points: 10,
         ),
         StatementEntry(
           date: DateTime(2026, 9, 3),
-          kind: ParticipationKind.bonus,
           label: 'Trazer associado novo',
           points: 20,
           note: 'trouxe o João Pereira',
+        ),
+        // Linha com causa global: o extrato precisa mostrá-la, e ela não existia
+        // antes desta refatoração.
+        StatementEntry(
+          date: DateTime(2026, 7, 29),
+          label: 'Campanha do agasalho',
+          points: 15,
+          cause: 'Socorro em Catástrofes',
         ),
       ],
     );
@@ -73,7 +79,7 @@ void main() {
       expect(find.text('"trouxe o João Pereira"'), findsOneWidget);
     });
 
-    testWidgets('o total soma os dois tipos de participação', (tester) async {
+    testWidgets('o total soma todas as linhas, de uma origem só', (tester) async {
       await pumpApp(
         tester,
         const StatementPage.public(memberId: 'm1', year: _year, slug: _slug),
@@ -88,7 +94,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('30 pontos · 2 participações'), findsOneWidget);
+      expect(find.text('45 pontos · 3 participações'), findsOneWidget);
     });
 
     testWidgets('mostra a colocação quando o associado concorre', (
@@ -164,24 +170,20 @@ void main() {
       matching: find.byType(Text),
     );
 
-    testWidgets('lista os dois grupos em ordem alfabética', (tester) async {
+    testWidgets('lista tudo numa ordem alfabética só, sem cabeçalho de grupo', (tester) async {
       await pumpApp(
         tester,
         const PointsTablePage(slug: _slug),
         container: ProviderContainer(
           overrides: [
             publicPointsTableProvider(_slug).overrideWith(
-              (ref) async => PointsTable.from(
-                activityTypes: const [
-                  PointsTableRow(name: 'Reunião ordinária', points: 10),
-                  PointsTableRow(name: 'Campanha', points: 15),
-                  PointsTableRow(name: 'Evento', points: 20),
-                ],
-                bonusReasons: const [
-                  PointsTableRow(name: 'Trazer associado novo', points: 20),
-                  PointsTableRow(name: 'Doação', points: 10),
-                ],
-              ),
+              (ref) async => PointsTable.from(const [
+                PointsTableRow(name: 'Reunião ordinária', points: 10),
+                PointsTableRow(name: 'Campanha', points: 15),
+                PointsTableRow(name: 'Evento', points: 20),
+                PointsTableRow(name: 'Trazer associado novo', points: 20),
+                PointsTableRow(name: 'Doação', points: 10),
+              ]),
             ),
           ],
         ),
@@ -203,13 +205,44 @@ void main() {
           )
           .toList();
 
+      // Antes: 'Campanha, Evento, Reunião ordinária' e depois 'Doação, Trazer
+      // associado novo' — a ordem valia dentro de cada grupo. Agora é uma ordem
+      // só, e nenhum item precisa dizer de qual catálogo veio.
       expect(names, [
         'Campanha',
+        'Doação',
         'Evento',
         'Reunião ordinária',
-        'Doação',
         'Trazer associado novo',
       ]);
+    });
+
+    testWidgets('mostra a descrição abaixo do nome, quando há', (tester) async {
+      await pumpApp(
+        tester,
+        const PointsTablePage(slug: _slug),
+        container: ProviderContainer(
+          overrides: [
+            publicPointsTableProvider(_slug).overrideWith(
+              (ref) async => PointsTable.from(const [
+                PointsTableRow(
+                  name: 'Campanha',
+                  description: 'Ação em prol da comunidade.',
+                  points: 15,
+                ),
+                PointsTableRow(name: 'Evento', points: 20),
+              ]),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A descrição ocupou o lugar do cabeçalho de grupo: explica o item em vez
+      // de dizer de qual catálogo ele vinha.
+      expect(find.text('Ação em prol da comunidade.'), findsOneWidget);
+      // E o item sem descrição não ganha linha vazia.
+      expect(find.text('Evento'), findsOneWidget);
     });
 
     testWidgets('traz a nota de rodapé sobre presença', (tester) async {
@@ -219,12 +252,9 @@ void main() {
         container: ProviderContainer(
           overrides: [
             publicPointsTableProvider(_slug).overrideWith(
-              (ref) async => PointsTable.from(
-                activityTypes: const [
-                  PointsTableRow(name: 'Campanha', points: 15),
-                ],
-                bonusReasons: const [],
-              ),
+              (ref) async => PointsTable.from(const [
+                PointsTableRow(name: 'Campanha', points: 15),
+              ]),
             ),
           ],
         ),
@@ -235,7 +265,10 @@ void main() {
         find.text('Presença conta cheia, mesmo chegando atrasado.'),
         findsOneWidget,
       );
+      // Os cabeçalhos de grupo saíram com o catálogo único. Afirmado aqui porque
+      // reintroduzi-los seria a forma natural de "organizar" a lista de novo.
       expect(find.text('OUTRAS CONTRIBUIÇÕES'), findsNothing);
+      expect(find.text('ATIVIDADES'), findsNothing);
     });
 
     testWidgets('falha ao carregar a tabela oferece tentar de novo', (

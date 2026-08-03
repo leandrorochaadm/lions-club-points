@@ -102,7 +102,7 @@ ProviderContainer _container(
 );
 
 void main() {
-  testWidgets('lista as atividades do ano com pontos e presentes', (
+  testWidgets('lista as participações do ano com participantes e pontos', (
     tester,
   ) async {
     await pumpApp(
@@ -113,8 +113,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
-    expect(find.text('2026-2027 · 2 atividades'), findsOneWidget);
-    expect(find.text('10/09 · 10 pts · 38 presentes'), findsOneWidget);
+    expect(find.text('2026-2027 · 2 no ano'), findsOneWidget);
+    expect(find.text('10/09 · 38 participantes · 10 pts'), findsOneWidget);
   });
 
   testWidgets('a atividade cancelada aparece com a palavra CANCELADA', (
@@ -205,11 +205,11 @@ void main() {
 
     expect(repository.cancelCount, 1);
     expect(find.textContaining('Verifique sua internet'), findsOneWidget);
-    // A lista continua na tela, com a atividade ainda visível.
+    // A lista continua na tela, com a participação ainda visível.
     expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
   });
 
-  testWidgets('a atividade já cancelada não oferece cancelar de novo', (
+  testWidgets('a participação já cancelada não oferece cancelar de novo', (
     tester,
   ) async {
     await pumpApp(
@@ -223,10 +223,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(ActivitiesKeys.menuCancel('a2')), findsNothing);
-    expect(find.byKey(ActivitiesKeys.menuAttendance('a2')), findsOneWidget);
+    // Editar continua oferecido: cancelada continua no histórico, e corrigir a
+    // data ou o nome dela é legítimo.
+    expect(find.byKey(ActivitiesKeys.menuEdit('a2')), findsOneWidget);
   });
 
-  testWidgets('ano sem atividade explica e oferece a ação seguinte', (
+  testWidgets('ano sem participação explica e oferece a ação seguinte', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -240,12 +242,12 @@ void main() {
     await pumpApp(tester, const ActivitiesPage(), container: container);
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhuma atividade neste ano'), findsOneWidget);
+    expect(find.text('Nenhuma participação neste ano'), findsOneWidget);
     expect(find.byKey(ActivitiesKeys.emptyAddAction), findsOneWidget);
   });
 
   testWidgets(
-    'o botão de nova atividade, na barra superior, leva ao cadastro',
+    'o botão de nova participação, na barra superior, leva ao formulário',
     (tester) async {
       final container = _container(_SpyActivityRepository());
 
@@ -253,18 +255,18 @@ void main() {
         tester,
         const ActivitiesPage(),
         container: container,
-        destinations: const ['/clube/atividades/nova'],
+        destinations: const ['/clube/participacoes/nova'],
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(ActivitiesKeys.addButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('destino: /clube/atividades/nova'), findsOneWidget);
+      expect(find.text('destino: /clube/participacoes/nova'), findsOneWidget);
     },
   );
 
-  testWidgets('a ação do estado vazio também leva ao cadastro de atividade', (
+  testWidgets('a ação do estado vazio também leva ao formulário', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -279,7 +281,7 @@ void main() {
       tester,
       const ActivitiesPage(),
       container: container,
-      destinations: const ['/clube/atividades/nova'],
+      destinations: const ['/clube/participacoes/nova'],
     );
     await tester.pumpAndSettle();
 
@@ -287,10 +289,10 @@ void main() {
 
     // O próprio `EmptyView` é compartilhado (`core/ui/`) e não expõe uma
     // chave no botão; a ação é localizada pelo rótulo, que é o texto exibido.
-    await tester.tap(find.text('Nova atividade'));
+    await tester.tap(find.text('Nova participação'));
     await tester.pumpAndSettle();
 
-    expect(find.text('destino: /clube/atividades/nova'), findsOneWidget);
+    expect(find.text('destino: /clube/participacoes/nova'), findsOneWidget);
   });
 
   testWidgets('falha ao carregar o clube oferece tentar de novo', (

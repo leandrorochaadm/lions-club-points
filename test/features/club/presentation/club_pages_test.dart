@@ -1303,9 +1303,7 @@ void main() {
         destinations: const [
           Routes.activities,
           Routes.members,
-          Routes.bonusEntries,
           Routes.activityTypes,
-          Routes.bonusReasons,
           Routes.accesses,
           Routes.closeYear,
           Routes.home,
@@ -1319,9 +1317,7 @@ void main() {
     for (final item in [
       (ClubMenuKeys.activitiesItem, Routes.activities),
       (ClubMenuKeys.membersItem, Routes.members),
-      (ClubMenuKeys.bonusItem, Routes.bonusEntries),
       (ClubMenuKeys.activityTypesItem, Routes.activityTypes),
-      (ClubMenuKeys.bonusReasonsItem, Routes.bonusReasons),
       (ClubMenuKeys.accessesItem, Routes.accesses),
       (ClubMenuKeys.closeYearItem, Routes.closeYear),
     ]) {

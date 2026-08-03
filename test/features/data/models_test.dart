@@ -9,7 +9,6 @@ import 'package:lions_club_points/features/club/domain/entities/invite_status.da
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
-import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 
 /// Conversões de e para o banco.
 ///
@@ -137,32 +136,48 @@ void main() {
     });
   });
 
-  group('tipo de atividade', () {
-    test('lê as colunas e o arquivamento', () {
+  group('tipo de participação', () {
+    test('lê as colunas, a descrição e o arquivamento', () {
       final type = ActivityTypeModel.fromJson({
         'id': 't1',
         'club_id': 'c1',
         'name': 'Reunião ordinária',
+        'description': 'Reunião regular do clube.',
         'default_points': 10,
         'archived_at': null,
       }).toEntity();
 
       expect(type.defaultPoints, 10);
+      expect(type.description, 'Reunião regular do clube.');
       expect(type.isOffered, isTrue);
 
       final archived = ActivityTypeModel.fromJson({
         'id': 't2',
         'club_id': 'c1',
         'name': 'Evento antigo',
+        'description': null,
         'default_points': 20,
         'archived_at': '2026-09-01T10:00:00.000Z',
       }).toEntity();
 
       expect(archived.isOffered, isFalse);
+      // Descrição é opcional: nula é o caso normal, não erro de leitura.
+      expect(archived.description, isNull);
+    });
+
+    test('a causa global vem sem clube: a lista é do Lions', () {
+      final cause = GlobalCauseModel.fromJson({
+        'id': 'causa-4',
+        'name': 'Fome',
+        'archived_at': null,
+      }).toEntity();
+
+      expect(cause.name, 'Fome');
+      expect(cause.isOffered, isTrue);
     });
   });
 
-  group('atividade', () {
+  group('participação', () {
     // Espelha o `select` de `activity_remote_data_source.dart`, com as
     // relações embutidas que o PostgREST devolve.
     final json = <String, dynamic>{
@@ -173,7 +188,10 @@ void main() {
       'date': '2026-08-05',
       'points': 10,
       'canceled_at': null,
+      'note': null,
+      'global_cause_id': null,
       'activity_type': {'name': 'Reunião ordinária'},
+      'global_cause': null,
       'attendance': [
         {'count': 38},
       ],
@@ -194,7 +212,32 @@ void main() {
       expect(activity.lionsYear.label, '2026-2027');
     });
 
-    test('atividade sem presença lançada conta zero', () {
+    test('a observação e a causa são opcionais, e nulas é o caso comum', () {
+      final activity = ActivityModel.fromJson(json).toEntity();
+
+      expect(activity.note, isNull);
+      expect(activity.globalCauseId, isNull);
+      expect(activity.globalCauseName, isNull);
+      expect(activity.hasGlobalCause, isFalse);
+    });
+
+    test('lê a observação e resolve o nome da causa pela relação embutida', () {
+      // O nome vem junto na consulta para o extrato e a lista não precisarem de
+      // uma segunda leitura por linha — e a tela não decide o rótulo pelo id.
+      final activity = ActivityModel.fromJson({
+        ...json,
+        'note': 'na praça central',
+        'global_cause_id': 'causa-5',
+        'global_cause': {'name': 'Juventude'},
+      }).toEntity();
+
+      expect(activity.note, 'na praça central');
+      expect(activity.globalCauseId, 'causa-5');
+      expect(activity.globalCauseName, 'Juventude');
+      expect(activity.hasGlobalCause, isTrue);
+    });
+
+    test('participação sem presença lançada conta zero', () {
       final activity = ActivityModel.fromJson({
         ...json,
         'attendance': <Map<String, dynamic>>[],
@@ -203,7 +246,7 @@ void main() {
       expect(activity.attendanceCount, 0);
     });
 
-    test('atividade cancelada traz a data do cancelamento', () {
+    test('participação cancelada traz a data do cancelamento', () {
       final activity = ActivityModel.fromJson({
         ...json,
         'canceled_at': '2026-08-20T12:00:00.000Z',
@@ -243,50 +286,86 @@ void main() {
   });
 
   group('extrato', () {
-    test('lê a presença devolvida por member_statement', () {
+    test('lê a linha sem observação nem causa', () {
+      // O caso mais comum: reunião ordinária não tem observação nem serve causa.
+      // Não há mais `kind` — a coluna dizia de qual das duas tabelas a linha
+      // vinha, e a unificação apagou essa distinção.
       final entry = StatementEntryModel.fromJson({
         'entry_date': '2026-08-05',
-        'kind': 'attendance',
         'label': 'Reunião ordinária',
         'note': null,
+        'cause': null,
         'points': 10,
       }).toEntity();
 
-      expect(entry.kind, ParticipationKind.attendance);
+      expect(entry.label, 'Reunião ordinária');
       expect(entry.note, isNull);
+      expect(entry.cause, isNull);
       expect(entry.date, DateTime(2026, 8, 5));
     });
 
-    test('lê o lançamento avulso, com a observação', () {
+    test('lê a linha com observação — o que antes era o avulso', () {
       final entry = StatementEntryModel.fromJson({
         'entry_date': '2026-09-03',
-        'kind': 'bonus',
         'label': 'Trazer associado novo',
         'note': 'trouxe o João Pereira',
+        'cause': null,
         'points': 20,
       }).toEntity();
 
-      expect(entry.kind, ParticipationKind.bonus);
       expect(entry.note, 'trouxe o João Pereira');
+      expect(entry.points, 20);
+    });
+
+    test('lê a linha com causa global', () {
+      final entry = StatementEntryModel.fromJson({
+        'entry_date': '2026-07-29',
+        'label': 'Campanha do agasalho',
+        'note': null,
+        'cause': 'Socorro em Catástrofes',
+        'points': 15,
+      }).toEntity();
+
+      expect(entry.cause, 'Socorro em Catástrofes');
+    });
+
+    test('lê a linha com observação e causa juntas', () {
+      final entry = StatementEntryModel.fromJson({
+        'entry_date': '2026-07-21',
+        'label': 'Comissão da campanha',
+        'note': 'comissão da campanha do agasalho',
+        'cause': 'Fome',
+        'points': 15,
+      }).toEntity();
+
+      expect(entry.note, 'comissão da campanha do agasalho');
+      expect(entry.cause, 'Fome');
     });
   });
 
   group('tabela de pontos', () {
-    test('distingue tipo de atividade de motivo avulso', () {
-      final type = PointsTableRowModel.fromJson({
-        'kind': 'activity_type',
+    test('lê nome, descrição e pontos', () {
+      final row = PointsTableRowModel.fromJson({
         'name': 'Campanha',
+        'description': 'Ação em prol da comunidade.',
         'points': 15,
       });
-      final reason = PointsTableRowModel.fromJson({
-        'kind': 'bonus_reason',
-        'name': 'Doação',
-        'points': 10,
+
+      expect(row.toEntity().name, 'Campanha');
+      expect(row.toEntity().description, 'Ação em prol da comunidade.');
+      expect(row.toEntity().points, 15);
+    });
+
+    test('a descrição é opcional', () {
+      // Não há mais `kind`: ele dizia de qual dos dois catálogos a linha vinha, e
+      // a descrição, que ocupou o lugar dele, diz o que a linha significa.
+      final row = PointsTableRowModel.fromJson({
+        'name': 'Evento',
+        'description': null,
+        'points': 20,
       });
 
-      expect(type.isActivityType, isTrue);
-      expect(reason.isActivityType, isFalse);
-      expect(type.toEntity().name, 'Campanha');
+      expect(row.toEntity().description, isNull);
     });
   });
 

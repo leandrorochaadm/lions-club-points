@@ -169,6 +169,8 @@ class _FakeActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) async {
     created = Activity(
       id: 'nova',
@@ -461,8 +463,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Não há atividades no ano 2026-2027.'), findsOneWidget);
-    expect(find.text('Anos com atividade lançada:'), findsOneWidget);
+    expect(find.text('Não há participações no ano 2026-2027.'), findsOneWidget);
+    expect(find.text('Anos com participação lançada:'), findsOneWidget);
     expect(find.byKey(RankingKeys.yearChip('2025-2026')), findsOneWidget);
     expect(find.byKey(RankingKeys.list), findsNothing);
   });
@@ -497,9 +499,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Não há atividades no ano 2026-2027.'), findsOneWidget);
+    expect(find.text('Não há participações no ano 2026-2027.'), findsOneWidget);
     expect(
-      find.text('Este clube ainda não lançou nenhuma atividade.'),
+      find.text('Este clube ainda não lançou nenhuma participação.'),
       findsOneWidget,
     );
     expect(find.byType(ActionChip), findsNothing);
@@ -948,7 +950,7 @@ void main() {
       expect(texto.data, contains('Maria Silva'));
     });
 
-    testWidgets('nova reunião criada com sucesso leva direto à presença', (
+    testWidgets('nova reunião criada com sucesso leva direto ao formulário', (
       tester,
     ) async {
       final activities = _FakeActivityRepository();
@@ -977,7 +979,7 @@ void main() {
             activityRepositoryProvider.overrideWithValue(activities),
           ],
         ),
-        destinations: const ['/clube/atividades/:id/presenca'],
+        destinations: const ['/clube/participacoes/:id/editar'],
       );
       await tester.pumpAndSettle();
 
@@ -987,7 +989,7 @@ void main() {
 
       expect(
         find.text(
-          'destino: /clube/atividades/${activities.created!.id}/presenca',
+          'destino: /clube/participacoes/${activities.created!.id}/editar',
         ),
         findsOneWidget,
       );

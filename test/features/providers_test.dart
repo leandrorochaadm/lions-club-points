@@ -7,13 +7,11 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/create_activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
-import 'package:lions_club_points/features/activities/presentation/providers/attendance_form.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
-import 'package:lions_club_points/features/bonus/domain/repositories/bonus_repository.dart';
-import 'package:lions_club_points/features/bonus/presentation/providers/bonus_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
@@ -149,7 +147,6 @@ class _FakeRankingRepository implements RankingRepository {
       entries: [
         StatementEntry(
           date: DateTime(2026, 8, 5),
-          kind: ParticipationKind.attendance,
           label: 'Reunião ordinária',
           points: 10,
         ),
@@ -166,10 +163,7 @@ class _FakeRankingRepository implements RankingRepository {
 
   @override
   Future<Result<PointsTable>> pointsTable(String clubId) async => Result.success(
-    PointsTable.from(
-      activityTypes: const [PointsTableRow(name: 'Campanha', points: 15)],
-      bonusReasons: const [],
-    ),
+    PointsTable.from(const [PointsTableRow(name: 'Campanha', points: 15)]),
   );
 
   @override
@@ -250,6 +244,17 @@ class _FakeActivityRepository implements ActivityRepository {
   Future<Result<Set<String>>> attendanceOf(String activityId) async => const Result.success({'m1'});
 
   @override
+  Future<Result<Activity>> update({
+    required String id,
+    required String activityTypeId,
+    required String name,
+    required DateTime date,
+    required int points,
+    String? note,
+    String? globalCauseId,
+  }) async => Result.success(_activity);
+
+  @override
   Future<Result<void>> saveAttendance({
     required String clubId,
     required String activityId,
@@ -265,41 +270,11 @@ class _FakeActivityRepository implements ActivityRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-class _FakeBonusReasonRepository implements BonusReasonRepository {
+class _FakeGlobalCauseRepository implements GlobalCauseRepository {
   @override
-  Future<Result<List<BonusReason>>> list(
-    String clubId, {
-    bool onlyOffered = true,
-  }) async => const Result.success([
-    BonusReason(id: 'r1', clubId: 'c1', name: 'Doação', defaultPoints: 10),
+  Future<Result<List<GlobalCause>>> list() async => const Result.success([
+    GlobalCause(id: 'causa-4', name: 'Fome'),
   ]);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
-class _FakeBonusEntryRepository implements BonusEntryRepository {
-  @override
-  Future<Result<List<BonusEntry>>> listByYear(
-    String clubId,
-    LionsYear year,
-  ) async => Result.success([
-    BonusEntry(
-      id: 'b1',
-      clubId: 'c1',
-      bonusReasonId: 'r1',
-      reasonName: 'Doação',
-      memberId: 'm1',
-      memberName: 'Maria Silva',
-      date: DateTime(2026, 9, 3),
-      points: 10,
-      note: 'doou cestas',
-    ),
-  ]);
-
-  @override
-  Future<Result<void>> create(BonusEntryDraft draft) async => const Result.success(null);
 }
 
 class _FakeClubAccessRepository implements ClubAccessRepository {
@@ -338,10 +313,7 @@ ProviderContainer _container({
     activityRepositoryProvider.overrideWithValue(
       activities ?? _FakeActivityRepository(),
     ),
-    bonusReasonRepositoryProvider.overrideWithValue(
-      _FakeBonusReasonRepository(),
-    ),
-    bonusEntryRepositoryProvider.overrideWithValue(_FakeBonusEntryRepository()),
+    globalCauseRepositoryProvider.overrideWithValue(_FakeGlobalCauseRepository()),
   ],
 );
 
@@ -463,7 +435,7 @@ void main() {
       expect(publicStatement.memberName, 'Maria Silva');
 
       final table = await container.read(clubPointsTableProvider('c1').future);
-      expect(table.activityTypes.single.name, 'Campanha');
+      expect(table.rows.single.name, 'Campanha');
 
       final publicTable = await container.read(
         publicPointsTableProvider(_slug).future,
@@ -554,78 +526,69 @@ void main() {
       );
     });
 
-    test('o envio da presença guarda a seleção inteira', () async {
+    test('o envio do formulário guarda a seleção inteira', () async {
+      // O notifier de presença deixou de existir: quem compõe "gravar a
+      // participação e substituir a marcação" é o usecase `SaveActivity`, montado
+      // pelo grafo.
       final activities = _FakeActivityRepository();
       final container = _container(activities: activities);
       addTearDown(container.dispose);
 
-      await container.read(attendanceFormProvider('a1', 'c1').notifier).save({
-        'm1',
-        'm2',
-      });
-
-      expect(activities.saved, {'m1', 'm2'});
-      expect(
-        container.read(attendanceFormProvider('a1', 'c1')).hasError,
-        isFalse,
+      final result = await container.read(saveActivityProvider)(
+        ActivityDraft(
+          id: 'a1',
+          clubId: 'c1',
+          activityTypeId: 't1',
+          name: 'Reunião',
+          date: DateTime(2026, 9, 10),
+          points: 10,
+          participantIds: const {'m1', 'm2'},
+        ),
       );
+
+      expect(result.isSuccess, isTrue);
+      expect(activities.saved, {'m1', 'm2'});
     });
 
-    test('a falha do envio chega ao notifier como Failure tipada', () async {
+    test('a falha do envio chega como Failure tipada, nunca crua', () async {
       final activities = _FakeActivityRepository(
         failure: const NetworkFailure(),
       );
       final container = _container(activities: activities);
       addTearDown(container.dispose);
 
-      await container.read(attendanceFormProvider('a1', 'c1').notifier).save({
-        'm1',
-      });
-
-      final state = container.read(attendanceFormProvider('a1', 'c1'));
-      expect(state.hasError, isTrue);
-      expect(state.error, isA<NetworkFailure>());
-    });
-  });
-
-  group('pontos avulsos', () {
-    test('motivos e lançamentos do ano chegam', () async {
-      final container = _container();
-      addTearDown(container.dispose);
-
-      expect(
-        (await container.read(
-          offeredBonusReasonsProvider('c1').future,
-        )).single.name,
-        'Doação',
-      );
-      expect(
-        (await container.read(allBonusReasonsProvider('c1').future)).length,
-        1,
-      );
-      expect(
-        (await container.read(
-          clubBonusEntriesProvider('c1', _year).future,
-        )).single.note,
-        'doou cestas',
-      );
-    });
-
-    test('o caso de uso de lançamento vem montado do grafo', () async {
-      final container = _container();
-      addTearDown(container.dispose);
-
-      final result = await container.read(createBonusEntriesProvider)(
-        BonusEntryDraft(
+      final result = await container.read(saveActivityProvider)(
+        ActivityDraft(
+          id: 'a1',
           clubId: 'c1',
-          bonusReasonId: 'r1',
-          date: DateTime(2026, 9, 3),
-          note: 'doou cestas',
-          memberIds: const ['m1'],
+          activityTypeId: 't1',
+          name: 'Reunião',
+          date: DateTime(2026, 9, 10),
+          points: 10,
+          participantIds: const {'m1'},
         ),
       );
 
-      expect(result.isSuccess, isTrue);
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+  });
+
+  group('o catálogo único e as causas globais', () {
+    test('as causas globais chegam pelo grafo', () async {
+      final container = _container();
+      addTearDown(container.dispose);
+
+      final causes = await container.read(globalCausesProvider.future);
+
+      expect(causes.single.name, 'Fome');
+    });
+
+    test('o usecase do teto vem montado do grafo', () async {
+      final container = _container();
+      addTearDown(container.dispose);
+
+      expect(container.read(createActivityTypeProvider), isA<CreateActivityType>());
+      expect(container.read(saveActivityProvider), isA<SaveActivity>());
     });
   });
 

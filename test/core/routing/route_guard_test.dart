@@ -51,12 +51,12 @@ void main() {
     test('rota logada não abre, e o destino é guardado', () {
       // Guardar o destino é o que evita mandar a pessoa para o ranking depois
       // de ela ter pedido a tela de presença — ela teria de navegar de novo.
-      final desvio = go(Routes.attendance.replaceAll(':id', 'a1'));
+      final desvio = go(Routes.editActivity.replaceAll(':id', 'a1'));
 
       expect(desvio, startsWith(Routes.home));
       expect(
         Uri.parse(desvio!).queryParameters['destino'],
-        '/clube/atividades/a1/presenca',
+        '/clube/participacoes/a1/editar',
       );
     });
 
@@ -98,11 +98,11 @@ void main() {
     test('o destino guardado é retomado depois de entrar', () {
       // Fecha o ciclo do caso 'rota logada não abre': a pessoa pediu presença,
       // entrou, e volta exatamente para a presença.
-      final destino = Uri.encodeComponent('/clube/atividades/a1/presenca');
+      final destino = Uri.encodeComponent('/clube/participacoes/a1/editar');
 
       expect(
         go('${Routes.home}?destino=$destino', signedIn: true),
-        '/clube/atividades/a1/presenca',
+        '/clube/participacoes/a1/editar',
       );
     });
 
@@ -136,7 +136,7 @@ void main() {
       expect(bloqueado(Routes.members), Routes.newPassword);
       expect(bloqueado(Routes.activities), Routes.newPassword);
       expect(bloqueado(Routes.accesses), Routes.newPassword);
-      expect(bloqueado(Routes.newBonusEntry), Routes.newPassword);
+      expect(bloqueado(Routes.newActivity), Routes.newPassword);
     });
 
     test('nem a entrada, nem a administração', () {
@@ -192,7 +192,7 @@ void main() {
         Routes.club,
         Routes.newPassword,
         Routes.admin,
-        '/clube/atividades/a1/presenca',
+        '/clube/participacoes/a1/editar',
       ]) {
         naoRepete(uri);
       }

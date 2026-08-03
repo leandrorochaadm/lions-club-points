@@ -27,14 +27,10 @@ const Map<String, String> _telasInternas = {
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
-  '/clube/atividades': '/clube',
-  '/clube/atividades/nova': '/clube/atividades',
-  '/clube/atividades/a1/editar': '/clube/atividades',
-  '/clube/atividades/a1/presenca': '/clube/atividades',
-  '/clube/avulsos': '/clube',
-  '/clube/avulsos/novo': '/clube/avulsos',
-  '/clube/tipos-atividade': '/clube',
-  '/clube/motivos': '/clube',
+  '/clube/participacoes': '/clube',
+  '/clube/participacoes/nova': '/clube/participacoes',
+  '/clube/participacoes/a1/editar': '/clube/participacoes',
+  '/clube/tipos-participacao': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
 };
@@ -131,7 +127,7 @@ void main() {
     testWidgets('showBack falso apaga a seta mesmo havendo pai', (
       tester,
     ) async {
-      await _pumpEm(tester, '/clube/atividades/nova', showBack: false);
+      await _pumpEm(tester, '/clube/participacoes/nova', showBack: false);
 
       expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
     });
@@ -141,7 +137,7 @@ void main() {
       // inalcançável.
       await _pumpEm(
         tester,
-        '/clube/atividades',
+        '/clube/participacoes',
         drawer: const Drawer(child: Text('menu')),
       );
 
@@ -170,18 +166,18 @@ void main() {
           builder: (context, state) => AppScaffold(
             title: 'ranking',
             body: TextButton(
-              onPressed: () => context.go(Routes.newBonusEntry),
+              onPressed: () => context.go(Routes.newActivity),
               child: const Text('lançar'),
             ),
           ),
         ),
         GoRoute(
-          path: Routes.bonusEntries,
-          builder: (context, state) => const AppScaffold(title: 'avulsos', body: Text('lista')),
+          path: Routes.activities,
+          builder: (context, state) => const AppScaffold(title: 'participações', body: Text('lista')),
           routes: [
             GoRoute(
-              path: 'novo',
-              builder: (context, state) => const AppScaffold(title: 'novo', body: Text('formulário')),
+              path: 'nova',
+              builder: (context, state) => const AppScaffold(title: 'nova', body: Text('formulário')),
             ),
           ],
         ),
@@ -209,11 +205,11 @@ void main() {
 
     await tester.tap(find.text('lançar'));
     await tester.pumpAndSettle();
-    expect(find.text('novo'), findsOneWidget);
+    expect(find.text('nova'), findsOneWidget);
 
     await tester.tap(find.byKey(AppScaffoldKeys.backButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('avulsos'), findsOneWidget);
+    expect(find.text('participações'), findsOneWidget);
   });
 }

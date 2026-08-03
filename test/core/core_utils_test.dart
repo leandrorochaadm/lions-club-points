@@ -44,7 +44,7 @@ void main() {
       // O clube é resolvido pelo vínculo do usuário: ninguém troca o slug na
       // barra de endereço para alcançar outro clube.
       expect(Routes.toMemberStatement('m1'), '/clube/associados/m1');
-      expect(Routes.toAttendance('a1'), '/clube/atividades/a1/presenca');
+      expect(Routes.toEditActivity('a1'), '/clube/participacoes/a1/editar');
       expect(Routes.club, isNot(contains(':slug')));
       expect(Routes.members, startsWith('/clube/'));
     });
@@ -53,7 +53,6 @@ void main() {
       for (final route in [
         Routes.members,
         Routes.activities,
-        Routes.bonusEntries,
         Routes.activityTypes,
         Routes.accesses,
         Routes.closeYear,
@@ -98,15 +97,26 @@ void main() {
       expect(S.participations(12), '12 participações');
     });
 
-    test('pluraliza pontos, atividades, associados e lançamentos', () {
+    test('pluraliza pontos, participações, associados e clubes', () {
       expect(S.pointsLabel(1), '1 ponto');
       expect(S.pointsLabel(120), '120 pontos');
-      expect(S.activitiesCount(1), '1 atividade');
       expect(S.membersCount(5), '5 associados');
-      expect(S.bonusCount(1), '1 lançamento');
       expect(S.clubsCount(3), '3 clubes');
-      expect(S.selectedCount(1), '1 selecionado');
+      expect(S.participantsCount(1), '1 participante');
+      expect(S.participantsCount(38), '38 participantes');
       expect(S.namesRecognized(4), '4 nomes reconhecidos');
+    });
+
+    test('a contagem do ano omite o substantivo, e isso é deliberado', () {
+      // '33 participações' ao lado do ano seria lido como a contagem de
+      // presenças, que é outro número — o termo serve aos dois sentidos, e neste
+      // ponto os dois cabem. Omitir resolve sem inventar palavra nova.
+      expect(S.activitiesCount(1), '1 no ano');
+      expect(S.activitiesCount(33), '33 no ano');
+    });
+
+    test('o contador de participantes marcados diz o total', () {
+      expect(S.participantsCounter(38, 50), '38 de 50 marcados');
     });
 
     test('o aviso de cancelamento diz quem perde e quanto', () {
@@ -133,8 +143,8 @@ void main() {
       final textos = [
         S.appName,
         S.rankingTitle,
-        S.saveAttendance,
-        S.attendanceSaved,
+        S.saveActivity,
+        S.activitySaved,
         S.closeYearWarning,
         S.errorHint,
         S.installHint,
@@ -158,7 +168,8 @@ void main() {
       ];
       final textos = [
         S.membersTitle,
-        S.bonusTitle,
+        S.activityTypesTitle,
+        S.activitiesTitle,
         S.topMemberTitle,
         S.pointsTable,
         S.yearSelectorLabel,

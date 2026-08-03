@@ -5,8 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
-import 'package:lions_club_points/features/bonus/data/bonus_data.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
@@ -525,13 +523,18 @@ void main() {
     test('a tabela de pontos do clube lê só o que ainda é oferecido', () async {
       final fake = _FakeSupabase(
         rows: const [
-          {'name': 'Campanha', 'default_points': 15},
+          {'name': 'Campanha', 'description': 'Ação em prol da comunidade.', 'default_points': 15},
         ],
       );
 
       final rows = await RankingRemoteDataSource(fake.client).pointsTable('c1');
 
-      expect(rows.length, 2); // uma consulta de tipos, outra de motivos
+      // **Uma consulta, e não duas.** Havia uma segunda leitura em
+      // `bonus_reason`; com o catálogo único ela deixou de existir, e com ela o
+      // caminho em que uma das duas falhava e a tabela saía pela metade.
+      expect(fake.calls.length, 1);
+      expect(rows.length, 1);
+      expect(rows.first.description, 'Ação em prol da comunidade.');
       expect(
         fake.calls.every((call) => call.uri.query.contains('archived_at=is')),
         isTrue,
@@ -729,41 +732,151 @@ void main() {
     });
   });
 
-  group('pontos avulsos', () {
-    test('o valor é lido do motivo no momento do lançamento', () async {
-      // Copiar o valor aqui é o que impede alterar o passado ao mudar o valor
-      // padrão do motivo depois.
+  group('o catálogo único', () {
+    test('a leitura de tipos traz a descrição', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).listTypes('c1', onlyOffered: true);
+
+      expect(fake.lastCall.select, contains('description'));
+    });
+
+    test('criar tipo envia a descrição', () async {
       final fake = _FakeSupabase(
         rows: const [
-          {'default_points': 20},
+          {
+            'id': 't1',
+            'club_id': 'c1',
+            'name': 'Campanha',
+            'description': 'Ação em prol da comunidade.',
+            'default_points': 15,
+            'archived_at': null,
+          },
         ],
       );
 
-      await BonusRemoteDataSource(fake.client).createEntries(
-        BonusEntryDraft(
-          clubId: 'c1',
-          bonusReasonId: 'r1',
-          date: DateTime(2026, 9, 3),
-          note: 'trouxe o João Pereira',
-          memberIds: const ['m1', 'm2'],
-        ),
+      await ActivityRemoteDataSource(fake.client).createType(
+        clubId: 'c1',
+        name: 'Campanha',
+        description: 'Ação em prol da comunidade.',
+        defaultPoints: 15,
       );
 
-      final inserted = fake.lastCall.body! as List<dynamic>;
-      expect(inserted.length, 2);
-      expect((inserted.first as Map)['points'], 20);
-      expect((inserted.first as Map)['note'], 'trouxe o João Pereira');
-      expect((inserted.first as Map)['date'], '2026-09-03');
+      expect((fake.lastCall.body! as Map)['description'], 'Ação em prol da comunidade.');
     });
 
-    test('a conferência do ano traz motivo e associado', () async {
+    test('alterar tipo envia a descrição mesmo quando ela é nula', () async {
+      // Chave ausente no mapa é "não mexa" para o PostgREST, não "apague":
+      // apagar a descrição na tela não a apagaria no banco.
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 't1',
+            'club_id': 'c1',
+            'name': 'Campanha',
+            'description': null,
+            'default_points': 15,
+            'archived_at': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).updateType(
+        id: 't1',
+        name: 'Campanha',
+        defaultPoints: 15,
+      );
+
+      final body = fake.lastCall.body! as Map;
+      expect(body.containsKey('description'), isTrue);
+      expect(body['description'], isNull);
+    });
+  });
+
+  group('a causa global na participação', () {
+    test('a leitura de participações traz a observação e o nome da causa', () async {
       final fake = _FakeSupabase(rows: const []);
 
-      await BonusRemoteDataSource(fake.client).listEntries('c1', 2026);
+      await ActivityRemoteDataSource(fake.client).listByYear('c1', 2026);
 
-      expect(fake.lastCall.select, contains('bonus_reason:bonus_reason_id'));
-      expect(fake.lastCall.select, contains('member:member_id'));
-      expect(fake.lastCall.uri.query, contains('lions_year=eq.2026'));
+      expect(fake.lastCall.select, contains('note'));
+      expect(fake.lastCall.select, contains('global_cause:global_cause_id(name)'));
+    });
+
+    test('criar participação envia observação e causa', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Campanha',
+            'date': '2026-09-03',
+            'points': 15,
+            'canceled_at': null,
+            'note': 'na praça central',
+            'global_cause_id': 'causa-5',
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).create(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        date: DateTime(2026, 9, 3),
+        points: 15,
+        note: 'na praça central',
+        globalCauseId: 'causa-5',
+      );
+
+      final body = fake.lastCall.body! as Map;
+      expect(body['note'], 'na praça central');
+      expect(body['global_cause_id'], 'causa-5');
+      // A data vai sem hora: o ISO completo faria o fuso mover a data de uma
+      // participação lançada à noite.
+      expect(body['date'], '2026-09-03');
+    });
+
+    test('alterar participação envia as duas chaves mesmo nulas', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Campanha',
+            'date': '2026-09-03',
+            'points': 15,
+            'canceled_at': null,
+            'note': null,
+            'global_cause_id': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).update(
+        id: 'a1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        date: DateTime(2026, 9, 3),
+        points: 15,
+      );
+
+      final body = fake.lastCall.body! as Map;
+      expect(body.containsKey('note'), isTrue);
+      expect(body.containsKey('global_cause_id'), isTrue);
+    });
+
+    test('as causas globais são lidas sem filtro de clube', () async {
+      // A tabela é global. Um filtro por clube aqui não devolveria nada.
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).listGlobalCauses();
+
+      expect(fake.lastCall.uri.query, isNot(contains('club_id')));
+      expect(fake.lastCall.uri.query, contains('archived_at=is.null'));
+      expect(fake.lastCall.uri.query, contains('order=name'));
     });
 
     test('erro do banco chega tipado, e não cru', () async {
@@ -778,8 +891,31 @@ void main() {
       );
 
       expect(
-        () => BonusRemoteDataSource(fake.client).listEntries('c1', 2026),
+        () => ActivityRemoteDataSource(fake.client).listByYear('c1', 2026),
         throwsA(isA<YearClosedException>()),
+      );
+    });
+
+    test('o teto do gatilho chega como exceção própria', () async {
+      // Sem esta tradução o gatilho seria inútil: `P0008` cairia na
+      // classificação por texto e viraria "tente de novo".
+      final fake = _FakeSupabase(
+        status: 400,
+        error: const {
+          'code': 'P0008',
+          'message': 'O clube já tem 20 tipos de participação.',
+          'details': null,
+          'hint': null,
+        },
+      );
+
+      expect(
+        () => ActivityRemoteDataSource(fake.client).createType(
+          clubId: 'c1',
+          name: 'O vigésimo primeiro',
+          defaultPoints: 5,
+        ),
+        throwsA(isA<ActivityTypeLimitException>()),
       );
     });
   });

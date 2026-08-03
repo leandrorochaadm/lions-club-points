@@ -52,14 +52,10 @@ const Map<String, String> _telasInternas = {
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
-  '/clube/atividades': '/clube',
-  '/clube/atividades/nova': '/clube/atividades',
-  '/clube/atividades/a1/editar': '/clube/atividades',
-  '/clube/atividades/a1/presenca': '/clube/atividades',
-  '/clube/avulsos': '/clube',
-  '/clube/avulsos/novo': '/clube/avulsos',
-  '/clube/tipos-atividade': '/clube',
-  '/clube/motivos': '/clube',
+  '/clube/participacoes': '/clube',
+  '/clube/participacoes/nova': '/clube/participacoes',
+  '/clube/participacoes/a1/editar': '/clube/participacoes',
+  '/clube/tipos-participacao': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
 
@@ -108,10 +104,10 @@ void main() {
     });
 
     test('segmento intermediário que não é tela é pulado', () {
-      // `/clube/atividades/a1` não existe: voltar de "editar" vai para a lista.
+      // `/clube/participacoes/a1` não existe: voltar de "editar" vai para a lista.
       expect(
-        Routes.parentOf('/clube/atividades/a1/editar'),
-        '/clube/atividades',
+        Routes.parentOf('/clube/participacoes/a1/editar'),
+        '/clube/participacoes',
       );
     });
   });
@@ -146,7 +142,7 @@ void main() {
     });
 
     test('recusa prefixo que só casa por acaso na string', () {
-      // `/clube/atividades` começa com `/clube/ativ`, mas não é filho dele.
+      // `/clube/participacoes` começa com `/clube/ativ`, mas não é filho dele.
       expect(
         () => Routes.relativeTo('/clube/ativ', Routes.activities),
         throwsArgumentError,
