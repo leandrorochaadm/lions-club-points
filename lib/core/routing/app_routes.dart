@@ -169,8 +169,8 @@ abstract final class Routes {
   /// de voltar do sistema nem barra do navegador.
   ///
   /// Sobe segmento a segmento até achar um endereço que existe de verdade:
-  /// `/clube/atividades/<id>/editar` volta para `/clube/atividades`, porque
-  /// `/clube/atividades/<id>` não é tela nenhuma. `null` quer dizer fim de
+  /// `/clube/participacoes/<id>/editar` volta para `/clube/participacoes`, porque
+  /// `/clube/participacoes/<id>` não é tela nenhuma. `null` quer dizer fim de
   /// linha — aí não há seta a mostrar.
   static String? parentOf(String location) {
     final segments = Uri.parse(location).pathSegments;

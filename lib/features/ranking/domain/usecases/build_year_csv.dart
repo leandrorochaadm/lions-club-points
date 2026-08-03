@@ -39,9 +39,23 @@ class BuildYearCsv {
 
     buffer
       ..writeln()
-      ..writeln('ATIVIDADES ${ranking.year.label}')
+      ..writeln('PARTICIPAÇÕES ${ranking.year.label}')
+      // **Observação e causa entram aqui**, e não são enfeite: elas são o que
+      // distingue as linhas. Com os antigos lançamentos avulsos nesta mesma lista,
+      // cinco linhas "Trazer associado novo" ficam idênticas na planilha — nome do
+      // tipo repetido, mesma pontuação —, e é a observação que diz qual é qual. Foi
+      // a mesma razão que as trouxe para a lista de participações na tela.
       ..writeln(
-        _row(['Data', 'Participação', 'Tipo', 'Pontos', 'Situação', 'Presentes']),
+        _row([
+          'Data',
+          'Participação',
+          'Tipo',
+          'Pontos',
+          'Situação',
+          'Causa global',
+          'Observação',
+          'Presentes',
+        ]),
       );
 
     for (final activity in activities) {
@@ -53,6 +67,10 @@ class BuildYearCsv {
           '${activity.points}',
           // Cancelada em palavra, nunca só em cor: a planilha não tem cor.
           activity.isCanceled ? 'CANCELADA' : 'realizada',
+          // Vazio quando não há: a planilha é lida por pessoa, e um '-' ou 'null'
+          // numa coluna opcional vira ruído em trinta linhas.
+          activity.globalCauseName ?? '',
+          activity.note ?? '',
           (attendeesByActivity[activity.id] ?? const []).join(', '),
         ]),
       );

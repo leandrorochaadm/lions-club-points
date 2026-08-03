@@ -16,7 +16,7 @@ import 'package:lions_club_points/features/activities/presentation/providers/act
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
-/// Atividades do ano leonístico.
+/// Participações do ano leonístico.
 class ActivitiesPage extends ConsumerWidget {
   const ActivitiesPage({super.key});
 

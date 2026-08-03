@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 
-/// Cabeçalho de grupo dentro de uma lista — 'ATIVIDADES', 'FORA DA DISPUTA'.
+/// Cabeçalho de grupo dentro de uma lista — 'FORA DA DISPUTA'.
+///
+/// O exemplo era 'ATIVIDADES', da tabela de pontos: ela tinha dois grupos, e os
+/// dois saíram com o catálogo único. Quem sobrou é a lista de associados.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.label, {super.key});
 

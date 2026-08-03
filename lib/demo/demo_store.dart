@@ -383,7 +383,7 @@ class DemoStore {
     );
   }
 
-  /// Cria atividades espalhadas pelo ano, com presença variada — o suficiente
+  /// Cria participações espalhadas pelo ano, com presença variada — o suficiente
   /// para haver empate no topo e gente com zero.
   void _seedYear(
     LionsYear year, {

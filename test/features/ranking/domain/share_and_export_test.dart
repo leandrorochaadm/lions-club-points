@@ -176,7 +176,12 @@ void main() {
   group('planilha do ano', () {
     const build = BuildYearCsv();
 
-    Activity activity({DateTime? canceledAt, String name = 'Reunião'}) => Activity(
+    Activity activity({
+      DateTime? canceledAt,
+      String name = 'Reunião',
+      String? note,
+      String? cause,
+    }) => Activity(
       id: 'a1',
       clubId: 'c1',
       activityTypeId: 't1',
@@ -185,6 +190,8 @@ void main() {
       date: DateTime(2026, 8, 5),
       points: 10,
       canceledAt: canceledAt,
+      note: note,
+      globalCauseName: cause,
     );
 
     test('traz o ranking e as atividades, com os mesmos números da tela', () {
@@ -197,13 +204,42 @@ void main() {
       );
 
       expect(csv, contains('RANKING 2026-2027'));
-      expect(csv, contains('ATIVIDADES 2026-2027'));
+      expect(csv, contains('PARTICIPAÇÕES 2026-2027'));
       expect(csv, contains('1;Associado 0;20;2'));
       expect(csv, contains('05/08/2026;Reunião;Reunião ordinária;10'));
       expect(csv, contains('Ana Costa, Carlos Souza'));
     });
 
-    test('a atividade cancelada aparece em palavra, não em cor', () {
+    test('traz a observação e a causa global', () {
+      // São elas que distinguem as linhas. Com os antigos lançamentos avulsos
+      // nesta mesma lista, cinco "Trazer associado novo" ficam idênticas na
+      // planilha — mesmo nome de tipo, mesma pontuação — e a observação diz qual
+      // é qual.
+      final csv = build(
+        ranking: _ranking(1),
+        activities: [
+          activity(note: 'na praça central', cause: 'Juventude'),
+        ],
+        attendeesByActivity: const {},
+      );
+
+      expect(csv, contains('Causa global;Observação'));
+      expect(csv, contains('Juventude;na praça central'));
+    });
+
+    test('sem observação nem causa, as colunas ficam vazias — não com "null"', () {
+      // Um '-' ou 'null' numa coluna opcional vira ruído em trinta linhas.
+      final csv = build(
+        ranking: _ranking(1),
+        activities: [activity()],
+        attendeesByActivity: const {},
+      );
+
+      expect(csv, isNot(contains('null')));
+      expect(csv, contains('realizada;;;'));
+    });
+
+    test('a participação cancelada aparece em palavra, não em cor', () {
       final csv = build(
         ranking: _ranking(1),
         activities: [activity(canceledAt: DateTime(2026, 9))],
