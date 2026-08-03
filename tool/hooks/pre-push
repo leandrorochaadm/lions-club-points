@@ -67,6 +67,24 @@ if [ -f .env.local ]; then
     echo 'pre-push: o banco está atrás do repositório. Push cancelado.' >&2
     exit 1
   fi
+
+  # **O `status` é cego para migration editada no lugar.** Ele compara nomes de
+  # arquivo com a tabela `schema_migration`, e editar a `0001` — o que a
+  # refatoração de 2026-08-03 fez em sete arquivos — não muda nome nenhum: ele
+  # diria "em dia" com o schema novo **e** com o antigo. O `verify` afirma o
+  # schema (colunas, gatilhos, semente), e é o único que enxerga esse caso.
+  #
+  # `grep -q 'DIVERGENTE'` copia o padrão do `PENDENTE` de propósito: sem rede ou
+  # com banco velho o `verify` também sai com 1, e transformar isso em push
+  # bloqueado tornaria o hook um estorvo — a mesma razão escrita acima.
+  echo 'pre-push: conferindo o schema...'
+  divergencia="$(./tool/db.sh verify 2>&1)" || estado_v=$?
+  if [ "${estado_v:-0}" -ne 0 ] && printf '%s' "$divergencia" | grep -q 'DIVERGENTE'; then
+    printf '%s\n' "$divergencia" >&2
+    echo >&2
+    echo 'pre-push: o schema do banco divergiu do repositório. Push cancelado.' >&2
+    exit 1
+  fi
 fi
 
 conferir 'analisando' "${flutter_cmd[@]}" analyze

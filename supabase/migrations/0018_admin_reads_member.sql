@@ -47,6 +47,7 @@
 -- mesma promessa.
 -- ============================================================================
 
+drop policy if exists member_read_admin on member;
 create policy member_read_admin on member
   for select
   to authenticated

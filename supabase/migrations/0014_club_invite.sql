@@ -45,7 +45,7 @@
 --
 -- - `partner` — emitido pela própria `register_club` ao fim do cadastro, para
 --   o cargo **oposto** ao do fundador, já com o clube preenchido.
-create table club_invite (
+create table if not exists club_invite (
   -- Formato `LIONS-XXXXXX`, no alfabeto sem `0`/`O` e sem `1`/`I`/`L`: são os
   -- pares que produzem erro de leitura quando o link chega quebrado no
   -- WhatsApp e alguém digita o código à mão.
@@ -90,11 +90,11 @@ create table club_invite (
 -- **Um único convite `partner` pendente por clube.** É o que torna "emitir
 -- outro" uma operação sem ambiguidade: não há como haver dois em circulação
 -- disputando o mesmo cargo.
-create unique index club_invite_one_pending_partner
+create unique index if not exists club_invite_one_pending_partner
   on club_invite (club_id)
   where kind = 'partner' and claimed_at is null and revoked_at is null;
 
-create index club_invite_claimed_by_idx on club_invite (claimed_by);
+create index if not exists club_invite_claimed_by_idx on club_invite (claimed_by);
 
 -- RLS ligada e **nenhuma política**: ninguém lê nem escreve esta tabela
 -- direto. Todo acesso passa pelas funções `security definer` abaixo. É a mesma

@@ -40,23 +40,23 @@ $$;
 -- inclusive as três ações excepcionais do administrador da plataforma
 -- (bloqueio de clube, reabertura de ano, devolução de acesso), que passam por
 -- `club`, `lions_year_status` e `club_access`.
-create trigger club_audit
+create or replace trigger club_audit
   after insert or update or delete on club
   for each row execute function write_audit_log();
 
-create trigger member_audit
+create or replace trigger member_audit
   after insert or update or delete on member
   for each row execute function write_audit_log();
 
-create trigger activity_type_audit
+create or replace trigger activity_type_audit
   after insert or update or delete on activity_type
   for each row execute function write_audit_log();
 
-create trigger activity_audit
+create or replace trigger activity_audit
   after insert or update or delete on activity
   for each row execute function write_audit_log();
 
-create trigger attendance_audit
+create or replace trigger attendance_audit
   after insert or update or delete on attendance
   for each row execute function write_audit_log();
 
@@ -74,15 +74,15 @@ create trigger attendance_audit
 -- O gatilho existe justamente porque este é o caso em que o registro importa
 -- mais: a lista é escrita pelo administrador da plataforma direto no banco, sem
 -- tela e sem revisão, e o `audit_log` é o único rastro de quem mexeu nela.
-create trigger global_cause_audit
+create or replace trigger global_cause_audit
   after insert or update or delete on global_cause
   for each row execute function write_audit_log();
 
-create trigger club_access_audit
+create or replace trigger club_access_audit
   after insert or update or delete on club_access
   for each row execute function write_audit_log();
 
-create trigger term_audit
+create or replace trigger term_audit
   after insert or update or delete on term
   for each row execute function write_audit_log();
 
@@ -112,6 +112,6 @@ begin
 end;
 $$;
 
-create trigger lions_year_status_audit
+create or replace trigger lions_year_status_audit
   after insert or update or delete on lions_year_status
   for each row execute function write_year_status_audit();

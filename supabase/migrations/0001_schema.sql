@@ -12,7 +12,12 @@ create extension if not exists "pgcrypto";
 
 -- Exatamente dois cargos por clube. O enum, somado ao índice único
 -- (club_id, role), é o que garante o limite de duas pessoas com acesso.
-create type club_role as enum ('president', 'secretary');
+-- `do` com `exception`: não existe `create type if not exists`, e o erro
+-- `duplicate_object` é o único que este bloco engole — qualquer outro sobe.
+do $$ begin
+  create type club_role as enum ('president', 'secretary');
+exception when duplicate_object then null;
+end $$;
 
 -- ── Funções de domínio ──────────────────────────────────────────────────────
 
@@ -33,7 +38,7 @@ $$;
 
 -- ── Clube ───────────────────────────────────────────────────────────────────
 
-create table club (
+create table if not exists club (
   id                  uuid primary key default gen_random_uuid(),
   name                text not null check (length(btrim(name)) > 0),
   city                text not null,
@@ -62,7 +67,7 @@ comment on column club.slug is
 
 -- ── Associado ───────────────────────────────────────────────────────────────
 
-create table member (
+create table if not exists member (
   id          uuid primary key default gen_random_uuid(),
   club_id     uuid not null references club(id) on delete cascade,
   first_name  text not null check (length(btrim(first_name)) > 0),
@@ -74,7 +79,7 @@ create table member (
   unique (club_id, first_name, last_name)
 );
 
-create index member_club_idx on member (club_id) where active;
+create index if not exists member_club_idx on member (club_id) where active;
 
 -- Nome completo, para ordenar e exibir sem concatenar no app.
 create or replace function member_full_name(m member)
@@ -90,7 +95,7 @@ $$;
 -- O associado não é usuário do sistema: não se cadastra, não tem senha e nunca
 -- autentica. Só existem contas para as duas pessoas do clube e para o
 -- administrador da plataforma.
-create table club_access (
+create table if not exists club_access (
   id            uuid primary key default gen_random_uuid(),
   club_id       uuid not null references club(id) on delete cascade,
   role          club_role not null,
@@ -106,7 +111,7 @@ create table club_access (
   unique (auth_user_id)
 );
 
-create index club_access_user_idx on club_access (auth_user_id);
+create index if not exists club_access_user_idx on club_access (auth_user_id);
 
 -- ── Mandato ─────────────────────────────────────────────────────────────────
 
@@ -115,7 +120,7 @@ create index club_access_user_idx on club_access (auth_user_id);
 -- É o que exclui do ranking **daquele ano**, sem alterar anos passados. O
 -- cargo é por ano, e não um campo do associado, justamente para que trocar a
 -- diretoria em julho não altere o ranking de um ano já apurado e premiado.
-create table term (
+create table if not exists term (
   id          uuid primary key default gen_random_uuid(),
   club_id     uuid not null references club(id) on delete cascade,
   lions_year  int not null,
@@ -125,7 +130,7 @@ create table term (
   unique (club_id, lions_year, role)
 );
 
-create index term_lookup_idx on term (club_id, lions_year);
+create index if not exists term_lookup_idx on term (club_id, lions_year);
 
 -- ── Causas globais do Lions ─────────────────────────────────────────────────
 
@@ -144,7 +149,7 @@ create index term_lookup_idx on term (club_id, lions_year);
 -- do próprio nome. Um `sort` seria um segundo lugar para a mesma informação, e o
 -- primeiro a ficar errado quando o administrador inserir uma causa nova sem
 -- lembrar de renumerar.
-create table global_cause (
+create table if not exists global_cause (
   id           uuid primary key default gen_random_uuid(),
   name         text not null unique check (length(btrim(name)) > 0),
   archived_at  timestamptz,
@@ -179,7 +184,7 @@ on conflict (name) do nothing;
 
 -- `archived_at` em vez de exclusão: as participações passadas mantêm o tipo que
 -- tinham; o item apenas deixa de ser oferecido em cadastros novos.
-create table activity_type (
+create table if not exists activity_type (
   id              uuid primary key default gen_random_uuid(),
   club_id         uuid not null references club(id) on delete cascade,
   name            text not null check (length(btrim(name)) > 0),
@@ -230,13 +235,13 @@ begin
 end;
 $$;
 
-create trigger activity_type_limit
+create or replace trigger activity_type_limit
   after insert or update on activity_type
   for each row execute function enforce_activity_type_limit();
 
 -- ── Participação e presença ─────────────────────────────────────────────────
 
-create table activity (
+create table if not exists activity (
   id                uuid primary key default gen_random_uuid(),
   club_id           uuid not null references club(id) on delete cascade,
   activity_type_id  uuid not null references activity_type(id) on delete restrict,
@@ -270,9 +275,9 @@ create table activity (
                     ) stored
 );
 
-create index activity_year_idx on activity (club_id, lions_year);
+create index if not exists activity_year_idx on activity (club_id, lions_year);
 
-create table attendance (
+create table if not exists attendance (
   id           uuid primary key default gen_random_uuid(),
   -- Redundante com activity.club_id de propósito: mantém a política de RLS
   -- uniforme em todas as tabelas.
@@ -285,12 +290,12 @@ create table attendance (
   unique (activity_id, member_id)
 );
 
-create index attendance_member_idx on attendance (member_id);
+create index if not exists attendance_member_idx on attendance (member_id);
 
 -- ── Estado do ano leonístico ────────────────────────────────────────────────
 
 -- O estado encerrado/aberto pertence ao par clube + ano, e trava a escrita.
-create table lions_year_status (
+create table if not exists lions_year_status (
   club_id      uuid not null references club(id) on delete cascade,
   lions_year   int not null,
   closed_at    timestamptz,
@@ -303,7 +308,7 @@ create table lions_year_status (
 
 -- ── Administração da plataforma ─────────────────────────────────────────────
 
-create table platform_admin (
+create table if not exists platform_admin (
   user_id     uuid primary key references auth.users(id) on delete cascade,
   created_at  timestamptz not null default now()
 );
@@ -312,7 +317,7 @@ create table platform_admin (
 
 -- Alimentado por gatilho (ver 0003), nunca pelo app: um gatilho cobre inclusive
 -- os caminhos que ainda não existem.
-create table audit_log (
+create table if not exists audit_log (
   id           bigserial primary key,
   club_id      uuid,
   entity       text not null,
@@ -324,4 +329,4 @@ create table audit_log (
   occurred_at  timestamptz not null default now()
 );
 
-create index audit_log_entity_idx on audit_log (club_id, entity, entity_id);
+create index if not exists audit_log_entity_idx on audit_log (club_id, entity, entity_id);

@@ -68,11 +68,11 @@ begin
 end;
 $$;
 
-create trigger activity_year_open
+create or replace trigger activity_year_open
   before insert or update or delete on activity
   for each row execute function assert_year_open();
 
-create trigger attendance_year_open
+create or replace trigger attendance_year_open
   before insert or update or delete on attendance
   for each row execute function assert_year_open();
 
@@ -102,15 +102,15 @@ begin
 end;
 $$;
 
-create trigger activity_club_active
+create or replace trigger activity_club_active
   before insert or update or delete on activity
   for each row execute function assert_club_active();
 
-create trigger attendance_club_active
+create or replace trigger attendance_club_active
   before insert or update or delete on attendance
   for each row execute function assert_club_active();
 
-create trigger member_club_active
+create or replace trigger member_club_active
   before insert or update or delete on member
   for each row execute function assert_club_active();
 
@@ -129,7 +129,7 @@ begin
 end;
 $$;
 
-create trigger club_slug_immutable
+create or replace trigger club_slug_immutable
   before update on club
   for each row execute function assert_slug_immutable();
 
@@ -151,7 +151,7 @@ begin
 end;
 $$;
 
-create trigger attendance_club_matches
+create or replace trigger attendance_club_matches
   before insert or update on attendance
   for each row execute function assert_attendance_club_matches();
 
@@ -182,7 +182,7 @@ begin
 end;
 $$;
 
-create trigger club_default_activity_types
+create or replace trigger club_default_activity_types
   after insert on club
   for each row execute function seed_default_activity_types();
 
@@ -211,6 +211,6 @@ begin
 end;
 $$;
 
-create trigger club_access_registers_term
+create or replace trigger club_access_registers_term
   after insert or update of member_id on club_access
   for each row execute function register_term_for_access();

@@ -2,6 +2,7 @@
 # Aplica o esquema no banco do Supabase, na ordem das migrations.
 #
 #   ./tool/db.sh status      # o que ainda não foi aplicado neste banco
+#   ./tool/db.sh verify      # o schema do banco é o que o repositório descreve?
 #   ./tool/db.sh apply       # aplica só o que falta, na ordem
 #   ./tool/db.sh migrate     # todas as migrations, da primeira à última
 #   ./tool/db.sh file X.sql  # um arquivo só
@@ -185,15 +186,86 @@ apply() {
   done <<<"$lista"
 }
 
+# Afirma o que o schema **precisa ter**, em vez de comparar nomes de arquivo.
+#
+# **É a pergunta que o `status` não responde.** Ele compara os nomes do diretório
+# com a tabela `schema_migration`, e migration editada no lugar — o que a
+# refatoração de 2026-08-03 fez em sete arquivos — não muda nome nenhum. O
+# `status` diria "em dia" com o schema novo e com o antigo, e é justamente o caso
+# que custa caro: o app publicado contra um schema velho não quebra alto, dá `404`
+# num `rpc/` ou devolve zero numa contagem, e a tela fica plausível.
+#
+# **Sem soma de verificação, de propósito** — o argumento da `0019` continua de pé:
+# um `checksum` acusaria "o arquivo mudou depois de aplicado?", a resposta seria sim
+# a cada comentário revisado, e alarme que dispara à toa é desligado. Aqui a
+# pergunta é outra: as coisas que o app precisa existem?
+#
+# Cresce a cada mudança de schema. É o arquivo onde "o que este banco precisa ter"
+# fica escrito uma vez, em vez de virar quatro consultas coladas à mão no painel.
+verify() {
+  local resultado
+  resultado="$(psql "${CONN[@]}" --quiet --tuples-only --no-align --command "
+    select case when
+      to_regclass('global_cause') is not null
+      and to_regclass('bonus_entry') is null
+      and (select count(*) from global_cause) = 8
+      and exists (select 1 from information_schema.columns
+                   where table_name = 'activity_type' and column_name = 'description')
+      and exists (select 1 from pg_trigger where tgname = 'activity_type_limit')
+      and exists (select 1 from information_schema.columns
+                   where table_name = 'activity' and column_name = 'note')
+      and exists (select 1 from information_schema.columns
+                   where table_name = 'activity' and column_name = 'global_cause_id')
+    then 'ok' else 'DIVERGENTE' end")" || {
+    # Sem rede, sem `.env.local` ou banco inalcançável: sai com 1 **sem** dizer
+    # DIVERGENTE. O `pre-push` só barra a divergência confirmada, e confundir
+    # "não consegui olhar" com "está errado" tornaria o hook um estorvo.
+    echo 'não foi possível consultar o banco.' >&2
+    return 1
+  }
+
+  if [[ "$resultado" == 'ok' ]]; then
+    echo 'schema em dia — o banco tem o que o repositório descreve.'
+    return 0
+  fi
+
+  echo 'DIVERGENTE: o schema do banco não é o que o repositório descreve.' >&2
+  echo 'Confira, uma por uma:' >&2
+  psql "${CONN[@]}" --command "
+    select to_regclass('global_cause') is not null as causa_existe,
+           to_regclass('bonus_entry')  is     null as avulso_sumiu,
+           (select count(*) from global_cause) = 8 as causas_semeadas,
+           exists (select 1 from information_schema.columns
+                    where table_name = 'activity_type' and column_name = 'description') as descricao_existe,
+           exists (select 1 from pg_trigger where tgname = 'activity_type_limit') as teto_existe,
+           exists (select 1 from information_schema.columns
+                    where table_name = 'activity' and column_name = 'note') as nota_existe,
+           exists (select 1 from information_schema.columns
+                    where table_name = 'activity' and column_name = 'global_cause_id') as causa_na_participacao" >&2
+  echo >&2
+  echo 'Reaplique as migrations:  ./tool/db.sh migrate' >&2
+  exit 1
+}
+
 case "${1:-migrate}" in
   migrate) migrate ;;
   # Não altera nada: só compara o diretório com a tabela. Sai com código 1 se
   # houver pendência, para poder guardar um deploy.
   status) status ;;
+  # Também não altera nada, e também sai com 1 quando reprova — pelo mesmo motivo
+  # do `status`: serve de guarda em script.
+  verify) verify ;;
   apply) apply ;;
-  # As migrations antigas não são idempotentes (`create type` falha na
-  # segunda vez), então reaplicar tudo para incluir uma nova não funciona num
-  # banco que já foi criado. Este é o caminho para aplicar só o que faltou.
+  # Aplica um arquivo só. **Deixou de ser necessário** para incluir uma migration
+  # nova: desde 2026-08-03 as 59 declarações que faltavam ganharam
+  # `if not exists` / `or replace`, e `migrate` reaplica tudo sem erro num banco
+  # que já existe. Fica porque continua útil para reaplicar um arquivo isolado
+  # depois de editá-lo.
+  #
+  # A ressalva, para não virar promessa falsa: `if not exists` **não altera**
+  # tabela que já existe com colunas diferentes. Coluna nova continua pedindo
+  # `alter table ... add column if not exists`. Idempotência resolve *reaplicar*,
+  # não *migrar dado*.
   file)
     [[ -n "${2:-}" ]] || { echo 'uso: ./tool/db.sh file <arquivo.sql>' >&2; exit 1; }
     run "$2"
@@ -219,7 +291,7 @@ case "${1:-migrate}" in
     run supabase/seed.sql
     ;;
   *)
-    echo "uso: $0 [migrate|status|seed|reset|file <arquivo.sql>]" >&2
+    echo "uso: $0 [migrate|status|verify|apply|seed|reset|file <arquivo.sql>]" >&2
     exit 1
     ;;
 esac

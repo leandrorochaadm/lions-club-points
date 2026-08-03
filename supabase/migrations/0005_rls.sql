@@ -66,16 +66,19 @@ alter table audit_log         enable row level security;
 
 -- ── Clube ───────────────────────────────────────────────────────────────────
 
+drop policy if exists club_read on club;
 create policy club_read on club
   for select to authenticated
   using (id = current_club_id() or is_platform_admin());
 
 -- Cadastro sem aprovação: qualquer conta autenticada cria o seu clube. O
 -- vínculo de acesso é criado logo em seguida, na mesma transação do app.
+drop policy if exists club_create on club;
 create policy club_create on club
   for insert to authenticated
   with check (true);
 
+drop policy if exists club_update on club;
 create policy club_update on club
   for update to authenticated
   using (id = current_club_id() or is_platform_admin())
@@ -86,26 +89,31 @@ create policy club_update on club
 -- Mesma política para todas: a sessão só alcança o próprio clube. É o `club_id`
 -- presente em toda tabela filha que permite escrevê-la de forma uniforme.
 
+drop policy if exists member_all on member;
 create policy member_all on member
   for all to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
+drop policy if exists activity_type_all on activity_type;
 create policy activity_type_all on activity_type
   for all to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
+drop policy if exists activity_all on activity;
 create policy activity_all on activity
   for all to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
+drop policy if exists attendance_all on attendance;
 create policy attendance_all on attendance
   for all to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id());
 
+drop policy if exists term_all on term;
 create policy term_all on term
   for all to authenticated
   using (club_id = current_club_id())
@@ -119,10 +127,12 @@ create policy term_all on term
 --
 -- Leitura para todos, **inclusive anônimo**: a tabela de pontos pública e o
 -- extrato público citam a causa, e são alcançados sem login.
+drop policy if exists global_cause_read on global_cause;
 create policy global_cause_read on global_cause
   for select to anon, authenticated using (true);
 
 -- Escrita só do administrador da plataforma, direto no banco — não há tela.
+drop policy if exists global_cause_write on global_cause;
 create policy global_cause_write on global_cause
   for all to authenticated
   using (is_platform_admin()) with check (is_platform_admin());
@@ -131,19 +141,23 @@ create policy global_cause_write on global_cause
 
 -- O clube encerra o ano; **só o administrador reabre**. A cláusula de update
 -- do clube exige que o ano continue encerrado — reabrir daqui é impossível.
+drop policy if exists year_status_read on lions_year_status;
 create policy year_status_read on lions_year_status
   for select to authenticated
   using (club_id = current_club_id() or is_platform_admin());
 
+drop policy if exists year_status_close on lions_year_status;
 create policy year_status_close on lions_year_status
   for insert to authenticated
   with check (club_id = current_club_id() and closed_at is not null);
 
+drop policy if exists year_status_club_update on lions_year_status;
 create policy year_status_club_update on lions_year_status
   for update to authenticated
   using (club_id = current_club_id())
   with check (club_id = current_club_id() and closed_at is not null);
 
+drop policy if exists year_status_admin on lions_year_status;
 create policy year_status_admin on lions_year_status
   for all to authenticated
   using (is_platform_admin())
@@ -155,10 +169,12 @@ create policy year_status_admin on lions_year_status
 -- aceita da autonomia do clube, controlada pelo histórico e não pelo bloqueio.
 -- O administrador da plataforma entra aqui para devolver o acesso quando as
 -- duas o perdem.
+drop policy if exists club_access_read on club_access;
 create policy club_access_read on club_access
   for select to authenticated
   using (club_id = current_club_id() or is_platform_admin());
 
+drop policy if exists club_access_write on club_access;
 create policy club_access_write on club_access
   for all to authenticated
   using (club_id = current_club_id() or is_platform_admin())
@@ -167,6 +183,7 @@ create policy club_access_write on club_access
 -- Primeiro acesso do clube recém-criado: ainda não existe vínculo, então
 -- `current_club_id()` é nulo. A concessão é permitida quando quem cria é o
 -- próprio dono da conta e o clube ainda não tem ninguém.
+drop policy if exists club_access_bootstrap on club_access;
 create policy club_access_bootstrap on club_access
   for insert to authenticated
   with check (
@@ -176,6 +193,7 @@ create policy club_access_bootstrap on club_access
 
 -- ── Administração da plataforma ─────────────────────────────────────────────
 
+drop policy if exists platform_admin_read on platform_admin;
 create policy platform_admin_read on platform_admin
   for select to authenticated
   using (is_platform_admin());
@@ -184,6 +202,7 @@ create policy platform_admin_read on platform_admin
 
 -- Leitura pelo clube e pelo administrador. Ninguém escreve: o histórico é
 -- alimentado só pelos gatilhos, que rodam como dono da tabela.
+drop policy if exists audit_log_read on audit_log;
 create policy audit_log_read on audit_log
   for select to authenticated
   using (club_id = current_club_id() or is_platform_admin());
