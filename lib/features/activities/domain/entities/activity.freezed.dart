@@ -16,7 +16,8 @@ mixin _$Activity {
 
  String get id; String get clubId; String get activityTypeId; String get typeName; String get name;/// Data em que a participação aconteceu. Pode ser retroativa: as
 /// participações são lançadas a partir das atas.
- DateTime get date;/// Valor da participação, copiado do tipo no lançamento e editável aqui.
+ DateTime get date;/// Valor da participação, copiado do tipo no lançamento — **não digitado**.
+/// Quem define os pontos é o tipo de participação; ver [pointsFromType].
 /// Alterar o valor padrão do tipo **não** reescreve o que já foi lançado.
  int get points; DateTime? get canceledAt;/// Observação: o que aconteceu, onde, com que impacto.
 ///
@@ -247,7 +248,8 @@ class _Activity extends Activity {
 /// Data em que a participação aconteceu. Pode ser retroativa: as
 /// participações são lançadas a partir das atas.
 @override final  DateTime date;
-/// Valor da participação, copiado do tipo no lançamento e editável aqui.
+/// Valor da participação, copiado do tipo no lançamento — **não digitado**.
+/// Quem define os pontos é o tipo de participação; ver [pointsFromType].
 /// Alterar o valor padrão do tipo **não** reescreve o que já foi lançado.
 @override final  int points;
 @override final  DateTime? canceledAt;

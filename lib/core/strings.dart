@@ -346,6 +346,7 @@ abstract final class S {
   static const String activityType = 'Tipo';
   static const String date = 'Data';
   static const String activityPoints = 'Pontos';
+  static const String activityPointsFromType = 'Definido pelo tipo de participação.';
   static const String cancelActivity = 'Cancelar participação';
   static const String canceled = 'CANCELADA';
   static const String activitiesEmptyTitle = 'Nenhuma participação neste ano';
@@ -381,6 +382,16 @@ abstract final class S {
   static const String activitySaved = 'Participação salva.';
   static const String participants = 'PARTICIPANTES';
   static const String activityNote = 'O que aconteceu?';
+
+  /// Aviso abaixo do campo de observação.
+  ///
+  /// **Ela é pública, e o rótulo sozinho não diz isso.** "O que aconteceu?" soa
+  /// como registro interno do secretário, e o texto vai para o extrato do
+  /// associado — que é alcançado pelo link do WhatsApp, sem login. Antes desta
+  /// unificação a observação existia só no lançamento avulso, que eram poucos;
+  /// hoje qualquer participação tem o campo, e o secretário vai preenchê-lo com
+  /// frequência. Sem o aviso, ele descobre a exposição quando alguém a lê.
+  static const String activityNoteHint = 'Aparece no extrato público do associado.';
   static const String optionalField = '(opcional)';
   static const String globalCause = 'Causa global';
   static const String globalCauseNone = 'Nenhuma';
@@ -391,13 +402,9 @@ abstract final class S {
   /// estado válido, e é o fluxo de duas etapas que o clube já usa. Barrar aqui
   /// obrigaria a cadastrar cinquenta associados antes da primeira reunião.
   static const String noMembersToMark = 'Nenhum associado cadastrado.';
-  static const String goToMembers = 'Cadastrar associados';
 
   /// '38 de 50 marcados' — conferência rápida com a sala.
   static String participantsCounter(int marked, int total) => '$marked de $total marcados';
-
-  /// 'por Secretário, 03/09'
-  static String byAuthorOn(String author, String date) => 'por $author, $date';
 
   // ── Tela 11 — Tipos de participação ──────────────────────────────────────
   //

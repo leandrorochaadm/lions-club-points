@@ -254,6 +254,13 @@ ProviderContainer _container(
 
 String _textOf(WidgetTester tester, Key key) => tester.widget<TextFormField>(find.byKey(key)).controller!.text;
 
+/// Os pontos exibidos. Não há controller para ler: o campo é só leitura, porque
+/// quem define o valor é o tipo de participação.
+String _pointsShown(WidgetTester tester) {
+  final field = tester.widget<InputDecorator>(find.byKey(ActivityFormKeys.pointsField));
+  return ((field.child! as Padding).child! as Text).data!;
+}
+
 /// Toca garantindo que o alvo esteja visível.
 ///
 /// **A tela inteira rola**, e é isso que o formulário unificado tem de diferente
@@ -285,6 +292,17 @@ Future<void> _tap(WidgetTester tester, Finder alvo) async {
   await tester.pumpAndSettle();
 }
 
+/// Rola até o campo, quando o `ListView` já o descartou por estar fora da tela.
+Future<void> _scrollTo(WidgetTester tester, Key key) async {
+  // Arrasta para baixo (o conteúdo sobe) em passos, e não `scrollUntilVisible`:
+  // este último precisa que o alvo **exista** para medi-lo, e o que se procura
+  // aqui é justamente um campo que o `ListView` já descartou.
+  for (var i = 0; i < 10 && find.byKey(key).evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+  }
+}
+
 /// Digita garantindo que o campo esteja visível.
 Future<void> _type(WidgetTester tester, Key key, String texto) async {
   if (find.byKey(key).evaluate().isEmpty) {
@@ -313,7 +331,7 @@ void main() {
 
       expect(find.text(S.newActivity), findsOneWidget);
       expect(find.text('Reunião ordinária'), findsWidgets);
-      expect(_textOf(tester, ActivityFormKeys.pointsField), '10');
+      expect(_pointsShown(tester), '10');
     });
 
     testWidgets('editar copia tudo da semente, inclusive observação e causa', (tester) async {
@@ -326,7 +344,7 @@ void main() {
 
       expect(find.text(S.edit), findsOneWidget);
       expect(_textOf(tester, ActivityFormKeys.nameField), 'Feirão da Cidadania');
-      expect(_textOf(tester, ActivityFormKeys.pointsField), '25');
+      expect(_pointsShown(tester), '25');
       expect(_textOf(tester, ActivityFormKeys.noteField), 'na praça central');
       expect(find.text('20/05/2026'), findsOneWidget);
       // A causa escolhida aparece selecionada no dropdown.
@@ -406,7 +424,7 @@ void main() {
   });
 
   group('os pontos', () {
-    testWidgets('trocar de tipo semeia o valor padrão do tipo escolhido', (tester) async {
+    testWidgets('trocar de tipo passa a mostrar o valor do tipo escolhido', (tester) async {
       await pumpApp(
         tester,
         const ActivityFormPage(),
@@ -417,12 +435,12 @@ void main() {
       await _tap(tester, find.byKey(ActivityFormKeys.typeField));
       await _tap(tester, find.text('Evento').last);
 
-      expect(_textOf(tester, ActivityFormKeys.pointsField), '20');
+      expect(_pointsShown(tester), '20');
     });
 
-    testWidgets('trocar de tipo não sobrescreve o valor digitado à mão', (tester) async {
-      // Semear não é sobrescrever: quem digitou 12 num evento e depois corrigiu o
-      // tipo não pode perder o 12.
+    testWidgets('não são digitáveis: o campo é só leitura', (tester) async {
+      // Quem define o valor é o tipo de participação. Não há campo de texto na
+      // tela para os pontos — nem editável nem desabilitado.
       await pumpApp(
         tester,
         const ActivityFormPage(),
@@ -430,25 +448,53 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _type(tester, ActivityFormKeys.pointsField, '12');
+      expect(find.byKey(ActivityFormKeys.pointsField), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(ActivityFormKeys.pointsField),
+          matching: find.byType(EditableText),
+        ),
+        findsNothing,
+      );
+      expect(find.text(S.activityPointsFromType), findsOneWidget);
+    });
+
+    testWidgets('editar sem trocar o tipo mantém o valor já lançado', (tester) async {
+      // A participação vale 25, e o tipo dela vale 20 hoje: alterar o padrão do
+      // tipo **não** reescreve o passado.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_pointsShown(tester), '25');
+    });
+
+    testWidgets('editar trocando o tipo passa a valer o do tipo novo', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(_SpyActivityRepository()),
+      );
       await tester.pumpAndSettle();
 
       await _tap(tester, find.byKey(ActivityFormKeys.typeField));
-      await _tap(tester, find.text('Evento').last);
+      await _tap(tester, find.text('Reunião ordinária').last);
 
-      expect(_textOf(tester, ActivityFormKeys.pointsField), '12');
+      expect(_pointsShown(tester), '10');
     });
 
-    testWidgets('valor não positivo não passa da validação', (tester) async {
+    testWidgets('o valor salvo é o do tipo, não um digitado', (tester) async {
       final repository = _SpyActivityRepository();
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
-      await _type(tester, ActivityFormKeys.pointsField, '0');
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
+      await tester.pumpAndSettle();
 
-      expect(find.text(S.pointsMustBePositive), findsOneWidget);
-      expect(repository.createCount, 0);
+      expect(repository.lastArgs?.points, 10);
     });
 
     testWidgets('nome em branco não passa da validação', (tester) async {
@@ -567,6 +613,20 @@ void main() {
 
       expect(repository.updateCount, 1);
       expect(repository.createCount, 0);
+    });
+
+    testWidgets('o campo de observação avisa que ela é pública', (tester) async {
+      // O rótulo "O que aconteceu?" soa como registro interno, e o texto vai para
+      // o extrato público do associado — alcançado pelo link do WhatsApp, sem
+      // login. Sem o aviso, o secretário descobre a exposição quando alguém lê.
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.activityNoteHint), findsOneWidget);
     });
 
     testWidgets('a observação preenchida vai no envio', (tester) async {
@@ -696,9 +756,12 @@ void main() {
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(find.textContaining('Verifique sua internet'), findsOneWidget);
-      // O que foi digitado e marcado continua na tela.
-      expect(_textOf(tester, ActivityFormKeys.nameField), 'Reunião de setembro');
+      // O que foi digitado e marcado continua na tela. O contador primeiro: ele
+      // está no fim do formulário, onde o toque em salvar deixou a rolagem — e
+      // subir até o campo de nome faz o `ListView` descartá-lo.
       expect(find.text(S.participantsCounter(3, 3)), findsOneWidget);
+      await _scrollTo(tester, ActivityFormKeys.nameField);
+      expect(_textOf(tester, ActivityFormKeys.nameField), 'Reunião de setembro');
     });
 
     testWidgets('falha só na presença aparece, e o formulário fica intacto', (tester) async {

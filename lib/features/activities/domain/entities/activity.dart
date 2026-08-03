@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 
 part 'activity.freezed.dart';
 
@@ -22,7 +23,8 @@ abstract class Activity with _$Activity {
     /// participações são lançadas a partir das atas.
     required DateTime date,
 
-    /// Valor da participação, copiado do tipo no lançamento e editável aqui.
+    /// Valor da participação, copiado do tipo no lançamento — **não digitado**.
+    /// Quem define os pontos é o tipo de participação; ver [pointsFromType].
     /// Alterar o valor padrão do tipo **não** reescreve o que já foi lançado.
     required int points,
     DateTime? canceledAt,
@@ -52,6 +54,16 @@ abstract class Activity with _$Activity {
   }) = _Activity;
 
   const Activity._();
+
+  /// Quanto vale uma participação do [type] — o valor que a tela mostra e grava.
+  ///
+  /// Os pontos **não** são digitados: saem do tipo de participação. Um único
+  /// caso escapa disso, e é o que este método guarda: numa edição em que o tipo
+  /// **não** mudou, vale o que já foi lançado ([current]), porque mudar depois o
+  /// valor padrão do tipo não reescreve o passado. Trocar o tipo na edição é
+  /// outra coisa — aí a participação é de outro tipo, e passa a valer o dele.
+  static int pointsFromType(ActivityType type, {Activity? current}) =>
+      current != null && current.activityTypeId == type.id ? current.points : type.defaultPoints;
 
   /// Ano leonístico ao qual a participação pertence — **derivado da data**,
   /// nunca escolhido por quem lança.

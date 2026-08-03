@@ -125,19 +125,12 @@ class _ActivityForm extends ConsumerStatefulWidget {
 class _ActivityFormState extends ConsumerState<_ActivityForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
-  late final TextEditingController _points;
   late final TextEditingController _note;
 
   late String? _typeId;
   late DateTime _date;
   late String? _causeId;
   late Set<String> _participants;
-
-  /// `true` depois que o secretário mexe no campo de pontos à mão.
-  ///
-  /// Trocar o tipo **semeia** os pontos, e semear não é sobrescrever: quem
-  /// digitou 12 num evento de 20 e depois corrigiu o tipo não pode perder o 12.
-  bool _pointsEdited = false;
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
@@ -150,31 +143,39 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     // não volta a ler provider nenhum.
     final initial = widget.initial;
     _name = TextEditingController(text: initial?.name ?? '');
-    _points = TextEditingController(text: initial?.points.toString() ?? '');
     _note = TextEditingController(text: initial?.note ?? '');
     _typeId = initial?.activityTypeId ?? (widget.types.isEmpty ? null : widget.types.first.id);
     _date = initial?.date ?? ref.read(nowProvider);
     _causeId = initial?.globalCauseId;
     _participants = {...widget.initialParticipants};
 
-    if (initial == null) _applyTypeDefault();
+    if (initial == null) _applyTypeName();
   }
 
   @override
   void dispose() {
     _name.dispose();
-    _points.dispose();
     _note.dispose();
     super.dispose();
   }
 
   ActivityType? get _selectedType => widget.types.where((type) => type.id == _typeId).firstOrNull;
 
-  /// O valor parte do padrão do tipo — e continua editável na participação.
-  void _applyTypeDefault() {
+  /// Quantos pontos a participação vale — decidido pelo domínio, não pela tela.
+  ///
+  /// Nulo só enquanto nenhum tipo está escolhido (clube sem tipo cadastrado); aí
+  /// o `validator` do dropdown é quem barra o envio.
+  int? get _points {
+    final type = _selectedType;
+    if (type == null) return null;
+    return Activity.pointsFromType(type, current: widget.initial);
+  }
+
+  /// O nome parte do nome do tipo — e continua editável, porque duas reuniões do
+  /// mesmo tipo se distinguem pelo nome.
+  void _applyTypeName() {
     final type = _selectedType;
     if (type == null) return;
-    if (!_pointsEdited) _points.text = type.defaultPoints.toString();
     if (_name.text.isEmpty) _name.text = type.name;
   }
 
@@ -205,7 +206,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           activityTypeId: _typeId!,
           name: _name.text,
           date: _date,
-          points: int.parse(_points.text),
+          points: _points!,
           participantIds: _participants,
           note: _note.text,
           globalCauseId: _causeId,
@@ -268,7 +269,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               ],
               onChanged: (value) => setState(() {
                 _typeId = value;
-                _applyTypeDefault();
+                _applyTypeName();
               }),
               validator: (value) => value == null ? S.requiredField : null,
             ),
@@ -320,20 +321,25 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               ),
             ),
             const SizedBox(height: AppTheme.space16),
-            TextFormField(
+            // **Pontos são leitura, não digitação.** Quem define o valor é o tipo
+            // de participação: deixá-lo editável abria caminho para a mesma
+            // reunião valer 10 num mês e 12 no outro por engano de digitação, e
+            // o erro só apareceria no ranking, meses depois, sem rastro do
+            // porquê. Cadastrar o valor uma vez, no tipo, é o que mantém o
+            // critério igual para todo mundo.
+            InputDecorator(
               key: ActivityFormKeys.pointsField,
-              controller: _points,
-              decoration: const InputDecoration(labelText: S.activityPoints),
-              // Teclado numérico: o campo só recebe número.
-              keyboardType: TextInputType.number,
-              onChanged: (_) => _pointsEdited = true,
-              validator: (value) {
-                final parsed = int.tryParse((value ?? '').trim());
-                if (parsed == null) return S.requiredField;
-                // Pergunta ao domínio: quem define o mínimo é `ActivityType`.
-                if (!ActivityType.isValidPoints(parsed)) return S.pointsMustBePositive;
-                return null;
-              },
+              decoration: const InputDecoration(
+                labelText: S.activityPoints,
+                helperText: S.activityPointsFromType,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+                child: Text(
+                  _points?.toString() ?? '—',
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
             ),
             const SizedBox(height: AppTheme.space16),
             DropdownButtonFormField<String?>(
@@ -363,6 +369,9 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               controller: _note,
               decoration: const InputDecoration(
                 labelText: '${S.activityNote} ${S.optionalField}',
+                // O campo é público, e o rótulo sozinho não diz isso — ver o
+                // comentário de `S.activityNoteHint`.
+                helperText: S.activityNoteHint,
               ),
               textCapitalization: TextCapitalization.sentences,
               maxLines: 3,

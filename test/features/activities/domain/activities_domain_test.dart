@@ -59,6 +59,24 @@ void main() {
       expect(_activity(canceledAt: DateTime(2026, 9)).isCanceled, isTrue);
     });
 
+    test('os pontos saem do tipo, não de quem lança', () {
+      // O formulário não deixa digitar pontos: quem define o valor é o tipo.
+      expect(Activity.pointsFromType(_type('Evento', 20)), 20);
+    });
+
+    test('numa edição sem troca de tipo, vale o já lançado', () {
+      // Alterar depois o valor padrão do tipo **não** reescreve o passado: a
+      // participação vale 10, e o tipo dela vale 20 hoje. (`_type` usa o nome
+      // como id — daí o 't1', que é o tipo da participação.)
+      final lancada = _activity(points: 10);
+      expect(Activity.pointsFromType(_type('t1', 20), current: lancada), 10);
+    });
+
+    test('trocar o tipo na edição passa a valer o valor do tipo novo', () {
+      final lancada = _activity(points: 10);
+      expect(Activity.pointsFromType(_type('t2', 20), current: lancada), 20);
+    });
+
     test('o cancelamento sabe quantos pontos retira do clube', () {
       // É o número que a confirmação mostra antes do segundo toque.
       final activity = _activity(points: 20, attendanceCount: 22);
