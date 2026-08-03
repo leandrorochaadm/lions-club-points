@@ -216,6 +216,26 @@ verify() {
                    where table_name = 'activity' and column_name = 'note')
       and exists (select 1 from information_schema.columns
                    where table_name = 'activity' and column_name = 'global_cause_id')
+      -- Privilegio de TABELA, e nao so de schema. Sem grant a RLS nunca e
+      -- alcancada: o PostgREST responde 403 permission denied antes de avaliar
+      -- politica nenhuma, e o sintoma parece defeito de RLS. E o caso que
+      -- 'drop schema public cascade' produz, e que nenhum teste de RLS pega.
+      -- Pelo oid, e nao montando 'public.'||nome: com o nome, o planejador pode
+      -- avaliar has_table_privilege antes do filtro de schema e reclamar de uma
+      -- tabela de catalogo que a consulta nem queria olhar.
+      --
+      -- Sem acento e sem crase nestes comentarios de proposito: eles vivem dentro
+      -- de uma string com aspas duplas do shell, onde a crase e substituicao de
+      -- comando -- o bash tentaria executar `oid` como programa.
+      and not exists (select 1 from pg_class c
+                       join pg_namespace n on n.oid = c.relnamespace
+                      where n.nspname = 'public' and c.relkind = 'r'
+                        -- schema_migration fica de fora: a 0019 revoga o acesso
+                        -- dela de proposito. A tabela e da manutencao, nao do
+                        -- aplicativo, e a versao do schema nao se publica num
+                        -- endpoint aberto.
+                        and c.relname <> 'schema_migration'
+                        and not has_table_privilege('authenticated', c.oid, 'select'))
     then 'ok' else 'DIVERGENTE' end")" || {
     # Sem rede, sem `.env.local` ou banco inalcançável: sai com 1 **sem** dizer
     # DIVERGENTE. O `pre-push` só barra a divergência confirmada, e confundir
@@ -241,7 +261,13 @@ verify() {
            exists (select 1 from information_schema.columns
                     where table_name = 'activity' and column_name = 'note') as nota_existe,
            exists (select 1 from information_schema.columns
-                    where table_name = 'activity' and column_name = 'global_cause_id') as causa_na_participacao" >&2
+                    where table_name = 'activity' and column_name = 'global_cause_id') as causa_na_participacao,
+           not exists (select 1 from pg_class c
+                        join pg_namespace n on n.oid = c.relnamespace
+                       where n.nspname = 'public' and c.relkind = 'r'
+                         and c.relname <> 'schema_migration'
+                         and not has_table_privilege('authenticated', c.oid, 'select'))
+             as tabelas_com_grant" >&2
   echo >&2
   echo 'Reaplique as migrations:  ./tool/db.sh migrate' >&2
   exit 1
@@ -283,12 +309,44 @@ case "${1:-migrate}" in
     echo '── apagando o esquema público'
     # Recriar o schema é o único jeito de reaplicar migrations que criam tipos
     # e funções. Não toca em `auth`: as contas continuam existindo.
+    #
+    # **`drop schema` apaga os privilégios padrão do Supabase junto**, e isso
+    # custou o app no ar em 2026-08-03. O projeto hospedado tem
+    # `alter default privileges in schema public grant all on tables to anon,
+    # authenticated, service_role` — é como cada tabela nova nasce alcançável, e
+    # é a razão de a RLS poder ser a única barreira. Esses padrões vivem em
+    # `pg_default_acl`, **presos ao schema**: apagar o schema apaga os padrões, as
+    # tabelas das migrations nascem sem `grant` nenhum, e toda leitura responde
+    # `403 permission denied` — não `200 []`, que é o que a RLS produziria.
+    #
+    # O sintoma engana: parece falha de política, e a política está certa. O
+    # `rls_test.sql` **não pega** este caso, e não é descuido — ele roda
+    # `supabase/test/0000_shim.sql`, que recria esses mesmos padrões para o banco
+    # descartável imitar o hospedado. O shim é o que torna o teste honesto sobre
+    # RLS, e é o que o torna cego para a ausência dos padrões.
     psql "${CONN[@]}" --quiet --set ON_ERROR_STOP=1 --command \
       'drop schema public cascade; create schema public;
        grant usage on schema public to anon, authenticated, service_role;
-       grant all on schema public to postgres;'
+       grant all on schema public to postgres;
+       alter default privileges in schema public
+         grant all on tables to anon, authenticated, service_role;
+       alter default privileges in schema public
+         grant all on sequences to anon, authenticated, service_role;
+       alter default privileges in schema public
+         grant execute on functions to anon, authenticated, service_role;'
     migrate
     run supabase/seed.sql
+    # Cinto e suspensório: os padrões acima cobrem o que as migrations criarem
+    # depois deles, e estes `grant` cobrem o que já existe — inclusive se alguém
+    # rodar `reset` num banco cujo schema não foi apagado por este script.
+    psql "${CONN[@]}" --quiet --set ON_ERROR_STOP=1 --command \
+      'grant all on all tables    in schema public to anon, authenticated, service_role;
+       grant all on all sequences in schema public to anon, authenticated, service_role;
+       -- E devolve o que a 0019 revoga de proposito: o grant amplo acima passa
+       -- por cima dele, e sem esta linha a versao do schema ficaria legivel por
+       -- qualquer sessao autenticada. Foi o que aconteceu no conserto manual de
+       -- 2026-08-03, antes de esta linha existir.
+       revoke all on schema_migration from anon, authenticated;'
     ;;
   *)
     echo "uso: $0 [migrate|status|verify|apply|seed|reset|file <arquivo.sql>]" >&2
