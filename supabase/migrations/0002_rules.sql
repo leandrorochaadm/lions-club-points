@@ -184,6 +184,18 @@ begin
   -- tela de tipos, e nada aqui reescreve o que já foi lançado — a pontuação é
   -- copiada para a participação no momento do lançamento.
   --
+  -- **Os três "eventos" se separam por onde aconteceram, e o valor segue o esforço**
+  -- — não o tamanho da festa. O critério vem de uma observação do clube: o jantar do
+  -- próprio clube todo mundo vai, porque é agradável, e há associado que aparece só
+  -- nos jantares e falta às reuniões e às campanhas. Com o jantar valendo 15, seis
+  -- deles davam 90 pontos, mais que ir a 17 reuniões (85) — o ranking premiava quem
+  -- só comparece ao que é fácil.
+  --
+  -- Por isso 'Evento do clube' vale 5, o mesmo da reunião: é presença, e presença
+  -- vale presença. Sair da cidade vale 30, porque exige tempo, estrada e dinheiro do
+  -- próprio associado. O secretário decide com uma pergunta objetiva — saiu da
+  -- cidade? —, e não julgando importância.
+  --
   -- **Os três primeiros nomes são fixos por contrato**, não por gosto: o documento
   -- de requisitos promete que o clube nasce com Reunião ordinária, Evento e
   -- Campanha, e o atalho "+ NOVA REUNIÃO" procura o tipo pelo nome exato
@@ -198,10 +210,12 @@ begin
      'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.', 5),
     (new.id, 'Reunião de diretoria',
      'Reunião da diretoria do clube.', 3),
-    (new.id, 'Evento',
-     'Evento do clube: jantar, bingo, confraternização, aniversário.', 15),
+    (new.id, 'Evento do clube',
+     'Jantar, bingo, confraternização ou aniversário do clube, na cidade.', 5),
     (new.id, 'Representação do clube',
-     'Representou o clube em visita a outro clube, solenidade, evento distrital ou convite externo.', 20),
+     'Representou o clube em solenidade ou convite de outra entidade, na própria cidade.', 20),
+    (new.id, 'Evento fora da cidade',
+     'Viajou para representar o clube: visita a outro clube, evento distrital, convenção. Conte onde e o que houve.', 30),
     (new.id, 'Divulgação do Lions',
      'Divulgou o Lions em espaço público: feira, escola, praça. Conte onde, como e o impacto.', 30),
     (new.id, 'Formação leonística',

@@ -305,14 +305,19 @@ class DemoStore {
       ),
       ('Reunião de diretoria', 'Reunião da diretoria do clube.', 3),
       (
-        'Evento',
-        'Evento do clube: jantar, bingo, confraternização, aniversário.',
-        15,
+        'Evento do clube',
+        'Jantar, bingo, confraternização ou aniversário do clube, na cidade.',
+        5,
       ),
       (
         'Representação do clube',
-        'Representou o clube em visita a outro clube, solenidade, evento distrital ou convite externo.',
+        'Representou o clube em solenidade ou convite de outra entidade, na própria cidade.',
         20,
+      ),
+      (
+        'Evento fora da cidade',
+        'Viajou para representar o clube: visita a outro clube, evento distrital, convenção. Conte onde e o que houve.',
+        30,
       ),
       (
         'Divulgação do Lions',

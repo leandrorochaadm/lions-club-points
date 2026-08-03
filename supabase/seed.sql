@@ -157,7 +157,7 @@ begin
          and name = case
                when v_name = 'Reunião ordinária' then 'Reunião ordinária'
                when v_name like 'Campanha%' then 'Campanha comunitária'
-               else 'Evento'
+               else 'Evento do clube'
              end;
 
       insert into activity (club_id, activity_type_id, name, date, points)

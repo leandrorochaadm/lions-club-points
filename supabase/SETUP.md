@@ -165,7 +165,7 @@ a diretoria cadastrar o Lions de Ji-Paraná, nada colide.
 |---|---|---|
 | Endereço público | `/c/lions-clube-modelo-7k2m` | `/c/lions-clube-vizinho-3p9x` |
 | Associados | 50, sendo 1 fora da disputa | 3 |
-| Tipos de participação | 12 (10 por gatilho, 2 pelo seed) | 10 |
+| Tipos de participação | 13 (11 por gatilho, 2 pelo seed) | 11 |
 | Participações | 33 em dois anos, 1 cancelada | nenhuma |
 | Presenças | 927 | — |
 | Com causa global | 11 | — |
