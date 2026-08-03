@@ -12,8 +12,9 @@
 --   · participação = cada presença **ou** lançamento avulso (é o desempate);
 --   · mostra todas as posições, inclusive quem tem zero, sem corte;
 --   · exclui quem saiu do clube (`active = false`);
---   · exclui quem ocupou presidência ou secretaria **no ano consultado** —
---     pelo mandato, não pelo acesso atual, para não alterar ano já apurado;
+--   · exclui quem ocupa presidência ou secretaria **no ano consultado** — pelo
+--     acesso vivo, no ano em andamento; pelo mandato congelado, nos anteriores
+--     (ver o CTE `directors` abaixo, que é onde essa distinção mora);
 --   · empate compartilha posição (1º, 1º, 3º): `rank()`, nunca `row_number()`.
 --
 -- O empate é em pontos **e** participações; o nome só ordena a exibição, e
@@ -32,18 +33,38 @@ returns table (
 language sql
 stable
 as $$
-  with eligible as (
+  with directors as (
+    -- **Ano em andamento: quem tem acesso agora.** Ler só `term` era um
+    -- defeito, e ele acordava todo 1º de julho: a linha de `term` nasce apenas
+    -- quando `club_access` muda (`register_term_for_access`, em `0002`), e na
+    -- virada do ano leonístico nada muda — diretoria que continua a mesma não
+    -- gera escrita nenhuma. Sem linha para o ano novo, o `not exists` não
+    -- excluía ninguém, e presidente e secretário entravam no ranking. Pior: o
+    -- extrato público é portoado pela presença no ranking (`public_statement`,
+    -- mais abaixo), então o extrato do presidente ficava **legível por qualquer
+    -- visitante anônimo** com o link. Ler o acesso vivo fecha os dois sem
+    -- depender de um gatilho de calendário, que o Postgres não tem.
+    select ca.member_id
+      from club_access ca
+     where ca.club_id = p_club_id
+       and p_year = lions_year(current_date)
+    union
+    -- **Anos anteriores: o mandato congelado daquele ano.** Trocar a diretoria
+    -- hoje não pode mexer num ranking já apurado e premiado — é a razão de
+    -- `term` guardar o cargo por ano, em vez de ser um campo do associado. Para
+    -- `p_year` passado a condição do ramo de cima é falsa, ele devolve zero
+    -- linhas, e o ranking antigo sai exclusivamente de `term`.
+    select t.member_id
+      from term t
+     where t.club_id = p_club_id
+       and t.lions_year = p_year
+  ),
+  eligible as (
     select m.id, member_full_name(m) as full_name
       from member m
      where m.club_id = p_club_id
        and m.active
-       and not exists (
-             select 1
-               from term t
-              where t.club_id = p_club_id
-                and t.lions_year = p_year
-                and t.member_id = m.id
-           )
+       and not exists (select 1 from directors d where d.member_id = m.id)
   ),
   from_attendance as (
     select at.member_id,

@@ -1814,6 +1814,263 @@ $$;
 reset role;
 select set_config('request.jwt.claims', null, true);
 
+-- ============================================================================
+-- Grupo 10 — Dirigentes fora do ranking, inclusive no ano que acabou de virar
+--
+-- **O defeito que estes casos fecham.** `insert into term` existe em um único
+-- lugar do schema: `register_term_for_access`, disparada por escrita em
+-- `club_access`. Em 1º de julho o ano leonístico vira; se a diretoria continua a
+-- mesma, ninguém toca `club_access`, o gatilho não dispara, e não nasce linha de
+-- `term` para o ano novo. O `eligible` que olhasse só `term` não excluiria
+-- ninguém — e presidente e secretário entrariam no ranking.
+--
+-- O dano não parava na lista: `public_statement` usa a presença no ranking como
+-- portão, então o extrato do presidente ficava legível por **qualquer visitante
+-- anônimo** com o link. Os casos 16 e 22 abaixo são os que provam o conserto, e
+-- ambos falham contra a versão anterior da `0004`.
+-- ============================================================================
+
+savepoint antes_da_elegibilidade;
+
+-- O secretário do ano também ganha acesso: sem isso, o caso 16 provaria o
+-- conserto só para o presidente, e o ramo do acesso vivo cobre os dois.
+do $$
+declare
+  v_a   uuid := current_setting('test.club_a')::uuid;
+  v_sec uuid;
+  v_usr uuid := gen_random_uuid();
+begin
+  select id into v_sec from member
+   where club_id = v_a and first_name = 'Carlos' and last_name = 'Souza';
+
+  insert into auth.users (id, email) values (v_usr, 'secretario.a@exemplo.test');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_a, 'secretary', v_sec, v_usr);
+
+  perform set_config('test.pres', (
+    select id::text from member
+     where club_id = v_a and first_name = 'Maria' and last_name = 'Silva'
+  ), true);
+  perform set_config('test.sec', v_sec::text, true);
+  perform set_config('test.comum', (
+    select id::text from member
+     where club_id = v_a and first_name = 'Ana' and last_name = 'Costa'
+  ), true);
+  perform set_config('test.pres_antigo', (
+    select id::text from member
+     where club_id = v_a and first_name = 'Paulo' and last_name = 'Cardoso'
+  ), true);
+end;
+$$;
+
+-- Caso 16 — **o caso do defeito.** Apaga o mandato do ano em andamento, que é
+-- exatamente o estado em que o banco se encontra todo 1º de julho, e exige que
+-- os dois dirigentes continuem fora do ranking.
+do $$
+declare
+  v_a    uuid := current_setting('test.club_a')::uuid;
+  v_year int  := current_setting('test.year')::int;
+begin
+  delete from term where club_id = v_a and lions_year = v_year;
+
+  if exists (select 1 from club_ranking(v_a, v_year) r
+              where r.member_id = current_setting('test.pres')::uuid) then
+    raise exception
+      'FALHOU: o presidente entrou no ranking do ano em andamento sem linha de '
+      '`term` — é o defeito de 1º de julho.';
+  end if;
+
+  if exists (select 1 from club_ranking(v_a, v_year) r
+              where r.member_id = current_setting('test.sec')::uuid) then
+    raise exception
+      'FALHOU: o secretário entrou no ranking do ano em andamento sem linha de '
+      '`term`.';
+  end if;
+
+  -- Caso 20 — o associado comum continua no ranking. Sem isto, um `eligible`
+  -- que excluísse todo mundo passaria os casos acima.
+  if not exists (select 1 from club_ranking(v_a, v_year) r
+                  where r.member_id = current_setting('test.comum')::uuid) then
+    raise exception 'FALHOU: associado comum ficou fora do ranking.';
+  end if;
+end;
+$$;
+
+-- Caso 22 e 23 — o extrato público, que é o dano grave do defeito.
+set local role anon;
+
+do $$
+declare n int;
+begin
+  select count(*) into n
+    from public_statement(
+      'lions-clube-modelo-7k2m',
+      current_setting('test.year')::int,
+      current_setting('test.pres')::uuid
+    );
+  if n <> 0 then
+    raise exception
+      'FALHOU: o extrato público do presidente respondeu % linha(s) ao '
+      'visitante anônimo no ano em andamento.', n;
+  end if;
+
+  select count(*) into n
+    from public_statement_header(
+      'lions-clube-modelo-7k2m',
+      current_setting('test.year')::int,
+      current_setting('test.pres')::uuid
+    );
+  if n <> 0 then
+    raise exception
+      'FALHOU: o cabeçalho do extrato público do presidente respondeu ao '
+      'visitante anônimo.';
+  end if;
+
+  -- Caso 23 — e o do associado comum continua respondendo, como sempre.
+  select count(*) into n
+    from public_statement(
+      'lions-clube-modelo-7k2m',
+      current_setting('test.year')::int,
+      current_setting('test.comum')::uuid
+    );
+  if n = 0 then
+    raise exception
+      'FALHOU: o extrato público do associado comum ficou vazio — o portão '
+      'passou a barrar quem deveria alcançar.';
+  end if;
+end;
+$$;
+
+reset role;
+
+-- Caso 21 — **os três caminhos**. `club_ranking` passou a ler `club_access`, e
+-- as três formas de alcançá-la vivem sob regimes de permissão diferentes:
+-- `security definer` para o anônimo, `club_access_read` por `current_club_id()`
+-- para o dirigente logado, e a mesma política por `is_platform_admin()` para o
+-- administrador. Se um deles não lesse `club_access`, `directors` viria vazio e
+-- o dirigente **voltaria** ao ranking naquele caminho só — divergência que não
+-- aparece como erro, aparece como uma pessoa sobrando na lista.
+do $$
+declare
+  v_year int := current_setting('test.year')::int;
+  v_anon int;
+  v_dir  int;
+  v_adm  int;
+begin
+  set local role anon;
+  select count(*) into v_anon
+    from public_ranking('lions-clube-modelo-7k2m', v_year);
+
+  reset role;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', current_setting('test.user_a'))::text,
+    true
+  );
+  set local role authenticated;
+  select count(*) into v_dir
+    from club_ranking(current_setting('test.club_a')::uuid, v_year);
+
+  reset role;
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', current_setting('test.admin'))::text,
+    true
+  );
+  set local role authenticated;
+  select count(*) into v_adm
+    from club_ranking(current_setting('test.club_a')::uuid, v_year);
+
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_anon <> v_dir or v_dir <> v_adm then
+    raise exception
+      'FALHOU: o ranking tem tamanho diferente por caminho — anônimo %, '
+      'dirigente %, administrador %. Algum deles não está lendo '
+      '`club_access`, e um dirigente sobrou na lista.', v_anon, v_dir, v_adm;
+  end if;
+end;
+$$;
+
+-- Caso 17 — com a linha de `term` de volta, os dois continuam fora e o `union`
+-- não duplica ninguém: o ranking tem o mesmo tamanho de antes.
+do $$
+declare
+  v_a     uuid := current_setting('test.club_a')::uuid;
+  v_year  int  := current_setting('test.year')::int;
+  v_antes int;
+  v_depois int;
+begin
+  select count(*) into v_antes from club_ranking(v_a, v_year);
+
+  insert into term (club_id, lions_year, role, member_id) values
+    (v_a, v_year, 'president', current_setting('test.pres')::uuid),
+    (v_a, v_year, 'secretary', current_setting('test.sec')::uuid)
+  on conflict (club_id, lions_year, role) do update
+    set member_id = excluded.member_id;
+
+  select count(*) into v_depois from club_ranking(v_a, v_year);
+
+  if v_antes <> v_depois then
+    raise exception
+      'FALHOU: o `union` de `directors` duplicou linha — ranking tinha %, '
+      'passou a ter %.', v_antes, v_depois;
+  end if;
+end;
+$$;
+
+-- Casos 18 e 19 — o ano anterior sai **do mandato congelado**, não do acesso de
+-- hoje. É a razão de `term` guardar o cargo por ano: a diretoria do ano passado
+-- era outra (Paulo e Helena, no `seed.sql`), e trocá-la hoje não pode mexer num
+-- ranking já apurado e premiado.
+do $$
+declare
+  v_a      uuid := current_setting('test.club_a')::uuid;
+  v_ant    int  := current_setting('test.year')::int - 1;
+  v_antes  int;
+  v_depois int;
+begin
+  -- Caso 18 — quem era dirigente **então** fica fora.
+  if exists (select 1 from club_ranking(v_a, v_ant) r
+              where r.member_id = current_setting('test.pres_antigo')::uuid) then
+    raise exception
+      'FALHOU: o presidente do ano anterior entrou no ranking daquele ano.';
+  end if;
+
+  -- ...e quem é dirigente **hoje** entra no ranking do ano anterior, porque
+  -- naquele ano era associado comum. O ramo do acesso vivo precisa valer só
+  -- para o ano em andamento; se ele vazasse para os anteriores, este caso
+  -- falharia — e é o único que enxerga esse vazamento.
+  if not exists (select 1 from club_ranking(v_a, v_ant) r
+                  where r.member_id = current_setting('test.pres')::uuid) then
+    raise exception
+      'FALHOU: o presidente de hoje ficou fora do ranking do ano anterior, no '
+      'qual era associado comum — o acesso vivo vazou para um ano fechado.';
+  end if;
+
+  -- Caso 19 — trocar a diretoria hoje não altera o ranking do ano encerrado.
+  select count(*) into v_antes from club_ranking(v_a, v_ant);
+
+  update club_access
+     set member_id = current_setting('test.comum')::uuid
+   where club_id = v_a and role = 'president';
+
+  select count(*) into v_depois from club_ranking(v_a, v_ant);
+
+  if v_antes <> v_depois then
+    raise exception
+      'FALHOU: trocar a diretoria hoje mudou o ranking do ano encerrado — '
+      'tinha % linha(s), passou a ter %.', v_antes, v_depois;
+  end if;
+end;
+$$;
+
+rollback to savepoint antes_da_elegibilidade;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
