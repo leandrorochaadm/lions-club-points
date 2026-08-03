@@ -57,6 +57,14 @@ abstract final class Routes {
   /// existir como destino próprio: corrigir a chamada é editar a participação.
   static const String editActivity = '/clube/participacoes/:id/editar';
   static const String activityTypes = '/clube/tipos-participacao';
+
+  /// A **mesma** tabela de pontos da rota pública, alcançada com login.
+  ///
+  /// Existe em duplicidade de propósito: enquanto o ranking logado mandava para
+  /// `/c/:slug/:ano/pontos`, voltar dali caía no ranking **público** — a mesma
+  /// tela sem menu, sem copiar e sem lançar. Quem tem sessão nunca sai de
+  /// `/clube`.
+  static const String pointsTable = '/clube/tabela-de-pontos';
   static const String accesses = '/clube/acessos';
   static const String closeYear = '/clube/encerrar-ano';
 
@@ -150,6 +158,7 @@ abstract final class Routes {
     newActivity,
     editActivity,
     activityTypes,
+    pointsTable,
     accesses,
     closeYear,
     adminClub,

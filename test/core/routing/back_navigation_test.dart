@@ -56,6 +56,10 @@ const Map<String, String> _telasInternas = {
   '/clube/participacoes/nova': '/clube/participacoes',
   '/clube/participacoes/a1/editar': '/clube/participacoes',
   '/clube/tipos-participacao': '/clube',
+  // A tabela de pontos logada volta para o ranking **logado**. Pela rota
+  // pública ela voltava para o ranking do visitante, que é a mesma tela sem o
+  // menu — e o usuário perdia o acesso a todo o resto do sistema.
+  '/clube/tabela-de-pontos': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
 

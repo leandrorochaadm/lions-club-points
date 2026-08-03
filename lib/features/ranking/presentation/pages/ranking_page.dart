@@ -84,9 +84,9 @@ class ClubRankingPage extends ConsumerWidget {
         ranking: ref.watch(clubRankingProvider(club.id, selectedYear)),
         onRetry: () => ref.invalidate(clubRankingProvider(club.id, selectedYear)),
         onSelectYear: (selected) => context.go('${Routes.club}?ano=${selected.label}'),
-        onOpenPointsTable: () => context.go(
-          Routes.toPublicPointsTable(club.slug, selectedYear.label),
-        ),
+        // A rota logada, não a pública: pela pública, voltar cairia no ranking
+        // do visitante — a mesma tela sem o menu.
+        onOpenPointsTable: () => context.go(Routes.pointsTable),
         onTapMember: (entry) => context.go(Routes.toMemberStatement(entry.memberId)),
         club: club,
       ),

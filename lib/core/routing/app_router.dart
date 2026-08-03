@@ -126,7 +126,7 @@ GoRouter appRouter(Ref ref) {
               Routes.publicRanking,
               Routes.publicPointsTable,
             ),
-            builder: (context, state) => PointsTablePage(slug: state.pathParameters['slug']!),
+            builder: (context, state) => PointsTablePage.public(slug: state.pathParameters['slug']!),
           ),
           GoRoute(
             path: Routes.relativeTo(
@@ -190,6 +190,10 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.activityTypes),
             builder: (context, state) => const ActivityTypesPage(),
+          ),
+          GoRoute(
+            path: Routes.relativeTo(Routes.club, Routes.pointsTable),
+            builder: (context, state) => const PointsTablePage.private(),
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.accesses),

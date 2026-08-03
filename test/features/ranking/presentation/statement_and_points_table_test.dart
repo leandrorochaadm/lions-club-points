@@ -173,7 +173,7 @@ void main() {
     testWidgets('lista tudo numa ordem alfabética só, sem cabeçalho de grupo', (tester) async {
       await pumpApp(
         tester,
-        const PointsTablePage(slug: _slug),
+        const PointsTablePage.public(slug: _slug),
         container: ProviderContainer(
           overrides: [
             publicPointsTableProvider(_slug).overrideWith(
@@ -220,7 +220,7 @@ void main() {
     testWidgets('mostra a descrição abaixo do nome, quando há', (tester) async {
       await pumpApp(
         tester,
-        const PointsTablePage(slug: _slug),
+        const PointsTablePage.public(slug: _slug),
         container: ProviderContainer(
           overrides: [
             publicPointsTableProvider(_slug).overrideWith(
@@ -248,7 +248,7 @@ void main() {
     testWidgets('traz a nota de rodapé sobre presença', (tester) async {
       await pumpApp(
         tester,
-        const PointsTablePage(slug: _slug),
+        const PointsTablePage.public(slug: _slug),
         container: ProviderContainer(
           overrides: [
             publicPointsTableProvider(_slug).overrideWith(
@@ -276,7 +276,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        const PointsTablePage(slug: _slug),
+        const PointsTablePage.public(slug: _slug),
         container: ProviderContainer(
           retry: (count, error) => null,
           overrides: [

@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
@@ -777,14 +778,17 @@ void main() {
         tester,
         const ClubRankingPage(),
         container: _clubContainer(),
-        destinations: const ['/c/:slug/:ano/pontos'],
+        // A rota **logada**. Pela pública, voltar caía no ranking do visitante
+        // — a mesma tela sem o menu. Ver
+        // `test/core/routing/points_table_round_trip_test.dart`.
+        destinations: const [Routes.pointsTable],
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(RankingKeys.pointsTableButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('destino: /c/$_slug/2026-2027/pontos'), findsOneWidget);
+      expect(find.text('destino: ${Routes.pointsTable}'), findsOneWidget);
     });
 
     testWidgets('tocar em um associado abre o extrato dele', (tester) async {
