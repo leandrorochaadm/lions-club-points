@@ -83,9 +83,6 @@ abstract final class ActivityFormKeys {
   /// Uma linha da lista de participantes.
   static Key participantTile(String memberId) => Key('activity-form-participant-$memberId');
 
-  /// A caixa de marcação em si — a linha inteira também é tocável.
-  static Key participantCheckbox(String memberId) => Key('activity-form-participant-checkbox-$memberId');
-
   /// Contador '38 de 50 marcados'.
   static const Key participantsCounter = Key('activity-form-participants-counter');
 
@@ -94,9 +91,6 @@ abstract final class ActivityFormKeys {
 
   /// Botão "desmarcar".
   static const Key unmarkAllButton = Key('activity-form-unmark-all-button');
-
-  /// Aviso e ação do clube sem associado nenhum.
-  static const Key noMembersAction = Key('activity-form-no-members-action');
 
   /// Botão de salvar.
   static const Key saveButton = Key('activity-form-save-button');

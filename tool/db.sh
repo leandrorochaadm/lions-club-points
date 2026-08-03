@@ -236,6 +236,22 @@ verify() {
                         -- endpoint aberto.
                         and c.relname <> 'schema_migration'
                         and not has_table_privilege('authenticated', c.oid, 'select'))
+      -- RLS ligada em TODA tabela de public.
+      --
+      -- E a assercao mais importante deste comando. Privilegio amplo de tabela e
+      -- premissa do desenho -- a RLS e a unica barreira entre clubes -- e uma
+      -- tabela sem RLS herda esse privilegio e fica legivel por qualquer sessao
+      -- autenticada, de qualquer clube. A falha e INVISIVEL: nada erra, nada
+      -- responde 403, e o vazamento so aparece se alguem for olhar.
+      --
+      -- Os dois casos que quebram assim: migration nova que esquece o
+      -- 'enable row level security', e um 'disable' rodado a mao para depurar e
+      -- nunca desfeito. O rls_test.sql nao pega nenhum dos dois -- ele exercita
+      -- as tabelas que conhece, e a que vaza e justamente a que ele nao conhece.
+      and not exists (select 1 from pg_class c
+                       join pg_namespace n on n.oid = c.relnamespace
+                      where n.nspname = 'public' and c.relkind = 'r'
+                        and not c.relrowsecurity)
     then 'ok' else 'DIVERGENTE' end")" || {
     # Sem rede, sem `.env.local` ou banco inalcançável: sai com 1 **sem** dizer
     # DIVERGENTE. O `pre-push` só barra a divergência confirmada, e confundir
@@ -267,7 +283,11 @@ verify() {
                        where n.nspname = 'public' and c.relkind = 'r'
                          and c.relname <> 'schema_migration'
                          and not has_table_privilege('authenticated', c.oid, 'select'))
-             as tabelas_com_grant" >&2
+             as tabelas_com_grant,
+           not exists (select 1 from pg_class c
+                        join pg_namespace n on n.oid = c.relnamespace
+                       where n.nspname = 'public' and c.relkind = 'r'
+                         and not c.relrowsecurity) as rls_em_todas" >&2
   echo >&2
   echo 'Reaplique as migrations:  ./tool/db.sh migrate' >&2
   exit 1
