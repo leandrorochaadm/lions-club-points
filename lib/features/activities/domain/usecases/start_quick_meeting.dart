@@ -4,7 +4,8 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
-/// Atalho "nova reunião": um toque cria a atividade e leva direto à presença.
+/// Atalho "nova reunião": um toque cria a participação e leva direto ao
+/// formulário, onde a presença é marcada.
 ///
 /// É o caminho mais usado do sistema — o secretário, de pé, logo depois da
 /// reunião. Nenhum formulário: tipo padrão do clube, data de hoje e o valor
@@ -45,7 +46,7 @@ class StartQuickMeeting {
       return Future.value(
         const Result<Activity>.failure(
           ValidationFailure(
-            'Cadastre um tipo de atividade antes de criar a reunião.',
+            'Cadastre um tipo de participação antes de criar a reunião.',
           ),
         ),
       );

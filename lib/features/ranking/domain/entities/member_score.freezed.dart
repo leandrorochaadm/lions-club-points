@@ -14,9 +14,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MemberScore {
 
- String get memberId; String get fullName;/// Soma das presenças em atividades não canceladas e dos lançamentos
-/// avulsos. Zero é um valor legítimo: quem não pontuou aparece no ranking.
- int get points;/// Cada presença **ou** lançamento avulso conta uma participação. É o
+ String get memberId; String get fullName;/// Soma das presenças em participações não canceladas. Zero é um valor
+/// legítimo: quem não pontuou aparece no ranking.
+ int get points;/// Cada presença conta uma participação. É o
 /// primeiro critério de desempate.
  int get participations;
 /// Create a copy of MemberScore
@@ -218,10 +218,10 @@ class _MemberScore extends MemberScore {
 
 @override final  String memberId;
 @override final  String fullName;
-/// Soma das presenças em atividades não canceladas e dos lançamentos
-/// avulsos. Zero é um valor legítimo: quem não pontuou aparece no ranking.
+/// Soma das presenças em participações não canceladas. Zero é um valor
+/// legítimo: quem não pontuou aparece no ranking.
 @override final  int points;
-/// Cada presença **ou** lançamento avulso conta uma participação. É o
+/// Cada presença conta uma participação. É o
 /// primeiro critério de desempate.
 @override final  int participations;
 

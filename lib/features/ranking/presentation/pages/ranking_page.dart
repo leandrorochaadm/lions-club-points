@@ -343,7 +343,7 @@ class _YearWithoutActivity extends StatelessWidget {
 /// Ações de quem lança, na parte de baixo — ao alcance do polegar.
 ///
 /// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
-/// inteira: um toque cria a atividade com o tipo padrão e a data de hoje e leva
+/// inteira: um toque cria a participação com o tipo padrão e a data de hoje e leva
 /// direto à presença.
 class _ClubActions extends ConsumerStatefulWidget {
   const _ClubActions({required this.club, required this.year, this.ranking});
@@ -393,7 +393,10 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
     switch (result) {
       case Success(:final value):
         ref.invalidate(clubActivitiesProvider);
-        context.go(Routes.toAttendance(value.id));
+        // O atalho leva ao formulário da participação recém-criada, que é onde a
+        // presença é marcada: a tela de chamada deixou de existir como destino
+        // próprio, e o caminho continua o mesmo em número de toques.
+        context.go(Routes.toEditActivity(value.id));
       case Failed(:final failure):
         showDone(context, failure.message);
     }

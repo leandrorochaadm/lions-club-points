@@ -56,7 +56,7 @@ class InfoBanner extends StatelessWidget {
 
 /// Diálogo de confirmação de duas etapas.
 ///
-/// Usado onde o segundo toque é requisito: cancelar atividade (mostrando
+/// Usado onde o segundo toque é requisito: cancelar participação (mostrando
 /// quantos perdem pontos), conceder acesso (mostrando que o associado sai do
 /// ranking) e encerrar o ano.
 ///

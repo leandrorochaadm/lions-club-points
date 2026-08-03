@@ -153,6 +153,143 @@ final class ActivityRepositoryProvider
 String _$activityRepositoryHash() =>
     r'aeb7d34f4369daceec754e13517b0dc84e9fd2ab';
 
+@ProviderFor(globalCauseRepository)
+final globalCauseRepositoryProvider = GlobalCauseRepositoryProvider._();
+
+final class GlobalCauseRepositoryProvider
+    extends
+        $FunctionalProvider<
+          GlobalCauseRepository,
+          GlobalCauseRepository,
+          GlobalCauseRepository
+        >
+    with $Provider<GlobalCauseRepository> {
+  GlobalCauseRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'globalCauseRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$globalCauseRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<GlobalCauseRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GlobalCauseRepository create(Ref ref) {
+    return globalCauseRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GlobalCauseRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GlobalCauseRepository>(value),
+    );
+  }
+}
+
+String _$globalCauseRepositoryHash() =>
+    r'b85b630a7b11fbaa7abce4a0e00199e20c6be66a';
+
+@ProviderFor(createActivityType)
+final createActivityTypeProvider = CreateActivityTypeProvider._();
+
+final class CreateActivityTypeProvider
+    extends
+        $FunctionalProvider<
+          CreateActivityType,
+          CreateActivityType,
+          CreateActivityType
+        >
+    with $Provider<CreateActivityType> {
+  CreateActivityTypeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'createActivityTypeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$createActivityTypeHash();
+
+  @$internal
+  @override
+  $ProviderElement<CreateActivityType> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CreateActivityType create(Ref ref) {
+    return createActivityType(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CreateActivityType value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CreateActivityType>(value),
+    );
+  }
+}
+
+String _$createActivityTypeHash() =>
+    r'6cc647ea9d7b895c425293d072e8688cea85276f';
+
+@ProviderFor(saveActivity)
+final saveActivityProvider = SaveActivityProvider._();
+
+final class SaveActivityProvider
+    extends $FunctionalProvider<SaveActivity, SaveActivity, SaveActivity>
+    with $Provider<SaveActivity> {
+  SaveActivityProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'saveActivityProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$saveActivityHash();
+
+  @$internal
+  @override
+  $ProviderElement<SaveActivity> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SaveActivity create(Ref ref) {
+    return saveActivity(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SaveActivity value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SaveActivity>(value),
+    );
+  }
+}
+
+String _$saveActivityHash() => r'326efac1171bf22e4149a83f7fcdea45766bc68c';
+
 @ProviderFor(startQuickMeeting)
 final startQuickMeetingProvider = StartQuickMeetingProvider._();
 
@@ -241,12 +378,12 @@ final class CancelActivityProvider
 
 String _$cancelActivityHash() => r'bbe46449f20d6ef2839608d427b3395d0126a098';
 
-/// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+/// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
 @ProviderFor(offeredActivityTypes)
 final offeredActivityTypesProvider = OfferedActivityTypesFamily._();
 
-/// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+/// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
 final class OfferedActivityTypesProvider
     extends
@@ -258,7 +395,7 @@ final class OfferedActivityTypesProvider
     with
         $FutureModifier<List<ActivityType>>,
         $FutureProvider<List<ActivityType>> {
-  /// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+  /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
   OfferedActivityTypesProvider._({
     required OfferedActivityTypesFamily super.from,
     required String super.argument,
@@ -306,7 +443,7 @@ final class OfferedActivityTypesProvider
 String _$offeredActivityTypesHash() =>
     r'bca80f5d25780ab54a450e24386dc8c71230b31d';
 
-/// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+/// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
 final class OfferedActivityTypesFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<ActivityType>>, String> {
@@ -319,7 +456,7 @@ final class OfferedActivityTypesFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+  /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
   OfferedActivityTypesProvider call(String clubId) =>
       OfferedActivityTypesProvider._(argument: clubId, from: this);
@@ -418,6 +555,67 @@ final class AllActivityTypesFamily extends $Family
   @override
   String toString() => r'allActivityTypesProvider';
 }
+
+/// As oito causas globais do Lions.
+///
+/// `keepAlive` porque a lista é global e imutável na prática: recarregá-la a cada
+/// abertura do formulário seria uma consulta por lançamento, sempre com a mesma
+/// resposta. Repasse puro do repositório — sem decisão nem composição, o provider
+/// fala com ele direto, como o guia de convenções permite.
+
+@ProviderFor(globalCauses)
+final globalCausesProvider = GlobalCausesProvider._();
+
+/// As oito causas globais do Lions.
+///
+/// `keepAlive` porque a lista é global e imutável na prática: recarregá-la a cada
+/// abertura do formulário seria uma consulta por lançamento, sempre com a mesma
+/// resposta. Repasse puro do repositório — sem decisão nem composição, o provider
+/// fala com ele direto, como o guia de convenções permite.
+
+final class GlobalCausesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<GlobalCause>>,
+          List<GlobalCause>,
+          FutureOr<List<GlobalCause>>
+        >
+    with
+        $FutureModifier<List<GlobalCause>>,
+        $FutureProvider<List<GlobalCause>> {
+  /// As oito causas globais do Lions.
+  ///
+  /// `keepAlive` porque a lista é global e imutável na prática: recarregá-la a cada
+  /// abertura do formulário seria uma consulta por lançamento, sempre com a mesma
+  /// resposta. Repasse puro do repositório — sem decisão nem composição, o provider
+  /// fala com ele direto, como o guia de convenções permite.
+  GlobalCausesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'globalCausesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$globalCausesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<GlobalCause>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<GlobalCause>> create(Ref ref) {
+    return globalCauses(ref);
+  }
+}
+
+String _$globalCausesHash() => r'701a47636cc93e969b944930deeae5ddc9458652';
 
 @ProviderFor(clubActivities)
 final clubActivitiesProvider = ClubActivitiesFamily._();
@@ -568,14 +766,14 @@ final class ActivityByIdFamily extends $Family
   String toString() => r'activityByIdProvider';
 }
 
-/// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-/// dali em diante o dono do estado é o formulário.
+/// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+/// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
 @ProviderFor(activityAttendance)
 final activityAttendanceProvider = ActivityAttendanceFamily._();
 
-/// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-/// dali em diante o dono do estado é o formulário.
+/// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+/// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
 final class ActivityAttendanceProvider
     extends
@@ -585,8 +783,8 @@ final class ActivityAttendanceProvider
           FutureOr<Set<String>>
         >
     with $FutureModifier<Set<String>>, $FutureProvider<Set<String>> {
-  /// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-  /// dali em diante o dono do estado é o formulário.
+  /// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+  /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
   ActivityAttendanceProvider._({
     required ActivityAttendanceFamily super.from,
     required String super.argument,
@@ -634,8 +832,8 @@ final class ActivityAttendanceProvider
 String _$activityAttendanceHash() =>
     r'ff71573a0e92f02472a91b07190347a37117e163';
 
-/// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-/// dali em diante o dono do estado é o formulário.
+/// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+/// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
 final class ActivityAttendanceFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Set<String>>, String> {
@@ -648,8 +846,8 @@ final class ActivityAttendanceFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-  /// dali em diante o dono do estado é o formulário.
+  /// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+  /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
   ActivityAttendanceProvider call(String activityId) =>
       ActivityAttendanceProvider._(argument: activityId, from: this);

@@ -1,7 +1,7 @@
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 
-/// Monta a planilha do ano: o ranking e a lista de atividades com seus
+/// Monta a planilha do ano: o ranking e a lista de participações com seus
 /// presentes.
 ///
 /// CSV, para abrir no computador do clube sem biblioteca extra — Excel e
@@ -41,7 +41,7 @@ class BuildYearCsv {
       ..writeln()
       ..writeln('ATIVIDADES ${ranking.year.label}')
       ..writeln(
-        _row(['Data', 'Atividade', 'Tipo', 'Pontos', 'Situação', 'Presentes']),
+        _row(['Data', 'Participação', 'Tipo', 'Pontos', 'Situação', 'Presentes']),
       );
 
     for (final activity in activities) {

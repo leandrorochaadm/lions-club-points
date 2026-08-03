@@ -13,11 +13,20 @@ import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
-/// Cadastro e edição de atividade.
+/// Lançamento, edição e marcação de presença de uma participação — **uma tela**.
+///
+/// Ela absorveu três: `AttendancePage`, `BonusEntryFormPage` e a versão anterior
+/// desta. O que as separava era o número de participantes e a existência de uma
+/// observação, e nenhuma das duas coisas justificava três formulários, três
+/// caminhos de erro e três conjuntos de chaves de teste.
 ///
 /// A data é livre, inclusive retroativa: é assim que as reuniões que já
 /// aconteceram entram no sistema, a partir das atas. O ano leonístico não é
@@ -25,7 +34,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 class ActivityFormPage extends ConsumerWidget {
   const ActivityFormPage({this.activityId, super.key});
 
-  /// Nulo no cadastro; preenchido na edição.
+  /// Nulo no lançamento; preenchido na edição.
   final String? activityId;
 
   @override
@@ -43,19 +52,47 @@ class ActivityFormPage extends ConsumerWidget {
           value: types,
           onRetry: () => ref.invalidate(offeredActivityTypesProvider(club.id)),
           data: (types) {
-            if (activityId == null) {
-              return _ActivityForm(clubId: club.id, types: types);
-            }
-            // O valor carregado **semeia** o formulário e sai de cena.
+            final members = ref.watch(activeMembersProvider(club.id));
             return AsyncView(
-              key: ActivityFormKeys.activityAsyncView,
-              value: ref.watch(activityByIdProvider(activityId!)),
-              onRetry: () => ref.invalidate(activityByIdProvider(activityId!)),
-              data: (activity) => _ActivityForm(
-                clubId: club.id,
-                types: types,
-                initial: activity,
-              ),
+              key: ActivityFormKeys.membersAsyncView,
+              value: members,
+              onRetry: () => ref.invalidate(activeMembersProvider(club.id)),
+              data: (members) {
+                // As causas globais **não** ganham `AsyncView` próprio: o campo é
+                // opcional, e trocar a tela inteira por um esqueleto porque oito
+                // nomes fixos não chegaram é gastar a tela com o campo menos
+                // importante dela. Sem elas, o dropdown mostra só "Nenhuma".
+                final causes = ref.watch(globalCausesProvider).value ?? const <GlobalCause>[];
+
+                if (activityId == null) {
+                  return _ActivityForm(
+                    clubId: club.id,
+                    types: types,
+                    members: members,
+                    causes: causes,
+                  );
+                }
+
+                // Os dois valores carregados **semeiam** o formulário e saem de
+                // cena: a participação e quem já está marcado nela.
+                return AsyncView(
+                  key: ActivityFormKeys.activityAsyncView,
+                  value: ref.watch(activityByIdProvider(activityId!)),
+                  onRetry: () => ref.invalidate(activityByIdProvider(activityId!)),
+                  data: (activity) => AsyncView(
+                    value: ref.watch(activityAttendanceProvider(activityId!)),
+                    onRetry: () => ref.invalidate(activityAttendanceProvider(activityId!)),
+                    data: (present) => _ActivityForm(
+                      clubId: club.id,
+                      types: types,
+                      members: members,
+                      causes: causes,
+                      initial: activity,
+                      initialParticipants: present,
+                    ),
+                  ),
+                );
+              },
             );
           },
         );
@@ -68,12 +105,18 @@ class _ActivityForm extends ConsumerStatefulWidget {
   const _ActivityForm({
     required this.clubId,
     required this.types,
+    required this.members,
+    required this.causes,
     this.initial,
+    this.initialParticipants = const {},
   });
 
   final String clubId;
   final List<ActivityType> types;
+  final List<Member> members;
+  final List<GlobalCause> causes;
   final Activity? initial;
+  final Set<String> initialParticipants;
 
   @override
   ConsumerState<_ActivityForm> createState() => _ActivityFormState();
@@ -83,9 +126,18 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _points;
+  late final TextEditingController _note;
 
   late String? _typeId;
   late DateTime _date;
+  late String? _causeId;
+  late Set<String> _participants;
+
+  /// `true` depois que o secretário mexe no campo de pontos à mão.
+  ///
+  /// Trocar o tipo **semeia** os pontos, e semear não é sobrescrever: quem
+  /// digitou 12 num evento de 20 e depois corrigiu o tipo não pode perder o 12.
+  bool _pointsEdited = false;
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
@@ -95,12 +147,15 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   void initState() {
     super.initState();
     // Copia a semente uma vez. Daqui em diante o formulário é dono do estado e
-    // não volta a ler o provider.
+    // não volta a ler provider nenhum.
     final initial = widget.initial;
     _name = TextEditingController(text: initial?.name ?? '');
     _points = TextEditingController(text: initial?.points.toString() ?? '');
+    _note = TextEditingController(text: initial?.note ?? '');
     _typeId = initial?.activityTypeId ?? (widget.types.isEmpty ? null : widget.types.first.id);
     _date = initial?.date ?? ref.read(nowProvider);
+    _causeId = initial?.globalCauseId;
+    _participants = {...widget.initialParticipants};
 
     if (initial == null) _applyTypeDefault();
   }
@@ -109,14 +164,17 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   void dispose() {
     _name.dispose();
     _points.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  /// O valor parte do padrão do tipo — e continua editável na atividade.
+  ActivityType? get _selectedType => widget.types.where((type) => type.id == _typeId).firstOrNull;
+
+  /// O valor parte do padrão do tipo — e continua editável na participação.
   void _applyTypeDefault() {
-    final type = widget.types.where((type) => type.id == _typeId).firstOrNull;
+    final type = _selectedType;
     if (type == null) return;
-    _points.text = type.defaultPoints.toString();
+    if (!_pointsEdited) _points.text = type.defaultPoints.toString();
     if (_name.text.isEmpty) _name.text = type.name;
   }
 
@@ -137,33 +195,33 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 
     setState(() => _submitting = const AsyncLoading());
 
-    final repository = ref.read(activityRepositoryProvider);
-    final points = int.parse(_points.text);
+    final save = ref.read(saveActivityProvider);
 
     final state = await AsyncValue.guard(() async {
-      if (_isEditing) {
-        await repository
-            .update(
-              id: widget.initial!.id,
-              activityTypeId: _typeId!,
-              name: _name.text.trim(),
-              date: _date,
-              points: points,
-            )
-            .unwrap();
-      } else {
-        await repository
-            .create(
-              clubId: widget.clubId,
-              activityTypeId: _typeId!,
-              name: _name.text.trim(),
-              date: _date,
-              points: points,
-            )
-            .unwrap();
+      await save(
+        ActivityDraft(
+          id: widget.initial?.id,
+          clubId: widget.clubId,
+          activityTypeId: _typeId!,
+          name: _name.text,
+          date: _date,
+          points: int.parse(_points.text),
+          participantIds: _participants,
+          note: _note.text,
+          globalCauseId: _causeId,
+        ),
+      ).unwrap();
+
+      ref
+        ..invalidate(clubActivitiesProvider)
+        ..invalidate(clubRankingProvider);
+      // O provider da participação editada também: sem isto, voltar para a lista
+      // e reabrir a edição semearia o formulário com o valor antigo.
+      if (widget.initial case final initial?) {
+        ref
+          ..invalidate(activityByIdProvider(initial.id))
+          ..invalidate(activityAttendanceProvider(initial.id));
       }
-      ref.invalidate(clubActivitiesProvider);
-      ref.invalidate(clubRankingProvider);
     });
 
     if (mounted) setState(() => _submitting = state);
@@ -172,16 +230,25 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     // O ano encerrado que bloqueia é o **da data escolhida**, não o de hoje:
-    // lançar em julho uma atividade de junho esbarra no ano anterior.
+    // lançar em julho uma participação de junho esbarra no ano anterior.
     final year = LionsYear.fromDate(_date);
     final status = ref.watch(yearStatusProvider(widget.clubId, year)).value;
     final blocked = (status?.isClosed ?? false) ? YearClosed(year.label) : null;
+
+    final description = _selectedType?.description;
 
     return AppScaffold(
       title: _isEditing ? S.edit : S.newActivity,
       body: Form(
         key: _formKey,
+        // **A tela inteira rola; a lista de participantes não tem rolagem
+        // própria.** Duas listas roláveis empilhadas em 360 px é a armadilha
+        // clássica: o dedo que quer rolar a página rola a lista interna, e o
+        // secretário fica preso num quadro com cinquenta nomes. O `SubmitBar`
+        // fica fora desta área, fixo no rodapé.
         child: ListView(
           padding: const EdgeInsets.all(AppTheme.screenPadding),
           children: [
@@ -205,6 +272,26 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               }),
               validator: (value) => value == null ? S.requiredField : null,
             ),
+            // A descrição do tipo, logo abaixo do dropdown. **É o único momento
+            // em que ela é lida enquanto uma decisão está sendo tomada** — na
+            // tela de manutenção quem lê já escreveu, na tabela pública quem lê
+            // não está lançando nada. Aqui ela responde "escolhi o tipo certo?"
+            // antes de gravar, e errar o tipo é o erro que o clube mais paga:
+            // muda a pontuação de todos os participantes.
+            if (description != null)
+              Padding(
+                key: ActivityFormKeys.typeDescription,
+                padding: const EdgeInsets.only(
+                  top: AppTheme.space8,
+                  left: AppTheme.space4,
+                ),
+                child: Text(
+                  description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             const SizedBox(height: AppTheme.space16),
             TextFormField(
               key: ActivityFormKeys.nameField,
@@ -239,6 +326,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               decoration: const InputDecoration(labelText: S.activityPoints),
               // Teclado numérico: o campo só recebe número.
               keyboardType: TextInputType.number,
+              onChanged: (_) => _pointsEdited = true,
               validator: (value) {
                 final parsed = int.tryParse((value ?? '').trim());
                 if (parsed == null) return S.requiredField;
@@ -246,17 +334,149 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
                 return null;
               },
             ),
+            const SizedBox(height: AppTheme.space16),
+            DropdownButtonFormField<String?>(
+              key: ActivityFormKeys.causeField,
+              isExpanded: true,
+              initialValue: _causeId,
+              decoration: const InputDecoration(
+                labelText: '${S.globalCause} ${S.optionalField}',
+              ),
+              items: [
+                // "Nenhuma" é a primeira opção, e é o padrão: reunião ordinária
+                // não serve causa nenhuma, e obrigar a escolher faria o
+                // secretário marcar a primeira da lista só para poder salvar —
+                // pior que campo vazio, porque parece dado.
+                const DropdownMenuItem(value: null, child: Text(S.globalCauseNone)),
+                for (final cause in widget.causes)
+                  DropdownMenuItem(
+                    value: cause.id,
+                    child: Text(cause.name, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _causeId = value),
+            ),
+            const SizedBox(height: AppTheme.space16),
+            TextFormField(
+              key: ActivityFormKeys.noteField,
+              controller: _note,
+              decoration: const InputDecoration(
+                labelText: '${S.activityNote} ${S.optionalField}',
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              maxLines: 3,
+              minLines: 2,
+            ),
+            const SizedBox(height: AppTheme.space24),
+            _Participants(
+              members: widget.members,
+              marked: _participants,
+              onToggle: (id) => setState(() {
+                if (_participants.contains(id)) {
+                  _participants.remove(id);
+                } else {
+                  _participants.add(id);
+                }
+              }),
+              onMarkAll: () => setState(() {
+                _participants = {for (final member in widget.members) member.id};
+              }),
+              onUnmarkAll: () => setState(() => _participants = {}),
+            ),
           ],
         ),
       ),
       bottomBar: SubmitBar(
         key: ActivityFormKeys.saveButton,
-        label: S.save,
+        label: S.saveActivity,
         state: _submitting,
         blockedBy: blocked,
         onSubmit: _submit,
         onSuccess: () => Navigator.of(context).maybePop(),
       ),
+    );
+  }
+}
+
+/// A seção de participantes: contador, marcar/desmarcar todos e a lista.
+class _Participants extends StatelessWidget {
+  const _Participants({
+    required this.members,
+    required this.marked,
+    required this.onToggle,
+    required this.onMarkAll,
+    required this.onUnmarkAll,
+  });
+
+  final List<Member> members;
+  final Set<String> marked;
+  final void Function(String memberId) onToggle;
+  final VoidCallback onMarkAll;
+  final VoidCallback onUnmarkAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          S.participants,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppTheme.space8),
+        // Clube sem associado nenhum: o caso do primeiro dia. As três telas
+        // antigas resolviam cada uma do seu jeito; aqui há uma resposta só, e o
+        // envio **continua habilitado** — lançar a participação sem ninguém
+        // marcado é o fluxo de duas etapas que o clube já usa.
+        if (members.isEmpty)
+          Text(S.noMembersToMark, style: theme.textTheme.bodyMedium)
+        else ...[
+          Text(
+            S.participantsCounter(marked.length, members.length),
+            key: ActivityFormKeys.participantsCounter,
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppTheme.space8),
+          Row(
+            children: [
+              OutlinedButton(
+                key: ActivityFormKeys.markAllButton,
+                onPressed: onMarkAll,
+                child: const Text(S.markAll),
+              ),
+              const SizedBox(width: AppTheme.space8),
+              OutlinedButton(
+                key: ActivityFormKeys.unmarkAllButton,
+                onPressed: onUnmarkAll,
+                child: const Text(S.unmarkAll),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.space8),
+          // `Column`, e não `ListView`: a rolagem é da tela inteira. Cinquenta
+          // linhas de `CheckboxListTile` não justificam a lista virtualizada, e
+          // virtualizar aqui exigiria altura fixa — que é justamente o que
+          // empurraria o botão de salvar para fora da tela.
+          Column(
+            key: ActivityFormKeys.participantsList,
+            children: [
+              for (final member in members)
+                CheckboxListTile(
+                  key: ActivityFormKeys.participantTile(member.id),
+                  value: marked.contains(member.id),
+                  onChanged: (_) => onToggle(member.id),
+                  title: Text(member.fullName),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

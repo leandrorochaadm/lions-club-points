@@ -576,12 +576,12 @@ final class CurrentLionsYearProvider
 
 String _$currentLionsYearHash() => r'01e24000a5d1c0771093420c415b2da0ad4dfeb7';
 
-/// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+/// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
 @ProviderFor(clubYears)
 final clubYearsProvider = ClubYearsFamily._();
 
-/// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+/// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
 final class ClubYearsProvider
     extends
@@ -591,7 +591,7 @@ final class ClubYearsProvider
           FutureOr<List<LionsYear>>
         >
     with $FutureModifier<List<LionsYear>>, $FutureProvider<List<LionsYear>> {
-  /// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+  /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
   ClubYearsProvider._({
     required ClubYearsFamily super.from,
     required String super.argument,
@@ -638,7 +638,7 @@ final class ClubYearsProvider
 
 String _$clubYearsHash() => r'a7afe8ca99b64cf7c1d629c4c6ffe3ebfb862e45';
 
-/// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+/// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
 final class ClubYearsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<LionsYear>>, String> {
@@ -651,7 +651,7 @@ final class ClubYearsFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+  /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
   ClubYearsProvider call(String clubId) =>
       ClubYearsProvider._(argument: clubId, from: this);

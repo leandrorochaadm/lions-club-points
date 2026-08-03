@@ -8,7 +8,7 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/build_year_csv.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
-/// Baixa a planilha do ano: ranking e atividades com seus presentes.
+/// Baixa a planilha do ano: ranking e participações com seus presentes.
 ///
 /// **Só existe para quem está logado.** O visitante que abriu o ranking pelo
 /// link não vê o botão, e não há caminho direto para o arquivo — a exportação

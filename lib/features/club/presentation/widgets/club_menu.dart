@@ -10,7 +10,7 @@ import 'package:lions_club_points/core/ui/version_label.dart';
 
 /// Menu do clube.
 ///
-/// O que é caminho de todo dia — atividades, associados, pontos avulsos — fica
+/// O que é caminho de todo dia — participações, associados — fica
 /// em cima; o que é configuração vem depois da divisória. "Nova reunião" **não**
 /// está aqui: é a ação principal e vive na parte de baixo do ranking, ao
 /// alcance do polegar.
@@ -43,24 +43,12 @@ class ClubMenu extends ConsumerWidget {
                     label: S.membersTitle,
                     route: Routes.members,
                   ),
-                  const _Item(
-                    key: ClubMenuKeys.bonusItem,
-                    icon: Icons.star_outline,
-                    label: S.bonusTitle,
-                    route: Routes.bonusEntries,
-                  ),
                   const Divider(),
                   const _Item(
                     key: ClubMenuKeys.activityTypesItem,
                     icon: Icons.label_outline,
                     label: S.activityTypesTitle,
                     route: Routes.activityTypes,
-                  ),
-                  const _Item(
-                    key: ClubMenuKeys.bonusReasonsItem,
-                    icon: Icons.label_outline,
-                    label: S.bonusReasonsTitle,
-                    route: Routes.bonusReasons,
                   ),
                   const _Item(
                     key: ClubMenuKeys.accessesItem,

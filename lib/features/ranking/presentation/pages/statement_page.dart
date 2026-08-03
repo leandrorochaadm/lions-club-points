@@ -13,8 +13,8 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 
 /// Extrato do associado: como o total dele se formou.
 ///
-/// Presenças e lançamentos avulsos na mesma lista, por data. A observação
-/// aparece só nos avulsos, onde é obrigatória.
+/// Uma lista, por data. A observação e a causa global aparecem quando existem —
+/// as duas são da participação, e por isso valem para qualquer linha.
 ///
 /// Pelo endereço público, só existe para quem aparece no ranking daquele ano —
 /// dirigente do ano e quem saiu do clube recebem "não encontrado", e o extrato
@@ -141,11 +141,25 @@ class _Entry extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(entry.label, style: theme.textTheme.bodyLarge),
-                // A observação existe só no lançamento avulso e é o que
-                // explica o ponto para quem contesta.
+                // A observação é o que explica o ponto para quem contesta.
+                // Antes valia só para o lançamento avulso; hoje vale para
+                // qualquer participação, porque é a participação que ela
+                // descreve — e continua opcional.
                 if (entry.note != null && entry.note!.isNotEmpty) ...[
                   const SizedBox(height: AppTheme.space4),
                   Text('"${entry.note}"', style: theme.textTheme.bodySmall),
+                ],
+                // A causa global, quando há. Mesmo lugar e estilo da
+                // observação, sem aspas: é um nome de lista, não uma frase
+                // escrita pelo secretário.
+                if (entry.cause case final cause?) ...[
+                  const SizedBox(height: AppTheme.space4),
+                  Text(
+                    cause,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ],
             ),

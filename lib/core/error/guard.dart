@@ -19,7 +19,7 @@ Future<Result<T>> guard<T>(
   Future<T> Function() body, {
 
   /// Nome do que se buscava, em português, usado na mensagem de [NotFound]
-  /// ('a atividade', 'o associado').
+  /// ('a participação', 'o associado').
   String? notFoundLabel,
 
   /// Ano leonístico envolvido, usado na mensagem de [YearClosed].

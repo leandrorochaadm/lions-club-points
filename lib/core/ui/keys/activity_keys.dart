@@ -2,33 +2,34 @@
 
 import 'package:flutter/widgets.dart';
 
-/// Chaves da tela de lista de atividades (`ActivitiesPage`).
+/// Chaves da lista de participações do ano (`ActivitiesPage`).
 abstract final class ActivitiesKeys {
   /// `AsyncView` do clube atual.
   static const Key clubAsyncView = Key('activities-club-async-view');
 
-  /// `AsyncView` da lista de atividades do ano.
+  /// `AsyncView` da lista de participações do ano.
   static const Key listAsyncView = Key('activities-list-async-view');
 
-  /// Botão de nova atividade, na barra superior.
+  /// Botão de nova participação, na barra superior.
   static const Key addButton = Key('activities-add-button');
 
-  /// Ação de "nova atividade" no estado vazio.
+  /// Ação de "nova participação" no estado vazio.
   static const Key emptyAddAction = Key('activities-empty-add-action');
 
-  /// A lista de atividades em si.
+  /// A lista de participações em si.
   static const Key list = Key('activities-list');
 
-  /// Menu de ações (presença, editar, cancelar) de uma atividade.
+  /// Menu de ações (editar, cancelar) de uma participação.
+  ///
+  /// **Sem item de presença.** Ele apontava para uma tela própria de chamada, que
+  /// deixou de existir: marcar presença é editar a participação, no mesmo
+  /// formulário em que ela foi lançada.
   static Key menu(String activityId) => Key('activities-menu-$activityId');
 
-  /// Item "marcar presença" do menu de uma atividade.
-  static Key menuAttendance(String activityId) => Key('activities-menu-attendance-$activityId');
-
-  /// Item "editar" do menu de uma atividade.
+  /// Item "editar" do menu de uma participação.
   static Key menuEdit(String activityId) => Key('activities-menu-edit-$activityId');
 
-  /// Item "cancelar" do menu de uma atividade.
+  /// Item "cancelar" do menu de uma participação.
   static Key menuCancel(String activityId) => Key('activities-menu-cancel-$activityId');
 
   // O diálogo de confirmação de cancelamento (segundo toque) é o
@@ -36,7 +37,11 @@ abstract final class ActivitiesKeys {
   // desta fatia, sem `Key` própria. Os testes localizam seus botões por texto.
 }
 
-/// Chaves do cadastro e edição de atividade (`ActivityFormPage`).
+/// Chaves do formulário único de participação (`ActivityFormPage`).
+///
+/// Absorveu o que valia em `AttendanceKeys` e em `BonusEntryFormKeys`: as três
+/// telas viraram uma, e três conjuntos de chaves para o mesmo campo eram três
+/// formas de o mesmo teste discordar de si.
 abstract final class ActivityFormKeys {
   /// `AsyncView` do clube atual.
   static const Key clubAsyncView = Key('activity-form-club-async-view');
@@ -44,56 +49,82 @@ abstract final class ActivityFormKeys {
   /// `AsyncView` dos tipos oferecidos.
   static const Key typesAsyncView = Key('activity-form-types-async-view');
 
-  /// `AsyncView` da atividade sendo editada.
+  /// `AsyncView` da participação sendo editada.
   static const Key activityAsyncView = Key('activity-form-activity-async-view');
 
-  /// Seletor do tipo de atividade.
+  /// `AsyncView` dos associados ativos.
+  static const Key membersAsyncView = Key('activity-form-members-async-view');
+
+  /// Seletor do tipo de participação.
   static const Key typeField = Key('activity-form-type-field');
 
-  /// Campo do nome da atividade.
+  /// Descrição do tipo escolhido, abaixo do dropdown. Some quando o tipo não tem
+  /// descrição — e é a ausência que o teste precisa poder afirmar.
+  static const Key typeDescription = Key('activity-form-type-description');
+
+  /// Campo do nome da participação.
   static const Key nameField = Key('activity-form-name-field');
 
   /// Campo/gatilho de escolha da data.
   static const Key dateField = Key('activity-form-date-field');
 
-  /// Campo dos pontos da atividade.
+  /// Campo dos pontos da participação.
   static const Key pointsField = Key('activity-form-points-field');
+
+  /// Seletor da causa global. Opcional: a primeira opção é "Nenhuma".
+  static const Key causeField = Key('activity-form-cause-field');
+
+  /// Campo da observação, multilinha e opcional.
+  static const Key noteField = Key('activity-form-note-field');
+
+  /// A lista de associados a marcar.
+  static const Key participantsList = Key('activity-form-participants-list');
+
+  /// Uma linha da lista de participantes.
+  static Key participantTile(String memberId) => Key('activity-form-participant-$memberId');
+
+  /// A caixa de marcação em si — a linha inteira também é tocável.
+  static Key participantCheckbox(String memberId) => Key('activity-form-participant-checkbox-$memberId');
+
+  /// Contador '38 de 50 marcados'.
+  static const Key participantsCounter = Key('activity-form-participants-counter');
+
+  /// Botão "marcar todos".
+  static const Key markAllButton = Key('activity-form-mark-all-button');
+
+  /// Botão "desmarcar".
+  static const Key unmarkAllButton = Key('activity-form-unmark-all-button');
+
+  /// Aviso e ação do clube sem associado nenhum.
+  static const Key noMembersAction = Key('activity-form-no-members-action');
 
   /// Botão de salvar.
   static const Key saveButton = Key('activity-form-save-button');
 }
 
-/// Chaves da tela de manutenção de tipos de atividade (`ActivityTypesPage`).
+/// Chaves da tela de manutenção do catálogo de tipos (`ActivityTypesPage`).
+///
+/// Herdou as chaves de `CatalogPageKeys`, que morava em `core_keys.dart` porque a
+/// tela era genérica e servia a dois catálogos. Com um catálogo, a tela deixou de
+/// ser de `core/` e as chaves vieram com ela — os nomes mudaram de
+/// `catalog-page-*` para `activity-types-*`.
 abstract final class ActivityTypesKeys {
-  /// A própria `CatalogPage`, para escopar buscas do restante da tela.
+  /// A própria página, para escopar buscas do restante da tela.
   static const Key page = Key('activity-types-page');
-}
 
-/// Chaves da tela de marcar presença (`AttendancePage`).
-abstract final class AttendanceKeys {
-  /// `AsyncView` da atividade.
-  static const Key activityAsyncView = Key('attendance-activity-async-view');
+  static const Key addButton = Key('activity-types-add');
+  static const Key dialogName = Key('activity-types-dialog-name');
+  static const Key dialogDescription = Key('activity-types-dialog-description');
+  static const Key dialogPoints = Key('activity-types-dialog-points');
+  static const Key dialogSave = Key('activity-types-dialog-save');
+  static const Key dialogBack = Key('activity-types-dialog-back');
 
-  /// `AsyncView` dos associados ativos.
-  static const Key membersAsyncView = Key('attendance-members-async-view');
+  /// Aviso do teto alcançado, ao lado do botão desabilitado.
+  static const Key limitNotice = Key('activity-types-limit-notice');
 
-  /// `AsyncView` de quem já está marcado como presente.
-  static const Key attendanceAsyncView = Key(
-    'attendance-attendance-async-view',
-  );
+  /// Linha de um tipo.
+  static Key row(String id) => Key('activity-types-row-$id');
 
-  /// A lista de associados da chamada.
-  static const Key list = Key('attendance-list');
-
-  /// Uma linha da chamada, por associado.
-  static Key row(String memberId) => Key('attendance-row-$memberId');
-
-  /// A caixa de marcação em si — a linha inteira também é tocável.
-  static Key checkbox(String memberId) => Key('attendance-checkbox-$memberId');
-
-  /// Botão "marcar todos".
-  static const Key markAllButton = Key('attendance-mark-all-button');
-
-  /// Botão "desmarcar".
-  static const Key unmarkAllButton = Key('attendance-unmark-all-button');
+  /// Menu de ações (editar/deixar de oferecer) de um tipo.
+  static Key rowMenu(String id) => Key('activity-types-row-menu-$id');
 }

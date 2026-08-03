@@ -52,22 +52,6 @@ abstract final class SignOutKeys {
   static const Key button = Key('sign-out-button');
 }
 
-/// Chaves de `CatalogPage` — tela de manutenção de tipos de atividade e de
-/// motivos de pontos avulsos.
-abstract final class CatalogPageKeys {
-  static const Key addButton = Key('catalog-page-add');
-  static const Key dialogName = Key('catalog-page-dialog-name');
-  static const Key dialogPoints = Key('catalog-page-dialog-points');
-  static const Key dialogSave = Key('catalog-page-dialog-save');
-  static const Key dialogBack = Key('catalog-page-dialog-back');
-
-  /// Linha de um item do catálogo.
-  static Key row(String id) => Key('catalog-page-row-$id');
-
-  /// Menu de ações (editar/arquivar) de um item do catálogo.
-  static Key rowMenu(String id) => Key('catalog-page-row-menu-$id');
-}
-
 /// Chaves de `copyToClipboard` — o socorro quando o navegador recusa a cópia.
 abstract final class CopyKeys {
   static const Key manualDialog = Key('copy-manual-dialog');

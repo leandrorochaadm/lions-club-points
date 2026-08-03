@@ -85,7 +85,7 @@ class SubmitBar extends StatefulWidget {
   /// Ação secundária à esquerda — 'Voltar' nos diálogos de confirmação.
   final Widget? secondary;
 
-  /// Ação destrutiva (cancelar atividade, encerrar ano): botão na cor de erro.
+  /// Ação destrutiva (cancelar participação, encerrar ano): botão na cor de erro.
   final bool destructive;
 
   @override

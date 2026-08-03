@@ -230,13 +230,13 @@ final class ClubMembersFamily extends $Family
 }
 
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-/// pontos avulsos.
+/// participação.
 
 @ProviderFor(activeMembers)
 final activeMembersProvider = ActiveMembersFamily._();
 
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-/// pontos avulsos.
+/// participação.
 
 final class ActiveMembersProvider
     extends
@@ -247,7 +247,7 @@ final class ActiveMembersProvider
         >
     with $FutureModifier<List<Member>>, $FutureProvider<List<Member>> {
   /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-  /// pontos avulsos.
+  /// participação.
   ActiveMembersProvider._({
     required ActiveMembersFamily super.from,
     required String super.argument,
@@ -295,7 +295,7 @@ final class ActiveMembersProvider
 String _$activeMembersHash() => r'513bbfbce1c01d21372b0a7d7397218870dad869';
 
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-/// pontos avulsos.
+/// participação.
 
 final class ActiveMembersFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<Member>>, String> {
@@ -309,7 +309,7 @@ final class ActiveMembersFamily extends $Family
       );
 
   /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-  /// pontos avulsos.
+  /// participação.
 
   ActiveMembersProvider call(String clubId) =>
       ActiveMembersProvider._(argument: clubId, from: this);

@@ -13,14 +13,10 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
-import 'package:lions_club_points/features/activities/presentation/pages/attendance_page.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_club_page.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
 import 'package:lions_club_points/features/auth/presentation/change_password_page.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
-import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entries_page.dart';
-import 'package:lions_club_points/features/bonus/presentation/pages/bonus_entry_form_page.dart';
-import 'package:lions_club_points/features/bonus/presentation/pages/bonus_reasons_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
@@ -148,7 +144,7 @@ GoRouter appRouter(Ref ref) {
 
       // ── Logado ────────────────────────────────────────────────────────────
       // As telas internas são **sub-rotas** de `/clube`, não rotas irmãs: é o
-      // que faz `go('/clube/atividades/nova')` empilhar ranking → atividades →
+      // que faz `go('/clube/participacoes/nova')` empilhar ranking → participações →
       // nova, em vez de trocar a pilha por uma única página. Sem isso
       // `Navigator.canPop()` é sempre `false` e a seta de voltar nunca aparece
       // — que no iPhone instalado deixa a tela sem saída nenhuma.
@@ -189,32 +185,11 @@ GoRouter appRouter(Ref ref) {
                 path: Routes.relativeTo(Routes.activities, Routes.editActivity),
                 builder: (context, state) => ActivityFormPage(activityId: state.pathParameters['id']),
               ),
-              GoRoute(
-                path: Routes.relativeTo(Routes.activities, Routes.attendance),
-                builder: (context, state) => AttendancePage(activityId: state.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.bonusEntries),
-            builder: (context, state) => const BonusEntriesPage(),
-            routes: [
-              GoRoute(
-                path: Routes.relativeTo(
-                  Routes.bonusEntries,
-                  Routes.newBonusEntry,
-                ),
-                builder: (context, state) => const BonusEntryFormPage(),
-              ),
             ],
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.activityTypes),
             builder: (context, state) => const ActivityTypesPage(),
-          ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.bonusReasons),
-            builder: (context, state) => const BonusReasonsPage(),
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.accesses),

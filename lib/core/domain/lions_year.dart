@@ -1,7 +1,7 @@
 /// Ano leonístico: o ano oficial do Lions, de 1º de julho a 30 de junho.
 ///
-/// **É derivado da data da atividade, nunca escolhido pelo usuário** — porque
-/// atividades entram com data retroativa, lançadas a partir das atas, e o ano a
+/// **É derivado da data da participação, nunca escolhido pelo usuário** — porque
+/// participações entram com data retroativa, lançadas a partir das atas, e o ano a
 /// que pertencem é o da data em que aconteceram, não o do momento do
 /// lançamento.
 ///

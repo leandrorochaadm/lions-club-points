@@ -60,7 +60,7 @@ abstract interface class ClubRepository {
   /// **e** para clube bloqueado: o ranking sai do ar sem revelar nada.
   Future<Result<Club>> bySlug(String slug);
 
-  /// Anos leonísticos com atividade lançada — os únicos que o filtro oferece.
+  /// Anos leonísticos com participação lançada — os únicos que o filtro oferece.
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId);
 
   /// Idem, pelo endereço público.

@@ -20,7 +20,7 @@ abstract final class RankingKeys {
   /// Seletor de ano, no cabeçalho.
   static const Key yearSelector = Key('ranking-year-selector');
 
-  /// Botão de ano oferecido quando o ano aberto não tem atividade.
+  /// Botão de ano oferecido quando o ano aberto não tem participação.
   static Key yearChip(String yearLabel) => Key('ranking-year-chip-$yearLabel');
 
   /// Copia o texto do ranking para a área de transferência (WhatsApp).

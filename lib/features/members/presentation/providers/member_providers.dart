@@ -23,7 +23,7 @@ ParseMemberList parseMemberList(Ref ref) => const ParseMemberList();
 Future<List<Member>> clubMembers(Ref ref, String clubId) => ref.watch(memberRepositoryProvider).list(clubId).unwrap();
 
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
-/// pontos avulsos.
+/// participação.
 @riverpod
 Future<List<Member>> activeMembers(Ref ref, String clubId) async {
   final members = await ref.watch(clubMembersProvider(clubId).future);

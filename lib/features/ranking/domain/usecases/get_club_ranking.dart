@@ -21,7 +21,7 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 ///    do ano e sem quem saiu do clube: a elegibilidade é decidida na consulta;
 /// 2. **estado do ano** — aberto, encerrado ou reaberto. É o que vira a faixa
 ///    de resultado oficial e o que trava a escrita;
-/// 3. **anos com atividade** — para saber se o ano escolhido teve algum
+/// 3. **anos com participação** — para saber se o ano escolhido teve algum
 ///    lançamento. Sem isso, um ano vazio apareceria como quarenta linhas
 ///    zeradas em vez do aviso; ver `Ranking.hasActivity`.
 ///

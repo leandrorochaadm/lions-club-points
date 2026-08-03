@@ -25,7 +25,7 @@ import 'package:lions_club_points/features/club/presentation/widgets/invite_crea
 /// que permitia cadastrar um clube em nome de terceiros.
 ///
 /// Sem aprovação de ninguém: o clube é criado na hora e quem preencheu entra no
-/// cargo que escolheu. O endereço do ranking e os três tipos de atividade
+/// cargo que escolheu. O endereço do ranking e os três tipos de participação
 /// padrão já existem no primeiro acesso.
 class RegisterClubPage extends ConsumerStatefulWidget {
   const RegisterClubPage({super.key});

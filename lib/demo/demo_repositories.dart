@@ -4,14 +4,12 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/admin/domain/repositories/admin_repository.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
-import 'package:lions_club_points/features/bonus/domain/repositories/bonus_repository.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
@@ -300,6 +298,7 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     required String clubId,
     required String name,
     required int defaultPoints,
+    String? description,
   }) {
     if (_store.activityTypes.any(
       (type) => type.name.toLowerCase() == name.toLowerCase(),
@@ -308,10 +307,17 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
         const Duplicate('Já existe um tipo com este nome.', field: 'name'),
       );
     }
+    // O teto, contando **apenas os oferecidos** — que é o invariante inteiro. Um
+    // demo que contasse a lista toda recusaria criação com vaga sobrando, e a
+    // pessoa concluiria que o aplicativo tem esse defeito.
+    if (!ActivityType.canOfferMore(_store.activityTypes)) {
+      return _fail(const ActivityTypeLimitReached());
+    }
     final type = ActivityType(
       id: _store.nextId('tipo'),
       clubId: clubId,
       name: name,
+      description: description,
       defaultPoints: defaultPoints,
     );
     _store.activityTypes.add(type);
@@ -323,11 +329,13 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     required String id,
     required String name,
     required int defaultPoints,
+    String? description,
   }) {
     final index = _store.activityTypes.indexWhere((type) => type.id == id);
     if (index < 0) return _fail(const NotFound('este tipo'));
     final updated = _store.activityTypes[index].copyWith(
       name: name,
+      description: description,
       defaultPoints: defaultPoints,
     );
     _store.activityTypes[index] = updated;
@@ -356,7 +364,7 @@ class DemoActivityRepository implements ActivityRepository {
   @override
   Future<Result<Activity>> byId(String id) {
     final activity = _store.activityById(id);
-    if (activity == null) return _fail(const NotFound('a atividade'));
+    if (activity == null) return _fail(const NotFound('a participação'));
     return _ok(activity);
   }
 
@@ -367,21 +375,26 @@ class DemoActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) {
     final closed = _closedYearOf(date);
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
-    if (type == null) return _fail(const NotFound('este tipo de atividade'));
+    if (type == null) return _fail(const NotFound('este tipo de participação'));
 
     final activity = Activity(
-      id: _store.nextId('atividade'),
+      id: _store.nextId('participacao'),
       clubId: clubId,
       activityTypeId: activityTypeId,
       typeName: type.name,
       name: name,
       date: date,
       points: points,
+      note: note,
+      globalCauseId: globalCauseId,
+      globalCauseName: _causeName(globalCauseId),
     );
     _store.activities.add(activity);
     _store.attendance[activity.id] = {};
@@ -395,15 +408,17 @@ class DemoActivityRepository implements ActivityRepository {
     required String name,
     required DateTime date,
     required int points,
+    String? note,
+    String? globalCauseId,
   }) {
     final index = _store.activities.indexWhere((activity) => activity.id == id);
-    if (index < 0) return _fail(const NotFound('a atividade'));
+    if (index < 0) return _fail(const NotFound('a participação'));
 
     final closed = _closedYearOf(date);
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
-    if (type == null) return _fail(const NotFound('este tipo de atividade'));
+    if (type == null) return _fail(const NotFound('este tipo de participação'));
 
     final updated = _store.activities[index].copyWith(
       activityTypeId: activityTypeId,
@@ -411,15 +426,24 @@ class DemoActivityRepository implements ActivityRepository {
       name: name,
       date: date,
       points: points,
+      note: note,
+      globalCauseId: globalCauseId,
+      globalCauseName: _causeName(globalCauseId),
     );
     _store.activities[index] = updated;
     return _ok(updated);
   }
 
+  /// Resolve o nome da causa a partir do id, como o `left join` do Postgres faz.
+  /// Sem isto, a lista e o extrato do demo mostrariam a causa em branco depois de
+  /// salvar — e o defeito pareceria ser da tela.
+  String? _causeName(String? id) =>
+      id == null ? null : demoGlobalCauses.where((cause) => cause.id == id).firstOrNull?.name;
+
   @override
   Future<Result<void>> cancel(String id) {
     final index = _store.activities.indexWhere((activity) => activity.id == id);
-    if (index < 0) return _fail<void>(const NotFound('a atividade'));
+    if (index < 0) return _fail<void>(const NotFound('a participação'));
 
     final activity = _store.activities[index];
     final closed = _closedYearOf(activity.date);
@@ -443,7 +467,7 @@ class DemoActivityRepository implements ActivityRepository {
     required Set<String> presentMemberIds,
   }) {
     final activity = _store.activityById(activityId);
-    if (activity == null) return _fail<void>(const NotFound('a atividade'));
+    if (activity == null) return _fail<void>(const NotFound('a participação'));
 
     final closed = _closedYearOf(activity.date);
     if (closed != null) return _fail<void>(closed);
@@ -458,112 +482,6 @@ class DemoActivityRepository implements ActivityRepository {
   Failure? _closedYearOf(DateTime date) {
     final year = LionsYear.fromDate(date);
     return _store.statusOf(year).blocksWriting ? YearClosed(year.label) : null;
-  }
-}
-
-class DemoBonusReasonRepository implements BonusReasonRepository {
-  DemoBonusReasonRepository(this._store);
-
-  final DemoStore _store;
-
-  @override
-  Future<Result<List<BonusReason>>> list(
-    String clubId, {
-    bool onlyOffered = true,
-  }) => _ok(
-    _store.bonusReasons.where((reason) => !onlyOffered || reason.isOffered).toList()
-      ..sort((a, b) => a.name.compareTo(b.name)),
-  );
-
-  @override
-  Future<Result<BonusReason>> create({
-    required String clubId,
-    required String name,
-    required int defaultPoints,
-  }) {
-    if (_store.bonusReasons.any(
-      (reason) => reason.name.toLowerCase() == name.toLowerCase(),
-    )) {
-      return _fail(
-        const Duplicate('Já existe um motivo com este nome.', field: 'name'),
-      );
-    }
-    final reason = BonusReason(
-      id: _store.nextId('motivo'),
-      clubId: clubId,
-      name: name,
-      defaultPoints: defaultPoints,
-    );
-    _store.bonusReasons.add(reason);
-    return _ok(reason);
-  }
-
-  @override
-  Future<Result<BonusReason>> update({
-    required String id,
-    required String name,
-    required int defaultPoints,
-  }) {
-    final index = _store.bonusReasons.indexWhere((reason) => reason.id == id);
-    if (index < 0) return _fail(const NotFound('este motivo'));
-    final updated = _store.bonusReasons[index].copyWith(
-      name: name,
-      defaultPoints: defaultPoints,
-    );
-    _store.bonusReasons[index] = updated;
-    return _ok(updated);
-  }
-
-  @override
-  Future<Result<void>> archive(String id) {
-    final index = _store.bonusReasons.indexWhere((reason) => reason.id == id);
-    if (index < 0) return _fail<void>(const NotFound('este motivo'));
-    _store.bonusReasons[index] = _store.bonusReasons[index].copyWith(
-      archivedAt: DateTime.now(),
-    );
-    return _ok<void>(null);
-  }
-}
-
-class DemoBonusEntryRepository implements BonusEntryRepository {
-  DemoBonusEntryRepository(this._store);
-
-  final DemoStore _store;
-
-  @override
-  Future<Result<List<BonusEntry>>> listByYear(String clubId, LionsYear year) => _ok(_store.bonusEntriesOfYear(year));
-
-  @override
-  Future<Result<void>> create(BonusEntryDraft draft) {
-    final year = LionsYear.fromDate(draft.date);
-    if (_store.statusOf(year).blocksWriting) {
-      return _fail<void>(YearClosed(year.label));
-    }
-
-    final reason = _store.bonusReasons.where((reason) => reason.id == draft.bonusReasonId).firstOrNull;
-    if (reason == null) return _fail<void>(const NotFound('este motivo'));
-
-    // O valor é lido do motivo agora e gravado em cada linha: alterar o padrão
-    // depois não reescreve o passado.
-    for (final memberId in draft.memberIds) {
-      final member = _store.memberById(memberId);
-      _store.bonusEntries.add(
-        BonusEntry(
-          id: _store.nextId('avulso'),
-          clubId: draft.clubId,
-          bonusReasonId: reason.id,
-          reasonName: reason.name,
-          memberId: memberId,
-          memberName: member?.fullName ?? '',
-          date: draft.date,
-          points: reason.defaultPoints,
-          note: draft.note,
-          createdByName: 'Marta Nogueira',
-          createdAt: DateTime.now(),
-        ),
-      );
-    }
-    return _ok<void>(null);
   }
 }
 
@@ -620,16 +538,15 @@ class DemoRankingRepository implements RankingRepository {
     return _ok(_pointsTable());
   }
 
-  PointsTable _pointsTable() => PointsTable.from(
-    activityTypes: [
-      for (final type in _store.activityTypes)
-        if (type.isOffered) PointsTableRow(name: type.name, points: type.defaultPoints),
-    ],
-    bonusReasons: [
-      for (final reason in _store.bonusReasons)
-        if (reason.isOffered) PointsTableRow(name: reason.name, points: reason.defaultPoints),
-    ],
-  );
+  PointsTable _pointsTable() => PointsTable.from([
+    for (final type in _store.activityTypes)
+      if (type.isOffered)
+        PointsTableRow(
+          name: type.name,
+          description: type.description,
+          points: type.defaultPoints,
+        ),
+  ]);
 
   /// Posição no ranking, ou `null` para quem não concorre. A decisão de posição
   /// é do domínio: monta o mesmo [Ranking] que a tela veria.
@@ -786,4 +703,12 @@ class DemoAdminRepository implements AdminRepository {
     );
     return _ok<void>(null);
   }
+}
+
+/// As causas globais do demo — a mesma lista do banco, só leitura.
+class DemoGlobalCauseRepository implements GlobalCauseRepository {
+  const DemoGlobalCauseRepository();
+
+  @override
+  Future<Result<List<GlobalCause>>> list() => _ok(demoGlobalCauses);
 }

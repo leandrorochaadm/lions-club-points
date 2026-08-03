@@ -10,7 +10,6 @@ import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
-import 'package:lions_club_points/features/bonus/presentation/providers/bonus_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -69,11 +68,8 @@ Future<void> main() async {
         activityRepositoryProvider.overrideWithValue(
           DemoActivityRepository(store),
         ),
-        bonusReasonRepositoryProvider.overrideWithValue(
-          DemoBonusReasonRepository(store),
-        ),
-        bonusEntryRepositoryProvider.overrideWithValue(
-          DemoBonusEntryRepository(store),
+        globalCauseRepositoryProvider.overrideWithValue(
+          const DemoGlobalCauseRepository(),
         ),
         rankingRepositoryProvider.overrideWithValue(
           DemoRankingRepository(store),

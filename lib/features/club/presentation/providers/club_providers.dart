@@ -73,7 +73,7 @@ Future<Club> publicClub(Ref ref, String slug) => ref.watch(clubRepositoryProvide
 @riverpod
 LionsYear currentLionsYear(Ref ref) => LionsYear.fromDate(ref.watch(nowProvider));
 
-/// Anos que o filtro do ranking oferece — só os que têm atividade lançada.
+/// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 @riverpod
 Future<List<LionsYear>> clubYears(Ref ref, String clubId) =>
     ref.watch(clubRepositoryProvider).yearsWithActivity(clubId).unwrap();

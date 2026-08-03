@@ -15,11 +15,11 @@ abstract class MemberScore with _$MemberScore {
     required String memberId,
     required String fullName,
 
-    /// Soma das presenças em atividades não canceladas e dos lançamentos
-    /// avulsos. Zero é um valor legítimo: quem não pontuou aparece no ranking.
+    /// Soma das presenças em participações não canceladas. Zero é um valor
+    /// legítimo: quem não pontuou aparece no ranking.
     required int points,
 
-    /// Cada presença **ou** lançamento avulso conta uma participação. É o
+    /// Cada presença conta uma participação. É o
     /// primeiro critério de desempate.
     required int participations,
   }) = _MemberScore;

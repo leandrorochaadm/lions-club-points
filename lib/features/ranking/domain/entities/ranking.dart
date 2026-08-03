@@ -8,12 +8,12 @@ part 'ranking.freezed.dart';
 /// Por que o ranking não tem posições a exibir.
 ///
 /// Mora no domínio, e não na tela, porque a diferença entre "este ano não teve
-/// atividade" e "não há associado concorrendo" é do clube, não da interface.
+/// participação" e "não há associado concorrendo" é do clube, não da interface.
 enum RankingBlank {
   /// Há posições: a tela mostra a lista.
   none,
 
-  /// O ano escolhido não teve atividade lançada. É o caso descrito nos
+  /// O ano escolhido não teve participação lançada. É o caso descrito nos
   /// requisitos em "Quando dá errado": a tela avisa e oferece os anos que
   /// existem, em vez de listar todo mundo com zero.
   yearWithoutActivity,
@@ -58,7 +58,7 @@ abstract class Ranking with _$Ranking {
     required List<RankingEntry> entries,
     required YearStatus status,
 
-    /// Houve alguma atividade lançada neste ano leonístico.
+    /// Houve alguma participação lançada neste ano leonístico.
     ///
     /// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
     /// defeito que este campo corrige. Um clube com quarenta associados num
@@ -134,14 +134,14 @@ abstract class Ranking with _$Ranking {
   /// Por que não há lista a mostrar — e, portanto, qual aviso a tela dá.
   ///
   /// **A tela não deduz isso.** Antes, o widget perguntava só `isEmpty` e
-  /// anunciava "Nenhuma atividade neste ano", que era falso justamente no
+  /// anunciava "Nenhuma participação neste ano", que era falso justamente no
   /// único caso em que aparecia. São dois motivos diferentes, com saídas
   /// diferentes, e distingui-los é decisão de negócio: continuaria valendo no
   /// papel ou numa planilha.
   ///
   /// A precedência é deliberada: **sem associado concorrendo vem primeiro**.
   /// Num clube recém-cadastrado as duas condições valem juntas, e mandar essa
-  /// pessoa "procurar um ano com atividade" seria mandá-la a lugar nenhum — o
+  /// pessoa "procurar um ano com participação" seria mandá-la a lugar nenhum — o
   /// que falta ali é cadastrar associado.
   RankingBlank get blank {
     if (entries.isEmpty) return RankingBlank.noMembers;

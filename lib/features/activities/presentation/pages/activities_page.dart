@@ -116,6 +116,10 @@ class _ActivityRow extends ConsumerWidget {
     }
   }
 
+  /// A observação, ou a causa global quando não há observação. Nula quando não
+  /// há nenhuma das duas — e aí a linha não existe, em vez de ficar em branco.
+  String? get _secondLine => activity.note ?? activity.globalCauseName;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -125,34 +129,54 @@ class _ActivityRow extends ConsumerWidget {
         left: AppTheme.screenPadding,
         right: AppTheme.space4,
       ),
+      // Três linhas de subtítulo não caberiam na altura padrão do `ListTile`.
+      isThreeLine: _secondLine != null,
       title: Text(
         activity.name,
         style: theme.textTheme.titleMedium,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(
-        // Cancelada aparece **em palavra**, nunca só em cor.
-        activity.isCanceled
-            ? '${Fmt.dayMonth(activity.date)} · ${activity.points} '
-                  '${S.pointsShort} · ${S.canceled}'
-            : '${Fmt.dayMonth(activity.date)} · '
-                  '${S.activitySubtitle(activity.points, activity.attendanceCount)}',
-        style: theme.textTheme.bodySmall,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            // Cancelada aparece **em palavra**, nunca só em cor.
+            activity.isCanceled
+                ? '${Fmt.dayMonth(activity.date)} · ${activity.points} '
+                      '${S.pointsShort} · ${S.canceled}'
+                : '${Fmt.dayMonth(activity.date)} · '
+                      '${S.activitySubtitle(activity.points, activity.attendanceCount)}',
+            style: theme.textTheme.bodySmall,
+          ),
+          // A terceira linha: observação, ou a causa global quando não há
+          // observação. Entrou porque os antigos avulsos passaram a viver nesta
+          // lista, e o nome deles é o nome do tipo — 'Trazer associado novo'
+          // repetido em todo lançamento daquele tipo. Sem a observação as linhas
+          // ficam indistinguíveis, e era exatamente para isso que a lista de
+          // conferência de avulsos a mostrava. Uma linha só, truncada: a
+          // observação pode ser longa, e a lista é de relance.
+          if (_secondLine case final second?)
+            Text(
+              second,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
       ),
       trailing: PopupMenuButton<String>(
         key: ActivitiesKeys.menu(activity.id),
+        // Sem item de presença: marcar presença **é** editar a participação, no
+        // mesmo formulário em que ela foi lançada. Dois itens de menu levando à
+        // mesma tela só fariam o secretário escolher entre sinônimos.
         onSelected: (value) => switch (value) {
-          'attendance' => context.go(Routes.toAttendance(activity.id)),
           'edit' => context.go(Routes.toEditActivity(activity.id)),
           _ => _cancel(context, ref),
         },
         itemBuilder: (context) => [
-          PopupMenuItem(
-            key: ActivitiesKeys.menuAttendance(activity.id),
-            value: 'attendance',
-            child: const Text(S.takeAttendance),
-          ),
           PopupMenuItem(
             key: ActivitiesKeys.menuEdit(activity.id),
             value: 'edit',

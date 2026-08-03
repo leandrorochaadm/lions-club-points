@@ -5,10 +5,22 @@
 /// pelo código.
 ///
 /// Vocabulário obrigatório — sem sinônimos:
-/// associado (nunca sócio/membro), atividade (nunca evento como termo geral),
-/// participação (nunca frequência), pontos avulsos (nunca bônus),
-/// ano leonístico (nunca temporada/exercício), tabela de pontos (nunca
-/// regulamento), associado mais atuante (nunca campeão/vencedor).
+/// associado (nunca sócio/membro), **participação** (nunca atividade, evento
+/// como termo geral, ou frequência), tipo de participação (nunca tipo de
+/// atividade nem motivo de pontos), ano leonístico (nunca temporada/exercício),
+/// tabela de pontos (nunca regulamento), associado mais atuante (nunca
+/// campeão/vencedor).
+///
+/// "Pontos avulsos" **saiu do vocabulário**: o termo deixou de existir no
+/// domínio quando o lançamento avulso passou a ser uma participação de um só
+/// associado. Não há sinônimo a proibir, porque não há mais conceito.
+///
+/// **"Participação" serve a dois sentidos, e é intencional:** o evento que o
+/// clube lançou ("as participações do ano") e a contagem de quem esteve nele
+/// ("38 participações"). O clube já fala assim, e inventar um segundo termo para
+/// desambiguar criaria um vocabulário que ninguém usa. Onde o número apareceria
+/// ao lado da palavra e o resultado ficaria estranho, o texto muda de forma em
+/// vez de mudar de termo — ver [activitiesCount].
 ///
 /// Tom: frases curtas, voz ativa, sem jargão de software. Nada de "usuário",
 /// "registro", "sistema indisponível", "sincronizar". Nada de emoji.
@@ -37,8 +49,14 @@ abstract final class S {
   /// '120 pontos' na forma longa; usada no extrato e no texto compartilhado.
   static String pointsLabel(int value) => value == 1 ? '1 ponto' : '$value pontos';
 
-  /// '12 atividades'.
-  static String activitiesCount(int count) => count == 1 ? '1 atividade' : '$count atividades';
+  /// '33 no ano' — a contagem de participações do ano.
+  ///
+  /// **Não diz "participações", de propósito.** Ela aparece no subtítulo ao lado
+  /// do ano ("2026-2027 · 33 no ano"), e "33 participações" ali seria lido como a
+  /// contagem de presenças, que é outro número — o mesmo termo serve aos dois
+  /// sentidos, e neste ponto os dois cabem. Omitir o substantivo resolve sem
+  /// inventar palavra nova: o contexto é a lista de participações.
+  static String activitiesCount(int count) => count == 1 ? '1 no ano' : '$count no ano';
 
   /// '5 associados'.
   static String membersCount(int count) => count == 1 ? '1 associado' : '$count associados';
@@ -85,9 +103,9 @@ abstract final class S {
 
   /// Ranking sem nenhuma linha.
   ///
-  /// O título fala de **associado**, não de atividade: a lista traz todos os
+  /// O título fala de **associado**, não de participação: a lista traz todos os
   /// elegíveis, inclusive quem tem zero, então ela só fica vazia quando não há
-  /// quem concorra — nunca por falta de atividade. Para o ano sem atividade
+  /// quem concorra — nunca por falta de participação. Para o ano sem participação
   /// lançada existe outro aviso, [yearWithoutActivity].
   static const String rankingEmptyTitle = 'Nenhum associado concorrendo';
 
@@ -97,7 +115,7 @@ abstract final class S {
       'o secretário do ano não concorrem.';
 
   /// Dica para o visitante do endereço público, que não tem o que cadastrar.
-  /// Mandá-lo lançar atividade seria pedir o que ele não pode fazer.
+  /// Mandá-lo lançar participação seria pedir o que ele não pode fazer.
   static const String rankingEmptyHintPublic = 'Assim que o clube cadastrar os associados, eles aparecem aqui.';
   static const String yearSelectorLabel = 'Ano leonístico';
 
@@ -127,19 +145,22 @@ abstract final class S {
   static const String clubNotFoundTitle = 'Clube não encontrado';
   static const String clubNotFoundHint = 'Confira o endereço com quem enviou o link.';
 
-  /// Ano leonístico sem nenhuma atividade lançada.
+  /// Ano leonístico sem nenhuma participação lançada.
   ///
   /// Sem este aviso, abrir um ano vazio devolve a lista inteira do clube
   /// zerada — o que parece apuração errada, não ano sem movimento.
-  static String yearWithoutActivity(String year) => 'Não há atividades no ano $year.';
-  static const String availableYears = 'Anos com atividade lançada:';
+  static String yearWithoutActivity(String year) => 'Não há participações no ano $year.';
+  static const String availableYears = 'Anos com participação lançada:';
 
   /// Nem sequer há outro ano a oferecer — clube que nunca lançou nada.
-  static const String noYearWithActivity = 'Este clube ainda não lançou nenhuma atividade.';
+  static const String noYearWithActivity = 'Este clube ainda não lançou nenhuma participação.';
 
   // ── Tela 2 — Tabela de pontos ────────────────────────────────────────────
-  static const String activitiesGroup = 'ATIVIDADES';
-  static const String otherContributionsGroup = 'OUTRAS CONTRIBUIÇÕES';
+  //
+  // Os dois cabeçalhos de grupo — 'ATIVIDADES' e 'OUTRAS CONTRIBUIÇÕES' — saíram
+  // com o catálogo único. Eles separavam tipos de motivos, e o associado que lê a
+  // tabela nunca precisou saber em qual metade um item estava: ele precisa saber
+  // quanto vale.
   static const String pointsTableFootnote = 'Presença conta cheia, mesmo chegando atrasado.';
 
   // ── Tela 3 — Extrato ─────────────────────────────────────────────────────
@@ -318,20 +339,19 @@ abstract final class S {
   /// '48 ativos · 2 fora da disputa'
   static String membersSummary(int active, int inactive) => '$active ativos · $inactive fora da disputa';
 
-  // ── Tela 9 — Atividades ──────────────────────────────────────────────────
-  static const String activitiesTitle = 'Atividades';
-  static const String newActivity = 'Nova atividade';
-  static const String activityName = 'Nome da atividade';
-  static const String activityType = 'Tipo de atividade';
+  // ── Tela 12 — Participações do ano ───────────────────────────────────────
+  static const String activitiesTitle = 'Participações';
+  static const String newActivity = 'Nova participação';
+  static const String activityName = 'Nome';
+  static const String activityType = 'Tipo';
   static const String date = 'Data';
   static const String activityPoints = 'Pontos';
-  static const String takeAttendance = 'Marcar presença';
-  static const String cancelActivity = 'Cancelar atividade';
+  static const String cancelActivity = 'Cancelar participação';
   static const String canceled = 'CANCELADA';
-  static const String activitiesEmptyTitle = 'Nenhuma atividade neste ano';
-  static const String activitiesEmptyHint = 'Cadastre as reuniões que já aconteceram para o ranking ficar completo.';
+  static const String activitiesEmptyTitle = 'Nenhuma participação neste ano';
+  static const String activitiesEmptyHint = 'Lance as reuniões que já aconteceram para o ranking ficar completo.';
   static const String confirmCancelActivity = 'Sim, cancelar';
-  static const String cancelKeepsHistory = 'A atividade continua no histórico.';
+  static const String cancelKeepsHistory = 'A participação continua no histórico.';
 
   /// Título do diálogo de cancelamento.
   static String cancelActivityQuestion(String name) => 'Cancelar "$name"?';
@@ -341,55 +361,65 @@ abstract final class S {
       '${membersCount(members)} ${members == 1 ? 'vai' : 'vão'} perder '
       '$points pontos cada.';
 
-  /// '10 pts · 38 presentes'
-  static String activitySubtitle(int points, int present) => '$points $pointsShort · $present presentes';
+  /// '38 participantes · 10 pts'
+  ///
+  /// Ordem invertida em relação à versão anterior: com os antigos avulsos na
+  /// mesma lista, o número de participantes é o que distingue as linhas de
+  /// relance — 1 participante é o lançamento individual, 38 é a reunião.
+  static String activitySubtitle(int points, int present) => '${participantsCount(present)} · $points $pointsShort';
 
-  // ── Tela 10 — Marcar presença ────────────────────────────────────────────
+  /// '38 participantes', '1 participante'
+  static String participantsCount(int count) => count == 1 ? '1 participante' : '$count participantes';
+
+  // ── Tela 10 — Formulário de participação ─────────────────────────────────
+  //
+  // Uma tela para lançar, editar e marcar presença. Absorveu 'Marcar presença' e
+  // 'Novo lançamento avulso', que eram três telas para o mesmo ato.
   static const String markAll = 'Marcar todos';
   static const String unmarkAll = 'Desmarcar';
-  static const String saveAttendance = 'Salvar presença';
-  static const String attendanceSaved = 'Presença salva.';
+  static const String saveActivity = 'Salvar participação';
+  static const String activitySaved = 'Participação salva.';
+  static const String participants = 'PARTICIPANTES';
+  static const String activityNote = 'O que aconteceu?';
+  static const String optionalField = '(opcional)';
+  static const String globalCause = 'Causa global';
+  static const String globalCauseNone = 'Nenhuma';
 
-  /// '38 de 50 presentes' — conferência rápida com a sala.
-  static String attendanceCounter(int present, int total) => '$present de $total presentes';
+  /// Aviso da seção de participantes quando o clube não tem associado nenhum.
+  ///
+  /// O envio **continua habilitado**: lançar a participação sem ninguém marcado é
+  /// estado válido, e é o fluxo de duas etapas que o clube já usa. Barrar aqui
+  /// obrigaria a cadastrar cinquenta associados antes da primeira reunião.
+  static const String noMembersToMark = 'Nenhum associado cadastrado.';
+  static const String goToMembers = 'Cadastrar associados';
 
-  // ── Tela 11 — Pontos avulsos ─────────────────────────────────────────────
-  static const String bonusTitle = 'Pontos avulsos';
-  static const String newBonusEntry = 'Novo lançamento avulso';
-  static const String bonusReason = 'Motivo';
-  static const String bonusNote = 'O que aconteceu?';
-  static const String bonusNoteRequired = '(obrigatório)';
-  static const String bonusNoteMissing = 'Escreva o que aconteceu.';
-  static const String bonusRecipients = 'Para quem';
-  static const String selectAll = 'Marcar todos';
-  static const String clearSelection = 'Desmarcar todos';
-  static const String submitBonus = 'Lançar';
-  static const String bonusNoRecipients = 'Escolha pelo menos um associado.';
-  static const String bonusEmptyTitle = 'Nenhum lançamento avulso neste ano';
-  static const String bonusEmptyHint =
-      'Use os pontos avulsos para reconhecer quem contribui fora das '
-      'atividades.';
-
-  /// 'Vale 20 pontos (fixo)' — deixa claro que o campo não é editável.
-  static String bonusFixedValue(int points) => 'Vale $points pontos (fixo)';
-
-  /// '1 selecionado'
-  static String selectedCount(int count) => count == 1 ? '1 selecionado' : '$count selecionados';
+  /// '38 de 50 marcados' — conferência rápida com a sala.
+  static String participantsCounter(int marked, int total) => '$marked de $total marcados';
 
   /// 'por Secretário, 03/09'
   static String byAuthorOn(String author, String date) => 'por $author, $date';
 
-  /// '7 lançamentos'
-  static String bonusCount(int count) => count == 1 ? '1 lançamento' : '$count lançamentos';
-
-  // ── Tela 12 — Tipos de atividade e motivos ───────────────────────────────
-  static const String activityTypesTitle = 'Tipos de atividade';
-  static const String bonusReasonsTitle = 'Motivos de pontos avulsos';
+  // ── Tela 11 — Tipos de participação ──────────────────────────────────────
+  //
+  // Um catálogo, uma tela. Eram duas — tipos de atividade e motivos de pontos
+  // avulsos —, gêmeas e mantidas em paralelo.
+  static const String activityTypesTitle = 'Tipos de participação';
+  static const String newActivityType = 'Novo tipo de participação';
   static const String defaultPoints = 'Valor padrão';
-  static const String activityTypesFootnote = 'Alterar o valor não muda as atividades já lançadas.';
-  static const String bonusReasonsFootnote = 'Alterar o valor não muda os lançamentos já feitos.';
+  static const String activityTypesFootnote = 'Alterar o valor não muda as participações já lançadas.';
   static const String archive = 'Deixar de oferecer';
   static const String archived = 'não é mais oferecido';
+  static const String typeDescription = 'Descrição';
+  static const String typeDescriptionHint = 'Aparece na tabela de pontos pública. Até 128 caracteres.';
+
+  /// Motivo do botão de adicionar desabilitado, visível **antes** do toque.
+  ///
+  /// Mesma regra que o ano encerrado segue: descobrir o teto depois de digitar
+  /// nome, descrição e pontos é fazer o trabalho duas vezes.
+  static const String activityTypeLimitReached =
+      'O clube já tem 20 tipos. Deixe de oferecer algum antes de criar outro.';
+  static const String catalogEmptyTitle = 'Nenhum tipo cadastrado ainda';
+  static const String catalogEmptyHint = 'Cadastre o primeiro para começar a pontuar.';
 
   // ── Tela 13 — Quem tem acesso ────────────────────────────────────────────
   static const String accessTitle = 'Quem tem acesso';

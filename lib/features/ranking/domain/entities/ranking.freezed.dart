@@ -287,7 +287,7 @@ as int,
 /// @nodoc
 mixin _$Ranking {
 
- LionsYear get year; List<RankingEntry> get entries; YearStatus get status;/// Houve alguma atividade lançada neste ano leonístico.
+ LionsYear get year; List<RankingEntry> get entries; YearStatus get status;/// Houve alguma participação lançada neste ano leonístico.
 ///
 /// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
 /// defeito que este campo corrige. Um clube com quarenta associados num
@@ -510,7 +510,7 @@ class _Ranking extends Ranking {
 }
 
 @override final  YearStatus status;
-/// Houve alguma atividade lançada neste ano leonístico.
+/// Houve alguma participação lançada neste ano leonístico.
 ///
 /// **Não é o mesmo que [entries] vazio**, e confundir as duas coisas foi o
 /// defeito que este campo corrige. Um clube com quarenta associados num

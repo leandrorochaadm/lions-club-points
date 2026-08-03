@@ -46,14 +46,17 @@ abstract final class Routes {
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
   static const String memberStatement = '/clube/associados/:id';
-  static const String activities = '/clube/atividades';
-  static const String newActivity = '/clube/atividades/nova';
-  static const String editActivity = '/clube/atividades/:id/editar';
-  static const String attendance = '/clube/atividades/:id/presenca';
-  static const String bonusEntries = '/clube/avulsos';
-  static const String newBonusEntry = '/clube/avulsos/novo';
-  static const String activityTypes = '/clube/tipos-atividade';
-  static const String bonusReasons = '/clube/motivos';
+  // As constantes Dart seguem `activity`, e os caminhos, `participacoes`: o
+  // glossário do projeto mapeia Participação→`Activity`, e a interface é em
+  // português. Não é divergência — é a mesma tradução que `Club`/`clube` e
+  // `Member`/`associados` já seguem em todo o arquivo.
+  static const String activities = '/clube/participacoes';
+  static const String newActivity = '/clube/participacoes/nova';
+
+  /// Uma rota para editar **e** marcar presença. A tela de presença deixou de
+  /// existir como destino próprio: corrigir a chamada é editar a participação.
+  static const String editActivity = '/clube/participacoes/:id/editar';
+  static const String activityTypes = '/clube/tipos-participacao';
   static const String accesses = '/clube/acessos';
   static const String closeYear = '/clube/encerrar-ano';
 
@@ -76,9 +79,7 @@ abstract final class Routes {
 
   static String toMemberStatement(String memberId) => '/clube/associados/$memberId';
 
-  static String toAttendance(String activityId) => '/clube/atividades/$activityId/presenca';
-
-  static String toEditActivity(String activityId) => '/clube/atividades/$activityId/editar';
+  static String toEditActivity(String activityId) => '/clube/participacoes/$activityId/editar';
 
   static String toAdminClub(String clubId) => '/admin/clube/$clubId';
 
@@ -148,11 +149,7 @@ abstract final class Routes {
     activities,
     newActivity,
     editActivity,
-    attendance,
-    bonusEntries,
-    newBonusEntry,
     activityTypes,
-    bonusReasons,
     accesses,
     closeYear,
     adminClub,

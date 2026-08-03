@@ -5,8 +5,11 @@ import 'package:lions_club_points/features/activities/data/datasources/activity_
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/create_activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -23,6 +26,16 @@ ActivityTypeRepository activityTypeRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 ActivityRepository activityRepository(Ref ref) => ActivityRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
+@Riverpod(keepAlive: true)
+GlobalCauseRepository globalCauseRepository(Ref ref) =>
+    GlobalCauseRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
+
+@riverpod
+CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(activityTypeRepositoryProvider));
+
+@riverpod
+SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));
+
 @riverpod
 StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
   ref.watch(activityTypeRepositoryProvider),
@@ -32,7 +45,7 @@ StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
 @riverpod
 CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));
 
-/// Tipos oferecidos — os que aparecem no cadastro de uma atividade nova.
+/// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 @riverpod
 Future<List<ActivityType>> offeredActivityTypes(Ref ref, String clubId) =>
     ref.watch(activityTypeRepositoryProvider).list(clubId).unwrap();
@@ -43,6 +56,15 @@ Future<List<ActivityType>> offeredActivityTypes(Ref ref, String clubId) =>
 Future<List<ActivityType>> allActivityTypes(Ref ref, String clubId) =>
     ref.watch(activityTypeRepositoryProvider).list(clubId, onlyOffered: false).unwrap();
 
+/// As oito causas globais do Lions.
+///
+/// `keepAlive` porque a lista é global e imutável na prática: recarregá-la a cada
+/// abertura do formulário seria uma consulta por lançamento, sempre com a mesma
+/// resposta. Repasse puro do repositório — sem decisão nem composição, o provider
+/// fala com ele direto, como o guia de convenções permite.
+@Riverpod(keepAlive: true)
+Future<List<GlobalCause>> globalCauses(Ref ref) => ref.watch(globalCauseRepositoryProvider).list().unwrap();
+
 @riverpod
 Future<List<Activity>> clubActivities(Ref ref, String clubId, LionsYear year) =>
     ref.watch(activityRepositoryProvider).listByYear(clubId, year).unwrap();
@@ -51,8 +73,8 @@ Future<List<Activity>> clubActivities(Ref ref, String clubId, LionsYear year) =>
 Future<Activity> activityById(Ref ref, String activityId) =>
     ref.watch(activityRepositoryProvider).byId(activityId).unwrap();
 
-/// Quem já está marcado como presente. Semeia a tela de presença **uma vez**;
-/// dali em diante o dono do estado é o formulário.
+/// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
+/// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 @riverpod
 Future<Set<String>> activityAttendance(Ref ref, String activityId) =>
     ref.watch(activityRepositoryProvider).attendanceOf(activityId).unwrap();

@@ -46,7 +46,7 @@ class RankingTitle extends StatelessWidget {
   }
 }
 
-/// Seletor de ano. Oferece **apenas** os anos com atividade lançada.
+/// Seletor de ano. Oferece **apenas** os anos com participação lançada.
 class YearSelector extends StatelessWidget {
   const YearSelector({
     required this.years,

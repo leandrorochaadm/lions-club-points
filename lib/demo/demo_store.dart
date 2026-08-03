@@ -2,8 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_entry.dart';
-import 'package:lions_club_points/features/bonus/domain/entities/bonus_reason.dart';
+import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
@@ -23,6 +22,23 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 /// linhas e responde consultas. As decisões continuam onde estavam — quem
 /// transforma pontuação em posição é `Ranking.from`, quem deriva o ano é
 /// `LionsYear.fromDate`. O que existe aqui de "regra" é apenas o que a consulta
+/// As oito causas globais do Lions Clubs International.
+///
+/// **Os mesmos nomes e a mesma ordem do banco** (`global_cause`, semeada em
+/// `0001_schema.sql`). O demo existe para mostrar o aplicativo real; uma lista
+/// diferente aqui é uma mentira barata que custa caro na primeira demonstração à
+/// diretoria, quando alguém procura "Visão" e não encontra.
+final List<GlobalCause> demoGlobalCauses = [
+  const GlobalCause(id: 'causa-1', name: 'Câncer Infantil'),
+  const GlobalCause(id: 'causa-2', name: 'Diabetes'),
+  const GlobalCause(id: 'causa-3', name: 'Esforços Humanitários'),
+  const GlobalCause(id: 'causa-4', name: 'Fome'),
+  const GlobalCause(id: 'causa-5', name: 'Juventude'),
+  const GlobalCause(id: 'causa-6', name: 'Meio Ambiente'),
+  const GlobalCause(id: 'causa-7', name: 'Socorro em Catástrofes'),
+  const GlobalCause(id: 'causa-8', name: 'Visão'),
+];
+
 /// ao Postgres também faria: filtrar quem concorre e somar as linhas.
 class DemoStore {
   DemoStore._(this.club);
@@ -56,8 +72,6 @@ class DemoStore {
   final List<Member> members = [];
   final List<ActivityType> activityTypes = [];
   final List<Activity> activities = [];
-  final List<BonusReason> bonusReasons = [];
-  final List<BonusEntry> bonusEntries = [];
   final List<ClubAccess> accesses = [];
 
   /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz
@@ -146,19 +160,12 @@ class DemoStore {
           .toList()
         ..sort((a, b) => b.date.compareTo(a.date));
 
-  List<BonusEntry> bonusEntriesOfYear(LionsYear year) =>
-      bonusEntries.where((entry) => entry.lionsYear == year).toList()..sort((a, b) => b.date.compareTo(a.date));
-
   YearStatus statusOf(LionsYear year) => yearStatuses[year.startYear] ?? YearStatus.open(year);
 
-  /// Anos com atividade lançada — os únicos que o filtro oferece.
-  List<LionsYear> yearsWithActivity() {
-    final years = {
-      for (final activity in activities) activity.lionsYear.startYear,
-      for (final entry in bonusEntries) entry.lionsYear.startYear,
-    }.map(LionsYear.new).toList()..sort((a, b) => b.compareTo(a));
-    return years;
-  }
+  /// Anos com participação lançada — os únicos que o filtro oferece.
+  List<LionsYear> yearsWithActivity() =>
+      {for (final activity in activities) activity.lionsYear.startYear}.map(LionsYear.new).toList()
+        ..sort((a, b) => b.compareTo(a));
 
   /// Pontuações apuradas do ano: quem concorre e quanto somou.
   ///
@@ -194,7 +201,12 @@ class DemoStore {
     );
   }
 
-  /// Presenças em atividades que ainda valem, mais os lançamentos avulsos.
+  /// Presenças em participações que ainda valem.
+  ///
+  /// **Uma fonte, e não duas.** Havia um segundo laço aqui, sobre os lançamentos
+  /// avulsos, e ele era a prova em miniatura de que as duas tabelas eram a mesma
+  /// coisa: as duas metades produziam a mesma `StatementEntry`, diferindo só no
+  /// `kind` — que existia justamente para dizer de qual laço a linha tinha saído.
   List<StatementEntry> _entriesOf(String memberId, LionsYear year) => [
     for (final activity in activities)
       if (activity.lionsYear == year &&
@@ -202,18 +214,10 @@ class DemoStore {
           (attendance[activity.id] ?? const <String>{}).contains(memberId))
         StatementEntry(
           date: activity.date,
-          kind: ParticipationKind.attendance,
           label: activity.name,
           points: activity.points,
-        ),
-    for (final entry in bonusEntries)
-      if (entry.lionsYear == year && entry.memberId == memberId)
-        StatementEntry(
-          date: entry.date,
-          kind: ParticipationKind.bonus,
-          label: entry.reasonName,
-          points: entry.points,
-          note: entry.note,
+          note: activity.note,
+          cause: activity.globalCauseName,
         ),
   ];
 
@@ -278,23 +282,84 @@ class DemoStore {
       ),
     ]);
 
-    for (final (name, points) in const [
-      ('Reunião ordinária', 10),
-      ('Evento', 20),
-      ('Campanha', 15),
-      ('Reunião de diretoria', 5),
+    // **Treze tipos, três vagas abaixo do teto de 20.** O número é escolhido: o
+    // demo precisa mostrar a tela de catálogo cheia — com rolagem, com descrições
+    // de comprimentos diferentes — sem esconder o botão de adicionar, que é o que
+    // se quer demonstrar. Os quatro últimos eram *motivos de pontos avulsos*
+    // antes da unificação, e entram aqui sem distinção nenhuma: era o que a
+    // refatoração afirmava, e o demo é onde isso se vê.
+    for (final (name, description, points) in const [
+      (
+        'Reunião ordinária',
+        'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.',
+        10,
+      ),
+      ('Evento', 'Evento aberto promovido pelo clube.', 20),
+      (
+        'Campanha comunitária',
+        'Campanha ou ação em prol da comunidade, organizada pelo clube.',
+        30,
+      ),
+      ('Reunião de diretoria', 'Reunião da diretoria do clube.', 5),
+      (
+        'Divulgação do Lions',
+        'Divulgou o Lions em espaço público: feira, escola, praça.',
+        15,
+      ),
+      (
+        'Captação de recursos',
+        'Conseguiu dinheiro, insumos, produtos ou patrocínio para o clube.',
+        25,
+      ),
+      (
+        'Representação do clube',
+        'Representou o clube em solenidade, visita ou convite externo.',
+        10,
+      ),
+      (
+        'Ministrou palestra em escola',
+        'Levou o Lions a uma escola como palestrante.',
+        20,
+      ),
+      (
+        'Doação de sangue',
+        'Doou sangue em campanha do clube ou por conta própria.',
+        15,
+      ),
+      (
+        'Coordenação de comissão',
+        'Coordenou uma comissão do clube no ano leonístico.',
+        25,
+      ),
+      (
+        'Formação leonística',
+        'Concluiu curso, seminário ou capacitação do Lions.',
+        20,
+      ),
+      (
+        'Padrinho de novo associado',
+        'Indicou um associado que efetivou o ingresso no clube.',
+        30,
+      ),
+      (
+        'Cedeu bem ou serviço próprio',
+        'Cedeu veículo, espaço, equipamento ou transporte ao clube.',
+        10,
+      ),
     ]) {
       activityTypes.add(
         ActivityType(
           id: nextId('tipo'),
           clubId: club.id,
           name: name,
+          description: description,
           defaultPoints: points,
         ),
       );
     }
-    // Tipo que o clube deixou de oferecer: some dos cadastros novos, continua
-    // nas atividades passadas.
+    // Tipo que o clube deixou de oferecer: some dos lançamentos novos, continua
+    // nas participações passadas. Sem descrição, de propósito — a tela precisa
+    // ficar boa na linha que não tem a segunda linha.
     activityTypes.add(
       ActivityType(
         id: nextId('tipo'),
@@ -304,22 +369,6 @@ class DemoStore {
         archivedAt: DateTime(previous.startYear, 9, 3),
       ),
     );
-
-    for (final (name, points) in const [
-      ('Doação de sangue', 15),
-      ('Palestra em escola', 20),
-      ('Coordenação de comissão', 25),
-      ('Representação do clube', 10),
-    ]) {
-      bonusReasons.add(
-        BonusReason(
-          id: nextId('motivo'),
-          clubId: club.id,
-          name: name,
-          defaultPoints: points,
-        ),
-      );
-    }
 
     _seedYear(current, monthsFrom: 7, count: 6);
     // No máximo 12: `monthsFrom + i` passa de 12 e o `DateTime` rola para o ano
@@ -366,24 +415,33 @@ class DemoStore {
       };
     }
 
+    // **Participações de um só associado** — o que antes era lançamento avulso.
+    // Continuam na massa porque são o caso extremo do formulário unificado: um
+    // participante marcado entre dez, com observação e causa global. É por elas
+    // que se vê se a tela ficou boa para os dois usos, ou só para marcar a
+    // reunião cheia.
     for (var i = 0; i < 5; i++) {
-      final reason = bonusReasons[i % bonusReasons.length];
+      // Os tipos individuais são os quatro últimos do catálogo — os que antes
+      // eram motivos. `length - 5` deixa de fora o arquivado, que fecha a lista.
+      final type = activityTypes[activityTypes.length - 5 + (i % 4)];
       final member = members[(i * 2 + 3) % (members.length - 1)];
-      bonusEntries.add(
-        BonusEntry(
-          id: nextId('avulso'),
-          clubId: club.id,
-          bonusReasonId: reason.id,
-          reasonName: reason.name,
-          memberId: member.id,
-          memberName: member.fullName,
-          date: DateTime(year.startYear, monthsFrom + i * 2, 12),
-          points: reason.defaultPoints,
-          note: 'Lançado a partir da ata da reunião.',
-          createdByName: 'Marta Nogueira',
-          createdAt: DateTime(year.startYear, monthsFrom + i * 2, 12),
-        ),
+      final date = DateTime(year.startYear, monthsFrom + i * 2, 12);
+      final activity = Activity(
+        id: nextId('participacao'),
+        clubId: club.id,
+        activityTypeId: type.id,
+        typeName: type.name,
+        name: type.name,
+        date: date,
+        points: type.defaultPoints,
+        note: 'Lançado a partir da ata da reunião.',
+        // Causa em parte delas, não em todas: a tela e o extrato têm de ficar
+        // bons **com e sem** — e sem é o caso mais comum.
+        globalCauseId: i.isEven ? demoGlobalCauses[i % demoGlobalCauses.length].id : null,
+        globalCauseName: i.isEven ? demoGlobalCauses[i % demoGlobalCauses.length].name : null,
       );
+      activities.add(activity);
+      attendance[activity.id] = {member.id};
     }
   }
 
