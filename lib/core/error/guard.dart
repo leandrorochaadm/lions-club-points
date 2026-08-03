@@ -54,6 +54,7 @@ Failure _toFailure(
   ClubBlockedException() => const ClubBlocked(),
   DuplicateException(:final field) =>
     onDuplicate?.call(field) ?? Duplicate('Este dado já está cadastrado.', field: field),
+  ActivityTypeLimitException() => const ActivityTypeLimitReached(),
   NetworkException() => const NetworkFailure(),
   ValidationException(:final field) => ValidationFailure(
     'Confira os dados informados.',

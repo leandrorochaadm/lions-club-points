@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 /// - `P0005` — número já usado por outra conta
 /// - `P0006` — convite que não serve
 /// - `P0007` — alvo inexistente numa operação do administrador da plataforma
+/// - `P0008` — teto de tipos de participação do clube
 AppException mapSupabaseError(Object error) {
   if (error is AppException) return error;
 
@@ -49,6 +50,14 @@ AppException mapSupabaseError(Object error) {
       // faria qualquer exceção não classificada do banco — presente e futura —
       // afirmar "não encontrado" sem base.
       'P0007' => NotFoundException(cause: error),
+      // Teto de tipos de participação, levantado pelo gatilho
+      // `activity_type_limit`. **Sem esta linha o gatilho seria inútil na
+      // prática:** `raise exception` com `errcode` próprio não casa com nenhum
+      // código conhecido, cai no `_byMessage` abaixo e vira
+      // `UnexpectedException` — que a tela mostra como "Não foi possível
+      // concluir. Tente de novo.". O secretário tentaria de novo, indefinidamente,
+      // sem nunca descobrir que existe um teto.
+      'P0008' => ActivityTypeLimitException(cause: error),
       // RLS recusou a operação.
       '42501' || 'PGRST301' => PermissionDeniedException(cause: error),
       _ => _byMessage(error, error.message),

@@ -41,6 +41,18 @@ class DuplicateException extends AppException {
   final String? field;
 }
 
+/// O clube já tem o número máximo de tipos de participação oferecidos.
+///
+/// Vem do código `P0008`, levantado pelo gatilho `activity_type_limit`. Tem
+/// exceção própria, e não uma [ValidationException] genérica, porque a recusa
+/// não é sobre o dado digitado: o nome está certo, os pontos estão certos, e
+/// mandar "confira os dados informados" faria o secretário revisar um formulário
+/// que não tem defeito. O que ele precisa saber é que há um teto, e que a saída
+/// é deixar de oferecer algum tipo antes de criar outro.
+class ActivityTypeLimitException extends AppException {
+  const ActivityTypeLimitException({super.cause});
+}
+
 /// Falha de rede: sem conexão, tempo esgotado ou servidor fora do ar.
 class NetworkException extends AppException {
   const NetworkException({super.cause});

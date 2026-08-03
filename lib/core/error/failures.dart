@@ -94,6 +94,36 @@ class Duplicate extends Failure with FieldFailure {
   final String? field;
 }
 
+/// O clube alcançou o teto de tipos de participação oferecidos.
+///
+/// Aponta o campo `name` para a `SubmitBar` destacar o formulário de criação em
+/// vez de exibir faixa genérica — o teto é sobre criar mais um, e é ali que o
+/// secretário está olhando.
+///
+/// O teto existe para a tabela de pontos continuar legível: quarenta tipos
+/// deixam de ser uma tabela e viram um catálogo que ninguém lê. Conta só os
+/// oferecidos, e é por isso que a mensagem fala em **deixar de oferecer** — e
+/// não em apagar, que o histórico não permite.
+///
+/// **A mensagem não cita o número, de propósito.** Ela é escrita nos dois
+/// caminhos da mesma recusa — o usecase, que recusa antes de ir ao banco, e o
+/// `guard`, que traduz o `P0008` do gatilho —, e o `guard` mora em `core/`, que
+/// não pode importar `features/`. Passar o número por aqui exigiria essa
+/// inversão de dependência, ou duas redações para desencontrar. Quem mostra o
+/// teto em número é a tela do catálogo, que já conta os oferecidos para
+/// desabilitar o botão.
+class ActivityTypeLimitReached extends Failure with FieldFailure {
+  const ActivityTypeLimitReached();
+
+  @override
+  String? get field => 'name';
+
+  @override
+  String get message =>
+      'O clube já tem o número máximo de tipos de participação. '
+      'Deixe de oferecer algum antes de criar outro.';
+}
+
 /// Sem conexão, tempo esgotado ou servidor indisponível.
 class NetworkFailure extends Failure {
   const NetworkFailure();
