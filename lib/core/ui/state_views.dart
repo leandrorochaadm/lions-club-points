@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/no_club_view.dart';
+import 'package:lions_club_points/core/ui/shimmer.dart';
 
 /// Estado **vazio**: explica por que está vazio e oferece a ação seguinte.
 ///
@@ -131,58 +132,85 @@ class ErrorView extends StatelessWidget {
 ///
 /// A tela não deve "pular" quando os dados chegam — por isso o esqueleto imita
 /// a altura da linha de lista real.
+///
+/// O esqueleto é percorrido por um [Shimmer]: parado, ele passa por tela
+/// travada. As larguras variam por linha porque oito pares idênticos leem como
+/// imagem congelada, e não como lista sendo preenchida.
 class ListSkeleton extends StatelessWidget {
   const ListSkeleton({this.rows = 8, super.key});
 
   final int rows;
 
+  /// Fração da largura útil de cada barra, ciclada pelo índice da linha.
+  static const List<(double, double)> _widths = [
+    (0.60, 0.38),
+    (0.72, 0.30),
+    (0.48, 0.42),
+    (0.66, 0.34),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.separated(
-      key: StateViewsKeys.listSkeleton,
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
-      itemCount: rows,
-      separatorBuilder: (_, _) => const Divider(),
-      itemBuilder: (_, _) => Semantics(
-        label: S.loading,
-        child: SizedBox(
-          height: AppTheme.listRowHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.screenPadding,
-              vertical: AppTheme.space12,
+    return Shimmer(
+      child: ListView.separated(
+        key: StateViewsKeys.listSkeleton,
+        padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+        itemCount: rows,
+        separatorBuilder: (_, _) => const Divider(),
+        itemBuilder: (_, index) {
+          final (wide, narrow) = _widths[index % _widths.length];
+          return Semantics(
+            label: S.loading,
+            child: SizedBox(
+              height: AppTheme.listRowHeight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.screenPadding,
+                  vertical: AppTheme.space12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _Bar(color: color, widthFactor: wide, height: 14),
+                    const SizedBox(height: AppTheme.space8),
+                    _Bar(color: color, widthFactor: narrow, height: 11),
+                  ],
+                ),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _Bar(color: color, width: 180, height: 14),
-                const SizedBox(height: AppTheme.space8),
-                _Bar(color: color, width: 120, height: 11),
-              ],
-            ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.color, required this.width, required this.height});
+  const _Bar({
+    required this.color,
+    required this.widthFactor,
+    required this.height,
+  });
 
   final Color color;
-  final double width;
+
+  /// Fração da largura disponível — não pixel fixo. Em 360 px a barra de 0,72
+  /// ocupa o mesmo tanto do olhar que em 640 px.
+  final double widthFactor;
   final double height;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    height: height,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(AppTheme.space4),
+  Widget build(BuildContext context) => FractionallySizedBox(
+    alignment: Alignment.centerLeft,
+    widthFactor: widthFactor,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppTheme.space4),
+      ),
     ),
   );
 }
