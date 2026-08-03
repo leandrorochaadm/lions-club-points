@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
@@ -26,6 +27,17 @@ class CreateActivityType {
     required int defaultPoints,
     String? description,
   }) async {
+    // A pontuação é conferida **antes** da leitura: recusar por causa dela não
+    // depende de saber quantos tipos o clube tem, e ir ao banco para descobrir o
+    // que já se sabe é uma viagem de rede desperdiçada.
+    if (!ActivityType.isValidPoints(defaultPoints)) {
+      return Future.value(
+        const Result<ActivityType>.failure(
+          ValidationFailure(S.pointsMustBePositive, field: 'points'),
+        ),
+      );
+    }
+
     // Lista **todos**, e não só os oferecidos: o teto conta os oferecidos, e a
     // contagem de quem sabe filtrar é do domínio (`countOffered`). Pedir a lista
     // já filtrada funcionaria hoje e quebraria no dia em que `onlyOffered`

@@ -46,6 +46,24 @@ abstract class ActivityType with _$ActivityType {
   /// deste aplicativo precisam respeitar do mesmo jeito.
   static const int maxOfferedPerClub = 20;
 
+  /// Menor pontuação que um tipo — e uma participação — pode valer.
+  ///
+  /// **Zero não é pontuação, é ausência dela.** Um tipo que vale zero apareceria
+  /// na tabela de pontos pública convidando o associado a participar de algo que
+  /// não conta, e um lançamento de zero ponto engorda a contagem de participações
+  /// sem somar nada — o que muda o desempate do ranking em favor de quem lançou
+  /// mais nadas. Negativo seria punição, e punir não está no regulamento do clube.
+  ///
+  /// O banco garante o mesmo, por `check (points > 0)` e
+  /// `check (default_points > 0)`. A duplicação é a de sempre: o banco é o
+  /// guardião, isto é a expressão em Dart — e é ela que permite a recusa chegar
+  /// com o campo apontado, em vez de virar "confira os dados informados".
+  static const int minPoints = 1;
+
+  /// `true` quando [points] é pontuação válida. A tela **pergunta** isto em vez
+  /// de comparar com zero por conta própria.
+  static bool isValidPoints(int points) => points >= minPoints;
+
   /// `true` quando o tipo ainda pode ser escolhido numa participação nova.
   bool get isOffered => archivedAt == null;
 

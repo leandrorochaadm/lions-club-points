@@ -1,4 +1,7 @@
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
 /// O que o formulário único envia num toque.
@@ -61,6 +64,15 @@ class SaveActivity {
   /// Devolve o id da participação salva — o formulário precisa dele para navegar
   /// para a edição depois de criar.
   Future<Result<String>> call(ActivityDraft draft) async {
+    // Zero não é pontuação, é ausência dela — e um lançamento de zero ponto
+    // engorda a contagem de participações sem somar nada, mudando o desempate do
+    // ranking. A regra mora em `ActivityType`; aqui ela é aplicada.
+    if (!ActivityType.isValidPoints(draft.points)) {
+      return const Result<String>.failure(
+        ValidationFailure(S.pointsMustBePositive, field: 'points'),
+      );
+    }
+
     final saved = draft.id == null
         ? await _repository.create(
             clubId: draft.clubId,

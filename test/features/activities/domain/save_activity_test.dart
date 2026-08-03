@@ -233,6 +233,26 @@ void main() {
     expect(repository.created, isNotNull);
   });
 
+  test('recusa participação com zero ponto, sem gravar nada', () async {
+    final repository = _FakeRepository();
+    final result = await SaveActivity(repository)(
+      ActivityDraft(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Reunião',
+        date: DateTime(2026, 9, 3),
+        points: 0,
+        participantIds: const {'m1'},
+      ),
+    );
+
+    final failure = (result as Failed<String>).failure;
+    expect(failure, isA<ValidationFailure>());
+    expect((failure as FieldFailure).field, 'points');
+    // Não chega ao repositório: nem a participação, nem a presença.
+    expect(repository.calls, isEmpty);
+  });
+
   test('apara os espaços do nome', () async {
     final repository = _FakeRepository();
     await SaveActivity(repository)(

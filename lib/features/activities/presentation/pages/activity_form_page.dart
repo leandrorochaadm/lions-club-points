@@ -330,7 +330,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               validator: (value) {
                 final parsed = int.tryParse((value ?? '').trim());
                 if (parsed == null) return S.requiredField;
-                if (parsed <= 0) return S.pointsMustBePositive;
+                // Pergunta ao domínio: quem define o mínimo é `ActivityType`.
+                if (!ActivityType.isValidPoints(parsed)) return S.pointsMustBePositive;
                 return null;
               },
             ),

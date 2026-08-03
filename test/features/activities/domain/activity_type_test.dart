@@ -53,6 +53,17 @@ void main() {
       expect(ActivityType.maxOfferedPerClub, 20);
     });
 
+    test('pontuação válida começa em 1: zero e negativo não são pontuação', () {
+      // Zero engordaria a contagem de participações sem somar nada, mudando o
+      // desempate do ranking em favor de quem lançou mais nadas. Negativo seria
+      // punição, e punir não está no regulamento do clube.
+      expect(ActivityType.minPoints, 1);
+      expect(ActivityType.isValidPoints(0), isFalse);
+      expect(ActivityType.isValidPoints(-5), isFalse);
+      expect(ActivityType.isValidPoints(1), isTrue);
+      expect(ActivityType.isValidPoints(10), isTrue);
+    });
+
     test('descrição é opcional', () {
       expect(_offered('a').description, isNull);
       expect(

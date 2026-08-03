@@ -174,6 +174,35 @@ void main() {
     expect(repository.created, isNull);
   });
 
+  test('recusa pontuação zero, sem ir ao banco', () async {
+    final repository = _FakeRepository();
+    final result = await CreateActivityType(repository)(
+      clubId: 'c1',
+      name: 'Nada vale',
+      defaultPoints: 0,
+    );
+
+    final failure = (result as Failed<ActivityType>).failure;
+    expect(failure, isA<ValidationFailure>());
+    expect((failure as FieldFailure).field, 'points');
+    // Nem a leitura acontece: recusar por causa da pontuação não depende de
+    // saber quantos tipos o clube tem.
+    expect(repository.lastOnlyOffered, isNull);
+    expect(repository.created, isNull);
+  });
+
+  test('recusa pontuação negativa', () async {
+    final repository = _FakeRepository();
+    final result = await CreateActivityType(repository)(
+      clubId: 'c1',
+      name: 'Punição',
+      defaultPoints: -10,
+    );
+
+    expect((result as Failed<ActivityType>).failure, isA<ValidationFailure>());
+    expect(repository.created, isNull);
+  });
+
   test('apara os espaços do nome', () async {
     final repository = _FakeRepository();
     await CreateActivityType(repository)(
