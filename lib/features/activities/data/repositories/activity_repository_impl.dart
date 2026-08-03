@@ -20,10 +20,16 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
     String clubId, {
     bool onlyOffered = true,
   }) => guard(
-    () async => (await _remote.listTypes(
-      clubId,
-      onlyOffered: onlyOffered,
-    )).map((model) => model.toEntity()).toList(),
+    // A ordem é aplicada pelo **domínio**. O `order('name')` da consulta continua
+    // lá e não é redundante: ele torna a ordem estável já na resposta do banco, e
+    // esta linha é o que a garante — mesmo que a colação do Postgres discorde do
+    // `compareTo` do Dart num nome que o clube digitou com acento ou minúscula.
+    () async => ActivityType.sortedByName(
+      (await _remote.listTypes(
+        clubId,
+        onlyOffered: onlyOffered,
+      )).map((model) => model.toEntity()),
+    ),
   );
 
   @override

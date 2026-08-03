@@ -157,8 +157,9 @@ create or replace trigger attendance_club_matches
 
 -- ── Tipos de participação padrão ────────────────────────────────────────────
 
--- Um clube recém-criado já tem os três tipos disponíveis: o secretário cadastra
--- a primeira participação sem precisar criar nenhum.
+-- Um clube recém-criado já tem dez tipos disponíveis: o secretário lança a
+-- primeira participação sem precisar criar nenhum, e a lista cobre o que um Lions
+-- Clube faz num ano — da reunião semanal à campanha comunitária.
 -- `security definer` é obrigatório aqui: o gatilho roda no cadastro do clube,
 -- quando o presidente ainda não tem vínculo de acesso e `current_club_id()` é
 -- nulo. Sem isso, a política de `activity_type` recusaria a inserção e o
@@ -170,14 +171,49 @@ security definer
 set search_path = public
 as $$
 begin
-  -- Três tipos, bem abaixo do teto de 20: o gatilho do limite não interfere.
+  -- **Dez tipos, e a escala não é arbitrária.**
+  --
+  -- Ela foi escolhida para que **ação extra pese mais que presença**: reunião vale
+  -- 5, e organizar uma campanha vale 60. A consequência é a que o clube quis — num
+  -- ano de 24 reuniões, quem só comparece soma ~155, e quem organiza duas campanhas
+  -- e uma captação soma ~260. A escala oposta (reunião 10, campanha 30) invertia
+  -- isso, e o prêmio de associado mais atuante ia para quem só aparece.
+  --
+  -- A taxa de câmbio, escrita para ser discutível: uma campanha vale 12 reuniões,
+  -- uma captação vale 10, trazer um associado vale 8. O clube muda qualquer valor na
+  -- tela de tipos, e nada aqui reescreve o que já foi lançado — a pontuação é
+  -- copiada para a participação no momento do lançamento.
+  --
+  -- **Os três primeiros nomes são fixos por contrato**, não por gosto: o documento
+  -- de requisitos promete que o clube nasce com Reunião ordinária, Evento e
+  -- Campanha, e o atalho "+ NOVA REUNIÃO" procura o tipo pelo nome exato
+  -- 'Reunião ordinária' (`StartQuickMeeting.defaultTypeName`). Renomeá-lo aqui faz
+  -- o atalho cair no primeiro tipo da lista, criando uma "reunião" com outro nome e
+  -- outra pontuação.
+  --
+  -- Dez, contra o teto de 20: sobram dez vagas para o clube criar as dele, e o
+  -- gatilho do limite não interfere.
   insert into activity_type (club_id, name, description, default_points) values
     (new.id, 'Reunião ordinária',
-     'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.', 10),
+     'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.', 5),
+    (new.id, 'Reunião de diretoria',
+     'Reunião da diretoria do clube.', 3),
     (new.id, 'Evento',
-     'Evento aberto promovido pelo clube.', 20),
-    (new.id, 'Campanha',
-     'Campanha ou ação em prol da comunidade.', 15);
+     'Evento do clube: jantar, bingo, confraternização, aniversário.', 15),
+    (new.id, 'Representação do clube',
+     'Representou o clube em visita a outro clube, solenidade, evento distrital ou convite externo.', 20),
+    (new.id, 'Divulgação do Lions',
+     'Divulgou o Lions em espaço público: feira, escola, praça. Conte onde, como e o impacto.', 30),
+    (new.id, 'Formação leonística',
+     'Concluiu curso, seminário ou capacitação do Lions.', 30),
+    (new.id, 'Trazer associado novo',
+     'Indicou um associado que efetivou o ingresso no clube.', 40),
+    (new.id, 'Iniciativa criativa',
+     'Algo criativo alinhado aos princípios e à missão do Lions. Conte onde, como e o impacto.', 40),
+    (new.id, 'Captação de recursos',
+     'Conseguiu dinheiro, insumos, produtos ou patrocínio para o clube. Conte onde, como e o impacto.', 50),
+    (new.id, 'Campanha comunitária',
+     'Criou, organizou e realizou campanha de caridade, voluntariado ou ação em prol da comunidade. Conte onde, como e o impacto.', 60);
   return new;
 end;
 $$;

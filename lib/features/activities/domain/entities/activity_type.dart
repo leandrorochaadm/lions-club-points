@@ -78,4 +78,24 @@ abstract class ActivityType with _$ActivityType {
   /// `true` quando o clube ainda pode criar tipo. A tela **pergunta** isto ao
   /// domínio para desabilitar o botão antes do toque, em vez de decidir sozinha.
   static bool canOfferMore(Iterable<ActivityType> types) => countOffered(types) < maxOfferedPerClub;
+
+  /// Os tipos na ordem em que são lidos: **alfabética**.
+  ///
+  /// A ordem é do requisito, e não escolha de layout — o documento de negócio pede
+  /// a tabela de pontos "em ordem alfabética". Ela vale nos quatro lugares em que o
+  /// catálogo aparece: a tela de manutenção, o dropdown do formulário, a tabela de
+  /// pontos pública e a logada.
+  ///
+  /// **Estava garantida em três critérios diferentes**, e nenhum era o domínio: o
+  /// `order by` do Postgres na consulta pública, o `order('name')` do PostgREST na
+  /// leitura logada, e um `compareTo` **sem** `toLowerCase` no demo. O terceiro
+  /// divergia dos outros dois de verdade: um tipo escrito 'doação' aparecia depois
+  /// de todos os que começam com maiúscula, só no demo.
+  ///
+  /// `toLowerCase()` antes de comparar, pelo mesmo motivo de
+  /// `GlobalCause.sortedByName` e de `PointsTable.from`: sem ele, `compareTo`
+  /// ordena por código de caractere e toda maiúscula vem antes de qualquer
+  /// minúscula. E o nome do tipo é escrito pelo clube, que digita como quiser.
+  static List<ActivityType> sortedByName(Iterable<ActivityType> types) =>
+      [...types]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 }

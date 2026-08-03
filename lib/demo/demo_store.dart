@@ -288,63 +288,73 @@ class DemoStore {
     // se quer demonstrar. Os quatro últimos eram *motivos de pontos avulsos*
     // antes da unificação, e entram aqui sem distinção nenhuma: era o que a
     // refatoração afirmava, e o demo é onde isso se vê.
+    // **Os dez padrão, com os mesmos nomes e valores do gatilho
+    // `seed_default_activity_types`**, mais três que o clube criou por conta —
+    // porque é isso que um clube com dois anos de uso tem: a lista de fábrica mais
+    // o que ele acrescentou. Divergir dos nomes padrão faria o demo mostrar um
+    // vocabulário que o clube real nunca vê.
+    //
+    // Treze, contra o teto de 20: a tela de catálogo aparece cheia, com rolagem e
+    // descrições de comprimentos diferentes, e o botão de adicionar continua
+    // habilitado — que é o que se quer demonstrar.
     for (final (name, description, points) in const [
       (
         'Reunião ordinária',
         'Reunião regular do clube. Presença conta cheia, mesmo chegando atrasado.',
-        10,
+        5,
       ),
-      ('Evento', 'Evento aberto promovido pelo clube.', 20),
+      ('Reunião de diretoria', 'Reunião da diretoria do clube.', 3),
       (
-        'Campanha comunitária',
-        'Campanha ou ação em prol da comunidade, organizada pelo clube.',
-        30,
-      ),
-      ('Reunião de diretoria', 'Reunião da diretoria do clube.', 5),
-      (
-        'Divulgação do Lions',
-        'Divulgou o Lions em espaço público: feira, escola, praça.',
+        'Evento',
+        'Evento do clube: jantar, bingo, confraternização, aniversário.',
         15,
-      ),
-      (
-        'Captação de recursos',
-        'Conseguiu dinheiro, insumos, produtos ou patrocínio para o clube.',
-        25,
       ),
       (
         'Representação do clube',
-        'Representou o clube em solenidade, visita ou convite externo.',
-        10,
-      ),
-      (
-        'Ministrou palestra em escola',
-        'Levou o Lions a uma escola como palestrante.',
+        'Representou o clube em visita a outro clube, solenidade, evento distrital ou convite externo.',
         20,
       ),
       (
-        'Doação de sangue',
-        'Doou sangue em campanha do clube ou por conta própria.',
-        15,
-      ),
-      (
-        'Coordenação de comissão',
-        'Coordenou uma comissão do clube no ano leonístico.',
-        25,
+        'Divulgação do Lions',
+        'Divulgou o Lions em espaço público: feira, escola, praça. Conte onde, como e o impacto.',
+        30,
       ),
       (
         'Formação leonística',
         'Concluiu curso, seminário ou capacitação do Lions.',
-        20,
-      ),
-      (
-        'Padrinho de novo associado',
-        'Indicou um associado que efetivou o ingresso no clube.',
         30,
       ),
       (
-        'Cedeu bem ou serviço próprio',
-        'Cedeu veículo, espaço, equipamento ou transporte ao clube.',
-        10,
+        'Trazer associado novo',
+        'Indicou um associado que efetivou o ingresso no clube.',
+        40,
+      ),
+      (
+        'Iniciativa criativa',
+        'Algo criativo alinhado aos princípios e à missão do Lions. Conte onde, como e o impacto.',
+        40,
+      ),
+      (
+        'Captação de recursos',
+        'Conseguiu dinheiro, insumos, produtos ou patrocínio para o clube. Conte onde, como e o impacto.',
+        50,
+      ),
+      (
+        'Campanha comunitária',
+        'Criou, organizou e realizou campanha de caridade, voluntariado ou ação em prol da comunidade. Conte onde, como e o impacto.',
+        60,
+      ),
+      // Os três que este clube criou por conta.
+      (
+        'Participar de comissão',
+        'Integrar comissão de trabalho do clube durante o ano.',
+        15,
+      ),
+      ('Doação', 'Doação de bem ou valor a uma campanha do clube.', 10),
+      (
+        'Doação de sangue',
+        'Doou sangue em campanha do clube ou por conta própria.',
+        15,
       ),
     ]) {
       activityTypes.add(
@@ -420,10 +430,22 @@ class DemoStore {
     // participante marcado entre dez, com observação e causa global. É por elas
     // que se vê se a tela ficou boa para os dois usos, ou só para marcar a
     // reunião cheia.
+    // **Pelo nome, e não por índice.** Isto era `activityTypes[length - 5 + i]`, e
+    // a fragilidade se provou: ao crescer o catálogo de 5 para 14 tipos, o índice
+    // passou a apontar para 'Campanha comunitária' — que é justamente o oposto de
+    // uma participação de um só associado.
+    final individuais = [
+      for (final nome in const [
+        'Trazer associado novo',
+        'Participar de comissão',
+        'Doação',
+        'Doação de sangue',
+      ])
+        activityTypes.firstWhere((type) => type.name == nome),
+    ];
+
     for (var i = 0; i < 5; i++) {
-      // Os tipos individuais são os quatro últimos do catálogo — os que antes
-      // eram motivos. `length - 5` deixa de fora o arquivado, que fecha a lista.
-      final type = activityTypes[activityTypes.length - 5 + (i % 4)];
+      final type = individuais[i % individuais.length];
       final member = members[(i * 2 + 3) % (members.length - 1)];
       final date = DateTime(year.startYear, monthsFrom + i * 2, 12);
       final activity = Activity(

@@ -289,8 +289,12 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     String clubId, {
     bool onlyOffered = true,
   }) => _ok(
-    _store.activityTypes.where((type) => !onlyOffered || type.isOffered).toList()
-      ..sort((a, b) => a.name.compareTo(b.name)),
+    // Pelo mesmo `sortedByName` da produção. O `compareTo` cru que estava aqui
+    // ignorava maiúsculas de forma diferente do banco: um tipo escrito 'doação'
+    // aparecia depois de todos os que começam com maiúscula, só no demo.
+    ActivityType.sortedByName(
+      _store.activityTypes.where((type) => !onlyOffered || type.isOffered),
+    ),
   );
 
   @override

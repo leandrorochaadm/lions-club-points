@@ -100,21 +100,22 @@ begin
 
   -- ── Mais tipos de participação ───────────────────────────────────────────
   --
-  -- Os três primeiros já vêm com o clube, por gatilho. Estes quatro eram, até
-  -- esta refatoração, *motivos de pontos avulsos* — uma segunda tabela, com um
-  -- segundo catálogo e uma segunda tela. Hoje são tipos de participação como
-  -- qualquer outro: o que os diferenciava era só terem um participante, e isso
-  -- é característica do lançamento, não do catálogo.
+  -- Os dez primeiros já vêm com o clube, por gatilho. Estes dois eram, até esta
+  -- refatoração, *motivos de pontos avulsos* — uma segunda tabela, com um segundo
+  -- catálogo e uma segunda tela. Hoje são tipos de participação como qualquer
+  -- outro: o que os diferenciava era só terem um participante, e isso é
+  -- característica do lançamento, não do catálogo.
   --
-  -- Sete tipos, contra o teto de 20: sobra folga para o desenvolvedor criar
-  -- mais alguns na tela sem topar no limite sem querer.
+  -- Doze tipos, contra o teto de 20: sobra folga para o desenvolvedor criar mais
+  -- alguns na tela sem topar no limite sem querer.
+  --
+  -- **Nenhum destes repete nome do padrão**, e o cuidado é obrigatório:
+  -- `activity_type` tem `unique (club_id, name)`, então um nome repetido faz o seed
+  -- inteiro falhar. 'Trazer associado novo' e 'Representação do clube' saíram desta
+  -- lista quando entraram na dos dez padrão.
   insert into activity_type (club_id, name, description, default_points) values
-    (v_club_a, 'Trazer associado novo',
-     'Apadrinhar um novo associado que efetivou a filiação.', 20),
     (v_club_a, 'Participar de comissão',
      'Integrar comissão de trabalho do clube durante o ano.', 15),
-    (v_club_a, 'Representar o clube',
-     'Representar o clube em evento externo, distrital ou de outro clube.', 25),
     (v_club_a, 'Doação', 'Doação de bem ou valor a uma campanha do clube.', 10);
 
   -- ── Dois anos leonísticos ────────────────────────────────────────────────
@@ -149,9 +150,13 @@ begin
       select id into v_type_id
         from activity_type
        where club_id = v_club_a
+         -- Os nomes aqui têm de existir no catálogo padrão: `activity_type_id` é
+         -- `not null`, e um nome que não casa deixa `v_type_id` nulo e derruba o
+         -- seed inteiro. Foi o que aconteceu quando 'Campanha' passou a se chamar
+         -- 'Campanha comunitária'.
          and name = case
                when v_name = 'Reunião ordinária' then 'Reunião ordinária'
-               when v_name like 'Campanha%' then 'Campanha'
+               when v_name like 'Campanha%' then 'Campanha comunitária'
                else 'Evento'
              end;
 
