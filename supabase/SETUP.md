@@ -13,7 +13,7 @@ banco de verdade pela primeira vez.
 | Massa de teste (`seed.sql`) | aplicada — dois clubes fictícios |
 | RLS | ativa nas 12 tabelas, 19 políticas |
 | Gatilhos | 22, todos verificados um a um |
-| Conta de teste | `secretario` / `teste123456`, presidente do Lions Clube Modelo |
+| Conta de teste | `secretario` / `teste123456`, presidente do Modelo |
 | Confirmação de e-mail | desligada |
 | Site URL e Redirect URLs | apontando para o `workers.dev` |
 | Provedor Google | **desligado** — ver `0015_drop_google_sso.sql` |
@@ -161,9 +161,9 @@ Conferido, para ninguém procurar de novo:
 Dois clubes fictícios. Nenhum deles usa o nome ou o CNPJ do clube real — quando
 a diretoria cadastrar o Lions de Ji-Paraná, nada colide.
 
-| | Lions Clube Modelo | Lions Clube Vizinho |
+| | Modelo | Vizinho |
 |---|---|---|
-| Endereço público | `/c/lions-clube-modelo-7k2m` | `/c/lions-clube-vizinho-3p9x` |
+| Endereço público | `/c/modelo-7k2m` | `/c/vizinho-3p9x` |
 | Associados | 50, sendo 1 fora da disputa | 3 |
 | Tipos de participação | 13 (11 por gatilho, 2 pelo seed) | 11 |
 | Participações | 33 em dois anos, 1 cancelada | nenhuma |

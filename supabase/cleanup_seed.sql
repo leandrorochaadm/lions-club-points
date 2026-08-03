@@ -17,8 +17,24 @@
 -- seed.
 -- ============================================================================
 
+-- **O estado do ano sai primeiro, e sem ele o `delete` abaixo falha.**
+--
+-- O seed encerra o ano anterior de propósito, para a tela do resultado oficial ter
+-- o que mostrar. Mas `assert_year_open` barra INSERT, UPDATE **e DELETE** em ano
+-- encerrado — a trava não distingue "lançar em ano fechado" de "apagar o clube
+-- inteiro". Sem esta linha, o comando morre com `O ano 2025 foi encerrado.` e nada
+-- é apagado, porque o psql roda cada comando em transação própria.
+--
+-- Descoberto em 2026-08-03, ao recriar a massa: esta ferramenta existia desde o
+-- começo e **nunca havia sido executada num banco com ano encerrado** — ou seja,
+-- nunca havia sido executada de verdade. Ela ia falhar exatamente na hora em que
+-- mais importa: quando alguém a roda para limpar a massa fictícia antes de a
+-- diretoria cadastrar o clube real.
+delete from lions_year_status
+ where club_id in (select id from club where slug in ('modelo-7k2m', 'vizinho-3p9x'));
+
 delete from club
- where slug in ('lions-clube-modelo-7k2m', 'lions-clube-vizinho-3p9x');
+ where slug in ('modelo-7k2m', 'vizinho-3p9x');
 
 -- Confere o que sobrou. Deve listar só os clubes cadastrados de verdade.
 select name, slug, created_at from club order by created_at;

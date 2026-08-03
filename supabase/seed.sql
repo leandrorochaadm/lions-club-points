@@ -6,8 +6,16 @@
 -- todos" fora do alcance do polegar, ranking que não cabe na tela do celular.
 -- Aqui há 50 associados e um ano leonístico inteiro de participações.
 --
--- Cria **dois** clubes — o segundo existe para o teste de isolamento ter contra
--- o que rodar: um clube nunca vê dados do outro.
+-- Cria **dois** clubes, e o segundo é obrigatório: sem ele o `rls_test.sql` para na
+-- primeira linha, porque o teste de isolamento não tem contra o que rodar — a
+-- afirmação central do projeto é que um clube nunca vê dados do outro.
+--
+-- **No banco do Supabase pode ficar só o primeiro.** Lá o segundo não serve para
+-- nada: quem exercita a RLS é o banco descartável do `db_test.sh`, no CI. Apagar o
+-- vizinho de lá é seguro e não afeta teste nenhum.
+--
+-- Os nomes não trazem "Lions Clube" na frente de propósito: o cabeçalho das telas já
+-- diz de que clube se trata, e o prefixo repetido só gastava largura em 360 px.
 --
 -- **Os nomes são fictícios de propósito.** O Lions de Ji-Paraná é o clube real
 -- e será cadastrado pela própria tela, pela diretoria. Semear dados de mentira
@@ -61,10 +69,10 @@ begin
     name, city, state, division, district, cnpj, address,
     president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
   ) values (
-    'Lions Clube Modelo', 'Cidade Exemplo', 'RO', 'A', 'LD-4',
+    'Modelo', 'Cidade Exemplo', 'RO', 'A', 'LD-4',
     '11222333000181', 'Rua das Acácias, 100, Centro',
     'Maria Silva', '69999990001', 'Carlos Souza', '69999990002',
-    'lions-clube-modelo-7k2m'
+    'modelo-7k2m'
   ) returning id into v_club_a;
 
   -- ── Clube B: existe para o teste de isolamento ───────────────────────────
@@ -72,10 +80,10 @@ begin
     name, city, state, division, district, cnpj, address,
     president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
   ) values (
-    'Lions Clube Vizinho', 'Vila Exemplo', 'RO', 'A', 'LD-4',
+    'Vizinho', 'Vila Exemplo', 'RO', 'A', 'LD-4',
     '44555666000181', 'Avenida das Palmeiras, 250, Centro',
     'Joana Ribeiro', '69999990003', 'Tiago Melo', '69999990004',
-    'lions-clube-vizinho-3p9x'
+    'vizinho-3p9x'
   ) returning id into v_club_b;
 
   -- ── Associados ───────────────────────────────────────────────────────────

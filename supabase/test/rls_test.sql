@@ -54,8 +54,8 @@ declare
   v_left    uuid;
   v_activity_b uuid;
 begin
-  select id into v_club_a from club where slug = 'lions-clube-modelo-7k2m';
-  select id into v_club_b from club where slug = 'lions-clube-vizinho-3p9x';
+  select id into v_club_a from club where slug = 'modelo-7k2m';
+  select id into v_club_b from club where slug = 'vizinho-3p9x';
 
   if v_club_a is null or v_club_b is null then
     raise exception
@@ -388,14 +388,14 @@ declare n int;
 begin
   -- Controle positivo: com o slug certo, o ranking sai.
   select count(*) into n
-    from public_ranking('lions-clube-modelo-7k2m', current_setting('test.year')::int);
+    from public_ranking('modelo-7k2m', current_setting('test.year')::int);
   if n = 0 then
     raise exception
       'FALHOU: o ranking público não devolveu linha alguma com o slug certo — '
       'as recusas abaixo passariam por engano.';
   end if;
 
-  select count(*) into n from public_club('lions-clube-modelo-7k2m');
+  select count(*) into n from public_club('modelo-7k2m');
   if n <> 1 then
     raise exception 'FALHOU: `public_club` não resolveu o slug certo.';
   end if;
@@ -422,7 +422,7 @@ begin
   -- Quem saiu do clube não tem extrato público.
   select count(*) into n
     from public_statement(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.left')::uuid
     );
@@ -433,7 +433,7 @@ begin
 
   select count(*) into n
     from public_statement_header(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.left')::uuid
     );
@@ -445,7 +445,7 @@ begin
   -- outro clube e não está no ranking deste, então não há extrato.
   select count(*) into n
     from public_statement(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.mem_b')::uuid
     );
@@ -459,18 +459,18 @@ $$;
 -- Clube bloqueado sai do ar sem revelar que o endereço existe.
 reset role;
 savepoint antes_do_bloqueio_publico;
-update club set blocked_at = now() where slug = 'lions-clube-modelo-7k2m';
+update club set blocked_at = now() where slug = 'modelo-7k2m';
 set local role anon;
 
 do $$
 declare n int;
 begin
-  select count(*) into n from public_club('lions-clube-modelo-7k2m');
+  select count(*) into n from public_club('modelo-7k2m');
   if n <> 0 then
     raise exception 'FALHOU: clube bloqueado continuou visível na leitura pública.';
   end if;
   select count(*) into n
-    from public_ranking('lions-clube-modelo-7k2m', current_setting('test.year')::int);
+    from public_ranking('modelo-7k2m', current_setting('test.year')::int);
   if n <> 0 then
     raise exception 'FALHOU: o ranking de clube bloqueado continuou público.';
   end if;
@@ -2132,7 +2132,7 @@ declare n int;
 begin
   select count(*) into n
     from public_statement(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.pres')::uuid
     );
@@ -2144,7 +2144,7 @@ begin
 
   select count(*) into n
     from public_statement_header(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.pres')::uuid
     );
@@ -2157,7 +2157,7 @@ begin
   -- Caso 23 — e o do associado comum continua respondendo, como sempre.
   select count(*) into n
     from public_statement(
-      'lions-clube-modelo-7k2m',
+      'modelo-7k2m',
       current_setting('test.year')::int,
       current_setting('test.comum')::uuid
     );
@@ -2187,7 +2187,7 @@ declare
 begin
   set local role anon;
   select count(*) into v_anon
-    from public_ranking('lions-clube-modelo-7k2m', v_year);
+    from public_ranking('modelo-7k2m', v_year);
 
   reset role;
   perform set_config(
