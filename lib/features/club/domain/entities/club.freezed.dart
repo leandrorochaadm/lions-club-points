@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 mixin _$Club {
 
  String get id; String get name; String get city; String get state; String get division; String get district;/// Só dígitos. A máscara é assunto da tela.
- String get cnpj; String get address; String get presidentName; String get presidentWhatsApp; String get secretaryName; String get secretaryWhatsApp;/// Endereço legível e não-enumerável do ranking: `lions-ji-parana-7k2m`.
+ String get cnpj; String get address; String get presidentName; String get presidentWhatsApp; String get secretaryName; String get secretaryWhatsApp;/// Endereço legível e não-enumerável do ranking: `modelo-7k2m`.
 /// Imutável — o link divulgado nunca muda.
  String get slug;/// Preenchido quando o administrador da plataforma bloqueia o clube.
  DateTime? get blockedAt;
@@ -239,7 +239,7 @@ class _Club extends Club {
 @override final  String presidentWhatsApp;
 @override final  String secretaryName;
 @override final  String secretaryWhatsApp;
-/// Endereço legível e não-enumerável do ranking: `lions-ji-parana-7k2m`.
+/// Endereço legível e não-enumerável do ranking: `modelo-7k2m`.
 /// Imutável — o link divulgado nunca muda.
 @override final  String slug;
 /// Preenchido quando o administrador da plataforma bloqueia o clube.

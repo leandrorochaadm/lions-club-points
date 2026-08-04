@@ -26,7 +26,7 @@ import '../../../helpers/pump_app.dart';
 /// precisa rodar sempre na mesma configuração do CI. Se acusar diferença sem
 /// mudança de layout, **suspeite do ambiente antes do código**.
 const _year = LionsYear(2026);
-const _slug = 'lions-ji-parana-7k2m';
+const _slug = 'modelo-7k2m';
 
 const _club = Club(
   id: 'c1',

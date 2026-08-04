@@ -115,7 +115,7 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
    participações, para o desempate ficar claro. Quem ainda não pontuou também aparece, com
    zero. Empatados dividem a mesma posição e, se empatarem também nas participações, saem
    em ordem alfabética. Cada ano tem seu
-   próprio link (`.../lions-ji-parana-7k2m/2026-2027`); o link sem ano abre o ano em
+   próprio link (`.../modelo-7k2m/2026-2027`); o link sem ano abre o ano em
    andamento; um botão leva à tabela de pontos; e
    dentro da tela um filtro troca de ano, mostrando só os anos com atividade lançada.
    - _Pronto quando:_ qualquer associado abre o link do seu clube e vê a mesma ordem que
@@ -155,7 +155,7 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
    - _Pronto quando:_ ao cancelar um evento com 30 presentes, aparece "30 associados vão
      perder 15 pontos cada" e nada acontece sem o segundo toque.
 11. **Acesso** — cada clube tem seu link de ranking, legível por gente e gerado a partir do
-    nome do clube com um código curto no fim (ex.: `lions-ji-parana-7k2m`), aberto a quem
+    nome do clube com um código curto no fim (ex.: `modelo-7k2m`), aberto a quem
     o tiver; lançar e cadastrar exige entrar no sistema, e o acesso só vale para o próprio
     clube. Entra-se com usuário e senha.
     O próprio clube administra quem tem acesso: presidente e secretário **convidam** um ao
@@ -305,7 +305,7 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
 
 - O link do ranking de cada clube é fixo: uma vez criado, não muda.
 - O link é legível por gente, montado a partir do nome do clube, com um código curto no
-  fim para não ser adivinhável — por exemplo `lions-ji-parana-7k2m`. O sistema gera esse
+  fim para não ser adivinhável — por exemplo `modelo-7k2m`. O sistema gera esse
   endereço sozinho no momento do cadastro do clube.
 - Quem tiver o link vê o ranking sem senha; quem não tiver não chega nele por adivinhação.
 - Ver o ranking não exige estar logado. Entrar no sistema é necessário para cadastrar ou
@@ -323,7 +323,7 @@ avisos automáticos por e-mail ou WhatsApp e o relatório de prestação de cont
   _"Veja a lista completa e o ranking atualizado quando quiser: [link] — este link é sempre
   o mesmo, salve no celular."_
 - Cada ano leonístico tem seu próprio link, com o ano no fim — por exemplo
-  `lions-ji-parana-7k2m/2026-2027`. Serve para mandar no grupo e a pessoa já cair no ano
+  `modelo-7k2m/2026-2027`. Serve para mandar no grupo e a pessoa já cair no ano
   certo, sem precisar mexer em nada.
 - O link sem o ano abre sempre o ano leonístico em andamento. É o link que o clube
   divulga uma vez e nunca mais precisa trocar.
@@ -485,7 +485,7 @@ Nenhum ponto em aberto. Documento pronto para aprovação.
 - **Divisão**: subdivisão do distrito, reunindo os clubes de uma mesma região menor.
 - **Associado mais atuante**: quem termina o ano leonístico com mais pontos; é o premiado.
 - **Endereço do clube (link)**: o caminho do ranking do clube na internet, montado a
-  partir do nome do clube mais um código curto (ex.: `lions-ji-parana-7k2m`).
+  partir do nome do clube mais um código curto (ex.: `modelo-7k2m`).
 - **Clube**: cada clube de serviço cadastrado na plataforma, com seus próprios associados
   e atividades, isolado dos demais.
 - **Tipo de atividade**: categoria criada pelo clube (reunião ordinária, evento,

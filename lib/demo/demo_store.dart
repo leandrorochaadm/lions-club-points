@@ -60,7 +60,7 @@ class DemoStore {
         presidentWhatsApp: '69999990001',
         secretaryName: 'Marta Nogueira',
         secretaryWhatsApp: '69999990002',
-        slug: 'lions-ji-parana-7k2m',
+        slug: 'modelo-7k2m',
       ),
     );
     store._seed(now);

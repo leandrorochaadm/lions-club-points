@@ -1,28 +1,371 @@
-# Lions Pontos
+<div align="center">
 
-Plataforma **multi-clube** de pontos de participação de associados de clubes de
-serviço, a começar pelo Lions Clube de Ji-Paraná. PWA em Flutter Web, com
-Supabase como backend — sem backend próprio.
+<h1>🦁 Lions Pontos</h1>
 
-O clube premia anualmente o **associado mais atuante**. Hoje isso é apurado
-relendo as atas em papel e somando presenças à mão numa planilha, no fim do ano
-leonístico. Aqui, presidente e secretário lançam presença logo após cada
-atividade, o ranking fica público por um link que nunca muda, e cada lançamento
-carrega rastro de autoria e data.
+<p><b>Plataforma multi-clube que apura, em tempo real, o prêmio de associado mais atuante de clubes de serviço.</b></p>
 
-## Rodar
+<p>Substitui a apuração manual em atas de papel por um ranking público, auditável e sempre atualizado.</p>
 
-Tudo pelo **fvm** — a versão do Flutter está fixada em `.fvmrc` (3.44.8). Nunca
-rode `flutter upgrade` global: a resolução de dependências depende dessa versão
-exata.
+<a href="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml/badge.svg"></a>
+<img alt="Cobertura 91.7%" src="https://img.shields.io/badge/cobertura-91.7%25-brightgreen">
+<img alt="968 testes" src="https://img.shields.io/badge/testes-968%20passando-brightgreen">
+<img alt="Flutter 3.44.8" src="https://img.shields.io/badge/Flutter-3.44.8-02569B?logo=flutter&logoColor=white">
+<img alt="Dart 3.12.2" src="https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white">
+<img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white">
+<img alt="PWA instalável" src="https://img.shields.io/badge/PWA-instal%C3%A1vel-5A0FC8">
+<img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
+
+<h3><a href="https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m">▶️ Ver o ranking ao vivo, sem login</a></h3>
+
+</div>
+
+---
+
+## O problema
+
+Clubes de serviço premiam anualmente o associado mais atuante. Até hoje, no Lions
+Clube de Ji-Paraná, essa apuração era feita assim:
+
+> No fim do ano leonístico, alguém relia **as atas em papel de doze meses** e somava
+> as presenças à mão numa planilha.
+
+Três consequências, todas reais:
+
+- **Demora.** O resultado só existia no fim do ano, quando ninguém mais lembrava do
+  que aconteceu em agosto.
+- **Erro.** Uma presença esquecida na ata é uma presença que nunca existiu.
+- **Contestação.** Sem rastro de quem lançou o quê e quando, o resultado do prêmio
+  dependia da palavra de quem contou.
+
+## A solução
+
+Presidente e secretário lançam a presença **no próprio celular, logo depois da
+reunião**. O ranking fica público num link que nunca muda — compartilhável no grupo
+de WhatsApp do clube — e cada lançamento carrega autoria e data.
+
+| Antes | Depois |
+|---|---|
+| Resultado só no fim do ano | Ranking atualizado a cada reunião |
+| Soma manual em planilha | Pontuação calculada e conferível |
+| Sem rastro de quem contou | Auditoria automática de todo lançamento |
+| Planilha no computador de uma pessoa | Link público, aberto no celular de qualquer associado |
+| Um clube, um arquivo | Multi-clube, com dados isolados por clube |
+
+### O que o sistema faz
+
+- **Ranking público** por link permanente e não-enumerável, sem exigir login
+- **Lançamento de participação** com marcação de presença em lote, feito de pé, no celular
+- **Extrato individual** de cada associado, mostrando de onde veio cada ponto
+- **Tabela de pontos** configurável por clube — cada clube define quanto vale cada tipo de participação
+- **Ano leonístico** (julho a junho) derivado automaticamente da data, com encerramento e trava de escrita
+- **Gestão de associados, mandatos e acessos**, com convite por link
+- **Exportação em planilha** do ano fechado
+- **Instalável como app** (PWA) na tela inicial do celular, sem loja de aplicativos
+
+---
+
+## 🖥️ Telas
+
+> As imagens abaixo entram em `docs/screenshots/`.
+
+| Ranking | Lançar participação | Extrato |
+|---|---|---|
+| ![Ranking](docs/screenshots/ranking.png) | ![Participação](docs/screenshots/participacao.png) | ![Extrato](docs/screenshots/extrato.png) |
+
+---
+
+## 🔎 Experimente
+
+| | |
+|---|---|
+| **Ranking público** (sem login) | https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m |
+| **Entrar no sistema** | https://lions-pontos.tektonsoftwares.workers.dev |
+| **Conta de demonstração** | WhatsApp `(99) 99999-9999` · senha `Lions@2026` |
+
+O login é o **WhatsApp da pessoa**, não um e-mail — decisão de produto, não atalho: o
+secretário de um clube de serviço não vai decorar mais um usuário, e o número ele já
+sabe de cor. O campo tem máscara `(00) 00000-0000` para não deixar dúvida de formato.
+
+O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
+O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
+pública responde "não encontrado" para esses, e a garantia está no banco, não na tela.
+
+**Sobre publicar uma senha num README.** A conta acima é secretária de um clube de
+demonstração — nome, CNPJ e os 50 associados são fictícios. Ela não é administradora da
+plataforma, e **não consegue ler nem escrever uma única linha de outro clube**: quem
+impede não é uma condição no app, é a política de RLS no Postgres. Publicar essa
+credencial é, na prática, a demonstração mais direta da decisão de arquitetura descrita
+[mais abaixo](#2-o-isolamento-entre-clubes-é-rls-não-where-club_id-no-dart) — fique à
+vontade para tentar sair do clube Modelo.
+
+---
+
+## 📊 O projeto em números
+
+| | |
+|---|---|
+| Testes automatizados | **968**, em 65 arquivos |
+| Cobertura de linhas | **91,7%** (3.853 / 4.201) — o CI barra abaixo de 80% |
+| Código de produção | 150 arquivos Dart (fora o gerado) |
+| Telas | 14 |
+| Migrations versionadas | 19 |
+| Requisitos entregues | 18 |
+
+---
+
+<h2 align="center">⚙️ A partir daqui, a parte técnica</h2>
+
+## Avalie em 5 minutos
+
+Se você vai olhar código, estes seis arquivos representam o projeto melhor do que uma
+navegação aleatória por `lib/`:
+
+| Arquivo | O que olhar |
+|---|---|
+| [`core/error/result_x.dart`](lib/core/error/result_x.dart) | A fronteira onde `Failure` vira exceção — e o **único** `throw` desse tipo no app inteiro |
+| [`core/error/guard.dart`](lib/core/error/guard.dart) | Como toda exceção tipada vira `Result<T>` num lugar só, sem `try/catch` espalhado |
+| [`core/ui/submit_bar.dart`](lib/core/ui/submit_bar.dart) | Duplo toque, erro tipado e ano encerrado resolvidos uma vez, não por formulário |
+| [`ranking/domain/entities/ranking.dart`](lib/features/ranking/domain/entities/ranking.dart) | Regra de negócio como método de entidade: empate, posição compartilhada, quem concorre |
+| [`ranking/domain/usecases/get_club_ranking.dart`](lib/features/ranking/domain/usecases/get_club_ranking.dart) | Caso de uso que existe porque **compõe** — três leituras viram uma resposta de tela |
+| [`supabase/migrations/0005_rls.sql`](supabase/migrations/0005_rls.sql) | Onde o isolamento entre clubes de fato mora, e o que o CI testa contra um Postgres real |
+
+E se preferir olhar teste em vez de código, [`test/features/ranking/domain/`](test/features/ranking/domain/)
+mostra a proposta inteira: regra de negócio verificada sem widget, sem `ProviderScope` e
+sem banco.
+
+## Stack, e por que cada peça
+
+| Peça | Papel | Por quê |
+|---|---|---|
+| **Flutter Web (PWA)** | app inteiro | Uma base de código, instalável no celular sem loja de aplicativos — o secretário não vai baixar nada de uma store para marcar presença |
+| **Supabase (Postgres + Auth)** | backend | Substitui um backend próprio inteiro. Ver a decisão abaixo |
+| **Riverpod 3** + `riverpod_generator` | estado e injeção | O grafo de providers **é** a injeção de dependência: sem service locator global, e todo teste sobrescreve com `overrideWith` |
+| **go_router** | rotas | URLs reais, sem `#`, porque o link público precisa ser colável no WhatsApp |
+| **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case do Postgres |
+| **mocktail** | testes | Dublês sem geração de código |
+| **Cloudflare Workers** | hospedagem | Serve o build estático na borda; sem servidor de aplicação porque não há um |
+
+Dependências travadas de propósito (`riverpod_annotation` em `4.0.3`, `intl` em
+`0.20.2`): não é descuido, é conflito de resolução documentado no `pubspec.yaml`.
+
+## Arquitetura
+
+Clean Architecture **por feature**, com dependências apontando só para dentro.
+
+```
+lib/
+  core/
+    config/       ambiente, estratégia de URL, download e convite de instalação
+    data/         base dos datasources
+    domain/       ano leonístico
+    error/        exceções, falhas, Result e as peças de fronteira
+    providers/    cliente do Supabase e relógio
+    routing/      endereços e roteador
+    theme/        o único arquivo que declara cor, raio e tamanho de fonte
+    ui/           AsyncView, SubmitBar, estados, andaime de tela
+    utils/        formatação e validação de forma
+    strings.dart  todos os textos da interface, num arquivo só
+  features/
+    activities/   tipos de participação, participações e presença
+    admin/        as ações excepcionais do administrador da plataforma
+    auth/         entrada no sistema
+    club/         cadastro, acessos, mandatos e encerramento do ano
+    members/      associados
+    ranking/      ranking, extrato, tabela de pontos, compartilhamento e planilha
+supabase/         esquema versionado, RLS, gatilhos e massa de dados
+tool/             scripts de build, hooks de Git e conferência de cobertura
+```
+
+Cada feature tem `domain/` (entidades, contratos, casos de uso), `data/` (datasource
+Supabase, models, implementação) e `presentation/` (providers, páginas, widgets).
+
+O caminho de uma leitura, da tela ao banco — e a volta, já convertida em entidades
+de domínio:
+
+```text
+  presentation │ domain                       │ data
+ ──────────────┼──────────────────────────────┼─────────────────────────────
+               │                              │
+   Page        │                              │
+     ↓         │                              │
+   Notifier ──────→ UseCase ──→ Repository    │
+     ↑         │                (interface)   │
+     │         │                     ╎        │
+     │         │                     ╎ implementado por
+     │         │                     ╎        │
+     │         │                     └──→ RepositoryImpl
+     │         │                              │      ↓
+     │         │                              │  RemoteDataSource
+     │         │                              │      ↓
+     └─── entidades de domínio ───────────────┴── Supabase (Postgres + RLS)
+```
+
+As dependências apontam **só para a esquerda**: `domain/` não conhece `data/` nem
+`presentation/`. A seta que atravessa a fronteira é a interface do repositório — quem
+a implementa fica do outro lado, e é o Riverpod que amarra as duas pontas.
+
+## Decisões técnicas e trade-offs
+
+### 1. Sem backend próprio — o cliente fala direto com o Postgres, sob RLS
+
+**Decisão.** Não existe camada de servidor. O app chama o Supabase direto do
+navegador, e a autorização é **Row Level Security** no Postgres.
+
+**Por quê.** Um backend intermediário aqui seria, em quase toda rota, um repasse de
+CRUD — e mais uma superfície para manter, testar e publicar. Um clube de serviço não
+tem equipe de plantão.
+
+**O trade-off, assumido.** A regra de autorização passa a viver em SQL, e escrevê-la
+errado expõe dados. Foi por isso que o isolamento entre clubes virou **job próprio no
+CI**, contra um Postgres de verdade — não confio em revisão de RLS a olho.
+
+### 2. O isolamento entre clubes é RLS, não `where club_id` no Dart
+
+O filtro por clube existe nas queries, mas ele é **conveniência de consulta**. A
+garantia é a política no Postgres. A diferença aparece no dia em que alguém esquece
+um filtro: com RLS, a consulta volta vazia; sem RLS, ela volta com os dados de outro
+clube.
+
+O visitante anônimo não enxerga tabela alguma — a leitura pública sai por **funções
+que exigem o slug**, e é o que mantém o endereço não-enumerável
+(`modelo-7k2m`, não `/clube/3`).
+
+### 3. Regra de negócio só em `domain/` — restrição estrutural, não estilo
+
+Ordenação do ranking, posições compartilhadas em empate, derivação do ano leonístico,
+exclusão de dirigentes e até o texto compartilhado no WhatsApp são **casos de uso ou
+métodos de entidade**. Todos testáveis sem widget e sem banco.
+
+O critério que uso para reconhecer regra de negócio: *continuaria verdadeira se o app
+fosse trocado por outro?* "Empate compartilha posição" vale no Flutter, no papel e
+numa planilha — é regra. "A lista rola verticalmente" só vale nesta tela — não é.
+
+Consequência prática: um `if` num widget consultando cargo, ano encerrado ou pontuação
+é a violação típica, e é o que reviso primeiro.
+
+| Regra | Onde mora |
+|---|---|
+| Ano leonístico derivado da data (julho–junho) | `LionsYear.fromDate()` |
+| Presidente e secretário do ano fora do ranking | `domain`, via `Term` |
+| Empate compartilha posição (1º, 1º, 3º) | `domain` + `rank()` no banco |
+| Ano encerrado bloqueia escrita | `domain` + RLS |
+| Cancelar participação cancela os pontos junto | `domain` + gatilho no banco |
+| Valor do tipo não altera o já lançado | `domain` (ponto copiado no lançamento) |
+| Isolamento por clube | **banco (RLS)** |
+
+Parte das regras é garantida **também** no Postgres. A duplicação é intencional: o
+banco é o guardião, o `domain/` é a expressão em Dart. O que não se admite é uma regra
+existir só em `data/` — se um `.eq()` no datasource é a única coisa que a faz valer,
+ela está na camada errada.
+
+### 4. As cinco fronteiras têm um arquivo cada
+
+Camada correta isoladamente não basta: os erros caros nascem na junção. Cada travessia
+do projeto tem **um** arquivo, e é lá que se mexe.
+
+| Fronteira | Entra | Sai | Onde |
+|---|---|---|---|
+| SDK → datasource | `PostgrestException` | Exceção tipada | `core/error/error_mapper.dart` |
+| datasource → repositório | Exceção tipada | `Result<T>` | `core/error/guard.dart` |
+| repositório → notifier | `Result<T>` | `AsyncValue<T>` | `core/error/result_x.dart` |
+| notifier → tela (leitura) | `AsyncValue<T>` | Widget | `core/ui/async_view.dart` |
+| tela → notifier (escrita) | ação do usuário | `AsyncValue<void>` | `core/ui/submit_bar.dart` |
+
+**Nenhuma exceção crua chega à camada de UI.** A tela decide o que mostrar pelo *tipo*
+da falha (`NotFound`, `PermissionDenied`, `YearClosed`, `NetworkFailure`,
+`ValidationFailure`), nunca pelo texto da mensagem. `AsyncError.error` é sempre uma
+`Failure` tipada — e existe um teste garantindo exatamente isso.
+
+### 5. Leitura e escrita são fronteiras diferentes
+
+`AsyncView` **substitui a tela** conforme o estado. Num formulário isso é destrutivo: o
+usuário preenche, a rede falha, e a tela some levando junto o que ele digitou.
+
+Na marcação de presença isso é requisito explícito do clube — o secretário está de pé,
+na frente de todos, com trinta associados esperando. Perder a marcação por causa de um
+erro de rede não é aceitável.
+
+Por isso, em escrita, o estado do envio muda **apenas o botão**:
+
+| | Leitura (`AsyncView`) | Escrita (`SubmitBar`) |
+|---|---|---|
+| Carregando | esqueleto no lugar da tela | botão ocupado, formulário intacto |
+| Erro | tela de erro com "tentar de novo" | faixa acima do botão, formulário intacto |
+| Sucesso | renderiza o conteúdo | navega ou confirma |
+
+O `SubmitBar` também resolve, num lugar só: duplo toque não envia duas vezes;
+`ValidationFailure` aponta o campo em vez de virar faixa genérica; e `YearClosed`
+desabilita o envio **antes** do toque, com o motivo visível — ninguém preenche um
+formulário inteiro para só então descobrir que o ano fechou.
+
+### 6. UseCase só quando há decisão ou composição
+
+Deliberadamente **não** há um caso de uso para cada operação. Um usecase que só faz
+`_repository.foo(x)` não acrescenta informação: acrescenta um arquivo, um provider e um
+mock — e o único teste que habilita é "o usecase chamou o repositório", que não protege
+contra nada.
+
+Existe usecase quando há **decisão** (`CloseYear` recusando ano já encerrado,
+`RegisterClub` normalizando CNPJ e gerando slug) ou **composição** (`GetClubRanking`,
+que junta pontuações e estado do ano). Leitura de repasse puro — `currentClub`,
+`clubMembers`, `activityTypes` — vai do provider direto ao repositório.
+
+Isso não afrouxa a regra anterior: o que segue proibido, sem exceção, é o provider
+*decidir* ou *compor*.
+
+### 7. Migrations não são aplicadas pelo CI — e isso é decisão de segurança
+
+Aplicar o esquema no workflow de deploy exigiria a senha do Postgres como segredo do
+repositório, o que daria **DDL em produção a qualquer workflow** — incluindo qualquer
+action de terceiro que venha a ser adicionada depois. O token da Cloudflare publica
+arquivos estáticos; aquela credencial apagaria tabelas.
+
+Quem guarda a ordem é o hook `pre-push`, que roda `db.sh status` e cancela o push com
+migration pendente.
+
+### 8. Detalhes que só aparecem em produção
+
+- **`not_found_handling: "single-page-application"`** no Worker. Sem isso, o link que o
+  associado abre no WhatsApp (`/c/modelo-7k2m`) cairia num 404 da Cloudflare, porque
+  não existe arquivo nesse caminho.
+- **Cabeçalhos de cache** em `web/_headers`: revalidação a cada abertura, no lugar da
+  hora padrão da Cloudflare — senão o associado vê o ranking da semana passada.
+- **Tela de abertura em `web/index.html`**, para encurtar a tela branca do primeiro
+  carregamento em conexão móvel ruim.
+- **Chaves entram por `--dart-define`**, resolvidas em tempo de compilação. O
+  `tool/run.sh` existe porque esquecer os defines não falha alto: o app sobe e só
+  quebra no login, com um erro que parece problema de conta.
+
+## Qualidade
+
+O que roda **antes** do código sair da máquina:
+
+| Momento | O quê |
+|---|---|
+| `pre-commit` | formata os `.dart` do commit e confere o código gerado |
+| `pre-push` | esquema do banco em dia, `analyze`, `test --coverage` e o piso de cobertura — ~54 s |
+| CI | os mesmos passos, mais o **teste de isolamento entre clubes contra um Postgres real** |
+| Deploy | só depois do CI passar; publicação concorrente é cancelada, vale a última |
+
+Testes unitários e de widget são obrigatórios; golden test no ranking. Toda regra de
+negócio é testada **sem widget, sem `ProviderScope` e sem Supabase** — se testar uma
+regra exigisse bombear um widget, a regra estaria na camada errada, e a resposta seria
+mover a regra, não adaptar o teste.
+
+## Rodar localmente
+
+Tudo por **fvm** — a versão do Flutter está fixada em `.fvmrc` (3.44.8). Nunca rode
+`flutter upgrade` global: a resolução de dependências depende dessa versão exata.
 
 ```bash
 fvm flutter pub get
 
-fvm flutter run -d chrome \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=... \
-  --dart-define=PUBLIC_HOST=lions-pontos.pages.dev
+# Alvo principal: lê as chaves de .env.local e repassa como --dart-define.
+./tool/run.sh
+
+# Ou sem Supabase nenhum: o app inteiro com repositórios em memória.
+# Telas, providers, casos de uso, tema e roteador são os de produção.
+fvm flutter run -d chrome -t lib/main_demo.dart   # entra com qualquer usuário e senha
 
 fvm flutter analyze
 fvm flutter test
@@ -30,83 +373,33 @@ fvm flutter test --coverage && fvm dart run tool/check_coverage.dart
 
 # Geração de código (freezed + json_serializable + riverpod_generator).
 # Os arquivos gerados são versionados: clonar e rodar funciona sem gerar nada.
-fvm dart run build_runner build
-fvm dart run build_runner watch
+fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
-Uma vez por clone, ligue os hooks — o Git não os traz sozinho, ficam em
-`tool/hooks/`. O `pre-commit` regenera o código e inclui no commit o que tiver
-mudado, para que o CI não descubra depois do push que um `*.g.dart` ficou para
-trás:
+Uma vez por clone, ligue os hooks — o Git não os traz sozinho:
 
 ```bash
 git config core.hooksPath tool/hooks
 ```
 
-## Onde está o quê
+---
 
-```
-lib/
-  core/
-    config/     ambiente, estratégia de URL, download e convite de instalação
-    data/       base dos datasources
-    domain/     ano leonístico
-    error/      exceções, falhas, Result e as peças de fronteira
-    providers/  cliente do Supabase e relógio
-    routing/    endereços e roteador
-    theme/      o único arquivo que declara cor, raio e tamanho de fonte
-    ui/         AsyncView, SubmitBar, estados, andaime de tela
-    utils/      formatação e validação de forma
-    strings.dart  todos os textos da interface
-  features/
-    activities/ tipos de atividade, atividades e presença
-    admin/      as três ações excepcionais do administrador
-    auth/       entrada no sistema
-    bonus/      motivos e lançamentos avulsos
-    club/       cadastro, acessos, mandatos e encerramento do ano
-    members/    associados
-    ranking/    ranking, extrato, tabela de pontos, compartilhamento e planilha
-supabase/       esquema versionado, RLS, gatilhos e massa de dados
-tool/           geração de ícones e conferência de cobertura
-```
+## Licença
 
-Cada feature tem `domain/` (entidades, contratos, casos de uso), `data/`
-(datasource Supabase, models, implementação) e `presentation/` (providers,
-páginas, widgets). As dependências apontam só para dentro.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). O código pode ser lido, clonado, estudado e
+modificado à vontade — inclusive por clubes de serviço, escolas e organizações sem fins
+lucrativos, que a licença cobre explicitamente. O que ela não permite é uso com fins
+lucrativos.
 
-## As três coisas que mais importam neste código
+É uma licença *source-available*, não open source pela definição da OSI: a restrição de
+uso comercial é justamente o que a OSI não admite. A escolha é deliberada — o sistema
+foi feito para um clube de serviço, e faz sentido que continue servindo a esse tipo de
+organização.
 
-**Regra de negócio mora em `domain/`.** Não é preferência de estilo. Ordenação
-do ranking, posições compartilhadas, derivação do ano leonístico, exclusão de
-dirigentes e o texto compartilhado no WhatsApp são casos de uso ou métodos de
-entidade — todos testáveis sem widget e sem banco. Um `if` num widget que
-consulta cargo, ano encerrado ou pontuação é a violação típica.
+---
 
-**As cinco fronteiras têm um arquivo cada.** Erro do SDK → exceção tipada
-(`error_mapper`), exceção → `Result` (`guard`), `Result` → `AsyncValue`
-(`result_x`), leitura → tela (`AsyncView`), escrita → tela (`SubmitBar`).
-Encontrar-se escrevendo à mão o que uma dessas peças já faz é sinal de que a
-peça não foi usada.
-
-**O isolamento entre clubes é RLS, não filtro no app.** O `where club_id` no
-Dart é conveniência de consulta; a garantia é a política no Postgres. E o
-visitante anônimo não enxerga tabela alguma: a leitura pública sai por funções
-que exigem o slug, que é o que mantém o endereço não-enumerável.
-
-## Estado
-
-Implementados os 18 requisitos da 1ª versão, com 291 testes e cobertura de
-80,6%. O que ainda **não** existe:
-
-- [ ] **O projeto Supabase.** O esquema está versionado em `supabase/`, mas não
-      foi aplicado a lugar nenhum — nada foi executado contra um banco real.
-      Ver `supabase/README.md`.
-- [ ] **Teste de isolamento entre clubes contra o banco**, exigido no CI. O
-      passo está descrito em `.github/workflows/ci.yml` e depende do item
-      acima.
-- [ ] **Validação dos requisitos com a diretoria do clube.** Quem respondeu ao
-      levantamento foi o solicitante; o secretário, que usará o sistema toda
-      semana, ainda não viu nada. É o maior risco do projeto.
-- [ ] **Medição da carga inicial do PWA em celular real**, em conexão móvel
-      ruim. A tela de abertura em `web/index.html` reduz a tela branca, mas não
-      substitui a medição.
+<p align="center">
+  <b>Leandro Rocha</b> ·
+  <a href="https://github.com/leandrorochaadm">GitHub</a> ·
+  <a href="https://www.linkedin.com/in/leandrorochaadm">LinkedIn</a>
+</p>

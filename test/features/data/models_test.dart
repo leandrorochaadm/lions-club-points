@@ -32,7 +32,7 @@ void main() {
       'president_whatsapp': '69999990001',
       'secretary_name': 'Carlos Souza',
       'secretary_whatsapp': '69999990002',
-      'slug': 'lions-ji-parana-7k2m',
+      'slug': 'modelo-7k2m',
       'blocked_at': null,
     };
 
@@ -41,7 +41,7 @@ void main() {
 
       expect(model.name, 'Lions Clube de Ji-Paraná');
       expect(model.presidentWhatsapp, '69999990001');
-      expect(model.slug, 'lions-ji-parana-7k2m');
+      expect(model.slug, 'modelo-7k2m');
       expect(model.blockedAt, isNull);
     });
 

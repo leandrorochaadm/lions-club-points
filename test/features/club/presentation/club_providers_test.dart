@@ -43,7 +43,7 @@ const _club = Club(
   presidentWhatsApp: '69999990001',
   secretaryName: 'Carlos Souza',
   secretaryWhatsApp: '69999990002',
-  slug: 'lions-ji-parana-7k2m',
+  slug: 'modelo-7k2m',
 );
 
 /// Cliente do Supabase que nunca chega à rede de verdade — o suficiente para
@@ -138,10 +138,10 @@ void main() {
 
     test('publicClub repassa o clube pelo slug', () async {
       final club = await container.read(
-        publicClubProvider('lions-ji-parana-7k2m').future,
+        publicClubProvider('modelo-7k2m').future,
       );
       expect(club, _club);
-      expect(repo.slugPedido, 'lions-ji-parana-7k2m');
+      expect(repo.slugPedido, 'modelo-7k2m');
     });
 
     test('currentLionsYear deriva o ano leonístico da data atual', () {
@@ -162,7 +162,7 @@ void main() {
 
     test('publicClubYears repassa os anos com atividade do público', () async {
       final years = await container.read(
-        publicClubYearsProvider('lions-ji-parana-7k2m').future,
+        publicClubYearsProvider('modelo-7k2m').future,
       );
       expect(years, [const LionsYear(2026)]);
     });
@@ -177,7 +177,7 @@ void main() {
     test('publicYearStatus repassa o estado do ano pelo público', () async {
       final status = await container.read(
         publicYearStatusProvider(
-          'lions-ji-parana-7k2m',
+          'modelo-7k2m',
           const LionsYear(2026),
         ).future,
       );

@@ -31,7 +31,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// de exemplo entram no aplicativo publicado.
 ///
 /// Entrada: **qualquer usuário e senha**. A área do administrador da plataforma
-/// fica em `/admin`; o ranking público, em `/c/lions-ji-parana-7k2m`.
+/// fica em `/admin`; o ranking público, em `/c/modelo-7k2m`.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   configureUrlStrategy();

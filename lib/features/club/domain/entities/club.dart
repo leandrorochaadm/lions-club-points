@@ -24,7 +24,7 @@ abstract class Club with _$Club {
     required String secretaryName,
     required String secretaryWhatsApp,
 
-    /// Endereço legível e não-enumerável do ranking: `lions-ji-parana-7k2m`.
+    /// Endereço legível e não-enumerável do ranking: `modelo-7k2m`.
     /// Imutável — o link divulgado nunca muda.
     required String slug,
 

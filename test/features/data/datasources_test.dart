@@ -514,10 +514,10 @@ void main() {
 
       await RankingRemoteDataSource(
         fake.client,
-      ).publicScores('lions-ji-parana-7k2m', 2026);
+      ).publicScores('modelo-7k2m', 2026);
 
       expect(fake.lastCall.uri.path, endsWith('/rpc/public_ranking'));
-      expect((fake.lastCall.body! as Map)['p_slug'], 'lions-ji-parana-7k2m');
+      expect((fake.lastCall.body! as Map)['p_slug'], 'modelo-7k2m');
     });
 
     test('a tabela de pontos do clube lê só o que ainda é oferecido', () async {
@@ -545,7 +545,7 @@ void main() {
       final fake = _FakeSupabase(rows: const []);
 
       final header = await RankingRemoteDataSource(fake.client).publicStatementHeader(
-        slug: 'lions-ji-parana-7k2m',
+        slug: 'modelo-7k2m',
         year: 2026,
         memberId: 'm-dirigente',
       );

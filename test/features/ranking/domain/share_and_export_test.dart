@@ -30,7 +30,7 @@ void main() {
   group('mensagem para o grupo do WhatsApp', () {
     const build = BuildShareText();
 
-    const link = 'https://lions-pontos.pages.dev/c/lions-ji-parana-7k2m';
+    const link = 'https://lions-pontos.pages.dev/c/modelo-7k2m';
 
     String textOf(int members) => build(
       ranking: _ranking(members),

@@ -19,24 +19,24 @@ void main() {
   group('endereços', () {
     test('o link público leva slug e ano', () {
       expect(
-        Routes.toPublicRanking('lions-ji-parana-7k2m', '2026-2027'),
-        '/c/lions-ji-parana-7k2m/2026-2027',
+        Routes.toPublicRanking('modelo-7k2m', '2026-2027'),
+        '/c/modelo-7k2m/2026-2027',
       );
       expect(
-        Routes.toPublicPointsTable('lions-ji-parana-7k2m', '2026-2027'),
-        '/c/lions-ji-parana-7k2m/2026-2027/pontos',
+        Routes.toPublicPointsTable('modelo-7k2m', '2026-2027'),
+        '/c/modelo-7k2m/2026-2027/pontos',
       );
       expect(
-        Routes.toPublicStatement('lions-ji-parana-7k2m', '2026-2027', 'm1'),
-        '/c/lions-ji-parana-7k2m/2026-2027/associado/m1',
+        Routes.toPublicStatement('modelo-7k2m', '2026-2027', 'm1'),
+        '/c/modelo-7k2m/2026-2027/associado/m1',
       );
     });
 
     test('o link divulgável é curto e não leva o ano', () {
       // É o endereço que vai para o grupo do WhatsApp e **nunca muda**.
       expect(
-        Routes.shareLink('lions-pontos.pages.dev', 'lions-ji-parana-7k2m'),
-        'lions-pontos.pages.dev/c/lions-ji-parana-7k2m',
+        Routes.shareLink('lions-pontos.pages.dev', 'modelo-7k2m'),
+        'lions-pontos.pages.dev/c/modelo-7k2m',
       );
     });
 

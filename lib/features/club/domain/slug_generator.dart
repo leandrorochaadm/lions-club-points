@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// Gera o endereço público do clube: `lions-ji-parana-7k2m`.
+/// Gera o endereço público do clube: `modelo-7k2m`.
 ///
 /// Três exigências, todas do requisito:
 ///

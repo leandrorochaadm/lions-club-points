@@ -24,10 +24,10 @@ void main() {
       // O trecho público inteiro: é o que circula no grupo do clube. Se
       // qualquer um destes desviasse para a entrada, o link estaria quebrado
       // para todo o clube de uma vez.
-      expect(go('/c/lions-ji-parana-7k2m'), isNull);
-      expect(go('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
-      expect(go('/c/lions-ji-parana-7k2m/2026-2027/pontos'), isNull);
-      expect(go('/c/lions-ji-parana-7k2m/2026-2027/associado/m1'), isNull);
+      expect(go('/c/modelo-7k2m'), isNull);
+      expect(go('/c/modelo-7k2m/2026-2027'), isNull);
+      expect(go('/c/modelo-7k2m/2026-2027/pontos'), isNull);
+      expect(go('/c/modelo-7k2m/2026-2027/associado/m1'), isNull);
     });
 
     test('a entrada e o aceite do convite também abrem', () {
@@ -115,7 +115,7 @@ void main() {
 
     test('o ranking público continua acessível a quem está logado', () {
       // O secretário abre o próprio link para conferir o que o clube vê.
-      expect(go('/c/lions-ji-parana-7k2m/2026-2027', signedIn: true), isNull);
+      expect(go('/c/modelo-7k2m/2026-2027', signedIn: true), isNull);
     });
 
     test('ninguém fica preso na tela de troca de senha', () {
@@ -161,9 +161,9 @@ void main() {
     test('o ranking público continua aberto', () {
       // A exceção deliberada: o ranking não depende de sessão, e quem só quer
       // ver a pontuação não deve esbarrar na troca de senha de outra pessoa.
-      expect(bloqueado('/c/lions-ji-parana-7k2m'), isNull);
-      expect(bloqueado('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
-      expect(bloqueado('/c/lions-ji-parana-7k2m/2026-2027/pontos'), isNull);
+      expect(bloqueado('/c/modelo-7k2m'), isNull);
+      expect(bloqueado('/c/modelo-7k2m/2026-2027'), isNull);
+      expect(bloqueado('/c/modelo-7k2m/2026-2027/pontos'), isNull);
     });
   });
 

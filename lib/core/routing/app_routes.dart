@@ -2,7 +2,7 @@
 ///
 /// **Rotas internas em português.** Duas famílias:
 ///
-/// - **Pública, por slug** (`/c/lions-ji-parana-7k2m`) — ranking, tabela de
+/// - **Pública, por slug** (`/c/modelo-7k2m`) — ranking, tabela de
 ///   pontos e extrato de quem está no ranking, sem login. É o link
 ///   compartilhado no WhatsApp: **nunca muda**.
 /// - **Logada** (`/clube/...`) — tudo que edita, mais o extrato de dirigentes e

@@ -52,7 +52,7 @@ const _clubModel = ClubModel(
   presidentWhatsapp: '69999990001',
   secretaryName: 'Carlos Souza',
   secretaryWhatsapp: '69999990002',
-  slug: 'lions-ji-parana-7k2m',
+  slug: 'modelo-7k2m',
 );
 
 const _draft = ClubDraft(
@@ -338,7 +338,7 @@ void main() {
         ).thenAnswer((_) async => null);
 
         final result = await RankingRepositoryImpl(remote).publicStatement(
-          slug: 'lions-ji-parana-7k2m',
+          slug: 'modelo-7k2m',
           year: _year,
           memberId: 'm-dirigente',
         );
@@ -383,7 +383,7 @@ void main() {
         );
 
         final result = await RankingRepositoryImpl(remote).publicStatement(
-          slug: 'lions-ji-parana-7k2m',
+          slug: 'modelo-7k2m',
           year: _year,
           memberId: 'm1',
         );
@@ -433,7 +433,7 @@ void main() {
 
       final result = await ClubRepositoryImpl(
         remote,
-      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
+      ).register(draft: _draft, slug: 'modelo-7k2m');
 
       expect(result.failureOrNull!.message, contains('já está na plataforma'));
       // A mensagem não revela quem administra o clube.
@@ -451,7 +451,7 @@ void main() {
 
       final result = await ClubRepositoryImpl(
         remote,
-      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
+      ).register(draft: _draft, slug: 'modelo-7k2m');
 
       final failure = result.failureOrNull! as Duplicate;
       expect(failure.field, isNull);
@@ -466,7 +466,7 @@ void main() {
 
       final result = await ClubRepositoryImpl(
         remote,
-      ).register(draft: _draft, slug: 'lions-ji-parana-7k2m');
+      ).register(draft: _draft, slug: 'modelo-7k2m');
 
       expect(result.valueOrNull!.partnerInvite.code, 'LIONS-3F8PQR');
       expect(result.valueOrNull!.partnerInvite.role, ClubRole.secretary);

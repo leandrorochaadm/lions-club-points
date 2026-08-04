@@ -45,8 +45,8 @@ class _FakeAuth implements AuthRepository {
 /// A lista é a especificação: tela nova entra aqui, e o teste cobra a saída.
 const Map<String, String> _telasInternas = {
   // Público, por slug — o ranking é a raiz.
-  '/c/lions-ji-parana-7k2m/2026-2027/pontos': '/c/lions-ji-parana-7k2m/2026-2027',
-  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1': '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/modelo-7k2m/2026-2027/pontos': '/c/modelo-7k2m/2026-2027',
+  '/c/modelo-7k2m/2026-2027/associado/m1': '/c/modelo-7k2m/2026-2027',
 
   // Logado — o ranking do clube é a raiz.
   '/clube/associados': '/clube',
@@ -97,7 +97,7 @@ void main() {
     });
 
     test('o ranking público é fim de linha', () {
-      expect(Routes.parentOf('/c/lions-ji-parana-7k2m/2026-2027'), isNull);
+      expect(Routes.parentOf('/c/modelo-7k2m/2026-2027'), isNull);
     });
 
     test('a entrada e a troca de senha são fim de linha', () {

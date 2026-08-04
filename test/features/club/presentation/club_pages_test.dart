@@ -54,7 +54,7 @@ const _club = Club(
   presidentWhatsApp: '69999990001',
   secretaryName: 'Carlos Souza',
   secretaryWhatsApp: '69999990002',
-  slug: 'lions-ji-parana-7k2m',
+  slug: 'modelo-7k2m',
 );
 
 /// Registra a concessão de acesso, para o teste conferir o que foi pedido.

@@ -29,7 +29,7 @@ import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_
 import '../../../helpers/pump_app.dart';
 
 const _year = LionsYear(2026);
-const _slug = 'lions-ji-parana-7k2m';
+const _slug = 'modelo-7k2m';
 
 const _club = Club(
   id: 'c1',

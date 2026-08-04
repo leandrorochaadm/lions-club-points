@@ -17,7 +17,7 @@
     // por revalidação a cada abertura — ver os comentários do próprio arquivo.
 
     // O go_router usa `usePathUrlStrategy()`, ou seja, URLs sem `#`:
-    // `/c/lions-ji-parana-7k2m` é um caminho de verdade, e no servidor não
+    // `/c/modelo-7k2m` é um caminho de verdade, e no servidor não
     // existe arquivo nenhum nesse caminho. Sem este ajuste, o link que o
     // associado recebe no WhatsApp abriria um 404 da Cloudflare em vez do app.
     "not_found_handling": "single-page-application"

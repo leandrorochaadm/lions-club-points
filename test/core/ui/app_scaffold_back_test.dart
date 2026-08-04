@@ -22,8 +22,8 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 /// Endereços concretos de todas as telas internas, com o pai de cada um.
 /// Espelha a lista de `test/core/routing/back_navigation_test.dart`.
 const Map<String, String> _telasInternas = {
-  '/c/lions-ji-parana-7k2m/2026-2027/pontos': '/c/lions-ji-parana-7k2m/2026-2027',
-  '/c/lions-ji-parana-7k2m/2026-2027/associado/m1': '/c/lions-ji-parana-7k2m/2026-2027',
+  '/c/modelo-7k2m/2026-2027/pontos': '/c/modelo-7k2m/2026-2027',
+  '/c/modelo-7k2m/2026-2027/associado/m1': '/c/modelo-7k2m/2026-2027',
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
@@ -119,7 +119,7 @@ void main() {
     });
 
     testWidgets('ranking público é fim de linha', (tester) async {
-      await _pumpEm(tester, '/c/lions-ji-parana-7k2m/2026-2027');
+      await _pumpEm(tester, '/c/modelo-7k2m/2026-2027');
 
       expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
     });
