@@ -150,21 +150,91 @@ void main(List<String> args) {
     '${_count('supabase/migrations', (p) => p.endsWith('.sql'))}',
   );
 
-  if (divergences.isEmpty) {
-    stdout.writeln('README: os números conferem.');
+  // ── Caminhos ─────────────────────────────────────────────────────────────
+  //
+  // É o defeito que deu origem a este script: por meses o README apontou para
+  // `ranking.png`, `participacao.png` e `extrato.png`, que nunca existiram — três
+  // imagens quebradas logo abaixo do texto de venda do projeto. Guardar só os
+  // números deixaria de fora justamente o caso que motivou a guarda.
+  //
+  // Os links para código são o mesmo risco, mais silencioso: um `git mv` em
+  // `submit_bar.dart` não toca o README, e o 404 só aparece para quem clicar.
+  final broken = _brokenPaths(text);
+
+  if (divergences.isEmpty && broken.isEmpty) {
+    stdout.writeln('README: os números e os caminhos conferem.');
     return;
   }
 
   final saida = strict ? stderr : stdout;
-  saida.writeln('');
-  saida.writeln('README: ${divergences.length} número(s) fora de dia:');
-  for (final d in divergences) {
-    saida.writeln('  ${d.what}: README diz ${d.inReadme}, é ${d.actual}');
+
+  if (divergences.isNotEmpty) {
+    saida.writeln('');
+    saida.writeln('README: ${divergences.length} número(s) fora de dia:');
+    for (final d in divergences) {
+      saida.writeln('  ${d.what}: README diz ${d.inReadme}, é ${d.actual}');
+    }
+    saida.writeln('');
+    saida.writeln('Atualize o README.md — nenhum desses números é automático.');
   }
-  saida.writeln('');
-  saida.writeln('Atualize o README.md — nenhum desses números é automático.');
+
+  if (broken.isNotEmpty) {
+    saida.writeln('');
+    saida.writeln('README: ${broken.length} problema(s) de caminho:');
+    for (final b in broken) {
+      saida.writeln('  $b');
+    }
+  }
 
   if (strict) exit(1);
+}
+
+/// Caminhos que o README cita e o repositório não tem — e o inverso: print na
+/// pasta que ninguém referencia.
+///
+/// Cobre as duas formas em uso: `<img src="...">` e `[texto](caminho)`. Endereço
+/// externo e âncora interna ficam de fora — este script confere o disco, não a
+/// rede nem a numeração de seções do GitHub.
+List<String> _brokenPaths(String text) {
+  final problems = <String>[];
+  final referenced = <String>{};
+
+  final patterns = [
+    RegExp(r'src="([^"]+)"'),
+    RegExp(r'\]\(([^)]+)\)'),
+  ];
+
+  for (final pattern in patterns) {
+    for (final match in pattern.allMatches(text)) {
+      final raw = match.group(1)!;
+      if (raw.startsWith('http') || raw.startsWith('#') || raw.startsWith('mailto:')) {
+        continue;
+      }
+      // `arquivo.md#secao` aponta para o arquivo; a âncora não é do disco.
+      final path = raw.split('#').first;
+      if (path.isEmpty) continue;
+
+      referenced.add(path);
+      if (FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
+        problems.add('caminho citado que não existe: $path');
+      }
+    }
+  }
+
+  // Print que sobrou na pasta é ruído: entrou por engano, ou a seção que o usava
+  // saiu do README e ninguém apagou o arquivo.
+  final shots = Directory('docs/screenshots');
+  if (shots.existsSync()) {
+    for (final file in shots.listSync().whereType<File>()) {
+      final path = file.path;
+      if (!path.endsWith('.png')) continue;
+      if (!referenced.contains(path)) {
+        problems.add('print que o README não usa: $path');
+      }
+    }
+  }
+
+  return problems;
 }
 
 /// O relatório de cobertura ficou para trás do código?
