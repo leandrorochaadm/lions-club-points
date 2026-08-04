@@ -113,9 +113,9 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 | | |
 |---|---|
 | Testes automatizados | **968**, em 65 arquivos |
-| Cobertura de linhas | **91,7%** (3.853 / 4.201) — o CI barra abaixo de 80% |
+| Cobertura de linhas | **91,7%** (3.854 / 4.203) — o CI barra abaixo de 80% |
 | Código de produção | 150 arquivos Dart (fora o gerado) |
-| Telas | 14 |
+| Telas | 16 |
 | Migrations versionadas | 19 |
 | Requisitos entregues | 18 |
 

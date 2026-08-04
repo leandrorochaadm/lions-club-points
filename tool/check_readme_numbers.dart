@@ -1,0 +1,210 @@
+// Confere se os números do README ainda descrevem o repositório.
+//
+//   fvm flutter test --coverage
+//   fvm dart run tool/check_readme_numbers.dart [--tests=968] [--strict]
+//
+// **Por que existe.** O README abre com selos escritos à mão — cobertura e
+// quantidade de testes — e repete os mesmos valores na seção "O projeto em
+// números", em outra forma. São dois lugares para lembrar de atualizar a cada
+// mudança relevante, e ninguém lembra: quando este script foi escrito, o
+// "Telas | 14" já estava desatualizado havia tempo, com 16 páginas no disco.
+// Número errado num README custa mais que número ausente — ele é lido como
+// afirmação, não como estimativa.
+//
+// **Por que avisa em vez de barrar.** Cobertura e contagem de testes mudam a
+// cada teste escrito, e um push travado por causa de um selo seria um estorvo
+// — a mesma razão pela qual o `pre-push` não cancela quando não consegue
+// consultar o banco. Com `--strict` ele sai com 1, para quem quiser cobrar
+// isso em algum passo próprio.
+//
+// A contagem de testes não sai do disco: `test('...')` dentro de um laço ou de
+// um helper contaria errado. Ela vem de quem rodou a suíte, por `--tests=N`;
+// sem o argumento, essa linha é a única pulada.
+
+import 'dart:io';
+
+import 'lcov_summary.dart';
+
+/// Uma divergência encontrada: o que o README diz, e o que o repositório diz.
+typedef Divergence = ({String what, String inReadme, String actual});
+
+void main(List<String> args) {
+  final strict = args.contains('--strict');
+  final testsArg = args
+      .where((a) => a.startsWith('--tests='))
+      .map((a) => int.tryParse(a.substring('--tests='.length)))
+      .firstOrNull;
+
+  final readme = File('README.md');
+  if (!readme.existsSync()) {
+    stderr.writeln('README.md não encontrado.');
+    exit(1);
+  }
+  final text = readme.readAsStringSync();
+
+  final divergences = <Divergence>[];
+
+  /// Compara um valor do README com o real. Um padrão que não casa é
+  /// divergência também: significa que o texto mudou de forma e este script
+  /// deixou de enxergar o número — falha silenciosa que anularia a conferência.
+  void compare(String what, RegExp pattern, String actual) {
+    final match = pattern.firstMatch(text);
+    if (match == null) {
+      divergences.add((
+        what: what,
+        inReadme: 'padrão não encontrado — o texto mudou de forma?',
+        actual: actual,
+      ));
+      return;
+    }
+    final found = match.group(1)!;
+    if (found != actual) {
+      divergences.add((what: what, inReadme: found, actual: actual));
+    }
+  }
+
+  // ── Cobertura ────────────────────────────────────────────────────────────
+  //
+  // Relatório velho é pior que relatório ausente: ele faria este script mandar
+  // escrever no README um número que já não é verdade — a própria falsidade que
+  // ele existe para impedir. Por isso, fonte mais nova que o relatório cancela a
+  // conferência de cobertura, em vez de conferir contra dado vencido.
+  final coverage = _isCoverageStale() ? null : readLcov();
+  if (coverage == null) {
+    stdout.writeln(
+      'README: sem cobertura fresca — conferência de cobertura pulada. '
+      'Rode antes: fvm flutter test --coverage',
+    );
+  } else {
+    final percent = coverage.percent.toStringAsFixed(1);
+
+    compare(
+      'selo de cobertura (alt)',
+      RegExp(r'alt="Cobertura ([\d.,]+)%"'),
+      percent,
+    );
+    compare(
+      'selo de cobertura (src)',
+      RegExp(r'badge/cobertura-([\d.]+)%25'),
+      percent,
+    );
+    compare(
+      'cobertura em "O projeto em números"',
+      RegExp(r'Cobertura de linhas \| \*\*([\d,]+)%\*\*'),
+      percent.replaceAll('.', ','),
+    );
+    compare(
+      'linhas cobertas',
+      RegExp(r'Cobertura de linhas \| \*\*[\d,]+%\*\* \(([\d.]+) /'),
+      _ptBr(coverage.coveredLines),
+    );
+    compare(
+      'linhas contadas',
+      RegExp(r'Cobertura de linhas \| \*\*[\d,]+%\*\* \([\d.]+ / ([\d.]+)\)'),
+      _ptBr(coverage.totalLines),
+    );
+  }
+
+  // ── Testes ───────────────────────────────────────────────────────────────
+  if (testsArg == null) {
+    stdout.writeln(
+      'README: sem --tests=N — conferência da quantidade de testes pulada.',
+    );
+  } else {
+    compare(
+      'selo de testes (alt)',
+      RegExp(r'alt="(\d+) testes"'),
+      '$testsArg',
+    );
+    compare(
+      'selo de testes (src)',
+      RegExp(r'badge/testes-(\d+)%20passando'),
+      '$testsArg',
+    );
+    compare(
+      'testes em "O projeto em números"',
+      RegExp(r'Testes automatizados \| \*\*(\d+)\*\*'),
+      '$testsArg',
+    );
+  }
+
+  // ── Contagens de arquivo ─────────────────────────────────────────────────
+  compare(
+    'arquivos de teste',
+    RegExp(r'Testes automatizados \| \*\*\d+\*\*, em (\d+) arquivos'),
+    '${_count('test', (p) => p.endsWith('_test.dart'))}',
+  );
+  compare(
+    'arquivos Dart de produção',
+    RegExp(r'Código de produção \| (\d+) arquivos Dart'),
+    '${_count('lib', _isProductionDart)}',
+  );
+  compare(
+    'telas',
+    RegExp(r'\| Telas \| (\d+) \|'),
+    '${_count('lib', (p) => p.endsWith('_page.dart'))}',
+  );
+  compare(
+    'migrations',
+    RegExp(r'Migrations versionadas \| (\d+) \|'),
+    '${_count('supabase/migrations', (p) => p.endsWith('.sql'))}',
+  );
+
+  if (divergences.isEmpty) {
+    stdout.writeln('README: os números conferem.');
+    return;
+  }
+
+  final saida = strict ? stderr : stdout;
+  saida.writeln('');
+  saida.writeln('README: ${divergences.length} número(s) fora de dia:');
+  for (final d in divergences) {
+    saida.writeln('  ${d.what}: README diz ${d.inReadme}, é ${d.actual}');
+  }
+  saida.writeln('');
+  saida.writeln('Atualize o README.md — nenhum desses números é automático.');
+
+  if (strict) exit(1);
+}
+
+/// O relatório de cobertura ficou para trás do código?
+///
+/// Verdadeiro também quando ele não existe — quem chama trata os dois casos do
+/// mesmo jeito: não há número de cobertura confiável para conferir.
+bool _isCoverageStale([String path = 'coverage/lcov.info']) {
+  final lcov = File(path);
+  if (!lcov.existsSync()) return true;
+
+  final generatedAt = lcov.lastModifiedSync();
+  for (final dir in ['lib', 'test']) {
+    final directory = Directory(dir);
+    if (!directory.existsSync()) continue;
+    for (final file in directory.listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      if (file.lastModifiedSync().isAfter(generatedAt)) return true;
+    }
+  }
+  return false;
+}
+
+/// Quantos arquivos sob [dir] satisfazem [filter].
+int _count(String dir, bool Function(String path) filter) {
+  final directory = Directory(dir);
+  if (!directory.existsSync()) return 0;
+  return directory.listSync(recursive: true).whereType<File>().where((f) => filter(f.path)).length;
+}
+
+/// Código de produção: Dart que não foi escrito por gerador.
+bool _isProductionDart(String path) =>
+    path.endsWith('.dart') && !path.endsWith('.g.dart') && !path.endsWith('.freezed.dart');
+
+/// `4201` → `4.201`, como o README escreve.
+String _ptBr(int value) {
+  final digits = '$value';
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(digits[i]);
+  }
+  return buffer.toString();
+}

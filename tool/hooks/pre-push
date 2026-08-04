@@ -9,6 +9,11 @@
 # (RLS): ele precisa de um Postgres de pé, e roda por `./tool/db_test.sh` —
 # vale rodar à mão quando `supabase/` mudar.
 #
+# Na direção contrária há um passo só daqui: a conferência dos números do
+# README, que **avisa e não barra**. Ela não sobe para o CI de propósito — um
+# aviso que ninguém pode agir em cima (o CI roda depois do push) vira ruído
+# permanente no log. Aqui ele chega a tempo de virar commit.
+#
 # A regeneração do código saiu do CI porque lá custava mais de dez minutos, sem
 # cache que ajudasse. Aqui o build é incremental e custa segundos.
 #
@@ -94,7 +99,29 @@ conferir 'analisando' "${flutter_cmd[@]}" analyze
 # depois.
 conferir 'rodando os testes' "${flutter_cmd[@]}" test --coverage
 
+# A contagem de testes é colhida **aqui**, e não depois: `$saida` é reaproveitado
+# a cada passo, e a conferência de cobertura já teria sobrescrito esta saída.
+#
+# Ela vem da suíte que acabou de rodar, e não do disco: `test('...')` dentro de
+# um laço ou de um helper contaria errado. O `+N` do último progresso é o total —
+# quando a suíte passa, a linha final é `+968: All tests passed!`. O `tr` existe
+# porque o progresso do `flutter test` separa as atualizações por `\r`, e sem ele
+# o arquivo inteiro seria uma linha só.
+#
+# O `[^:]*` cobre o caso do teste marcado como `skip`, que sai como
+# `+966 ~2: All tests passed!` — sem ele o `~2` quebraria o casamento, e a
+# conferência do número de testes seria pulada em silêncio.
+total_testes="$(tr '\r' '\n' <"$saida" | grep -oE '\+[0-9]+[^:]*: All tests passed' | tail -1 | grep -oE '[0-9]+' | head -1 || true)"
+
 conferir 'conferindo a cobertura mínima' "${dart_cmd[@]}" run tool/check_coverage.dart
+
+# Os números do README (selos de cobertura e de testes, e a seção "O projeto em
+# números") são escritos à mão, e envelhecem em silêncio: número errado ali é
+# lido como afirmação, não como estimativa. Este passo **avisa e segue** —
+# travar um push por causa de um selo seria estorvo, e o aviso fica no terminal
+# para o commit seguinte.
+echo 'pre-push: conferindo os números do README...'
+"${dart_cmd[@]}" run tool/check_readme_numbers.dart ${total_testes:+--tests="$total_testes"} || true
 
 # O gerador lê o disco, não o histórico. Com fonte alterada fora de commit, o
 # diff que ele produzir descreve o working tree, e não diria nada sobre os
