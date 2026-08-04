@@ -172,21 +172,32 @@ void main() {
       expect(find.textContaining('Lions Clube de Ji-Paraná'), findsOneWidget);
     });
 
-    testWidgets('já usado por outra conta manda para a entrada', (
+    testWidgets('já usado atende o dono e quem recebeu link encaminhado', (
       tester,
     ) async {
       // **Não é "inválido".** Aquela mensagem mandaria a pessoa procurar o
       // administrador da plataforma por um problema que não existe: o acesso
       // pode ser dela mesma, criado dias atrás.
+      //
+      // **E não é só dela.** Este mesmo estado recebe quem ganhou o link
+      // encaminhado por um dirigente distraído — que não tem conta nenhuma
+      // para entrar. O caso aconteceu: um presidente reenviou o próprio
+      // convite ao secretário. A tela tem de responder aos dois.
       await _pump(tester, _container(status: InviteStatus.claimed));
 
       expect(find.text(S.inviteAlreadyUsed), findsOneWidget);
       expect(find.text(S.inviteInvalid), findsNothing);
       expect(find.byKey(InviteKeys.nameField), findsNothing);
-      // A saída é a entrada do sistema: se o acesso é dela, ela entra com o
-      // WhatsApp e a senha. `Routes.home` não é verificado por navegação aqui
+      // A saída continua existindo — tirá-la deixaria o dono deslogado sem
+      // caminho nenhum. `Routes.home` não é verificado por navegação aqui
       // porque é a própria rota em que o roteador do teste monta esta tela.
       expect(find.text(S.goToSignIn), findsOneWidget);
+      // Mas **secundária**: em destaque, ela era lida como a instrução da
+      // tela, e quem não tem conta a seguia até um login impossível.
+      expect(
+        tester.widget(find.byKey(InviteKeys.wayOutButton)),
+        isA<TextButton>(),
+      );
     });
 
     testWidgets('já usado por mim, sem clube, retoma no cadastro', (
@@ -205,6 +216,15 @@ void main() {
       );
 
       expect(find.text(S.inviteAlreadyYours), findsOneWidget);
+      // **Aqui a saída continua em destaque**, e não pode ser rebaixada junto
+      // com a de `claimed`: quem chega neste estado é sempre o dono do acesso,
+      // logado, e "Continuar" é a única coisa que ele veio fazer. O par com o
+      // `isA<TextButton>` do caso anterior é o que impede que um dos dois
+      // arraste o outro numa próxima mudança.
+      expect(
+        tester.widget(find.byKey(InviteKeys.wayOutButton)),
+        isA<ElevatedButton>(),
+      );
 
       await tester.tap(find.byKey(InviteKeys.wayOutButton));
       await tester.pumpAndSettle();

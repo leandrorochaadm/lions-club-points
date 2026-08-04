@@ -10,7 +10,10 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
@@ -36,6 +39,14 @@ class AdminAccessSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final access = detail.accessFor(role);
 
+    // Pendente e vencido são estados diferentes, e quem os separa é a
+    // entidade — a mesma regra que o cartão do clube consulta. A tela só
+    // pergunta.
+    final now = ref.watch(nowProvider);
+    final invite = _hasPendingInvite ? detail.pendingPartnerInvite : null;
+    final pending = invite != null && invite.isPending(now) ? invite : null;
+    final expired = invite != null && invite.isExpired(now) ? invite : null;
+
     if (access == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,15 +63,44 @@ class AdminAccessSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(S.adminNoAccess, style: theme.textTheme.bodySmall),
-                if (_hasPendingInvite) ...[
+                if (pending != null) ...[
                   const SizedBox(height: AppTheme.space4),
                   Text(S.adminPartnerInvitePending, style: theme.textTheme.bodySmall),
+                  // **Qual** convite, e não só que existe um. Sem isto, a única
+                  // ação possível era emitir outro — que revoga o anterior —, e
+                  // socorrer um clube cujo dirigente já mandou o link
+                  // significava quebrar o link que estava a caminho.
+                  Text(
+                    pending.expiresAt == null
+                        ? S.adminPartnerInviteCodeNoDeadline(pending.code)
+                        : S.adminPartnerInviteCode(pending.code, Fmt.date(pending.expiresAt!)),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ] else if (expired != null) ...[
+                  const SizedBox(height: AppTheme.space4),
+                  Text(S.adminPartnerInviteExpired, style: theme.textTheme.bodySmall),
                 ],
                 const SizedBox(height: AppTheme.space8),
-                OutlinedButton(
-                  key: AdminKeys.issuePartnerButton(role.value),
-                  onPressed: () => _issueInvite(context, ref),
-                  child: Text(_hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner),
+                Wrap(
+                  spacing: AppTheme.space8,
+                  runSpacing: AppTheme.space8,
+                  children: [
+                    // Copiar vem antes de emitir: com um convite bom em
+                    // circulação, reenviá-lo é o que resolve na maioria das
+                    // vezes, e emitir outro é a exceção.
+                    if (pending != null)
+                      OutlinedButton.icon(
+                        key: AdminKeys.copyPartnerButton(role.value),
+                        onPressed: () => _copyInvite(context, pending),
+                        icon: const Icon(Icons.copy),
+                        label: const Text(S.copyInvite),
+                      ),
+                    OutlinedButton(
+                      key: AdminKeys.issuePartnerButton(role.value),
+                      onPressed: () => _issueInvite(context, ref),
+                      child: Text(_hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -104,6 +144,25 @@ class AdminAccessSection extends ConsumerWidget {
   }
 
   bool get _hasPendingInvite => detail.pendingPartnerInvite?.role == role;
+
+  /// Reenvia o convite que já existe, sem emitir outro.
+  ///
+  /// A mensagem é a mesma de `_issueInvite` e a mesma que o clube manda —
+  /// montá-la de outro jeito aqui faria o convidado receber duas explicações
+  /// diferentes do mesmo convite, conforme quem clicou.
+  Future<void> _copyInvite(BuildContext context, PartnerInvite invite) async {
+    const buildMessage = BuildInviteMessage();
+    await copyToClipboard(
+      context,
+      buildMessage(
+        role: invite.role,
+        clubName: detail.club.name,
+        link: Routes.toInvite(AppConfig.publicHost, invite.code),
+        expiresAt: invite.expiresAt,
+      ),
+      successMessage: S.inviteCopied,
+    );
+  }
 
   /// Emite o convite do cargo vago e sai com a mensagem pronta para colar.
   ///

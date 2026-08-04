@@ -61,7 +61,13 @@ Future<void> showInviteCreatedDialog(
                 child: Text(link, style: theme.textTheme.bodyMedium),
               ),
               const SizedBox(height: AppTheme.space12),
-              Text(S.partnerInvitePending, style: theme.textTheme.bodySmall),
+              // Logo abaixo do link e antes do botão: é aqui que o fundador
+              // decide entre copiar este e encaminhar o convite dele, que
+              // acabou de usar e ainda está no WhatsApp.
+              Text(
+                S.inviteIsPersonal,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              ),
             ],
           ),
         ),

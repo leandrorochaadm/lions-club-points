@@ -268,9 +268,19 @@ abstract final class S {
   /// então a frase precisa servir aos dois casos. O rodapé com
   /// [inviteNoCode] completa para quem não sabe a quem recorrer.
   static const String inviteExpired = 'Este convite venceu. Peça um novo a quem enviou o link para você.';
+
+  /// **Duas pessoas diferentes leem esta frase, e o texto tem de servir às
+  /// duas.** `claimed` é o estado de quem reabre o próprio link deslogado — e
+  /// também o de quem recebeu, encaminhado, o link que outra pessoa já usou. A
+  /// versão anterior só falava com a primeira ("entre com o seu WhatsApp e a
+  /// sua senha"), e mandava a segunda tentar entrar numa conta que ela não tem:
+  /// foi assim que um secretário convidado com o link do presidente ficou sem
+  /// saída. A segunda frase é o que devolve o caminho a ela — pedir um link
+  /// novo, que só quem convida pode emitir.
   static const String inviteAlreadyUsed =
-      'Este convite já foi usado. Se o acesso é seu, entre com o seu WhatsApp '
-      'e a sua senha.';
+      'Este convite já foi usado. Se foi você que criou este acesso, entre com '
+      'o seu WhatsApp e a sua senha. Se alguém encaminhou este link para você, '
+      'ele não serve: peça um link novo, só seu.';
   static const String inviteAlreadyYours = 'Você já criou o seu acesso com este convite.';
 
   /// Texto próprio, e não o [signIn] que já existe: aquele é o rótulo do botão
@@ -306,6 +316,21 @@ abstract final class S {
   static const String revokeInvite = 'Cancelar convite';
   static const String issueInvite = 'Emitir novo convite';
   static const String inviteCopied = 'Convite copiado. Cole no WhatsApp.';
+
+  /// Fica ao lado do botão de copiar, nos **dois** lugares em que o dirigente
+  /// convida o outro: o diálogo do fim do cadastro e o cartão da tela de
+  /// acessos.
+  ///
+  /// **Existe por um erro que já aconteceu.** O presidente, com o link do
+  /// próprio convite ainda no WhatsApp, encaminhou-o ao secretário — os dois
+  /// endereços são parecidos, e nada dizia que não era para reaproveitar o
+  /// dele. O convite já tinha sido usado, e o secretário parou numa tela que
+  /// mandava entrar com uma senha que ele não tinha. O aviso mora aqui, junto
+  /// do botão, porque é neste segundo que a escolha entre copiar e encaminhar
+  /// é feita.
+  static const String inviteIsPersonal =
+      'Este link é diferente do que você recebeu. Copie o daqui: o seu convite '
+      'já foi usado e não funciona para outra pessoa.';
   static const String inviteCreatedLater = 'Depois';
   static const String noClubRegisterClub = 'Cadastrar meu clube';
 
@@ -620,6 +645,21 @@ abstract final class S {
   static const String adminInvitePartner = 'Emitir convite para este cargo';
   static const String adminReissuePartner = 'Emitir outro convite';
   static const String adminPartnerInvitePending = 'Há um convite aguardando aceite para este cargo.';
+
+  /// O convite pendente, dito por inteiro: código e prazo.
+  ///
+  /// **A frase genérica não bastava, e o custo disso era concreto.** Sem ver
+  /// qual é o convite, a única ação que sobrava ao administrador era emitir
+  /// outro — que revoga o anterior. Socorrer um clube cujo dirigente já mandou
+  /// o link significava, na prática, quebrar o link que estava a caminho.
+  static String adminPartnerInviteCode(String code, String deadline) => '$code · vence em $deadline';
+
+  /// Mesma linha, para o convite sem prazo carimbado.
+  static String adminPartnerInviteCodeNoDeadline(String code) => '$code · sem prazo';
+
+  /// Convite pendente que passou do prazo, visto pelo administrador. Copiá-lo
+  /// não adianta: ninguém mais consegue aceitá-lo.
+  static const String adminPartnerInviteExpired = 'O convite deste cargo venceu. Emita outro.';
   static const String adminPartnerInviteReplaced = 'O convite anterior deixa de valer.';
   static const String adminClubDataTitle = 'DADOS DO CLUBE';
   static const String adminSituationTitle = 'SITUAÇÃO';

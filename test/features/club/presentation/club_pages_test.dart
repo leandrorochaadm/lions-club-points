@@ -533,6 +533,10 @@ void main() {
       expect(find.textContaining('LIONS-3F8PQR'), findsOneWidget);
       // **Nenhuma credencial**: quem aceita escolhe a própria senha.
       expect(find.text(S.password), findsNothing);
+      // O fundador acabou de usar o convite dele, que segue no WhatsApp e é
+      // parecido com este. Sem o aviso, reencaminhar o próprio link é o
+      // caminho mais curto — e foi o que deixou um secretário sem acesso.
+      expect(find.text(S.inviteIsPersonal), findsOneWidget);
 
       await tester.tap(find.byKey(InviteCreatedDialogKeys.laterButton));
       await tester.pumpAndSettle();
@@ -817,6 +821,25 @@ void main() {
       expect(find.byKey(PartnerInviteKeys.copyButton), findsOneWidget);
       expect(find.byKey(PartnerInviteKeys.revokeButton), findsOneWidget);
       expect(find.byKey(PartnerInviteKeys.issueButton), findsNothing);
+      // Junto do botão de copiar, e não em outra tela: é aqui que o dirigente
+      // escolhe entre copiar este link e encaminhar o convite que ele mesmo
+      // usou — o erro que deixou um secretário sem acesso.
+      expect(find.text(S.inviteIsPersonal), findsOneWidget);
+    });
+
+    testWidgets('sem convite pendente não avisa sobre link alheio', (
+      tester,
+    ) async {
+      // Não há link a copiar, logo não há confusão possível: o aviso viraria
+      // ruído fixo na tela de acessos.
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(_SpyAccessRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.inviteIsPersonal), findsNothing);
     });
 
     testWidgets('convite vencido pede outro, em vez de dizer que aguarda', (
@@ -835,6 +858,9 @@ void main() {
 
       expect(find.text(S.partnerInviteExpired), findsOneWidget);
       expect(find.byKey(PartnerInviteKeys.issueButton), findsOneWidget);
+      // Vencido não tem link a copiar: avisar sobre confundir dois links aqui
+      // falaria de uma escolha que a tela não está oferecendo.
+      expect(find.text(S.inviteIsPersonal), findsNothing);
     });
 
     testWidgets('copiar leva a mensagem, com o link, para a transferência', (

@@ -66,10 +66,17 @@ class InvitePage extends ConsumerWidget {
             // ainda não tem clube não deve cair no ranking de clube nenhum.
             destination: preview.needsClub ? Routes.registerClub : Routes.club,
           ),
+          // **Botão secundário, e não principal.** A entrada serve só a um dos
+          // dois públicos que chegam aqui: o dono do acesso, deslogado. Quem
+          // recebeu o link encaminhado não tem conta, e um botão em destaque
+          // era lido como *a* instrução da tela — foi o que empurrou um
+          // secretário convidado a tentar entrar numa conta inexistente. A
+          // resposta a ele está no texto; o botão espera quem precisa dele.
           InviteStatus.claimed => const _WayOut(
             message: S.inviteAlreadyUsed,
             label: S.goToSignIn,
             destination: Routes.home,
+            primary: false,
           ),
           InviteStatus.expired => const _NoInvite(message: S.inviteExpired),
           InviteStatus.unknown => const _NoInvite(message: S.inviteInvalid),
@@ -112,27 +119,41 @@ class _WayOut extends StatelessWidget {
     required this.message,
     required this.label,
     required this.destination,
+    this.primary = true,
   });
 
   final String message;
   final String label;
   final String destination;
 
+  /// `false` quando a saída atende só parte de quem lê a tela — aí ela desce a
+  /// um botão de texto, e quem manda é a explicação acima.
+  final bool primary;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    void onPressed() => context.go(destination);
+
     return Padding(
       padding: const EdgeInsets.all(AppTheme.screenPadding),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: primary ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
         children: [
           Text(message, style: theme.textTheme.bodyLarge),
           const SizedBox(height: AppTheme.space24),
-          ElevatedButton(
-            key: InviteKeys.wayOutButton,
-            onPressed: () => context.go(destination),
-            child: Text(label),
-          ),
+          if (primary)
+            ElevatedButton(
+              key: InviteKeys.wayOutButton,
+              onPressed: onPressed,
+              child: Text(label),
+            )
+          else
+            TextButton(
+              key: InviteKeys.wayOutButton,
+              onPressed: onPressed,
+              child: Text(label),
+            ),
         ],
       ),
     );

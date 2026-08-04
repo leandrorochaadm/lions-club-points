@@ -121,6 +121,15 @@ class _Card extends ConsumerWidget {
               (_, true) => S.partnerInviteExpired,
               _ => S.partnerInviteNone,
             }, style: theme.textTheme.bodySmall),
+            // Só onde há link a copiar. Sem convite pendente não há o que
+            // confundir, e o aviso viraria ruído permanente na tela.
+            if (pending) ...[
+              const SizedBox(height: AppTheme.space8),
+              Text(
+                S.inviteIsPersonal,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
             const SizedBox(height: AppTheme.space12),
             Wrap(
               spacing: AppTheme.space8,

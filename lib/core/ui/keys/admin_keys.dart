@@ -42,6 +42,12 @@ abstract final class AdminKeys {
   static Key revokeAccessOption(String role) => Key('admin-revoke-access-$role');
   static Key issuePartnerButton(String role) => Key('admin-issue-partner-$role');
 
+  /// Copiar o convite de parceiro **que já existe**, sem emitir outro.
+  ///
+  /// Por cargo, e não por código: é o cargo que identifica a seção na tela, e
+  /// só há um convite pendente por cargo.
+  static Key copyPartnerButton(String role) => Key('admin-copy-partner-$role');
+
   /// Opção de associado nos seletores de "devolver acesso".
   static Key memberOption(String id) => Key('admin-member-option-$id');
 }

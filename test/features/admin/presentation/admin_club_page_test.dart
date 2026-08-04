@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_club_page.dart';
@@ -19,10 +21,23 @@ import '../admin_fakes.dart';
 
 Duration? _semRepetir(int count, Object error) => null;
 
-ProviderContainer _container(FakeAdminRepository repo) => ProviderContainer(
+/// [now] só é fixado onde o caso depende do calendário — o convite de parceiro,
+/// que a seção agora classifica em pendente ou vencido pela entidade.
+///
+/// **Sem isto o teste do convite pendente passaria a ter validade.** Ele usa um
+/// vencimento em data absoluta; enquanto a tela só perguntava "existe convite?"
+/// isso era inofensivo, mas a partir do momento em que ela pergunta "está no
+/// prazo?", o mesmo teste vira vermelho sozinho quando a data chegar.
+ProviderContainer _container(FakeAdminRepository repo, {DateTime? now}) => ProviderContainer(
   retry: _semRepetir,
-  overrides: [adminRepositoryProvider.overrideWithValue(repo)],
+  overrides: [
+    adminRepositoryProvider.overrideWithValue(repo),
+    if (now != null) nowProvider.overrideWithValue(now),
+  ],
 );
+
+/// Um dia antes do vencimento usado nos convites de teste.
+final _hoje = DateTime(2026, 8, 3);
 
 void main() {
   testWidgets('mostra os dados do clube e os dois cargos', (tester) async {
@@ -239,11 +254,22 @@ void main() {
           ),
         ),
       );
-      await pumpApp(tester, const AdminClubPage(clubId: 'c1'), container: _container(repo));
+      await pumpApp(
+        tester,
+        const AdminClubPage(clubId: 'c1'),
+        container: _container(repo, now: _hoje),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(S.adminPartnerInvitePending), findsOneWidget);
 
+      // Mesma armadilha do "reabrir ano": a seção ganhou o código do convite e
+      // o botão de copiar, e o de emitir desceu para fora da dobra em 360x780.
+      // Sem trazê-lo à vista, o toque acerta o que estiver na frente.
+      await tester.ensureVisible(
+        find.byKey(AdminKeys.issuePartnerButton(ClubRole.secretary.value)),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(AdminKeys.issuePartnerButton(ClubRole.secretary.value)));
       await tester.pumpAndSettle();
 
@@ -256,6 +282,122 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.issuedPartner, (clubId: 'c1', role: ClubRole.secretary));
+    });
+
+    testWidgets('convite pendente mostra qual é, e oferece reenviá-lo', (
+      tester,
+    ) async {
+      // **Sem o código à vista, a única saída era emitir outro** — que revoga
+      // o anterior. O administrador que entrasse para socorrer um clube cujo
+      // dirigente já mandou o link quebraria o link que estava a caminho.
+      final repo = FakeAdminRepository(
+        detail: detalhePadrao(
+          pendingPartnerInvite: PartnerInvite(
+            code: 'LIONS-7K2MPX',
+            role: ClubRole.secretary,
+            expiresAt: DateTime(2026, 8, 9),
+          ),
+        ),
+      );
+      await pumpApp(
+        tester,
+        const AdminClubPage(clubId: 'c1'),
+        container: _container(repo, now: _hoje),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(S.adminPartnerInviteCode('LIONS-7K2MPX', '09/08/2026')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(AdminKeys.copyPartnerButton(ClubRole.secretary.value)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('copiar o convite pendente leva o link, sem emitir outro', (
+      tester,
+    ) async {
+      final copiado = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copiado.add(((call.arguments as Map)['text'] as String?) ?? '');
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      final repo = FakeAdminRepository(
+        detail: detalhePadrao(
+          pendingPartnerInvite: PartnerInvite(
+            code: 'LIONS-7K2MPX',
+            role: ClubRole.secretary,
+            expiresAt: DateTime(2026, 8, 9),
+          ),
+        ),
+      );
+      await pumpApp(
+        tester,
+        const AdminClubPage(clubId: 'c1'),
+        container: _container(repo, now: _hoje),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(AdminKeys.copyPartnerButton(ClubRole.secretary.value)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(AdminKeys.copyPartnerButton(ClubRole.secretary.value)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(copiado.single, contains('LIONS-7K2MPX'));
+      // **O convite não foi tocado.** É a diferença inteira entre este botão e
+      // o de emitir: reenviar não pode custar a validade do que já circula.
+      expect(repo.issuedPartner, isNull);
+    });
+
+    testWidgets('convite vencido não oferece cópia, e pede outro', (
+      tester,
+    ) async {
+      // Copiar um vencido só produziria uma segunda pessoa parada na tela de
+      // "este convite venceu".
+      final repo = FakeAdminRepository(
+        detail: detalhePadrao(
+          pendingPartnerInvite: PartnerInvite(
+            code: 'LIONS-7K2MPX',
+            role: ClubRole.secretary,
+            expiresAt: DateTime(2026, 7, 1),
+          ),
+        ),
+      );
+      await pumpApp(
+        tester,
+        const AdminClubPage(clubId: 'c1'),
+        container: _container(repo, now: _hoje),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.adminPartnerInviteExpired), findsOneWidget);
+      expect(find.text(S.adminPartnerInvitePending), findsNothing);
+      expect(
+        find.byKey(AdminKeys.copyPartnerButton(ClubRole.secretary.value)),
+        findsNothing,
+      );
+      expect(
+        find.byKey(AdminKeys.issuePartnerButton(ClubRole.secretary.value)),
+        findsOneWidget,
+      );
     });
   });
 }
