@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
+import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
 
@@ -31,12 +32,16 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
 
+  /// Um estado para os dois campos: revelar só um não mostraria a divergência.
+  final _obscurePassword = ValueNotifier(true);
+
   AsyncValue<void> _submitting = const AsyncData(null);
 
   @override
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
+    _obscurePassword.dispose();
     super.dispose();
   }
 
@@ -79,25 +84,24 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     const SizedBox(height: AppTheme.space12),
                     Text(S.newPasswordHint, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: AppTheme.space24),
-                    TextFormField(
+                    PasswordField(
                       key: ChangePasswordKeys.password,
+                      toggleKey: ChangePasswordKeys.togglePassword,
                       controller: _password,
-                      obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: S.newPassword,
-                      ),
+                      labelText: S.newPassword,
+                      reveal: _obscurePassword,
                       validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                     ),
                     const SizedBox(height: AppTheme.space16),
-                    TextFormField(
+                    PasswordField(
                       key: ChangePasswordKeys.confirmation,
                       controller: _confirmation,
-                      obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: S.confirmPassword,
-                      ),
-                      // Digitada às cegas: errar aqui trancaria a pessoa para
-                      // fora, e não há recuperação por e-mail neste sistema.
+                      labelText: S.confirmPassword,
+                      // O mesmo estado do campo acima: errar a confirmação
+                      // trancaria a pessoa para fora, e não há recuperação por
+                      // e-mail neste sistema. O olho é o que evita isso.
+                      reveal: _obscurePassword,
+                      showToggle: false,
                       validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
                     ),
                     const SizedBox(height: AppTheme.space24),

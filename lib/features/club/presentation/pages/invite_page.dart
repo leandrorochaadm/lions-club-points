@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
@@ -170,7 +171,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
   /// **Um estado para os dois campos de senha.** Botões independentes deixariam
   /// um visível e o outro escondido — que é justamente quando o erro de
   /// digitação passa.
-  bool _obscurePassword = true;
+  final _obscurePassword = ValueNotifier(true);
 
   String? _nameError;
   String? _phoneError;
@@ -182,6 +183,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
     for (final controller in [_name, _phone, _password, _confirmation]) {
       controller.dispose();
     }
+    _obscurePassword.dispose();
     super.dispose();
   }
 
@@ -274,22 +276,13 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                 const SizedBox(height: AppTheme.space24),
                 Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
                 const SizedBox(height: AppTheme.space8),
-                TextFormField(
+                PasswordField(
                   key: InviteKeys.passwordField,
+                  toggleKey: InviteKeys.togglePassword,
                   controller: _password,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: S.password,
-                    errorText: _passwordError,
-                    suffixIcon: IconButton(
-                      key: InviteKeys.togglePassword,
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                      icon: Icon(
-                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      ),
-                      tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
-                    ),
-                  ),
+                  labelText: S.password,
+                  reveal: _obscurePassword,
+                  errorText: _passwordError,
                   onChanged: (_) {
                     if (_passwordError != null) {
                       setState(() => _passwordError = null);
@@ -298,16 +291,15 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                 ),
                 const SizedBox(height: AppTheme.space16),
-                TextFormField(
+                PasswordField(
                   key: InviteKeys.confirmationField,
                   controller: _confirmation,
-                  // O mesmo estado do campo acima: revelar um só é onde o erro
-                  // de digitação passa.
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: S.confirmNewPassword,
-                    errorText: _confirmationError,
-                  ),
+                  labelText: S.confirmNewPassword,
+                  // O mesmo estado do campo acima, e sem botão próprio:
+                  // revelar um só é onde o erro de digitação passa.
+                  reveal: _obscurePassword,
+                  showToggle: false,
+                  errorText: _confirmationError,
                   onChanged: (_) {
                     if (_confirmationError != null) {
                       setState(() => _confirmationError = null);

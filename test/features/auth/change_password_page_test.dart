@@ -146,6 +146,27 @@ void main() {
     expect(auth.changedTo, isNull);
   });
 
+  testWidgets('o botão revela as duas senhas ao mesmo tempo', (tester) async {
+    // A tela não tem saída e não há recuperação por e-mail: errar a
+    // confirmação às cegas trancaria a pessoa do lado de fora. Revelar só um
+    // dos campos esconderia justamente a divergência entre eles.
+    await pumpApp(
+      tester,
+      const ChangePasswordPage(),
+      container: _container(_FakeAuth()),
+    );
+    await tester.pumpAndSettle();
+
+    List<bool> escondidas() => tester.widgetList<TextField>(find.byType(TextField)).map((c) => c.obscureText).toList();
+
+    expect(escondidas(), [true, true]);
+
+    await tester.tap(find.byKey(ChangePasswordKeys.togglePassword));
+    await tester.pump();
+
+    expect(escondidas(), [false, false]);
+  });
+
   testWidgets('salva a senha nova quando ela serve', (tester) async {
     final auth = _FakeAuth();
     await pumpApp(

@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
+import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
@@ -29,9 +30,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _password = TextEditingController();
 
   AsyncValue<void> _submitting = const AsyncData(null);
-
-  /// Senha escondida por padrão; o botão do campo revela quando pedido.
-  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -133,23 +131,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                     ),
                     const SizedBox(height: AppTheme.space16),
-                    TextFormField(
+                    PasswordField(
                       key: LoginKeys.password,
+                      toggleKey: LoginKeys.togglePassword,
                       controller: _password,
-                      decoration: InputDecoration(
-                        labelText: S.password,
-                        suffixIcon: IconButton(
-                          key: LoginKeys.togglePassword,
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
-                          ),
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                          ),
-                          tooltip: _obscurePassword ? S.showPassword : S.hidePassword,
-                        ),
-                      ),
-                      obscureText: _obscurePassword,
+                      labelText: S.password,
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _signIn(),
                       validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
