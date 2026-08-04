@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 Leandro Rocha (https://github.com/leandrorochaadm)
+'Required Notice: Copyright 2026 Leandro Rocha (https://github.com/leandrorochaadm)
 
 # PolyForm Noncommercial License 1.0.0
 

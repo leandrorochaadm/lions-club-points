@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -51,6 +53,7 @@ Future<void> main() async {
         ),
         authRepositoryProvider.overrideWith(
           (ref) => DemoAuthRepository(
+            isSignedIn: () => ref.read(demoSignedInProvider),
             onSignIn: () => ref.read(demoSignedInProvider.notifier).signIn(),
             onSignOut: () => ref.read(demoSignedInProvider.notifier).signOut(),
           ),
@@ -81,17 +84,26 @@ Future<void> main() async {
   );
 }
 
-/// `true` depois que alguém "entrou" na demonstração.
+/// `true` enquanto a demonstração estiver "logada".
 ///
 /// Substitui o `isSignedIn` de produção, que lê a sessão do Supabase Auth.
-/// Começa em `false` para a tela de entrada aparecer.
+///
+/// **Começa em `true`, e é decisão.** O link do demo é aberto por quem não tem
+/// conta nem motivo para inventar uma: parar essa pessoa numa tela de entrada
+/// que aceita qualquer coisa não demonstra nada — cobra um passo e ainda deixa
+/// a dúvida de o que digitar. Com a sessão já aberta, o `redirectFor` manda `/`
+/// para `/clube` e a primeira tela é o ranking, que é a tela principal do
+/// sistema.
+///
+/// A tela de entrada continua alcançável: sair do sistema chama [signOut] e
+/// leva a ela, com qualquer credencial servindo para voltar.
 final demoSignedInProvider = NotifierProvider<DemoSignedIn, bool>(
   DemoSignedIn.new,
 );
 
 class DemoSignedIn extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() => true;
 
   void signIn() => state = true;
 
@@ -100,15 +112,44 @@ class DemoSignedIn extends Notifier<bool> {
 
 /// Entrada e saída da demonstração. Aceita qualquer credencial.
 class DemoAuthRepository implements AuthRepository {
-  const DemoAuthRepository({required this.onSignIn, required this.onSignOut});
+  DemoAuthRepository({
+    required this.isSignedIn,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
 
+  /// Lê o estado de quem é dono dele — o `demoSignedInProvider`.
+  final bool Function() isSignedIn;
   final void Function() onSignIn;
   final void Function() onSignOut;
 
-  /// A sessão de verdade não existe aqui: quem responde se há alguém logado é
-  /// o `demoSignedInProvider`, que substitui `isSignedIn`.
+  /// Sessão forjada, e ela é **obrigatória**.
+  ///
+  /// Isto devolvia `null` sempre, com a explicação de que quem respondia por
+  /// "há alguém logado?" era o `demoSignedInProvider`, pelo override de
+  /// `isSignedIn`. Deixou de ser verdade quando o `redirect` do roteador passou
+  /// a ler `authRepositoryProvider.currentSession` diretamente
+  /// (`app_router.dart`) — e o demo não acompanhou: entrar não levava a lugar
+  /// nenhum, porque o roteador continuava vendo sessão nula e devolvia para a
+  /// tela de entrada.
+  ///
+  /// O conteúdo do token não importa: nada aqui fala com o Supabase. O que
+  /// importa é ser não-nulo enquanto [isSignedIn] responder `true`.
+  static final Session _session = Session(
+    accessToken: 'demo',
+    tokenType: 'bearer',
+    user: User(
+      id: 'user-secretario',
+      appMetadata: const {},
+      userMetadata: const {},
+      aud: 'authenticated',
+      createdAt: DateTime(2024, 7).toIso8601String(),
+      email: '69999990002@${AuthRepository.usernameDomain}',
+    ),
+  );
+
   @override
-  Session? get currentSession => null;
+  Session? get currentSession => isSignedIn() ? _session : null;
 
   @override
   String? get currentUserId => 'user-secretario';
@@ -122,15 +163,22 @@ class DemoAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> markOfficerNoticeSeen() async => const Result<void>.success(null);
 
+  /// Emite de verdade, e pelo mesmo motivo da sessão acima.
+  ///
+  /// Era `Stream.empty()`, e é isto que o `_AuthRefresh` do roteador escuta
+  /// para reavaliar o desvio sem recriar o `GoRouter`. Com a stream vazia,
+  /// sair do sistema deixava a pessoa parada na tela em que estava.
+  final StreamController<AuthState> _changes = StreamController<AuthState>.broadcast();
+
   @override
-  Stream<AuthState> get changes => const Stream<AuthState>.empty();
+  Stream<AuthState> get changes => _changes.stream;
 
   @override
   Future<Result<void>> signInWithPassword({
     required String username,
     required String password,
   }) async {
-    onSignIn();
+    _enter();
     return const Result<void>.success(null);
   }
 
@@ -139,7 +187,7 @@ class DemoAuthRepository implements AuthRepository {
     required String username,
     required String password,
   }) async {
-    onSignIn();
+    _enter();
     return const Result<void>.success(null);
   }
 
@@ -156,6 +204,15 @@ class DemoAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> signOut() async {
     onSignOut();
+    _changes.add(const AuthState(AuthChangeEvent.signedOut, null));
     return const Result<void>.success(null);
+  }
+
+  /// Abre a sessão e avisa o roteador — nesta ordem. Invertida, o
+  /// `refreshListenable` reavaliaria o desvio com [isSignedIn] ainda em
+  /// `false` e devolveria a pessoa para a tela de entrada.
+  void _enter() {
+    onSignIn();
+    _changes.add(AuthState(AuthChangeEvent.signedIn, _session));
   }
 }

@@ -101,9 +101,37 @@ jobs:
             --dart-define=APP_VERSION="$versao" \
             --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)"
 
+      - name: Compilar a demonstração
+        # Segundo build, de `lib/main_demo.dart`, servido em `/demo/`. É o app
+        # inteiro com repositórios em memória: telas, providers, usecases, tema
+        # e roteador são os de produção, e os dados são recriados a cada
+        # carregamento da página — quem abre o link não estraga a vitrine para
+        # quem abrir depois.
+        #
+        # **Depois do build de produção, nunca antes:** `flutter build web`
+        # limpa o diretório de saída, e `build/web/demo` mora dentro dele.
+        # Invertida a ordem, a demonstração seria apagada pelo build seguinte.
+        #
+        # `--base-href=/demo/` é o que faz o `main.dart.js`, os assets e o
+        # `usePathUrlStrategy()` resolverem sob o prefixo; sem ele o demo
+        # buscaria tudo na raiz e carregaria o aplicativo de produção.
+        #
+        # Sem `SUPABASE_URL` e sem `SUPABASE_ANON_KEY` de propósito: a
+        # demonstração não fala com o banco, e não há por que embutir chave num
+        # bundle que não a usa.
+        run: |
+          versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+          flutter build web --release \
+            -t lib/main_demo.dart \
+            -o build/web/demo \
+            --base-href=/demo/ \
+            --dart-define=APP_VERSION="$versao" \
+            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)"
+
       - name: Publicar na Cloudflare
         # `wrangler deploy` cria o Worker na primeira execução e sobe os
-        # arquivos de `build/web` conforme `wrangler.jsonc`.
+        # arquivos de `build/web` conforme `wrangler.jsonc` — os dois builds,
+        # já que a demonstração está numa subpasta dele.
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -1,26 +1,40 @@
 {
-  // Hospedagem do PWA na Cloudflare: um Worker **só de assets** — não há
-  // `main`, porque não existe código de servidor. O backend é o Supabase,
-  // chamado direto do navegador sob RLS.
+  // Hospedagem do PWA na Cloudflare. O backend continua sendo o Supabase,
+  // chamado direto do navegador sob RLS: o `main` abaixo **não** é backend —
+  // são seis linhas que só escolhem qual `index.html` responde a um caminho
+  // sem arquivo. Ver `worker/index.js`, que explica por que precisou existir.
   //
   // O que a Cloudflare serve é o resultado de `flutter build web`, e é por isso
   // que `directory` aponta para uma pasta que **não está versionada**: quem
-  // publica compila antes (ver `.github/workflows/deploy.yml`).
+  // publica compila antes (ver `.github/workflows/deploy.yml`). São **dois**
+  // builds na mesma pasta: o aplicativo em `build/web` e a demonstração em
+  // `build/web/demo`, compilada de `lib/main_demo.dart`.
   "name": "lions-pontos",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-07-22",
 
   "assets": {
     "directory": "./build/web",
+
+    // Necessário para o `worker/index.js` alcançar os assets: é por este nome
+    // que ele chega em `env.ASSETS`.
+    "binding": "ASSETS",
 
     // Os cabeçalhos ficam em `web/_headers`, que o `flutter build web` copia
     // para cá. É lá que o cache de uma hora do padrão da Cloudflare é trocado
     // por revalidação a cada abertura — ver os comentários do próprio arquivo.
 
     // O go_router usa `usePathUrlStrategy()`, ou seja, URLs sem `#`:
-    // `/c/modelo-7k2m` é um caminho de verdade, e no servidor não
-    // existe arquivo nenhum nesse caminho. Sem este ajuste, o link que o
-    // associado recebe no WhatsApp abriria um 404 da Cloudflare em vez do app.
-    "not_found_handling": "single-page-application"
+    // `/c/modelo-7k2m` é um caminho de verdade, e no servidor não existe
+    // arquivo nenhum nesse caminho. Quem resolve isso agora é o Worker, e não
+    // `"single-page-application"` — aquele modo serve **sempre** o
+    // `/index.html` da raiz, o que devolveria o aplicativo de produção a quem
+    // recarregasse uma tela do `/demo/`.
+    //
+    // `"none"` é o que faz o caminho inexistente chegar ao Worker em vez de
+    // virar index sozinho. Arquivo que existe continua sendo servido pela
+    // camada de assets, sem passar pelo Worker.
+    "not_found_handling": "none"
   },
 
   "observability": {
