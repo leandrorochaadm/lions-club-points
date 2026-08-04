@@ -372,6 +372,21 @@ abstract final class S {
   /// '38 participantes', '1 participante'
   static String participantsCount(int count) => count == 1 ? '1 participante' : '$count participantes';
 
+  /// Ficha da participação, aberta ao tocar na linha. É onde a observação
+  /// aparece **inteira** — na lista ela é cortada em uma linha para caber em
+  /// 360 px.
+  static const String activityDetailsNote = 'Observação';
+  static const String activityDetailsParticipants = 'Participantes';
+  static const String noNote = 'Sem observação.';
+
+  /// Ocupa o lugar da lista de presentes quando a chamada ainda não foi
+  /// marcada — situação comum, porque a participação pode ser lançada antes da
+  /// reunião acontecer.
+  static const String noParticipantsYet = 'Ninguém marcado como presente ainda.';
+  static const String activityStatus = 'Situação';
+  static const String activityStatusActive = 'Ativa';
+  static const String activityStatusCanceled = 'Cancelada';
+
   // ── Tela 10 — Formulário de participação ─────────────────────────────────
   //
   // Uma tela para lançar, editar e marcar presença. Absorveu 'Marcar presença' e

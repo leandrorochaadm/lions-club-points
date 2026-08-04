@@ -32,6 +32,31 @@ abstract final class ActivitiesKeys {
   /// Item "cancelar" do menu de uma participação.
   static Key menuCancel(String activityId) => Key('activities-menu-cancel-$activityId');
 
+  /// Ficha da participação, aberta ao tocar na linha.
+  static const Key detailsSheet = Key('activities-details-sheet');
+
+  /// Observação **inteira** dentro da ficha — a da lista é cortada em 1 linha.
+  static const Key detailsNote = Key('activities-details-note');
+
+  /// Lista de presentes, por nome, dentro da ficha. A lista da tela mostra só a
+  /// contagem — os nomes são uma leitura própria da ficha.
+  static const Key detailsParticipants = Key('activities-details-participants');
+
+  /// Um presente da lista da ficha.
+  static Key detailsParticipant(String memberId) => Key('activities-details-participant-$memberId');
+
+  /// Aviso de participação ainda sem chamada marcada. Ocupa o lugar da lista, e
+  /// é a ausência dele que o teste afirma quando há presentes.
+  static const Key detailsNoParticipants = Key('activities-details-no-participants');
+
+  /// Botão de editar dentro da ficha.
+  static const Key detailsEdit = Key('activities-details-edit');
+
+  /// Botão de cancelar dentro da ficha. Só existe enquanto a participação vale —
+  /// quem decide isso é o domínio (`canBeCanceled`), e é a ausência dele que o
+  /// teste afirma para a participação já cancelada.
+  static const Key detailsCancel = Key('activities-details-cancel');
+
   // O diálogo de confirmação de cancelamento (segundo toque) é o
   // `confirmAction` de `core/ui/widgets.dart` — widget compartilhado fora
   // desta fatia, sem `Key` própria. Os testes localizam seus botões por texto.

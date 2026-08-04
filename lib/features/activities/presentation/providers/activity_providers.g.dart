@@ -903,3 +903,164 @@ final class ActivityAttendanceFamily extends $Family
   @override
   String toString() => r'activityAttendanceProvider';
 }
+
+@ProviderFor(getActivityParticipants)
+final getActivityParticipantsProvider = GetActivityParticipantsProvider._();
+
+final class GetActivityParticipantsProvider
+    extends
+        $FunctionalProvider<
+          GetActivityParticipants,
+          GetActivityParticipants,
+          GetActivityParticipants
+        >
+    with $Provider<GetActivityParticipants> {
+  GetActivityParticipantsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'getActivityParticipantsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$getActivityParticipantsHash();
+
+  @$internal
+  @override
+  $ProviderElement<GetActivityParticipants> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GetActivityParticipants create(Ref ref) {
+    return getActivityParticipants(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GetActivityParticipants value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GetActivityParticipants>(value),
+    );
+  }
+}
+
+String _$getActivityParticipantsHash() =>
+    r'a0486dbe15b0e3ef738ed7f823d4aab5098023fc';
+
+/// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+/// participação lista.
+///
+/// Passa pelo usecase porque compõe duas leituras e depende da feature de
+/// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+/// provider de tela.
+
+@ProviderFor(activityParticipants)
+final activityParticipantsProvider = ActivityParticipantsFamily._();
+
+/// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+/// participação lista.
+///
+/// Passa pelo usecase porque compõe duas leituras e depende da feature de
+/// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+/// provider de tela.
+
+final class ActivityParticipantsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Member>>,
+          List<Member>,
+          FutureOr<List<Member>>
+        >
+    with $FutureModifier<List<Member>>, $FutureProvider<List<Member>> {
+  /// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+  /// participação lista.
+  ///
+  /// Passa pelo usecase porque compõe duas leituras e depende da feature de
+  /// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+  /// provider de tela.
+  ActivityParticipantsProvider._({
+    required ActivityParticipantsFamily super.from,
+    required (String, String) super.argument,
+  }) : super(
+         retry: null,
+         name: r'activityParticipantsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activityParticipantsHash();
+
+  @override
+  String toString() {
+    return r'activityParticipantsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Member>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Member>> create(Ref ref) {
+    final argument = this.argument as (String, String);
+    return activityParticipants(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActivityParticipantsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activityParticipantsHash() =>
+    r'1a7da128723f6c7a22d7623ec1090f973c00c0ec';
+
+/// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+/// participação lista.
+///
+/// Passa pelo usecase porque compõe duas leituras e depende da feature de
+/// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+/// provider de tela.
+
+final class ActivityParticipantsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Member>>, (String, String)> {
+  ActivityParticipantsFamily._()
+    : super(
+        retry: null,
+        name: r'activityParticipantsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+  /// participação lista.
+  ///
+  /// Passa pelo usecase porque compõe duas leituras e depende da feature de
+  /// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+  /// provider de tela.
+
+  ActivityParticipantsProvider call(String clubId, String activityId) =>
+      ActivityParticipantsProvider._(
+        argument: (clubId, activityId),
+        from: this,
+      );
+
+  @override
+  String toString() => r'activityParticipantsProvider';
+}

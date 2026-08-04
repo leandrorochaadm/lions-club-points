@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
@@ -11,6 +12,9 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
+import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
 import '../../../helpers/pump_app.dart';
 
@@ -53,15 +57,42 @@ final _activities = [
     points: 20,
     attendanceCount: 22,
     canceledAt: DateTime(2026, 8, 20),
+    note: 'Arrecadamos 120 kg de alimentos no salão da paróquia.',
+    globalCauseId: 'g1',
+    globalCauseName: 'Combate à fome',
   ),
 ];
 
+const _members = [
+  Member(id: 'm1', clubId: 'c1', firstName: 'Zuleica', lastName: 'Alves'),
+  Member(id: 'm2', clubId: 'c1', firstName: 'Bruno', lastName: 'Lima'),
+];
+
+/// Lista de associados do clube. Só `list` é usado: a ficha lê nomes.
+class _FakeMemberRepository implements MemberRepository {
+  const _FakeMemberRepository();
+
+  @override
+  Future<Result<List<Member>>> list(String clubId) async => const Result.success(_members);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} não é usado no teste');
+}
+
 /// Repositório que registra o cancelamento e pode ser mandado a falhar.
 class _SpyActivityRepository implements ActivityRepository {
-  _SpyActivityRepository({this.failure});
+  _SpyActivityRepository({this.failure, this.attendance = const {}});
 
   final Failure? failure;
+
+  /// Presenças por participação, para a ficha listar os nomes.
+  final Map<String, Set<String>> attendance;
   int cancelCount = 0;
+
+  @override
+  Future<Result<Set<String>>> attendanceOf(String activityId) async =>
+      Result.success(attendance[activityId] ?? const {});
 
   @override
   Future<Result<Activity>> byId(String id) async =>
@@ -98,6 +129,10 @@ ProviderContainer _container(
       return _activities;
     }),
     activityRepositoryProvider.overrideWithValue(repository),
+    // A ficha lê os nomes dos presentes pelo usecase, que compõe as duas
+    // leituras — por isso o teste sobrepõe os **repositórios**, e o caminho
+    // exercitado é o de produção inteiro.
+    memberRepositoryProvider.overrideWithValue(const _FakeMemberRepository()),
   ],
 );
 
@@ -115,6 +150,27 @@ void main() {
     expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
     expect(find.text('2026-2027 · 2 no ano'), findsOneWidget);
     expect(find.text('10/09 · 38 participantes · 10 pts'), findsOneWidget);
+  });
+
+  testWidgets('a linha mostra de que tipo foi a participação', (tester) async {
+    // O nome deixou de ser semeado com o nome do tipo, então 'Jantar
+    // beneficente' não revela sozinho se valeu como evento ou como reunião — e
+    // é o tipo que decide os pontos.
+    await pumpApp(
+      tester,
+      const ActivitiesPage(),
+      container: _container(_SpyActivityRepository()),
+    );
+    await tester.pumpAndSettle();
+
+    // Duas: o nome desta participação coincide com o do tipo, e agora ele
+    // aparece nos dois lugares — título e linha do tipo.
+    expect(find.text('Reunião ordinária'), findsNWidgets(2));
+    // Com observação, ela vem depois do tipo, na mesma linha.
+    expect(
+      find.text('Evento · Arrecadamos 120 kg de alimentos no salão da paróquia.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a atividade cancelada aparece com a palavra CANCELADA', (
@@ -226,6 +282,210 @@ void main() {
     // Editar continua oferecido: cancelada continua no histórico, e corrigir a
     // data ou o nome dela é legítimo.
     expect(find.byKey(ActivitiesKeys.menuEdit('a2')), findsOneWidget);
+  });
+
+  group('ficha da participação', () {
+    testWidgets('toque na linha abre a ficha com a observação inteira', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Jantar beneficente'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsSheet), findsOneWidget);
+      // Na lista o texto vem cortado em uma linha; na ficha, inteiro — e é o
+      // widget da ficha que o teste lê, não o da linha atrás dela.
+      final note = tester.widget<Text>(find.byKey(ActivitiesKeys.detailsNote));
+      expect(
+        note.data,
+        'Arrecadamos 120 kg de alimentos no salão da paróquia.',
+      );
+    });
+
+    testWidgets('a ficha diz tipo, data completa, pontos e participantes', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reunião ordinária'), findsWidgets);
+      // A lista mostra `10/09`, porque o ano está no cabeçalho dela; a ficha
+      // se abre sem esse contexto e traz a data completa.
+      expect(find.text('10/09/2026'), findsOneWidget);
+      expect(find.text('10 pontos'), findsOneWidget);
+      // A contagem vem no título da seção dos presentes, acima dos nomes.
+      expect(find.text('Participantes · 38 participantes'), findsOneWidget);
+      expect(find.text('Ativa'), findsOneWidget);
+      // Sem causa global, a linha não existe — em vez de ficar em branco.
+      expect(find.text('Combate à fome'), findsNothing);
+    });
+
+    testWidgets('a ficha da cancelada traz a causa e não oferece cancelar', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Jantar beneficente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Combate à fome'), findsOneWidget);
+      expect(find.text('Cancelada'), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsCancel), findsNothing);
+      // Editar continua: cancelada segue no histórico, e corrigir nome ou data
+      // dela é legítimo.
+      expect(find.byKey(ActivitiesKeys.detailsEdit), findsOneWidget);
+    });
+
+    testWidgets('participação sem observação diz que não tem', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sem observação.'), findsOneWidget);
+    });
+
+    testWidgets('o botão cancelar da ficha pede a confirmação', (tester) async {
+      final repository = _SpyActivityRepository();
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(repository),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivitiesKeys.detailsCancel));
+      await tester.pumpAndSettle();
+
+      // A ficha sai de cena antes do diálogo: o segundo toque é o mesmo do
+      // menu da linha, e nada acontece sem ele.
+      expect(find.byKey(ActivitiesKeys.detailsSheet), findsNothing);
+      expect(find.text('Cancelar "Reunião ordinária"?'), findsOneWidget);
+      expect(repository.cancelCount, 0);
+
+      await tester.tap(find.text('Sim, cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.cancelCount, 1);
+    });
+
+    testWidgets('lista os presentes por nome, em ordem alfabética', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        // A lista da tela mostra só a contagem; os nomes são leitura da ficha.
+        container: _container(
+          _SpyActivityRepository(
+            attendance: const {
+              'a1': {'m1', 'm2'},
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsParticipants), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsNoParticipants), findsNothing);
+      expect(find.byKey(ActivitiesKeys.detailsParticipant('m1')), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsParticipant('m2')), findsOneWidget);
+
+      // 'Bruno Lima' antes de 'Zuleica Alves' — a ordem é do usecase, e a tela
+      // não reordena por conta própria.
+      final bruno = tester.getTopLeft(find.text('Bruno Lima')).dy;
+      final zuleica = tester.getTopLeft(find.text('Zuleica Alves')).dy;
+      expect(bruno, lessThan(zuleica));
+    });
+
+    testWidgets('participação sem chamada marcada explica, sem lista vazia', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsNoParticipants), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsParticipants), findsNothing);
+    });
+
+    testWidgets('a folha acompanha o conteúdo, sem ocupar a tela toda', (
+      tester,
+    ) async {
+      // Dois presentes: a ficha é baixa. `Flexible` + `mainAxisSize.min` é o que
+      // garante isto — com `Expanded`, ela viria com o teto inteiro e o rodapé
+      // separado do conteúdo por um vão vazio.
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(
+          _SpyActivityRepository(
+            attendance: const {
+              'a1': {'m1', 'm2'},
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getSize(find.byKey(ActivitiesKeys.detailsSheet));
+      final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(sheet.height, lessThan(screen * 0.85));
+    });
+
+    testWidgets('o botão editar da ficha leva ao formulário', (tester) async {
+      await pumpAppWithRouter(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository()),
+        destinations: const ['/clube/participacoes/a1/editar'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivitiesKeys.detailsEdit));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /clube/participacoes/a1/editar'), findsOneWidget);
+    });
   });
 
   testWidgets('ano sem participação explica e oferece a ação seguinte', (

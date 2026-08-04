@@ -148,8 +148,6 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     _date = initial?.date ?? ref.read(nowProvider);
     _causeId = initial?.globalCauseId;
     _participants = {...widget.initialParticipants};
-
-    if (initial == null) _applyTypeName();
   }
 
   @override
@@ -169,14 +167,6 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     final type = _selectedType;
     if (type == null) return null;
     return Activity.pointsFromType(type, current: widget.initial);
-  }
-
-  /// O nome parte do nome do tipo — e continua editável, porque duas reuniões do
-  /// mesmo tipo se distinguem pelo nome.
-  void _applyTypeName() {
-    final type = _selectedType;
-    if (type == null) return;
-    if (_name.text.isEmpty) _name.text = type.name;
   }
 
   Future<void> _pickDate() async {
@@ -267,10 +257,13 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
                     child: Text(type.name, overflow: TextOverflow.ellipsis),
                   ),
               ],
-              onChanged: (value) => setState(() {
-                _typeId = value;
-                _applyTypeName();
-              }),
+              // **Trocar o tipo não escreve no nome.** O nome era semeado com o
+              // nome do tipo, e o campo já chegava preenchido — o secretário
+              // salvava sem tocar nele, e a lista virava dez linhas
+              // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o
+              // que só ele sabe: qual reunião é esta. O tipo continua visível na
+              // lista, em linha própria.
+              onChanged: (value) => setState(() => _typeId = value),
               validator: (value) => value == null ? S.requiredField : null,
             ),
             // A descrição do tipo, logo abaixo do dropdown. **É o único momento
@@ -431,12 +424,7 @@ class _Participants extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          S.participants,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(S.participants, style: theme.sectionLabel),
         const SizedBox(height: AppTheme.space8),
         // Clube sem associado nenhum: o caso do primeiro dia. As três telas
         // antigas resolviam cada uma do seu jeito; aqui há uma resposta só, e o

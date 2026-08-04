@@ -73,7 +73,10 @@ class ActivitiesPage extends ConsumerWidget {
                           key: ActivitiesKeys.list,
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
-                          itemBuilder: (context, index) => _ActivityRow(activity: activities[index]),
+                          itemBuilder: (context, index) => _ActivityRow(
+                            clubId: club.id,
+                            activity: activities[index],
+                          ),
                         ),
                       ),
                     ],
@@ -86,8 +89,11 @@ class ActivitiesPage extends ConsumerWidget {
 }
 
 class _ActivityRow extends ConsumerWidget {
-  const _ActivityRow({required this.activity});
+  const _ActivityRow({required this.clubId, required this.activity});
 
+  /// Necessário para ler os presentes na ficha: a busca é por clube, e a
+  /// participação sozinha não diz de qual.
+  final String clubId;
   final Activity activity;
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
@@ -116,21 +122,39 @@ class _ActivityRow extends ConsumerWidget {
     }
   }
 
-  /// A observação, ou a causa global quando não há observação. Nula quando não
-  /// há nenhuma das duas — e aí a linha não existe, em vez de ficar em branco.
-  String? get _secondLine => activity.note ?? activity.globalCauseName;
+  /// A terceira linha: o **tipo**, e depois a observação — ou a causa global,
+  /// quando não há observação.
+  ///
+  /// O tipo está sempre aqui, e é o que o nome deixou de dizer: o formulário não
+  /// semeia mais o nome com o nome do tipo, então 'Reunião de novembro' não
+  /// revela mais sozinha se valeu como reunião ordinária ou como evento — e é o
+  /// tipo que decide os pontos.
+  String get _secondLine {
+    final extra = activity.note ?? activity.globalCauseName;
+    return extra == null ? activity.typeName : '${activity.typeName} · $extra';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return ListTile(
+      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo de 24 px, e a
+      // observação aqui vem cortada em uma linha — a ficha é onde ela cabe.
+      onTap: () => _showDetails(
+        context,
+        clubId: clubId,
+        activity: activity,
+        onEdit: () => context.go(Routes.toEditActivity(activity.id)),
+        onCancel: () => _cancel(context, ref),
+      ),
       contentPadding: const EdgeInsets.only(
         left: AppTheme.screenPadding,
         right: AppTheme.space4,
       ),
-      // Três linhas de subtítulo não caberiam na altura padrão do `ListTile`.
-      isThreeLine: _secondLine != null,
+      // Sempre três linhas: a segunda do subtítulo traz o tipo, que existe em
+      // toda participação. A altura padrão do `ListTile` não as comportaria.
+      isThreeLine: true,
       title: Text(
         activity.name,
         style: theme.textTheme.titleMedium,
@@ -149,22 +173,17 @@ class _ActivityRow extends ConsumerWidget {
                       '${S.activitySubtitle(activity.points, activity.attendanceCount)}',
             style: theme.textTheme.bodySmall,
           ),
-          // A terceira linha: observação, ou a causa global quando não há
-          // observação. Entrou porque os antigos avulsos passaram a viver nesta
-          // lista, e o nome deles é o nome do tipo — 'Trazer associado novo'
-          // repetido em todo lançamento daquele tipo. Sem a observação as linhas
-          // ficam indistinguíveis, e era exatamente para isso que a lista de
-          // conferência de avulsos a mostrava. Uma linha só, truncada: a
-          // observação pode ser longa, e a lista é de relance.
-          if (_secondLine case final second?)
-            Text(
-              second,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          // A terceira linha: o tipo, e a observação (ou a causa) depois dele.
+          // Uma linha só, truncada: a observação pode ser longa, e a lista é de
+          // relance — quem quer o texto inteiro toca e abre a ficha.
+          Text(
+            _secondLine,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
       trailing: PopupMenuButton<String>(
@@ -188,6 +207,281 @@ class _ActivityRow extends ConsumerWidget {
               value: 'cancel',
               child: const Text(S.cancelActivity),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ficha da participação: mostra o que a linha corta e reúne as duas ações.
+///
+/// **É onde a observação aparece inteira e os presentes aparecem por nome.** Na
+/// lista a observação vem truncada em uma linha e os presentes viram um número
+/// ('38 participantes'); aqui não há corte.
+///
+/// A folha **acompanha o conteúdo**: com dois presentes ela é baixa; passando do
+/// teto de altura, ela para de crescer e o miolo rola — cabeçalho e botões ficam
+/// parados, porque são eles que dizem de qual participação se está falando e
+/// como sair dela.
+Future<void> _showDetails(
+  BuildContext context, {
+  required String clubId,
+  required Activity activity,
+  required VoidCallback onEdit,
+  required VoidCallback onCancel,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    // Sem isto a folha pararia em meia tela: é o que permite ao teto abaixo
+    // valer 85% da altura, e não 50%.
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: BoxConstraints(
+      maxWidth: AppTheme.maxContentWidth,
+      // **Teto, não altura.** `maxHeight` deixa a folha encolher até o tamanho
+      // do conteúdo — clube de dois presentes não abre uma folha de tela cheia
+      // com o rodapé lá embaixo. Acima do teto, quem rola é só o miolo.
+      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+    ),
+    builder: (sheetContext) => _DetailsSheet(
+      clubId: clubId,
+      activity: activity,
+      onEdit: onEdit,
+      onCancel: onCancel,
+    ),
+  );
+}
+
+/// O conteúdo da ficha. É `ConsumerWidget` porque os nomes dos presentes são uma
+/// leitura própria — a lista de participações traz só a contagem.
+class _DetailsSheet extends ConsumerWidget {
+  const _DetailsSheet({
+    required this.clubId,
+    required this.activity,
+    required this.onEdit,
+    required this.onCancel,
+  });
+
+  final String clubId;
+  final Activity activity;
+  final VoidCallback onEdit;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final participants = ref.watch(activityParticipantsProvider(clubId, activity.id));
+
+    return SafeArea(
+      key: ActivitiesKeys.detailsSheet,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        // O que faz a folha acompanhar o conteúdo: sem isto a `Column` ocuparia
+        // o teto inteiro, e a folha de duas linhas viria com 85% de tela vazia.
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── Cabeçalho fixo ────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.screenPadding,
+              0,
+              AppTheme.screenPadding,
+              AppTheme.space12,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(activity.name, style: theme.textTheme.titleLarge),
+                const SizedBox(height: AppTheme.space12),
+                _DetailLine(label: S.activityType, value: activity.typeName),
+                // Data **completa** aqui: a lista mostra `05/08` porque o ano
+                // está no cabeçalho dela, e a ficha se abre sem esse contexto.
+                _DetailLine(label: S.date, value: Fmt.date(activity.date)),
+                _DetailLine(label: S.activityPoints, value: S.pointsLabel(activity.points)),
+                // Pergunta ao domínio se há causa; não compara o nome com nulo.
+                if (activity.hasGlobalCause)
+                  _DetailLine(
+                    label: S.globalCause,
+                    value: activity.globalCauseName ?? S.globalCauseNone,
+                  ),
+                _DetailLine(
+                  label: S.activityStatus,
+                  // Também pergunta ao domínio: quem sabe dizer se está
+                  // cancelada é `isCanceled`, não um `canceledAt != null` aqui.
+                  value: activity.isCanceled ? S.activityStatusCanceled : S.activityStatusActive,
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          // ── Miolo rolável ─────────────────────────────────────────────────
+          //
+          // `Flexible`, não `Expanded`: com pouco conteúdo ele fica do tamanho
+          // do conteúdo; com muito, para no que sobrou do teto e rola. Trocar
+          // por `Expanded` reintroduziria a folha sempre cheia.
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: AppTheme.space12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(S.activityDetailsNote, style: theme.sectionLabel),
+                        const SizedBox(height: AppTheme.space4),
+                        Text(
+                          key: ActivitiesKeys.detailsNote,
+                          // Sem observação, a frase ocupa o lugar do texto: o
+                          // campo vazio deixaria a ficha parecendo carregada
+                          // pela metade.
+                          activity.note ?? S.noNote,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: activity.note == null ? theme.colorScheme.onSurfaceVariant : null,
+                          ),
+                        ),
+                        const SizedBox(height: AppTheme.space16),
+                        // A contagem vem da participação, que já a traz; os
+                        // nomes vêm da leitura própria. Assim o título da seção
+                        // aparece completo antes de os nomes chegarem, em vez de
+                        // pular de '' para '38 participantes'.
+                        Text(
+                          '${S.activityDetailsParticipants} · '
+                          '${S.participantsCount(activity.attendanceCount)}',
+                          style: theme.sectionLabel,
+                        ),
+                      ],
+                    ),
+                  ),
+                  AsyncView(
+                    value: participants,
+                    onRetry: () => ref.invalidate(
+                      activityParticipantsProvider(clubId, activity.id),
+                    ),
+                    // O esqueleto padrão é de lista de tela cheia e estouraria a
+                    // altura que sobrou aqui dentro.
+                    loading: const Padding(
+                      padding: EdgeInsets.all(AppTheme.space16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                    data: (members) => members.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              AppTheme.screenPadding,
+                              AppTheme.space8,
+                              AppTheme.screenPadding,
+                              0,
+                            ),
+                            child: Text(
+                              key: ActivitiesKeys.detailsNoParticipants,
+                              S.noParticipantsYet,
+                            ),
+                          )
+                        : Column(
+                            key: ActivitiesKeys.detailsParticipants,
+                            // Sem isto cada nome fica centralizado na largura da
+                            // folha, e a coluna de nomes desalinha da margem que
+                            // o cabeçalho e a observação seguem.
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // **Não é `ListTile`.** Ele reserva altura de alvo
+                              // de toque (48 px, ou 40 no `dense`) e encolhe a
+                              // fonte junto — e aqui nada é tocável: a lista é
+                              // de leitura, conferida contra a chamada. Um
+                              // `Padding` dá o nome maior em linhas mais
+                              // apertadas, e cabem mais nomes por tela.
+                              //
+                              // Só o nome: um avatar por linha em 360 px
+                              // roubaria a largura do nome longo.
+                              for (final member in members)
+                                Padding(
+                                  key: ActivitiesKeys.detailsParticipant(member.id),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppTheme.screenPadding,
+                                    vertical: AppTheme.space4,
+                                  ),
+                                  child: Text(
+                                    member.fullName,
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          // ── Ações fixas ───────────────────────────────────────────────────
+          //
+          // Ficam fora do miolo de propósito: com 38 presentes, um botão que
+          // rolasse junto ficaria a 38 nomes de distância.
+          Padding(
+            padding: const EdgeInsets.all(AppTheme.screenPadding),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: ActivitiesKeys.detailsEdit,
+                    // Fecha antes de agir: as duas ações navegam ou abrem
+                    // diálogo atrás da folha.
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      onEdit();
+                    },
+                    child: const Text(S.edit),
+                  ),
+                ),
+                // Cancelar só aparece enquanto a participação vale — a mesma
+                // pergunta que o menu da linha já faz ao domínio. Sem ele, o
+                // editar ocupa a largura toda em vez de deixar meia folha vazia.
+                if (activity.canBeCanceled) ...[
+                  const SizedBox(width: AppTheme.space16),
+                  Expanded(
+                    child: FilledButton(
+                      key: ActivitiesKeys.detailsCancel,
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onCancel();
+                      },
+                      child: const Text(S.cancelActivity),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha 'rótulo: valor' da ficha.
+class _DetailLine extends StatelessWidget {
+  const _DetailLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.space4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );

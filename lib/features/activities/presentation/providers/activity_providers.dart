@@ -9,9 +9,12 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/create_activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/get_activity_participants.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'activity_providers.g.dart';
@@ -82,3 +85,19 @@ Future<Activity> activityById(Ref ref, String activityId) =>
 @riverpod
 Future<Set<String>> activityAttendance(Ref ref, String activityId) =>
     ref.watch(activityRepositoryProvider).attendanceOf(activityId).unwrap();
+
+@riverpod
+GetActivityParticipants getActivityParticipants(Ref ref) => GetActivityParticipants(
+  ref.watch(activityRepositoryProvider),
+  ref.watch(memberRepositoryProvider),
+);
+
+/// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
+/// participação lista.
+///
+/// Passa pelo usecase porque compõe duas leituras e depende da feature de
+/// associados; o provider daqui watch a **interface de domínio** dela, nunca o
+/// provider de tela.
+@riverpod
+Future<List<Member>> activityParticipants(Ref ref, String clubId, String activityId) =>
+    ref.watch(getActivityParticipantsProvider)(clubId: clubId, activityId: activityId).unwrap();

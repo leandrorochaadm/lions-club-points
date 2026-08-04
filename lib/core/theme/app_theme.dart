@@ -247,6 +247,10 @@ extension AppTextStyles on ThemeData {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// Rótulo de uma seção dentro da tela ('PARTICIPANTES'), acima do bloco que
+  /// ele nomeia. Atenuado de propósito: separa sem competir com o conteúdo.
+  TextStyle get sectionLabel => textTheme.labelLarge!.copyWith(color: colorScheme.onSurfaceVariant);
+
   /// Posição do 1º colocado — o único uso do amarelo no ranking.
   TextStyle get firstPlaceStyle => textTheme.headlineSmall!.copyWith(color: AppTheme.lionsYellow);
 

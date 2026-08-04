@@ -319,9 +319,18 @@ Future<void> _type(WidgetTester tester, Key key, String texto) async {
   await tester.pumpAndSettle();
 }
 
+/// Preenche o nome de uma participação nova.
+///
+/// O formulário **não** semeia mais o nome com o nome do tipo: em branco, ele
+/// pede o que só o secretário sabe — qual reunião é esta. Todo teste que envia
+/// um lançamento novo passa por aqui, porque sem nome o `validator` barra o
+/// envio antes de o repositório ser chamado.
+Future<void> _typeName(WidgetTester tester, [String nome = 'Reunião de setembro']) =>
+    _type(tester, ActivityFormKeys.nameField, nome);
+
 void main() {
   group('a semente', () {
-    testWidgets('participação nova parte do primeiro tipo, com nome e pontos padrão', (tester) async {
+    testWidgets('participação nova parte do primeiro tipo, com o nome em branco', (tester) async {
       await pumpApp(
         tester,
         const ActivityFormPage(),
@@ -332,6 +341,29 @@ void main() {
       expect(find.text(S.newActivity), findsOneWidget);
       expect(find.text('Reunião ordinária'), findsWidgets);
       expect(_pointsShown(tester), '10');
+      // **O nome não é semeado.** Vinha preenchido com o nome do tipo, e o
+      // secretário salvava sem tocar nele — a lista virava dez linhas
+      // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o que só
+      // ele sabe: qual reunião é esta.
+      expect(_textOf(tester, ActivityFormKeys.nameField), '');
+    });
+
+    testWidgets('trocar o tipo não escreve no nome já digitado', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivityFormPage(),
+        container: _container(_SpyActivityRepository()),
+      );
+      await tester.pumpAndSettle();
+
+      await _typeName(tester, 'Reunião de novembro');
+      await _tap(tester, find.byKey(ActivityFormKeys.typeField));
+      await _tap(tester, find.text('Evento').last);
+
+      // Os pontos acompanham o tipo novo; o nome, não.
+      expect(_pointsShown(tester), '20');
+      await _scrollTo(tester, ActivityFormKeys.nameField);
+      expect(_textOf(tester, ActivityFormKeys.nameField), 'Reunião de novembro');
     });
 
     testWidgets('editar copia tudo da semente, inclusive observação e causa', (tester) async {
@@ -491,6 +523,7 @@ void main() {
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
       await tester.pumpAndSettle();
 
@@ -578,6 +611,7 @@ void main() {
       expect(find.byKey(ActivityFormKeys.participantsList), findsNothing);
       expect(find.byKey(ActivityFormKeys.markAllButton), findsNothing);
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.createCount, 1);
@@ -635,6 +669,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await _type(tester, ActivityFormKeys.noteField, 'na praça central');
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.lastArgs?.note, 'na praça central');
@@ -648,6 +683,7 @@ void main() {
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.lastArgs?.note, isNull);
@@ -658,6 +694,7 @@ void main() {
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.lastArgs?.causeId, isNull);
@@ -670,6 +707,7 @@ void main() {
 
       await _tap(tester, find.byKey(ActivityFormKeys.causeField));
       await _tap(tester, find.text('Fome').last);
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.lastArgs?.causeId, 'causa-4');
@@ -733,6 +771,7 @@ void main() {
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
+      await _typeName(tester);
       await tester.tap(find.byKey(ActivityFormKeys.saveButton));
       await tester.pump();
       await tester.tap(find.byKey(ActivityFormKeys.saveButton));
@@ -770,6 +809,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await _tap(tester, find.byKey(ActivityFormKeys.markAllButton));
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(find.textContaining('Verifique sua internet'), findsOneWidget);
@@ -783,6 +823,7 @@ void main() {
       await pumpApp(tester, const ActivityFormPage(), container: _container(repository));
       await tester.pumpAndSettle();
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(find.text('Confira os dados informados.'), findsOneWidget);
@@ -876,6 +917,7 @@ void main() {
       expect(find.byKey(ActivityFormKeys.nameField), findsOneWidget);
       expect(find.byKey(ActivityFormKeys.causeField), findsOneWidget);
 
+      await _typeName(tester);
       await _tap(tester, find.byKey(ActivityFormKeys.saveButton));
 
       expect(repository.createCount, 1);
