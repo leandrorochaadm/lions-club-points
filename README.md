@@ -70,11 +70,18 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 
 ## 🖥️ Telas
 
-> As imagens abaixo entram em `docs/screenshots/`.
-
-| Ranking | Lançar participação | Extrato |
+| Ranking | Nova participação | Extrato |
 |---|---|---|
-| ![Ranking](docs/screenshots/ranking.png) | ![Participação](docs/screenshots/participacao.png) | ![Extrato](docs/screenshots/extrato.png) |
+| <img src="docs/screenshots/ranking.png" width="260" alt="Ranking do ano, com posições compartilhadas em empate"> | <img src="docs/screenshots/nova-participacao.png" width="260" alt="Formulário de nova participação, com marcação de presença em lote"> | <img src="docs/screenshots/extrato.png" width="260" alt="Extrato de um associado, ponto a ponto"> |
+| Posição compartilhada no empate — dois 2º, e o próximo é 4º | Escolhido o tipo, os pontos vêm dele; a lista marca presença em lote | De onde veio cada ponto, com data, motivo e causa global |
+
+| Tabela de pontos | Detalhe da participação | Menu |
+|---|---|---|
+| <img src="docs/screenshots/tabela-pontos.png" width="260" alt="Tabela de pontos do clube"> | <img src="docs/screenshots/participacao-detalhe.png" width="260" alt="Detalhe de uma participação, com editar e cancelar"> | <img src="docs/screenshots/menu.png" width="260" alt="Menu do sistema"> |
+| Cada clube define quanto vale cada tipo — esta é pública | Cancelar aqui cancela os pontos junto, sem apagar o histórico | Ano encerrado, acessos e tipos ficam atrás do menu |
+
+> Telas do clube de demonstração, capturadas em `/demo` — o clube, o CNPJ e os 50
+> associados são fictícios.
 
 ---
 
