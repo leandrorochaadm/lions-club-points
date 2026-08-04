@@ -425,37 +425,52 @@ class _DetailsSheet extends ConsumerWidget {
           // rolasse junto ficaria a 38 nomes de distância.
           Padding(
             padding: const EdgeInsets.all(AppTheme.screenPadding),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: ActivitiesKeys.detailsEdit,
-                    // Fecha antes de agir: as duas ações navegam ou abrem
-                    // diálogo atrás da folha.
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onEdit();
-                    },
-                    child: const Text(S.edit),
-                  ),
-                ),
-                // Cancelar só aparece enquanto a participação vale — a mesma
-                // pergunta que o menu da linha já faz ao domínio. Sem ele, o
-                // editar ocupa a largura toda em vez de deixar meia folha vazia.
-                if (activity.canBeCanceled) ...[
-                  const SizedBox(width: AppTheme.space16),
+            child: IntrinsicHeight(
+              // Com o rótulo de cancelar em duas linhas, o botão vizinho
+              // acompanha a altura em vez de flutuar no meio. `stretch` sozinho
+              // não serve: dentro da Column a altura chega sem limite.
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Expanded(
-                    child: FilledButton(
-                      key: ActivitiesKeys.detailsCancel,
+                    child: OutlinedButton(
+                      key: ActivitiesKeys.detailsEdit,
+                      // Fecha antes de agir: as duas ações navegam ou abrem
+                      // diálogo atrás da folha.
                       onPressed: () {
                         Navigator.of(context).pop();
-                        onCancel();
+                        onEdit();
                       },
-                      child: const Text(S.cancelActivity),
+                      child: const Text(S.edit),
                     ),
                   ),
+                  // Cancelar só aparece enquanto a participação vale — a mesma
+                  // pergunta que o menu da linha já faz ao domínio. Sem ele, o
+                  // editar ocupa a largura toda em vez de deixar meia folha vazia.
+                  if (activity.canBeCanceled) ...[
+                    const SizedBox(width: AppTheme.space16),
+                    Expanded(
+                      child: FilledButton(
+                        key: ActivitiesKeys.detailsCancel,
+                        // Rótulo longo em meia folha de 360 px: o padding padrão
+                        // do botão o espremeria em duas linhas desalinhadas.
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.space8,
+                            vertical: AppTheme.space12,
+                          ),
+                          alignment: Alignment.center,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onCancel();
+                        },
+                        child: const Text(S.cancelActivity, textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
