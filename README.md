@@ -25,6 +25,29 @@
 
 ---
 
+## 🖥️ Telas
+
+<p align="center">
+  <img src="docs/screenshots/ranking.png" width="260" alt="Ranking do ano, com posições compartilhadas em empate">
+  <img src="docs/screenshots/nova-participacao.png" width="260" alt="Formulário de nova participação, com marcação de presença em lote">
+  <img src="docs/screenshots/extrato.png" width="260" alt="Extrato de um associado, ponto a ponto">
+  <img src="docs/screenshots/tabela-pontos.png" width="260" alt="Tabela de pontos do clube">
+  <img src="docs/screenshots/participacao-detalhe.png" width="260" alt="Detalhe de uma participação, com editar e cancelar">
+  <img src="docs/screenshots/menu.png" width="260" alt="Menu do sistema">
+</p>
+
+Na ordem: **ranking** — posição compartilhada no empate, dois 2º e o próximo é 4º ·
+**nova participação** — escolhido o tipo, os pontos vêm dele, e a lista marca presença
+em lote · **extrato** — de onde veio cada ponto, com data, motivo e causa global ·
+**tabela de pontos** — cada clube define quanto vale cada tipo, e esta é pública ·
+**detalhe da participação** — cancelar aqui cancela os pontos junto, sem apagar o
+histórico · **menu** — encerrar o ano, acessos e tipos.
+
+> Telas do clube de demonstração, capturadas em `/demo` — o clube, o CNPJ e os 50
+> associados são fictícios.
+
+---
+
 ## O problema
 
 Clubes de serviço premiam anualmente o associado mais atuante. Até hoje, no Lions
@@ -68,23 +91,6 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 
 ---
 
-## 🖥️ Telas
-
-| Ranking | Nova participação | Extrato |
-|---|---|---|
-| <img src="docs/screenshots/ranking.png" width="260" alt="Ranking do ano, com posições compartilhadas em empate"> | <img src="docs/screenshots/nova-participacao.png" width="260" alt="Formulário de nova participação, com marcação de presença em lote"> | <img src="docs/screenshots/extrato.png" width="260" alt="Extrato de um associado, ponto a ponto"> |
-| Posição compartilhada no empate — dois 2º, e o próximo é 4º | Escolhido o tipo, os pontos vêm dele; a lista marca presença em lote | De onde veio cada ponto, com data, motivo e causa global |
-
-| Tabela de pontos | Detalhe da participação | Menu |
-|---|---|---|
-| <img src="docs/screenshots/tabela-pontos.png" width="260" alt="Tabela de pontos do clube"> | <img src="docs/screenshots/participacao-detalhe.png" width="260" alt="Detalhe de uma participação, com editar e cancelar"> | <img src="docs/screenshots/menu.png" width="260" alt="Menu do sistema"> |
-| Cada clube define quanto vale cada tipo — esta é pública | Cancelar aqui cancela os pontos junto, sem apagar o histórico | Ano encerrado, acessos e tipos ficam atrás do menu |
-
-> Telas do clube de demonstração, capturadas em `/demo` — o clube, o CNPJ e os 50
-> associados são fictícios.
-
----
-
 ## 🔎 Experimente
 
 ### ▶️ https://lions-pontos.tektonsoftwares.workers.dev/demo
@@ -124,7 +130,7 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 | Código de produção | 150 arquivos Dart (fora o gerado) |
 | Telas | 16 |
 | Migrations versionadas | 19 |
-| Requisitos entregues | 18 |
+| Requisitos entregues | 18, do [documento de requisitos](requisitos-lions-ji-parana.md) |
 
 ---
 
