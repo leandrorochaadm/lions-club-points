@@ -342,7 +342,7 @@ class _YearWithoutActivity extends StatelessWidget {
 
 /// Ações de quem lança, na parte de baixo — ao alcance do polegar.
 ///
-/// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
+/// "Nova participação" é o caminho mais usado do sistema e por isso ocupa a largura
 /// inteira: um toque cria a participação com o tipo padrão e a data de hoje e leva
 /// direto à presença.
 class _ClubActions extends ConsumerStatefulWidget {

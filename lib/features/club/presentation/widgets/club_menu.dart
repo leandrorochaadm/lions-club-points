@@ -11,7 +11,7 @@ import 'package:lions_club_points/core/ui/version_label.dart';
 /// Menu do clube.
 ///
 /// O que é caminho de todo dia — participações, associados — fica
-/// em cima; o que é configuração vem depois da divisória. "Nova reunião" **não**
+/// em cima; o que é configuração vem depois da divisória. "Nova participação" **não**
 /// está aqui: é a ação principal e vive na parte de baixo do ranking, ao
 /// alcance do polegar.
 class ClubMenu extends ConsumerWidget {

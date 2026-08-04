@@ -76,7 +76,7 @@ abstract final class S {
   static const String copyShort = 'Copiar';
   static const String downloadSheet = 'Baixar planilha';
   static const String downloadSheetShort = 'Planilha';
-  static const String newMeeting = '+ Nova reunião';
+  static const String newMeeting = '+ Nova participação';
 
   /// A confirmação não pode ser só "copiado": o app não abre o WhatsApp, e o
   /// secretário precisa saber que o próximo passo é dele.

@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -401,9 +402,9 @@ void main() {
       ]) {
         expect(find.text(item), findsOneWidget, reason: item);
       }
-      // "Nova reunião" não está no menu: é a ação principal, e fica ao
+      // "Nova participação" não está no menu: é a ação principal, e fica ao
       // alcance do polegar.
-      expect(find.widgetWithText(ListTile, '+ Nova reunião'), findsNothing);
+      expect(find.widgetWithText(ListTile, S.newMeeting), findsNothing);
     });
   });
 
