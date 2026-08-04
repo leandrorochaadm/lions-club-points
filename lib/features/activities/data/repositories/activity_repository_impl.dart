@@ -70,6 +70,12 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
     () => _remote.archiveType(id),
     notFoundLabel: 'este tipo de participação',
   );
+
+  @override
+  Future<Result<void>> restore(String id) => guard(
+    () => _remote.restoreType(id),
+    notFoundLabel: 'este tipo de participação',
+  );
 }
 
 class GlobalCauseRepositoryImpl implements GlobalCauseRepository {

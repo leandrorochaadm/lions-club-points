@@ -63,6 +63,9 @@ class _FakeRepository implements ActivityTypeRepository {
 
   @override
   Future<Result<void>> archive(String id) async => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> restore(String id) async => throw UnimplementedError();
 }
 
 List<ActivityType> _types(int offered, {int archived = 0}) => [

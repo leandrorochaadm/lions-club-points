@@ -31,6 +31,12 @@ abstract interface class ActivityTypeRepository {
   /// Deixa de oferecer o tipo. Não exclui: as participações passadas mantêm o
   /// tipo que tinham.
   Future<Result<void>> archive(String id);
+
+  /// Volta a oferecer um tipo arquivado — o caminho de volta de [archive].
+  ///
+  /// Consome vaga no teto, e por isso quem chama é `RestoreActivityType`, não a
+  /// tela: a decisão é do domínio.
+  Future<Result<void>> restore(String id);
 }
 
 /// Contrato das causas globais do Lions.

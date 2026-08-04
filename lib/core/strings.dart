@@ -414,8 +414,32 @@ abstract final class S {
   static const String newActivityType = 'Novo tipo de participação';
   static const String defaultPoints = 'Valor padrão';
   static const String activityTypesFootnote = 'Alterar o valor não muda as participações já lançadas.';
-  static const String archive = 'Deixar de oferecer';
-  static const String archived = 'não é mais oferecido';
+
+  /// Par de ações do tipo de participação: **ativar** e **desativar**.
+  ///
+  /// Era "deixar de oferecer"/"voltar a oferecer" — descrição correta do efeito,
+  /// mas de leitura ambígua: quem lê "deixar de oferecer" no menu não sabe se
+  /// está desligando o tipo ou registrando algo sobre ele. O par ativar/desativar
+  /// é lido sem esforço e diz o mesmo. Nada de "excluir": o tipo continua nas
+  /// participações passadas, e a palavra prometeria o contrário.
+  static const String archive = 'Desativar';
+  static const String archived = 'desativado';
+  static const String restore = 'Ativar';
+
+  /// Rótulo do chip que revela os tipos desativados.
+  ///
+  /// Traz o número: 'Mostrar desativados (3)' responde de longe se há algo
+  /// escondido, sem obrigar a tocar para descobrir. O rótulo **não muda** quando
+  /// o chip está ligado — ele fica marcado, e trocar o texto para "Esconder"
+  /// faria o controle parecer outro a cada toque.
+  static String showArchivedCount(int count) => 'Mostrar desativados ($count)';
+
+  /// Ficha do tipo, aberta ao tocar na linha. É onde a descrição aparece
+  /// **inteira** — na lista ela é cortada em duas linhas para caber em 360 px.
+  static const String typeStatus = 'Situação';
+  static const String typeStatusActive = 'Ativo';
+  static const String typeStatusArchived = 'Desativado';
+  static const String noDescription = 'Sem descrição.';
   static const String typeDescription = 'Descrição';
   static const String typeDescriptionHint = 'Aparece na tabela de pontos pública. Até 128 caracteres.';
 
@@ -423,10 +447,14 @@ abstract final class S {
   ///
   /// Mesma regra que o ano encerrado segue: descobrir o teto depois de digitar
   /// nome, descrição e pontos é fazer o trabalho duas vezes.
-  static const String activityTypeLimitReached =
-      'O clube já tem 20 tipos. Deixe de oferecer algum antes de criar outro.';
+  static const String activityTypeLimitReached = 'O clube já tem 20 tipos ativos. Desative algum antes de criar outro.';
   static const String catalogEmptyTitle = 'Nenhum tipo cadastrado ainda';
   static const String catalogEmptyHint = 'Cadastre o primeiro para começar a pontuar.';
+
+  /// Há tipos, mas todos desativados — e o filtro os esconde. Sem esta frase, a
+  /// tela diria "nenhum tipo cadastrado" para um clube que tem vários.
+  static const String catalogOnlyArchivedHint =
+      'Todos os tipos estão desativados. Mostre os desativados para ativar um.';
 
   // ── Tela 13 — Quem tem acesso ────────────────────────────────────────────
   static const String accessTitle = 'Quem tem acesso';

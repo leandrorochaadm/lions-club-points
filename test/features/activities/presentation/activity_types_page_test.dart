@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -60,9 +61,11 @@ class _SpyActivityTypeRepository implements ActivityTypeRepository {
   List<ActivityType> types;
   ({String? id, String name, String? description, int points})? saved;
   String? archivedId;
+  String? restoredId;
   Failure? createFailure;
   Failure? updateFailure;
   Failure? archiveFailure;
+  Failure? restoreFailure;
 
   /// Quantas vezes a lista foi pedida **sem** filtro de oferecidos. O teto conta
   /// só os oferecidos, e para isso o usecase precisa da lista inteira.
@@ -123,6 +126,13 @@ class _SpyActivityTypeRepository implements ActivityTypeRepository {
     if (archiveFailure case final failure?) return Result.failure(failure);
     return const Result<void>.success(null);
   }
+
+  @override
+  Future<Result<void>> restore(String id) async {
+    restoredId = id;
+    if (restoreFailure case final failure?) return Result.failure(failure);
+    return const Result<void>.success(null);
+  }
 }
 
 ProviderContainer _container(
@@ -160,6 +170,23 @@ Future<void> _pump(
     const ActivityTypesPage(),
     container: _container(repository, clubError: clubError, typesError: typesError),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Um tipo desativado — a lista o esconde até o interruptor ser tocado.
+final _arquivado = ActivityType(
+  id: 't3',
+  clubId: 'c1',
+  name: 'Visita a outro clube',
+  description: 'Visita oficial a um clube vizinho, com registro em ata e assinatura do presidente anfitrião.',
+  defaultPoints: 8,
+  archivedAt: DateTime(2026),
+);
+
+/// Toca o chip "Mostrar desativados". Sem ele, os desativados não estão na
+/// árvore — e o teste falha procurando o que a tela decidiu não mostrar.
+Future<void> _revealArchived(WidgetTester tester) async {
+  await tester.tap(find.byKey(ActivityTypesKeys.toggleArchived));
   await tester.pumpAndSettle();
 }
 
@@ -201,24 +228,66 @@ void main() {
       expect(tester.widget<ListTile>(find.byType(ListTile)).subtitle, isNull);
     });
 
-    testWidgets('arquivado aparece em palavra, não só em cor', (tester) async {
-      await _pump(
-        tester,
-        _SpyActivityTypeRepository(
-          types: [
-            _reuniao,
-            ActivityType(
-              id: 't3',
-              clubId: 'c1',
-              name: 'Visita a outro clube',
-              defaultPoints: 8,
-              archivedAt: DateTime(2026),
-            ),
-          ],
-        ),
-      );
+    testWidgets('desativado aparece em palavra, não só em cor', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: [_reuniao, _arquivado]));
+      await _revealArchived(tester);
 
       expect(find.text('Visita a outro clube (${S.archived})'), findsOneWidget);
+    });
+
+    testWidgets('desativado aparece atenuado, e o ativo não', (tester) async {
+      // A cor é **reforço**: separa os dois estados de relance numa lista que os
+      // mistura. Por isso o teste confere os dois lados — um nome apagado só
+      // significa algo se o outro não estiver.
+      await _pump(tester, _SpyActivityTypeRepository(types: [_reuniao, _arquivado]));
+      await _revealArchived(tester);
+
+      Color? corDoNome(String texto) => tester.widget<Text>(find.text(texto)).style?.color;
+
+      final desativado = corDoNome('${_arquivado.name} (${S.archived})');
+      final ativo = corDoNome(_reuniao.name);
+
+      expect(desativado, isNot(ativo));
+      // Atenuado, não outra cor: é o mesmo tom do tema, com opacidade — o que
+      // mantém o contraste previsível no claro e no escuro.
+      expect(desativado?.a, lessThan(ativo!.a));
+    });
+
+    testWidgets('o chip diz quantos estão escondidos', (tester) async {
+      // O número no rótulo é o que responde "há algo escondido?" sem tocar.
+      await _pump(tester, _SpyActivityTypeRepository(types: [_reuniao, _arquivado]));
+
+      expect(find.text(S.showArchivedCount(1)), findsOneWidget);
+    });
+
+    testWidgets('sem nenhum desativado, o chip nem aparece', (tester) async {
+      // Filtro que não filtra nada é ruído na tela de quem nunca desativou tipo.
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      expect(find.byKey(ActivityTypesKeys.toggleArchived), findsNothing);
+    });
+
+    testWidgets('desativado fica escondido até o chip ser tocado', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: [_reuniao, _arquivado]));
+
+      expect(find.byKey(ActivityTypesKeys.row(_arquivado.id)), findsNothing);
+      expect(find.byKey(ActivityTypesKeys.row(_reuniao.id)), findsOneWidget);
+
+      await _revealArchived(tester);
+      expect(find.byKey(ActivityTypesKeys.row(_arquivado.id)), findsOneWidget);
+
+      // E volta a esconder: o interruptor é de ida e volta.
+      await _revealArchived(tester);
+      expect(find.byKey(ActivityTypesKeys.row(_arquivado.id)), findsNothing);
+    });
+
+    testWidgets('só desativados não diz "nenhum tipo cadastrado"', (tester) async {
+      // O clube tem tipo; o filtro é que os esconde. A dica precisa apontar o
+      // interruptor, não mandar cadastrar outro.
+      await _pump(tester, _SpyActivityTypeRepository(types: [_arquivado]));
+
+      expect(find.text(S.catalogOnlyArchivedHint), findsOneWidget);
+      expect(find.text(S.catalogEmptyHint), findsNothing);
     });
 
     testWidgets('catálogo vazio mostra o estado vazio com ação', (tester) async {
@@ -548,21 +617,74 @@ void main() {
       expect(repository.archivedId, _reuniao.id);
     });
 
-    testWidgets('tipo já arquivado não oferece a ação de arquivar', (tester) async {
-      final arquivado = ActivityType(
-        id: 't3',
-        clubId: 'c1',
-        name: 'Visita a outro clube',
-        defaultPoints: 8,
-        archivedAt: DateTime(2026),
-      );
-      await _pump(tester, _SpyActivityTypeRepository(types: [arquivado]));
+    testWidgets('tipo desativado troca "desativar" por "ativar" no menu', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: [_arquivado]));
+      await _revealArchived(tester);
 
-      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(arquivado.id)));
+      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)));
       await tester.pumpAndSettle();
 
-      expect(find.text(S.archive), findsNothing);
+      // As duas ações são opostas: uma aparece, a outra não.
+      expect(find.byKey(ActivityTypesKeys.menuArchive), findsNothing);
+      expect(find.byKey(ActivityTypesKeys.menuRestore), findsOneWidget);
       expect(find.text(S.edit), findsOneWidget);
+    });
+
+    testWidgets('tipo ativo não oferece a ação de ativar', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(_reuniao.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivityTypesKeys.menuArchive), findsOneWidget);
+      expect(find.byKey(ActivityTypesKeys.menuRestore), findsNothing);
+    });
+
+    testWidgets('ativar envia o id', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: [_arquivado]);
+      await _pump(tester, repository);
+      await _revealArchived(tester);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivityTypesKeys.menuRestore));
+      await tester.pumpAndSettle();
+
+      expect(repository.restoredId, _arquivado.id);
+    });
+
+    testWidgets('ativar com o teto cheio é recusado antes de ir ao repositório', (tester) async {
+      // Ativar consome vaga — é a decisão que o usecase existe para tomar. Sem
+      // ela, o 21º tipo só seria barrado pelo gatilho do banco.
+      final repository = _SpyActivityTypeRepository(types: [..._fill(20), _arquivado]);
+      await _pump(tester, repository);
+      await _revealArchived(tester);
+
+      // Com 20 tipos acima dele, o desativado está fora da tela: sem rolar até
+      // lá, o teste falharia por não achar o menu — e não pela regra.
+      await tester.scrollUntilVisible(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)), 200);
+      await tester.ensureVisible(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivityTypesKeys.menuRestore));
+      await tester.pumpAndSettle();
+
+      expect(repository.restoredId, isNull);
+      expect(find.text(const ActivityTypeLimitReached().message), findsOneWidget);
+    });
+
+    testWidgets('falha ao ativar aparece na faixa de conclusão', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: [_arquivado])..restoreFailure = const PermissionDenied();
+      await _pump(tester, repository);
+      await _revealArchived(tester);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.rowMenu(_arquivado.id)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivityTypesKeys.menuRestore));
+      await tester.pumpAndSettle();
+
+      expect(find.text(const PermissionDenied().message), findsOneWidget);
     });
 
     testWidgets('falha ao arquivar aparece na faixa de conclusão', (tester) async {
@@ -608,6 +730,134 @@ void main() {
       await _pump(tester, _SpyActivityTypeRepository(), typesError: const NetworkFailure());
 
       expect(find.text('Tentar de novo'), findsOneWidget);
+    });
+  });
+
+  group('a descrição cabe na linha', () {
+    /// Exatamente 128 caracteres — o teto que o formulário permite
+    /// (`maxLength: 128`). Completado por código, e não contado na mão: com o
+    /// texto escrito à mão, uma vírgula a mais deixaria o teste medindo 127.
+    // Completa com letras, não com espaço: espaço à direita não ocupa linha na
+    // quebra de texto, e o teste mediria menos do que mostra.
+    final cheia = 'Visita oficial a um clube vizinho, com registro em ata e assinatura do presidente '.padRight(
+      128,
+      'x',
+    );
+
+    testWidgets('128 caracteres aparecem inteiros em uma tela de 360 px', (tester) async {
+      // **É a largura de referência do projeto.** O corte não aparece em tela de
+      // teste padrão (800 px), e passaria despercebido até o celular do
+      // secretário — que é onde a tela vive.
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      expect(cheia.length, 128);
+
+      await _pump(
+        tester,
+        _SpyActivityTypeRepository(
+          types: [ActivityType(id: 't9', clubId: 'c1', name: 'Visita', description: cheia, defaultPoints: 8)],
+        ),
+      );
+
+      final paragrafo = tester.renderObject<RenderParagraph>(find.text(cheia));
+
+      // Duas perguntas, e as duas precisam de resposta. A primeira: o texto
+      // coube nas linhas permitidas — é o que reprova um `maxLines` baixo demais.
+      expect(paragrafo.didExceedMaxLines, isFalse);
+
+      // A segunda: a altura pintada é a de que o texto inteiro precisa, na
+      // largura que sobrou para ele. Sozinha, a primeira passaria também se o
+      // parágrafo tivesse sido espremido — é a medição que fecha a brecha.
+      final medida = TextPainter(
+        text: TextSpan(text: cheia, style: paragrafo.text.style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: paragrafo.size.width);
+      expect(paragrafo.size.height, medida.height);
+    });
+  });
+
+  group('ficha do tipo', () {
+    testWidgets('toque na linha abre a ficha com a descrição inteira', (tester) async {
+      // Na lista a descrição é cortada; na ficha, não — é o motivo de ela
+      // existir, e o único jeito de afirmar isso é comparar o `maxLines`.
+      await _pump(tester, _SpyActivityTypeRepository(types: [_arquivado]));
+      await _revealArchived(tester);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_arquivado.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivityTypesKeys.detailsSheet), findsOneWidget);
+      final texto = tester.widget<Text>(find.byKey(ActivityTypesKeys.detailsDescription));
+      expect(texto.data, _arquivado.description);
+      expect(texto.maxLines, isNull);
+    });
+
+    testWidgets('a ficha diz a situação e o valor padrão', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_reuniao.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.typeStatusActive), findsOneWidget);
+      expect(find.text(S.pointsLabel(_reuniao.defaultPoints)), findsOneWidget);
+    });
+
+    testWidgets('tipo sem descrição diz que não tem, em vez de espaço vazio', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: const [_evento]));
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_evento.id)));
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.noDescription), findsOneWidget);
+    });
+
+    testWidgets('o botão da ficha desativa o tipo ativo', (tester) async {
+      final repository = _SpyActivityTypeRepository();
+      await _pump(tester, repository);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_reuniao.id)));
+      await tester.pumpAndSettle();
+      expect(find.text(S.archive), findsOneWidget);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.detailsToggle));
+      await tester.pumpAndSettle();
+
+      expect(repository.archivedId, _reuniao.id);
+      // A folha some antes de agir: a lista recarrega atrás dela.
+      expect(find.byKey(ActivityTypesKeys.detailsSheet), findsNothing);
+    });
+
+    testWidgets('o botão da ficha ativa o tipo desativado', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: [_arquivado]);
+      await _pump(tester, repository);
+      await _revealArchived(tester);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_arquivado.id)));
+      await tester.pumpAndSettle();
+      expect(find.text(S.restore), findsOneWidget);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.detailsToggle));
+      await tester.pumpAndSettle();
+
+      expect(repository.restoredId, _arquivado.id);
+    });
+
+    testWidgets('o botão editar da ficha abre o diálogo já preenchido', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      await tester.tap(find.byKey(ActivityTypesKeys.row(_reuniao.id)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivityTypesKeys.detailsEdit));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivityTypesKeys.dialogSave), findsOneWidget);
+      // Pelo campo, não pelo texto na tela: o nome também está na linha atrás do
+      // diálogo, e `find.text` acharia os dois.
+      final campo = tester.widget<TextFormField>(find.byKey(ActivityTypesKeys.dialogName));
+      expect(campo.controller?.text, _reuniao.name);
     });
   });
 }

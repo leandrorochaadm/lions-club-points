@@ -249,6 +249,54 @@ final class CreateActivityTypeProvider
 String _$createActivityTypeHash() =>
     r'6cc647ea9d7b895c425293d072e8688cea85276f';
 
+@ProviderFor(restoreActivityType)
+final restoreActivityTypeProvider = RestoreActivityTypeProvider._();
+
+final class RestoreActivityTypeProvider
+    extends
+        $FunctionalProvider<
+          RestoreActivityType,
+          RestoreActivityType,
+          RestoreActivityType
+        >
+    with $Provider<RestoreActivityType> {
+  RestoreActivityTypeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'restoreActivityTypeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$restoreActivityTypeHash();
+
+  @$internal
+  @override
+  $ProviderElement<RestoreActivityType> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RestoreActivityType create(Ref ref) {
+    return restoreActivityType(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RestoreActivityType value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RestoreActivityType>(value),
+    );
+  }
+}
+
+String _$restoreActivityTypeHash() =>
+    r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
+
 @ProviderFor(saveActivity)
 final saveActivityProvider = SaveActivityProvider._();
 

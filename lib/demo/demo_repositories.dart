@@ -355,6 +355,16 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     );
     return _ok<void>(null);
   }
+
+  @override
+  Future<Result<void>> restore(String id) {
+    final index = _store.activityTypes.indexWhere((type) => type.id == id);
+    if (index < 0) return _fail<void>(const NotFound('este tipo'));
+    // O teto é conferido pelo usecase, como no aplicativo real; aqui só o
+    // gatilho do banco teria voz, e o demo não tem banco.
+    _store.activityTypes[index] = _store.activityTypes[index].copyWith(archivedAt: null);
+    return _ok<void>(null);
+  }
 }
 
 class DemoActivityRepository implements ActivityRepository {

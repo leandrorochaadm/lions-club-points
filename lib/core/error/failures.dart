@@ -94,7 +94,7 @@ class Duplicate extends Failure with FieldFailure {
   final String? field;
 }
 
-/// O clube alcançou o teto de tipos de participação oferecidos.
+/// O clube alcançou o teto de tipos de participação ativos.
 ///
 /// Aponta o campo `name` para a `SubmitBar` destacar o formulário de criação em
 /// vez de exibir faixa genérica — o teto é sobre criar mais um, e é ali que o
@@ -102,8 +102,8 @@ class Duplicate extends Failure with FieldFailure {
 ///
 /// O teto existe para a tabela de pontos continuar legível: quarenta tipos
 /// deixam de ser uma tabela e viram um catálogo que ninguém lê. Conta só os
-/// oferecidos, e é por isso que a mensagem fala em **deixar de oferecer** — e
-/// não em apagar, que o histórico não permite.
+/// ativos, e é por isso que a mensagem fala em **desativar** — e não em apagar,
+/// que o histórico não permite.
 ///
 /// **A mensagem não cita o número, de propósito.** Ela é escrita nos dois
 /// caminhos da mesma recusa — o usecase, que recusa antes de ir ao banco, e o
@@ -120,8 +120,8 @@ class ActivityTypeLimitReached extends Failure with FieldFailure {
 
   @override
   String get message =>
-      'O clube já tem o número máximo de tipos de participação. '
-      'Deixe de oferecer algum antes de criar outro.';
+      'O clube já tem o número máximo de tipos de participação ativos. '
+      'Desative algum antes de criar outro.';
 }
 
 /// Sem conexão, tempo esgotado ou servidor indisponível.

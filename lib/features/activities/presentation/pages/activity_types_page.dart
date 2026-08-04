@@ -22,11 +22,25 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 ///
 /// Alterar o valor vale para as próximas participações; as já lançadas mantêm o
 /// que tinham, porque a pontuação é copiada no lançamento.
-class ActivityTypesPage extends ConsumerWidget {
+class ActivityTypesPage extends ConsumerStatefulWidget {
   const ActivityTypesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ActivityTypesPage> createState() => _ActivityTypesPageState();
+}
+
+class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
+  /// Mostrar ou não os tipos desativados. **Estado local de tela**, não regra: a
+  /// lista carregada é sempre a mesma (o teto precisa dela inteira), e isto só
+  /// escolhe o que se vê.
+  ///
+  /// Começa escondido porque o uso comum da tela é mexer no que está em uso;
+  /// desativado é histórico, e listá-lo por padrão faria o catálogo crescer para
+  /// sempre em uma tela de 360 px.
+  bool _showArchived = false;
+
+  @override
+  Widget build(BuildContext context) {
     final club = ref.watch(currentClubProvider);
 
     return AsyncView(
@@ -36,12 +50,22 @@ class ActivityTypesPage extends ConsumerWidget {
         final types = ref.watch(allActivityTypesProvider(club.id));
         final repository = ref.watch(activityTypeRepositoryProvider);
         final createType = ref.watch(createActivityTypeProvider);
+        final restoreType = ref.watch(restoreActivityTypeProvider);
 
         void refresh() {
           ref
             ..invalidate(allActivityTypesProvider(club.id))
             ..invalidate(offeredActivityTypesProvider(club.id))
             ..invalidate(clubPointsTableProvider(club.id));
+        }
+
+        /// Recarrega e, se a operação falhou, mostra o motivo. Um só lugar,
+        /// porque arquivar e reativar terminam do mesmo jeito.
+        Future<void> run(Future<Result<void>> operation) async {
+          final result = await operation;
+          refresh();
+          if (!context.mounted) return;
+          if (result case Failed(:final failure)) showDone(context, failure.message);
         }
 
         Future<void> edit({ActivityType? type}) async {
@@ -89,46 +113,100 @@ class ActivityTypesPage extends ConsumerWidget {
           body: AsyncView(
             value: types,
             onRetry: refresh,
-            data: (types) => Column(
-              children: [
-                Expanded(
-                  child: types.isEmpty
-                      ? EmptyView(
-                          icon: Icons.label_outline,
-                          title: S.catalogEmptyTitle,
-                          hint: S.catalogEmptyHint,
-                          actionLabel: S.add,
-                          onAction: () => edit(),
-                        )
-                      : ListView.separated(
-                          itemCount: types.length,
-                          separatorBuilder: (_, _) => const Divider(),
-                          itemBuilder: (context, index) => _Row(
-                            key: ActivityTypesKeys.row(types[index].id),
-                            type: types[index],
-                            onEdit: () => edit(type: types[index]),
-                            onArchive: () async {
-                              final result = await repository.archive(types[index].id);
-                              refresh();
-                              if (!context.mounted) return;
-                              if (result case Failed(:final failure)) {
-                                showDone(context, failure.message);
-                              }
-                            },
-                          ),
+            data: (types) {
+              // A lista carregada continua inteira — o teto conta por ela. O
+              // filtro é só do que se vê, e quem sabe dizer se um tipo está ativo
+              // é o domínio (`isOffered`), não um `archivedAt == null` escrito
+              // aqui.
+              final visible = [
+                for (final type in types)
+                  if (_showArchived || type.isOffered) type,
+              ];
+
+              // Quantos tipos o chip revela. Vem do domínio (`isOffered`), e
+              // aparece no rótulo porque "Mostrar desativados (3)" responde
+              // sozinho a pergunta que o chip levanta — há algo escondido? —
+              // sem obrigar a tocar para descobrir.
+              final archivedCount = types.length - ActivityType.countOffered(types);
+
+              return Column(
+                children: [
+                  // **Palavra, não só ícone.** O olho na barra do topo era
+                  // discreto e ambíguo: quem não é de tecnologia não sabe se ele
+                  // esconde, mostra ou procura. O chip diz o que faz, fica no
+                  // caminho do olhar (acima da lista, não no canto) e mostra
+                  // marcado quando está ligado.
+                  //
+                  // Some quando não há nenhum desativado: um filtro que não
+                  // filtra nada é ruído, e some sozinho no clube que nunca
+                  // desativou tipo algum.
+                  if (archivedCount > 0)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppTheme.screenPadding,
+                          AppTheme.space8,
+                          AppTheme.screenPadding,
+                          AppTheme.space8,
                         ),
-                ),
-                const Divider(),
-                // O aviso do teto **ocupa o lugar** da nota de rodapé, e não se
-                // soma a ela: quem alcançou o teto precisa saber por que o `+`
-                // está cinza, e duas notas empilhadas em 360 px empurram a última
-                // linha da lista para fora da tela.
-                if (!ActivityType.canOfferMore(types))
-                  const Footnote(S.activityTypeLimitReached, key: ActivityTypesKeys.limitNotice)
-                else
-                  const Footnote(S.activityTypesFootnote),
-              ],
-            ),
+                        child: FilterChip(
+                          key: ActivityTypesKeys.toggleArchived,
+                          selected: _showArchived,
+                          label: Text(S.showArchivedCount(archivedCount)),
+                          onSelected: (value) => setState(() => _showArchived = value),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: visible.isEmpty
+                        ? EmptyView(
+                            icon: Icons.label_outline,
+                            title: S.catalogEmptyTitle,
+                            // Catálogo vazio de verdade e catálogo só com
+                            // desativados são situações diferentes: na segunda, a
+                            // saída é o interruptor, não cadastrar outro tipo.
+                            hint: types.isEmpty ? S.catalogEmptyHint : S.catalogOnlyArchivedHint,
+                            actionLabel: S.add,
+                            onAction: () => edit(),
+                          )
+                        : ListView.separated(
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) => const Divider(),
+                            itemBuilder: (context, index) => _Row(
+                              key: ActivityTypesKeys.row(visible[index].id),
+                              type: visible[index],
+                              onDetails: () => _showDetails(
+                                context,
+                                type: visible[index],
+                                onEdit: () => edit(type: visible[index]),
+                                onToggle: () => visible[index].isOffered
+                                    ? run(repository.archive(visible[index].id))
+                                    : run(restoreType(clubId: club.id, id: visible[index].id)),
+                              ),
+                              onEdit: () => edit(type: visible[index]),
+                              // Desativar é repasse puro — libera vaga, não decide
+                              // nada. Ativar consome vaga, e por isso passa pelo
+                              // usecase, que confere o teto antes.
+                              onArchive: () => run(repository.archive(visible[index].id)),
+                              onRestore: () => run(
+                                restoreType(clubId: club.id, id: visible[index].id),
+                              ),
+                            ),
+                          ),
+                  ),
+                  const Divider(),
+                  // O aviso do teto **ocupa o lugar** da nota de rodapé, e não se
+                  // soma a ela: quem alcançou o teto precisa saber por que o `+`
+                  // está cinza, e duas notas empilhadas em 360 px empurram a
+                  // última linha da lista para fora da tela.
+                  if (!ActivityType.canOfferMore(types))
+                    const Footnote(S.activityTypeLimitReached, key: ActivityTypesKeys.limitNotice)
+                  else
+                    const Footnote(S.activityTypesFootnote),
+                ],
+              );
+            },
           ),
         );
       },
@@ -141,51 +219,211 @@ class _Row extends StatelessWidget {
     required this.type,
     required this.onEdit,
     required this.onArchive,
+    required this.onRestore,
+    required this.onDetails,
     super.key,
   });
 
   final ActivityType type;
   final VoidCallback onEdit;
+  final VoidCallback onDetails;
   final VoidCallback onArchive;
+  final VoidCallback onRestore;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final description = type.description;
 
+    // Desativado é **atenuado**, não colorido de outra cor: a lista mistura os
+    // dois estados, e o olho precisa separá-los antes de ler. Vem do
+    // `ColorScheme` — nada de cor literal — e a opacidade é sobre o `onSurface`
+    // do tema, para valer no claro e no escuro.
+    //
+    // **A cor é reforço, nunca a informação.** O sufixo "(desativado)" continua
+    // no nome: quem não distingue a diferença de tom — daltonismo, tela ao sol,
+    // brilho no mínimo — lê a palavra e sabe o mesmo.
+    final atenuado = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final color = type.isOffered ? null : atenuado;
+
     return ListTile(
+      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo de 24 px, e a
+      // descrição aqui vem cortada em duas linhas — a ficha é onde ela cabe.
+      onTap: onDetails,
       contentPadding: const EdgeInsets.only(
         left: AppTheme.screenPadding,
         right: AppTheme.space4,
       ),
       title: Text(
-        // Arquivado aparece em palavra: a informação não pode depender de cor.
         type.isOffered ? type.name : '${type.name} (${S.archived})',
-        style: theme.textTheme.bodyLarge,
+        style: theme.textTheme.bodyLarge?.copyWith(color: color),
       ),
       // Sem descrição não há subtítulo — e não há espaço reservado para ele.
       subtitle: description == null
           ? null
           : Text(
               description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              // **Sem teto de linhas: a linha cresce com o texto.** Havia
+              // `maxLines: 2`, e em 360 px isso cortava a maioria das descrições
+              // no meio — o corte não é escolha de layout, é informação perdida.
+              // O texto é limitado na origem (128 caracteres no formulário), que
+              // é o lugar certo de limitar: cabe em quatro linhas de celular
+              // pequeno, e a lista continua legível.
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: color ?? theme.colorScheme.onSurfaceVariant,
               ),
             ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${type.defaultPoints} ${S.pointsShort}', style: theme.tabularNumber),
+          // A pontuação atenua junto: um valor em destaque ao lado de um nome
+          // apagado é lido como "este tipo ainda vale isso".
+          Text(
+            '${type.defaultPoints} ${S.pointsShort}',
+            style: theme.tabularNumber.copyWith(color: color),
+          ),
           PopupMenuButton<String>(
             key: ActivityTypesKeys.rowMenu(type.id),
-            onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
+            onSelected: (value) => switch (value) {
+              'edit' => onEdit(),
+              'archive' => onArchive(),
+              _ => onRestore(),
+            },
+            // A tela **pergunta** ao domínio em que estado o tipo está: um item
+            // ou o outro, nunca os dois — as duas ações são opostas.
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text(S.edit)),
-              if (type.isOffered) const PopupMenuItem(value: 'archive', child: Text(S.archive)),
+              if (type.isOffered)
+                const PopupMenuItem(
+                  key: ActivityTypesKeys.menuArchive,
+                  value: 'archive',
+                  child: Text(S.archive),
+                )
+              else
+                const PopupMenuItem(
+                  key: ActivityTypesKeys.menuRestore,
+                  value: 'restore',
+                  child: Text(S.restore),
+                ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ficha do tipo: mostra o que a linha corta e reúne as duas ações.
+///
+/// **É onde a descrição aparece inteira.** Na lista ela vem truncada para a
+/// linha caber em 360 px; aqui não há corte — o texto ocupa quantas linhas
+/// precisar, e a folha rola se passar da altura útil.
+Future<void> _showDetails(
+  BuildContext context, {
+  required ActivityType type,
+  required VoidCallback onEdit,
+  required VoidCallback onToggle,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    // Descrição longa em tela pequena pode passar de meia tela; sem isto a folha
+    // pararia na metade e voltaria a cortar o texto — o defeito que ela existe
+    // para resolver.
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+    builder: (sheetContext) {
+      final theme = Theme.of(sheetContext);
+      final description = type.description;
+
+      return SafeArea(
+        key: ActivityTypesKeys.detailsSheet,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.screenPadding,
+              0,
+              AppTheme.screenPadding,
+              AppTheme.screenPadding,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(type.name, style: theme.textTheme.titleLarge),
+                const SizedBox(height: AppTheme.space16),
+                Text(
+                  key: ActivityTypesKeys.detailsDescription,
+                  // Sem descrição, a frase ocupa o lugar do texto: o campo vazio
+                  // deixaria a ficha parecendo carregada pela metade.
+                  description ?? S.noDescription,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: description == null ? theme.colorScheme.onSurfaceVariant : null,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.space16),
+                _DetailLine(label: S.defaultPoints, value: S.pointsLabel(type.defaultPoints)),
+                _DetailLine(
+                  label: S.typeStatus,
+                  // Pergunta ao domínio; não compara `archivedAt` por conta
+                  // própria.
+                  value: type.isOffered ? S.typeStatusActive : S.typeStatusArchived,
+                ),
+                const SizedBox(height: AppTheme.space16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        key: ActivityTypesKeys.detailsEdit,
+                        // Fecha antes de agir: as duas ações abrem diálogo ou
+                        // recarregam a lista atrás da folha.
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          onEdit();
+                        },
+                        child: const Text(S.edit),
+                      ),
+                    ),
+                    const SizedBox(width: AppTheme.space16),
+                    Expanded(
+                      child: FilledButton(
+                        key: ActivityTypesKeys.detailsToggle,
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          onToggle();
+                        },
+                        child: Text(type.isOffered ? S.archive : S.restore),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Uma linha 'rótulo: valor' da ficha.
+class _DetailLine extends StatelessWidget {
+  const _DetailLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.space4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );

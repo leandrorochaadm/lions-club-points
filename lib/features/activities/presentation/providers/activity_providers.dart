@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/create_activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -32,6 +33,9 @@ GlobalCauseRepository globalCauseRepository(Ref ref) =>
 
 @riverpod
 CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(activityTypeRepositoryProvider));
+
+@riverpod
+RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
 
 @riverpod
 SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));

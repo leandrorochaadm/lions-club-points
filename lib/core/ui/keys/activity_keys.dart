@@ -113,12 +113,35 @@ abstract final class ActivityTypesKeys {
   static const Key dialogSave = Key('activity-types-dialog-save');
   static const Key dialogBack = Key('activity-types-dialog-back');
 
+  /// Ficha do tipo, aberta ao tocar na linha.
+  static const Key detailsSheet = Key('activity-types-details-sheet');
+
+  /// Descrição **inteira** dentro da ficha — a da lista é cortada em 2 linhas.
+  static const Key detailsDescription = Key('activity-types-details-description');
+
+  /// Botão de editar dentro da ficha.
+  static const Key detailsEdit = Key('activity-types-details-edit');
+
+  /// Botão que ativa ou desativa, dentro da ficha. Um só, porque o estado decide
+  /// qual das duas ações cabe.
+  static const Key detailsToggle = Key('activity-types-details-toggle');
+
+  /// Chip que mostra/esconde os tipos desativados. Só existe quando há algum.
+  static const Key toggleArchived = Key('activity-types-toggle-archived');
+
   /// Aviso do teto alcançado, ao lado do botão desabilitado.
   static const Key limitNotice = Key('activity-types-limit-notice');
 
   /// Linha de um tipo.
   static Key row(String id) => Key('activity-types-row-$id');
 
-  /// Menu de ações (editar/deixar de oferecer) de um tipo.
+  /// Menu de ações (editar/deixar de oferecer/voltar a oferecer) de um tipo.
   static Key rowMenu(String id) => Key('activity-types-row-menu-$id');
+
+  /// Item "deixar de oferecer" — presente só quando o tipo é oferecido.
+  static const Key menuArchive = Key('activity-types-menu-archive');
+
+  /// Item "voltar a oferecer" — presente só quando o tipo está arquivado. Os
+  /// dois são exclusivos, e é a ausência de cada um que o teste afirma.
+  static const Key menuRestore = Key('activity-types-menu-restore');
 }

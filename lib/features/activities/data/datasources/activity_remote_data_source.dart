@@ -75,6 +75,12 @@ class ActivityRemoteDataSource with RemoteDataSource {
     await _client.from('activity_type').update({'archived_at': DateTime.now().toIso8601String()}).eq('id', id);
   });
 
+  /// Limpa `archived_at`. O gatilho `activity_type_limit` confere o teto aqui —
+  /// desarquivar é um dos dois caminhos que consomem vaga.
+  Future<void> restoreType(String id) => run(() async {
+    await _client.from('activity_type').update({'archived_at': null}).eq('id', id);
+  });
+
   // ── Participações ─────────────────────────────────────────────────────────
 
   Future<List<ActivityModel>> listByYear(String clubId, int year) => run(() async {
