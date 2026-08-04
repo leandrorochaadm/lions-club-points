@@ -15,7 +15,11 @@
 <img alt="PWA instalável" src="https://img.shields.io/badge/PWA-instal%C3%A1vel-5A0FC8">
 <img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
 
-<h3><a href="https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m">▶️ Ver o ranking ao vivo, sem login</a></h3>
+<h3>
+  <a href="https://lions-pontos.tektonsoftwares.workers.dev/demo">▶️ Entrar na demonstração, sem login</a>
+</h3>
+
+<p><a href="https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m">ou veja só o ranking público, como o associado o recebe no WhatsApp</a></p>
 
 </div>
 
@@ -76,27 +80,31 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 
 ## 🔎 Experimente
 
+### ▶️ https://lions-pontos.tektonsoftwares.workers.dev/demo
+
+**O sistema inteiro, já autenticado, sem pedir senha.** Lance uma participação, marque
+presença em lote, veja o ranking mudar, abra o extrato de um associado, encerre o ano.
+Nada do que você fizer lá toca o banco: o clube, o CNPJ e os 50 associados são
+fictícios, e some quando você fecha a aba.
+
+O que roda em `/demo` é **o app de produção** — telas, providers, casos de uso, tema e
+roteador são exatamente os mesmos arquivos. A única troca é nos repositórios, por
+implementações em memória. Essa troca é a demonstração mais direta da arquitetura
+descrita [mais abaixo](#3-regra-de-negócio-só-em-domain--restrição-estrutural-não-estilo):
+o backend inteiro saiu de cena — Supabase, Postgres, RLS, rede — e nenhuma tela, nenhum
+caso de uso e nenhuma regra de negócio precisou ser tocada. Se houvesse regra em
+`presentation/` ou em `data/`, o demo não subiria.
+
+Os outros dois endereços:
+
 | | |
 |---|---|
 | **Ranking público** (sem login) | https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m |
-| **Entrar no sistema** | https://lions-pontos.tektonsoftwares.workers.dev |
-| **Conta de demonstração** | WhatsApp `(99) 99999-9999` · senha `Lions@2026` |
-
-O login é o **WhatsApp da pessoa**, não um e-mail — decisão de produto, não atalho: o
-secretário de um clube de serviço não vai decorar mais um usuário, e o número ele já
-sabe de cor. O campo tem máscara `(00) 00000-0000` para não deixar dúvida de formato.
+| **Entrar no sistema** (conta real) | https://lions-pontos.tektonsoftwares.workers.dev |
 
 O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
 O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
 pública responde "não encontrado" para esses, e a garantia está no banco, não na tela.
-
-**Sobre publicar uma senha num README.** A conta acima é secretária de um clube de
-demonstração — nome, CNPJ e os 50 associados são fictícios. Ela não é administradora da
-plataforma, e **não consegue ler nem escrever uma única linha de outro clube**: quem
-impede não é uma condição no app, é a política de RLS no Postgres. Publicar essa
-credencial é, na prática, a demonstração mais direta da decisão de arquitetura descrita
-[mais abaixo](#2-o-isolamento-entre-clubes-é-rls-não-where-club_id-no-dart) — fique à
-vontade para tentar sair do clube Modelo.
 
 ---
 
@@ -323,7 +331,21 @@ arquivos estáticos; aquela credencial apagaria tabelas.
 Quem guarda a ordem é o hook `pre-push`, que roda `db.sh status` e cancela o push com
 migration pendente.
 
-### 8. Detalhes que só aparecem em produção
+### 8. O login é o WhatsApp, não um e-mail
+
+Decisão de produto, não atalho de implementação: o secretário de um clube de serviço não
+vai decorar mais um usuário, e o número do próprio celular ele já sabe de cor. Muitos
+associados sequer usam e-mail com frequência — o WhatsApp é onde o clube já conversa.
+
+O campo tem máscara `(00) 00000-0000` para não deixar dúvida de formato. Por baixo, o
+Supabase Auth continua trabalhando com e-mail: `AuthRepository.emailFor` reduz o que foi
+digitado a dígitos e monta um endereço técnico a partir deles, de modo que
+`(69) 99999-0000` e `69999990000` são a mesma conta. A conversão é **estática e existe
+num lugar só** — quem precisa do endereço fora da tela de entrada (o cadastro do clube,
+que cria a conta do secretário na mesma transação) chama a mesma função, em vez de
+remontar a regra.
+
+### 9. Detalhes que só aparecem em produção
 
 - **`not_found_handling: "single-page-application"`** no Worker. Sem isso, o link que o
   associado abre no WhatsApp (`/c/modelo-7k2m`) cairia num 404 da Cloudflare, porque
@@ -365,7 +387,7 @@ fvm flutter pub get
 
 # Ou sem Supabase nenhum: o app inteiro com repositórios em memória.
 # Telas, providers, casos de uso, tema e roteador são os de produção.
-fvm flutter run -d chrome -t lib/main_demo.dart   # entra com qualquer usuário e senha
+./tool/demo.sh   # o mesmo que está publicado em /demo
 
 fvm flutter analyze
 fvm flutter test
