@@ -5,6 +5,8 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -246,6 +248,10 @@ class _OfficerBannerState extends ConsumerState<_OfficerBanner> {
     // voltar no próximo acesso, e travar a tela por causa disso seria pior do
     // que mostrá-lo duas vezes. Ver `markOfficerNoticeSeen`.
     await ref.read(authRepositoryProvider).markOfficerNoticeSeen();
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted) ref.read(telemetryProvider).track(AppEvent.officerNoticeConfirmed);
   }
 
   @override
@@ -373,9 +379,15 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
     // contexto não seguro). Quem trata é `copyToClipboard`, que também mostra o
     // texto para copiar à mão — antes daqui saía só um aviso, e o ranking
     // ficava fora de alcance.
-    if (mounted) {
-      await copyToClipboard(context, text, successMessage: S.copiedToClipboard);
-    }
+    if (!mounted) return;
+    await copyToClipboard(context, text, successMessage: S.copiedToClipboard);
+
+    // Primeira etapa do funil de alcance público: o link sai daqui para o grupo
+    // do WhatsApp, e o que vem depois são os `$pageview` do visitante.
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted) ref.read(telemetryProvider).track(AppEvent.linkCopied);
   }
 
   Future<void> _newMeeting() async {
@@ -392,6 +404,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
 
     switch (result) {
       case Success(:final value):
+        ref.read(telemetryProvider).track(AppEvent.quickMeetingCreated);
         ref.invalidate(clubActivitiesProvider);
         // O atalho leva ao formulário da participação recém-criada, que é onde a
         // presença é marcada: a tela de chamada deixou de existir como destino

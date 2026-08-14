@@ -86,6 +86,115 @@
     });
   </script>
 
+  <!-- POSTHOG-KEY -->
+  <script>
+    // Product analytics — funnels, retention and Web Vitals.
+    //
+    // Written in English, comments included: everything this feature adds is,
+    // and so is every byte that travels to PostHog. The key is injected by the
+    // deploy workflow, into the **compiled** `index.html`, replacing the marker
+    // above. With no key nothing initializes at all — which is the right
+    // behaviour under `flutter run` and `tool/run.sh`.
+    (function () {
+      var OPT_OUT_KEY = 'no-metrics';
+
+      // Whoever opened with `?no-metrics=1` wants the effect on the next loads
+      // too, and the link travels without the parameter. The write is
+      // idempotent: `privacy_storage_web.dart` does the same thing later, and
+      // doing it twice changes nothing. Both sides write on purpose — this one
+      // returns early with no key, and there are builds with Sentry and no
+      // PostHog.
+      try {
+        if (location.search.indexOf(OPT_OUT_KEY) !== -1) localStorage.setItem(OPT_OUT_KEY, '1');
+        if (localStorage.getItem(OPT_OUT_KEY)) return;
+      } catch (e) {
+        // No localStorage (private mode with storage blocked): carry on.
+      }
+
+      if (!window.POSTHOG_KEY) return;
+
+      // Official posthog-js snippet. It defines `window.posthog` as a stub
+      // **before** fetching the script — which is why the Dart side checks
+      // `posthog.__loaded` rather than the mere existence of the object.
+      !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+
+      // Last route pattern seen. It is the only thing this file will let into a
+      // URL — see `before_send` below.
+      var lastScreen = '';
+
+      posthog.init(window.POSTHOG_KEY, {
+        // EU cloud: IP capture is off by default on a new project there, and
+        // the data never crosses to the United States.
+        api_host: 'https://eu.i.posthog.com',
+
+        // The snippet always downloads the newest posthog-js from the CDN, so a
+        // default changing on their side would change this app's behaviour with
+        // no commit here. Pinning the set freezes that; the critical keys go
+        // explicit anyway, and the two protections are independent on purpose.
+        defaults: '2025-05-24',
+
+        // Autocapture would carry the text of every field and the label of
+        // every widget touched — on an attendance list, the member's name.
+        autocapture: false,
+        disable_session_recording: true,
+        mask_all_text: true,
+        mask_all_element_attributes: true,
+
+        // The route observer is the single emitter of `$pageview`, with the
+        // **pattern** in hand. Letting posthog-js do it would send the real URL.
+        capture_pageview: false,
+        capture_pageleave: false,
+
+        // LCP, CLS, INP and FCP. Turning it on explicitly is what guarantees
+        // the series: the option's default is decided by remote config.
+        capture_performance: { web_vitals: true },
+
+        // The member who opens the WhatsApp link is exactly who this product
+        // exists to reach, and measuring their retention is the most valuable
+        // adoption number here. An identified event costs more, over a volume
+        // orders of magnitude below the free tier.
+        person_profiles: 'always',
+
+        // A property on the denylist is never built — there is nothing left to
+        // escape. The `$initial_*` ones are deliberately **not** here: the
+        // denylist is no guarantee for what travels in `$set_once`.
+        property_denylist: ['$referrer', '$referring_domain'],
+
+        // One rule only: the URL we send is always the one built here, never
+        // the one the browser holds — and it applies to all three objects.
+        before_send: function (event) {
+          if (!event) return null;
+
+          var props = event.properties || {};
+          if (typeof props.screen === 'string' && props.screen) lastScreen = props.screen;
+          var url = location.origin + lastScreen;
+
+          props.$current_url = url;
+          props.$pathname = lastScreen || '/';
+          event.properties = props;
+
+          // `$set` and `$set_once` live at the top of the event, not inside
+          // `properties`, and `$set_once` is where the first-visit URL ends up
+          // on the person profile. Without these lines the slug and the id leak
+          // through it — once per person, forever, and never showing up in the
+          // event list.
+          ['$set', '$set_once'].forEach(function (key) {
+            var target = event[key];
+            if (!target) return;
+            Object.keys(target).forEach(function (prop) {
+              if (prop.indexOf('$initial_') !== 0) return;
+              if (prop === '$initial_current_url') target[prop] = url;
+              else if (prop === '$initial_pathname') target[prop] = lastScreen || '/';
+              else delete target[prop];
+            });
+          });
+
+          return event;
+        }
+      });
+    })();
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

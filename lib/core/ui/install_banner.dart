@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
@@ -11,7 +14,7 @@ import 'package:lions_club_points/core/utils/pwa_install.dart';
 /// precisa.
 ///
 /// É um dos três lugares em que o brasão do Lions aparece.
-class InstallBanner extends StatefulWidget {
+class InstallBanner extends ConsumerStatefulWidget {
   const InstallBanner({this.install = const PwaInstall(), super.key});
 
   /// Convite do navegador. O padrão é o de verdade; o parâmetro existe para o
@@ -25,17 +28,30 @@ class InstallBanner extends StatefulWidget {
   final PwaInstall install;
 
   @override
-  State<InstallBanner> createState() => _InstallBannerState();
+  ConsumerState<InstallBanner> createState() => _InstallBannerState();
 }
 
-class _InstallBannerState extends State<InstallBanner> {
+class _InstallBannerState extends ConsumerState<InstallBanner> {
   bool _hidden = false;
+
+  /// `true` depois do `install_offered`: a faixa é oferecida uma vez por tela
+  /// viva, e o `build` roda a cada quadro.
+  bool _offerReported = false;
 
   PwaInstall get _install => widget.install;
 
   @override
   Widget build(BuildContext context) {
     if (_hidden || !_install.isAvailable) return const SizedBox.shrink();
+
+    if (!_offerReported) {
+      _offerReported = true;
+      // Fora do quadro: emitir de dentro do `build` é o que faz uma métrica
+      // contar reconstrução em vez de acontecimento.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(telemetryProvider).track(AppEvent.installOffered);
+      });
+    }
 
     final theme = Theme.of(context);
 
@@ -70,6 +86,7 @@ class _InstallBannerState extends State<InstallBanner> {
                         key: InstallBannerKeys.later,
                         onPressed: () {
                           _install.dismiss();
+                          ref.read(telemetryProvider).track(AppEvent.installDismissed);
                           setState(() => _hidden = true);
                         },
                         child: const Text(S.installLater),
@@ -89,7 +106,9 @@ class _InstallBannerState extends State<InstallBanner> {
                         ),
                         onPressed: () async {
                           await _install.prompt();
-                          if (mounted) setState(() => _hidden = true);
+                          if (!mounted) return;
+                          ref.read(telemetryProvider).track(AppEvent.installAccepted);
+                          setState(() => _hidden = true);
                         },
                         child: const Text(S.install),
                       ),

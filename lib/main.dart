@@ -1,13 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/config/url_strategy.dart';
+import 'package:lions_club_points/core/observability/privacy.dart';
+import 'package:lions_club_points/core/observability/privacy_storage.dart';
+import 'package:lions_club_points/core/observability/sentry_policy.dart';
+import 'package:lions_club_points/core/observability/sentry_telemetry.dart';
+import 'package:lions_club_points/core/observability/telemetry_hooks.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -27,7 +36,60 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseAnonKey,
   );
 
-  runApp(const ProviderScope(child: LionsClubPointsApp()));
+  // Quem optou por sair não tem nada inicializado — nem o Sentry, nem o
+  // posthog-js, que o `web/index.html` já decidiu antes daqui. Desligar pelo
+  // `beforeSend` não bastaria: a sessão e os breadcrumbs já teriam começado.
+  final off = optedOut(stored: readOptOut(), url: Uri.base);
+
+  if (off || !AppConfig.isSentryEnabled) {
+    runApp(const ProviderScope(child: LionsClubPointsApp()));
+    return;
+  }
+
+  // Preenchido **antes** do `init` porque o `appRunner` já roda dentro dele: um
+  // erro na primeira consulta precisa achar o hook pronto. A tag `screen` é a
+  // única legível na web — o resto vem da pilha simbolicada.
+  reportUnexpected = (error, stack) => unawaited(
+    Sentry.captureException(
+      error,
+      stackTrace: stack,
+      withScope: (scope) => scope.setTag(SentryTelemetry.screenTag, currentScreen),
+    ),
+  );
+
+  // O `init` **envolve** o `runApp`, e não é adiado para depois do primeiro
+  // quadro: é isso que dá zona guardada, `FlutterError.onError` e o começo da
+  // sessão — as três coisas pelas quais o pacote foi escolhido. Adiar também
+  // perderia todo erro de inicialização.
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = AppConfig.sentryDsn;
+      // `pacote@versão` e o hash do commit — precisam bater byte a byte com o
+      // que o `sentry_dart_plugin` usa ao subir os source maps, ou a pilha
+      // continua minificada sem ninguém reclamar.
+      options.release = AppConfig.sentryRelease;
+      options.dist = AppConfig.commitSha;
+      options.environment = AppConfig.environment;
+
+      // O login deste sistema **é** o número de WhatsApp da pessoa.
+      options.sendDefaultPii = false;
+
+      // Breadcrumb se desliga na fonte, e não no filtro: a URL de uma consulta
+      // ao Supabase carrega `?id=eq.<uuid>`, e a migalha de clique carrega o
+      // rótulo do widget tocado — numa lista de presença, o nome do associado.
+      // O `beforeBreadcrumb` pode não alcançar migalha automática, e na web
+      // quem as gera é o SDK JavaScript injetado.
+      options.recordHttpBreadcrumbs = false;
+      options.enableUserInteractionBreadcrumbs = false;
+      options.enablePrintBreadcrumbs = false;
+
+      // A decisão mora em `sentry_policy.dart`, testada; aqui é só fiação.
+      options.beforeSend = (event, hint) => filterEvent(event, screen: currentScreen);
+      options.beforeBreadcrumb = (breadcrumb, hint) =>
+          breadcrumb == null ? null : filterBreadcrumb(breadcrumb, screen: currentScreen);
+    },
+    appRunner: () => runApp(const ProviderScope(child: LionsClubPointsApp())),
+  );
 }
 
 class LionsClubPointsApp extends ConsumerWidget {
@@ -35,6 +97,12 @@ class LionsClubPointsApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Sem alguém observando, o provider nunca é criado: `identify` jamais é
+    // chamado, a retenção fica vazia **sem erro nenhum**, e o painel continua
+    // enchendo de evento anônimo parecendo saudável. Este é o único widget vivo
+    // pela sessão inteira — o mesmo papel que o roteador já cumpre.
+    ref.watch(telemetryIdentitySyncProvider);
+
     return MaterialApp.router(
       title: S.appName,
       debugShowCheckedModeBanner: false,

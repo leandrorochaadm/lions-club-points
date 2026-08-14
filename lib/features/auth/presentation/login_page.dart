@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
@@ -51,6 +55,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           )
           .unwrap(),
     );
+
+    // A senha errada é o caso normal, e quem a mostra é esta tela: ela não passa
+    // por `AsyncView` nem por `SubmitBar` com faixa, então tem evento próprio.
+    final error = state.error;
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted) {
+      ref
+          .read(telemetryProvider)
+          .track(
+            state.hasError ? AppEvent.loginFailed : AppEvent.loginSucceeded,
+            props: state.hasError
+                ? {EventProps.reason: error is Failure ? failureReasonOf(error) : 'unexpected'}
+                : const {},
+          );
+    }
 
     if (mounted) setState(() => _submitting = state);
     return true;

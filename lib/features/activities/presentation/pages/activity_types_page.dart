@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -68,6 +70,24 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
           if (result case Failed(:final failure)) showDone(context, failure.message);
         }
 
+        /// Reativar um tipo arquivado: a única operação da tela com etapa
+        /// própria além da criação — as duas dizem que o catálogo do clube
+        /// mudou.
+        ///
+        /// **Só conta quando deu certo.** O `run` engole o resultado para
+        /// mostrar a mensagem, então o resultado é lido aqui: uma reativação
+        /// recusada pelo teto de tipos não mudou catálogo nenhum, e contá-la
+        /// estragaria justamente o número que este evento existe para medir.
+        Future<void> restore(Future<Result<void>> operation) async {
+          final result = await operation;
+          refresh();
+          if (result is Success) {
+            ref.read(telemetryProvider).track(AppEvent.activityTypeRestored);
+          }
+          if (!context.mounted) return;
+          if (result case Failed(:final failure)) showDone(context, failure.message);
+        }
+
         Future<void> edit({ActivityType? type}) async {
           final result = await _askType(context, type: type);
           if (result == null || !context.mounted) return;
@@ -88,6 +108,11 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                   description: result.description,
                   defaultPoints: result.points,
                 );
+          // Só a criação é etapa: alterar um tipo que já existe não muda o
+          // tamanho do catálogo, que é o que o número responde.
+          if (type == null && saved is Success) {
+            ref.read(telemetryProvider).track(AppEvent.activityTypeCreated);
+          }
           refresh();
           if (!context.mounted) return;
           if (saved case Failed(:final failure)) showDone(context, failure.message);
@@ -182,14 +207,14 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                                 onEdit: () => edit(type: visible[index]),
                                 onToggle: () => visible[index].isOffered
                                     ? run(repository.archive(visible[index].id))
-                                    : run(restoreType(clubId: club.id, id: visible[index].id)),
+                                    : restore(restoreType(clubId: club.id, id: visible[index].id)),
                               ),
                               onEdit: () => edit(type: visible[index]),
                               // Desativar é repasse puro — libera vaga, não decide
                               // nada. Ativar consome vaga, e por isso passa pelo
                               // usecase, que confere o teto antes.
                               onArchive: () => run(repository.archive(visible[index].id)),
-                              onRestore: () => run(
+                              onRestore: () => restore(
                                 restoreType(clubId: club.id, id: visible[index].id),
                               ),
                             ),

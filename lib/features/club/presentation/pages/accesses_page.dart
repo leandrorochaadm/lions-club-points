@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/access_created_dialog.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -99,6 +101,7 @@ class _RoleSection extends ConsumerWidget {
 
     switch (result) {
       case Success(value: final login):
+        ref.read(telemetryProvider).track(AppEvent.passwordReset);
         // A mesma mensagem da concessão: o presidente sai daqui com o texto
         // pronto para colar, em vez de ter que explicar por conta própria.
         await showAccessCreatedDialog(
@@ -147,6 +150,7 @@ class _RoleSection extends ConsumerWidget {
 
     switch (result) {
       case Success():
+        ref.read(telemetryProvider).track(AppEvent.accessCreated);
         ref
           ..invalidate(clubAccessesProvider(clubId))
           // O mandato mudou: quem saiu volta a concorrer, quem entrou sai.

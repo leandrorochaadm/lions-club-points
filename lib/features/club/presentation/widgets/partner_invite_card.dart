@@ -4,6 +4,8 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
@@ -67,6 +69,9 @@ class _Card extends ConsumerWidget {
 
     switch (result) {
       case Success():
+        // Primeira etapa do funil de ativação: o convite existe. **O código
+        // nunca vai junto** — ele é credencial.
+        ref.read(telemetryProvider).track(AppEvent.inviteGenerated);
         // O convite anterior foi revogado no banco; sem invalidar, o cartão
         // continuaria oferecendo um código que já não serve.
         ref.invalidate(partnerInviteProvider);

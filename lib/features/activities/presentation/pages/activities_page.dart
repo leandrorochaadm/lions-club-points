@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -115,6 +117,7 @@ class _ActivityRow extends ConsumerWidget {
 
     switch (result) {
       case Success():
+        ref.read(telemetryProvider).track(AppEvent.participationCanceled);
         ref.invalidate(clubActivitiesProvider);
         ref.invalidate(clubRankingProvider);
       case Failed(:final failure):

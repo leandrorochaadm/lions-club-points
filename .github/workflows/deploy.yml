@@ -85,6 +85,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
           # Sem esta guarda, um `pubspec.yaml` reorganizado faria o `sed` voltar
@@ -94,12 +95,72 @@ jobs:
             echo 'pubspec.yaml sem linha `version:` — nada a publicar.' >&2
             exit 1
           fi
-          flutter build web --release \
+          # `--source-maps` é o que faz a pilha do Sentry ser legível. Sem ele
+          # a issue chega como `main.dart.js:1:23456` — existe e não diz onde.
+          flutter build web --release --source-maps \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=PUBLIC_HOST="$PUBLIC_HOST" \
             --dart-define=APP_VERSION="$versao" \
-            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)"
+            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)" \
+            --dart-define=SENTRY_DSN="$SENTRY_DSN" \
+            --dart-define=APP_ENV=production
+
+      - name: Injetar a chave do PostHog (produção)
+        # **No `index.html` já compilado, não no `web/index.html`.** Assim a
+        # árvore de trabalho não é modificada e a ordem dos dois builds deixa de
+        # importar para a chave.
+        #
+        # A chave é de ingestão, pública por natureza — mesmo raciocínio da
+        # chave anônima do Supabase. Ela entra por segredo só para não versionar
+        # o projeto do painel.
+        #
+        # Sem `POSTHOG_KEY` cadastrado, o marcador fica como está e nada
+        # inicializa: melhor não medir do que medir errado.
+        env:
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+        run: |
+          if [ -z "$POSTHOG_KEY" ]; then
+            echo 'Sem POSTHOG_KEY: a produção sobe sem métricas de produto.'
+            exit 0
+          fi
+          python3 - "$POSTHOG_KEY" <<'EOF'
+          import sys, pathlib
+          key = sys.argv[1]
+          page = pathlib.Path('build/web/index.html')
+          html = page.read_text()
+          marker = '<!-- POSTHOG-KEY -->'
+          if marker not in html:
+              sys.exit('Marcador <!-- POSTHOG-KEY --> sumiu do index.html.')
+          page.write_text(html.replace(marker, f"<script>window.POSTHOG_KEY={key!r}</script>"))
+          EOF
+
+      - name: Subir os source maps para o Sentry
+        # **Depois do build de produção e antes do build da demonstração**: o
+        # segundo `flutter build web` limpa `build/web`, e os `.map` iriam
+        # junto.
+        #
+        # `SENTRY_RELEASE` e `SENTRY_DIST` precisam ser **byte a byte** os
+        # mesmos que o SDK envia (`AppConfig.sentryRelease` e `commitSha`).
+        # Diferindo em um caractere, o upload acontece, o painel não reclama, e
+        # a pilha continua minificada — a pior forma de falhar, porque parece
+        # que funcionou.
+        #
+        # Sem `SENTRY_AUTH_TOKEN` cadastrado, o passo é pulado: a publicação não
+        # para por causa de observabilidade.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo 'Sem SENTRY_AUTH_TOKEN: a pilha das issues virá minificada.'
+            exit 0
+          fi
+          versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+          export SENTRY_RELEASE="lions_club_points@$versao"
+          export SENTRY_DIST="$(git rev-parse --short HEAD)"
+          dart run sentry_dart_plugin
 
       - name: Compilar a demonstração
         # Segundo build, de `lib/main_demo.dart`, servido em `/demo/`. É o app
@@ -126,7 +187,34 @@ jobs:
             -o build/web/demo \
             --base-href=/demo/ \
             --dart-define=APP_VERSION="$versao" \
-            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)"
+            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)" \
+            --dart-define=APP_ENV=demo
+
+      - name: Injetar a chave do PostHog (demonstração)
+        # **Projeto separado no painel**, e não um filtro por propriedade: sem
+        # isso a demonstração polui a série de produção, e ninguém lembra de
+        # excluí-la de toda consulta. Sem `POSTHOG_KEY_DEMO` cadastrado, a
+        # demonstração simplesmente não mede.
+        #
+        # Sem Sentry aqui de propósito: não há DSN no build da demonstração, e
+        # por isso também não há source map a subir.
+        env:
+          POSTHOG_KEY_DEMO: ${{ secrets.POSTHOG_KEY_DEMO }}
+        run: |
+          if [ -z "$POSTHOG_KEY_DEMO" ]; then
+            echo 'Sem POSTHOG_KEY_DEMO: a demonstração sobe sem métricas.'
+            exit 0
+          fi
+          python3 - "$POSTHOG_KEY_DEMO" <<'EOF'
+          import sys, pathlib
+          key = sys.argv[1]
+          page = pathlib.Path('build/web/demo/index.html')
+          html = page.read_text()
+          marker = '<!-- POSTHOG-KEY -->'
+          if marker not in html:
+              sys.exit('Marcador <!-- POSTHOG-KEY --> sumiu do index.html do demo.')
+          page.write_text(html.replace(marker, f"<script>window.POSTHOG_KEY={key!r}</script>"))
+          EOF
 
       - name: Publicar na Cloudflare
         # `wrangler deploy` cria o Worker na primeira execução e sobe os

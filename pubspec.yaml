@@ -52,6 +52,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   riverpod: ^3.3.2
+  # A faixa é escrita porque a versão importa: Release Health em Flutter Web —
+  # o crash-free sessions da métrica de qualidade — só existe da 9.0 em diante.
+  # Numa 8.x o `init` funciona, os erros chegam, e metade da métrica não existe
+  # sem erro nenhum para avisar.
+  sentry_flutter: ^9.0.0
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +75,7 @@ dev_dependencies:
   riverpod_generator: ^4.0.4
   image: ^4.9.1
   http: ^1.6.0
+  sentry_dart_plugin: ^3.4.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -110,3 +116,19 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Upload dos source maps do web. Sem ele a pilha chega ao Sentry como
+# `main.dart.js:1:23456` — a issue existe e não diz onde.
+#
+# `release` e `dist` precisam ser **byte a byte** os mesmos que o SDK envia
+# (`lions_club_points@1.2.0+30` e o hash curto do commit). Diferindo em um
+# caractere, o upload acontece, o painel não reclama, e a pilha continua
+# minificada — a pior forma de falhar, porque parece que funcionou.
+sentry:
+  upload_source_maps: true
+  upload_debug_symbols: false # não há build nativo neste repositório
+  upload_sources: true # o repositório é público: o trecho na issue não expõe nada
+  web_build_path: web # relativo a `build/`; é o default, escrito por clareza
+  ignore_missing: true # sem integração de repositório, `commits: auto` falharia
+  # org, project, auth_token, release e dist vêm do ambiente no CI —
+  # SENTRY_ORG, SENTRY_PROJECT, SENTRY_AUTH_TOKEN, SENTRY_RELEASE, SENTRY_DIST.

@@ -7,8 +7,8 @@
 <p>Substitui a apuração manual em atas de papel por um ranking público, auditável e sempre atualizado.</p>
 
 <a href="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Cobertura 91.7%" src="https://img.shields.io/badge/cobertura-91.7%25-brightgreen">
-<img alt="968 testes" src="https://img.shields.io/badge/testes-968%20passando-brightgreen">
+<img alt="Cobertura 92.1%" src="https://img.shields.io/badge/cobertura-92.1%25-brightgreen">
+<img alt="1046 testes" src="https://img.shields.io/badge/testes-1046%20passando-brightgreen">
 <img alt="Flutter 3.44.8" src="https://img.shields.io/badge/Flutter-3.44.8-02569B?logo=flutter&logoColor=white">
 <img alt="Dart 3.12.2" src="https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white">
 <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white">
@@ -125,9 +125,9 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 
 | | |
 |---|---|
-| Testes automatizados | **968**, em 65 arquivos |
-| Cobertura de linhas | **91,7%** (3.854 / 4.203) — o CI barra abaixo de 80% |
-| Código de produção | 150 arquivos Dart (fora o gerado) |
+| Testes automatizados | **1046**, em 77 arquivos |
+| Cobertura de linhas | **92,1%** (4.104 / 4.456) — o CI barra abaixo de 80% |
+| Código de produção | 169 arquivos Dart (fora o gerado) |
 | Telas | 16 |
 | Migrations versionadas | 19 |
 | Requisitos entregues | 18, do [documento de requisitos](requisitos-lions-ji-parana.md) |
@@ -386,6 +386,35 @@ Testes unitários e de widget são obrigatórios; golden test no ranking. Toda r
 negócio é testada **sem widget, sem `ProviderScope` e sem Supabase** — se testar uma
 regra exigisse bombear um widget, a regra estaria na camada errada, e a resposta seria
 mover a regra, não adaptar o teste.
+
+## Privacidade e métricas
+
+O aplicativo publicado mede **como o produto é usado** e **onde ele falha** — nunca quem
+usou. São duas ferramentas: o Sentry recebe apenas a falha inesperada (defeito), e o
+PostHog recebe as etapas de uso.
+
+**O que é medido:** o padrão do endereço aberto (`/c/:slug/:ano`, sem o slug e sem o ano
+de verdade), qual etapa do lançamento de participação foi concluída, quantos associados
+foram marcados presentes, quanto tempo o lançamento levou e o tipo de erro que apareceu
+na tela.
+
+**O que nunca sai do navegador:**
+
+- nome de associado ou de dirigente;
+- o login (o número de WhatsApp) e a senha;
+- CNPJ, nome e slug do clube;
+- o código de convite, que é credencial: quem o tem cria conta;
+- o endereço da página com os valores reais — ele vira padrão antes de sair;
+- o conteúdo de qualquer campo de texto;
+- o endereço IP.
+
+Não há gravação de sessão, não há captura automática de clique e não há cookie de
+propaganda. O que agrupa por clube é um identificador interno (uuid), não o nome.
+
+**Como sair:** abra qualquer endereço do sistema com `?no-metrics=1` — por exemplo,
+`https://lions-pontos.tektonsoftwares.workers.dev/?no-metrics=1`. A escolha fica gravada
+neste navegador e, a partir dali, **nada é inicializado**: nem o Sentry, nem o PostHog.
+Não é um filtro no envio; as duas ferramentas simplesmente não começam.
 
 ## Rodar localmente
 

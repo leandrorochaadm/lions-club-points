@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -35,7 +38,22 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
     super.dispose();
   }
 
-  void _reparse(String raw) => setState(() => _parsed = ref.read(parseMemberListProvider)(raw));
+  /// `true` depois do primeiro `members_pasted`: a etapa é ter colado a lista,
+  /// não cada tecla digitada depois dela.
+  bool _pasteReported = false;
+
+  void _reparse(String raw) {
+    setState(() => _parsed = ref.read(parseMemberListProvider)(raw));
+    if (_pasteReported || _parsed.names.isEmpty) return;
+    _pasteReported = true;
+    // Quantos nomes, nunca os nomes.
+    ref
+        .read(telemetryProvider)
+        .track(
+          AppEvent.membersPasted,
+          props: {EventProps.count: _parsed.names.length},
+        );
+  }
 
   Future<void> _submit(String clubId) async {
     setState(() => _submitting = const AsyncLoading());
@@ -45,6 +63,20 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
       ref.invalidate(clubMembersProvider);
       ref.invalidate(clubRankingProvider);
     });
+
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted && !state.hasError) {
+      // A etapa que mais deve perder gente no funil de ativação — e saber isso
+      // é o objetivo.
+      ref
+          .read(telemetryProvider)
+          .track(
+            AppEvent.membersImported,
+            props: {EventProps.count: _parsed.names.length},
+          );
+    }
 
     if (mounted) setState(() => _submitting = state);
   }

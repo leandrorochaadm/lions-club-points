@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/funnel_timer.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -148,6 +152,12 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     _date = initial?.date ?? ref.read(nowProvider);
     _causeId = initial?.globalCauseId;
     _participants = {...widget.initialParticipants};
+
+    // Começo do funil principal — o fluxo que justifica o produto. O cronômetro
+    // é o `duration_ms` do evento final, e é ele que compara com o "antes":
+    // somar ata de papel à mão.
+    ref.read(funnelTimerProvider).start(FunnelTimer.participation);
+    ref.read(telemetryProvider).track(AppEvent.participationStarted);
   }
 
   @override
@@ -215,8 +225,45 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
       }
     });
 
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted) _report(state);
     if (mounted) setState(() => _submitting = state);
     return true;
+  }
+
+  /// Fecha o funil: o que se consumou, ou a etapa em que se perdeu.
+  ///
+  /// A falha vira `reason` — o **tipo**, nunca a mensagem, que é texto de
+  /// usuário em português e carrega ano e nome de campo.
+  void _report(AsyncValue<void> state) {
+    final telemetry = ref.read(telemetryProvider);
+    final error = state.error;
+
+    if (state.hasError) {
+      // **O cronômetro não é zerado.** A pessoa continua no formulário, e o que
+      // se mede é o tempo até concluir a tarefa — a tentativa que falhou faz
+      // parte dele. Zerar aqui fazia a nova tentativa bem-sucedida sair sem
+      // `duration_ms`, que é o único número deste plano que compara com o
+      // "antes".
+      telemetry.track(
+        AppEvent.participationFailed,
+        props: {
+          EventProps.reason: error is Failure ? failureReasonOf(error) : 'unexpected',
+        },
+      );
+      return;
+    }
+
+    telemetry.track(
+      AppEvent.participationSaved,
+      props: {
+        EventProps.durationMs: ?ref.read(funnelTimerProvider).stop(FunnelTimer.participation),
+        EventProps.attendeeCount: _participants.length,
+        EventProps.editing: _isEditing,
+      },
+    );
   }
 
   @override
@@ -263,7 +310,10 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
               // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o
               // que só ele sabe: qual reunião é esta. O tipo continua visível na
               // lista, em linha própria.
-              onChanged: (value) => setState(() => _typeId = value),
+              onChanged: (value) {
+                setState(() => _typeId = value);
+                ref.read(telemetryProvider).track(AppEvent.participationTypeSelected);
+              },
               validator: (value) => value == null ? S.requiredField : null,
             ),
             // A descrição do tipo, logo abaixo do dropdown. **É o único momento
@@ -374,13 +424,22 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             _Participants(
               members: widget.members,
               marked: _participants,
-              onToggle: (id) => setState(() {
-                if (_participants.contains(id)) {
-                  _participants.remove(id);
-                } else {
-                  _participants.add(id);
-                }
-              }),
+              onToggle: (id) {
+                setState(() {
+                  if (_participants.contains(id)) {
+                    _participants.remove(id);
+                  } else {
+                    _participants.add(id);
+                  }
+                });
+                // Quantos, nunca quem: o nome do associado não sai do navegador.
+                ref
+                    .read(telemetryProvider)
+                    .track(
+                      AppEvent.participationAttendanceMarked,
+                      props: {EventProps.count: _participants.length},
+                    );
+              },
               onMarkAll: () => setState(() {
                 _participants = {for (final member in widget.members) member.id};
               }),

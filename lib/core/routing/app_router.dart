@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
+import 'package:lions_club_points/core/observability/telemetry_route_observer.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/routing/route_guard.dart';
@@ -58,7 +60,7 @@ GoRouter appRouter(Ref ref) {
   final refresh = _AuthRefresh(ref);
   ref.onDispose(refresh.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: Routes.home,
     // Entrar e sair precisa reavaliar o redirecionamento — sem trocar o
     // roteador por outro.
@@ -221,6 +223,20 @@ GoRouter appRouter(Ref ref) {
     // Endereço inexistente não revela nada sobre o que existe.
     errorBuilder: (context, state) => const NotFoundPage(),
   );
+
+  // Quem diz "a tela X foi aberta" é este observador, uma vez só — nenhuma tela
+  // emite evento próprio de abertura. Ele lê o **padrão** de rota do
+  // `routerDelegate`, nunca a URL real.
+  final observer = TelemetryRouteObserver(
+    router: router,
+    telemetry: ref.watch(telemetryProvider),
+    // `read`, e não `watch`: observar a sessão aqui recriaria o roteador a cada
+    // entrada e saída — que é exatamente o que este arquivo evita.
+    isSignedIn: () => ref.read(authRepositoryProvider).currentSession != null,
+  )..start();
+  ref.onDispose(observer.dispose);
+
+  return router;
 }
 
 /// Avisa o `GoRouter` de que o estado da sessão mudou.

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 
@@ -16,7 +19,7 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 /// envio muda apenas o botão. `AsyncView` pode resolver o carregamento inicial
 /// de um formulário (semeando-o com `initial`), mas nunca pode ficar entre o
 /// usuário e o formulário depois que ele começou a preencher.
-class AsyncView<T> extends StatelessWidget {
+class AsyncView<T> extends ConsumerStatefulWidget {
   const AsyncView({
     required this.value,
     required this.data,
@@ -37,16 +40,67 @@ class AsyncView<T> extends StatelessWidget {
   final Widget? loading;
 
   @override
+  ConsumerState<AsyncView<T>> createState() => _AsyncViewState<T>();
+}
+
+class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
+  /// Última falha emitida — é o que impede o evento de sair de novo a cada
+  /// reconstrução.
+  Failure? _reported;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportIfFailed();
+  }
+
+  @override
+  void didUpdateWidget(AsyncView<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _reportIfFailed();
+  }
+
+  /// Emite `error_shown` **na transição** para `AsyncError`, nunca do `build`.
+  ///
+  /// Medido no `build`, este número contaria quadro de rolagem, mudança de tema
+  /// e reconstrução do pai — e a métrica de qualidade passaria a contar quadros
+  /// em vez de falhas.
+  void _reportIfFailed() {
+    final error = widget.value.error;
+    final failure = widget.value.hasError && error is Failure ? error : null;
+
+    if (failure == null) {
+      _reported = null;
+      return;
+    }
+    if (_reported.runtimeType == failure.runtimeType) return;
+    _reported = failure;
+
+    // Fora do quadro: `didUpdateWidget` roda durante a construção do pai. É o
+    // mesmo cuidado que o `SubmitBar` já toma para `onSuccess`.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(telemetryProvider)
+          .track(
+            AppEvent.errorShown,
+            props: {EventProps.reason: failureReasonOf(failure)},
+          );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final value = widget.value;
     // Atualização com valor em mãos mantém o conteúdo na tela. Sem isto, o
     // ranking sumiria a cada atualização e o formulário semeado seria
     // derrubado com o que já foi digitado.
     if (value.isRefreshing && value.hasValue) {
-      return data(value.requireValue);
+      return widget.data(value.requireValue);
     }
 
     return switch (value) {
-      AsyncData<T>(:final value) => data(value),
+      AsyncData<T>(:final value) => widget.data(value),
       AsyncError<T>(:final error) => KeyedSubtree(
         key: AsyncViewKeys.error,
         child: ErrorView(
@@ -55,12 +109,12 @@ class AsyncView<T> extends StatelessWidget {
           // fallback existe para o erro de programação — um throw que
           // escapou de outro lugar — e não deve ser alcançável em produção.
           failure: error is Failure ? error : const UnexpectedFailure(),
-          onRetry: onRetry,
+          onRetry: widget.onRetry,
         ),
       ),
       _ => KeyedSubtree(
         key: AsyncViewKeys.loading,
-        child: loading ?? const ListSkeleton(),
+        child: widget.loading ?? const ListSkeleton(),
       ),
     };
   }

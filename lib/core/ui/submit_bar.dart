@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
@@ -24,7 +27,7 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 ///   motivo visível — o usuário não preenche para só então descobrir que o ano
 ///   fechou.
 /// - **Sucesso sai da tela** por [onSuccess] (navegar ou confirmar).
-class SubmitBar extends StatefulWidget {
+class SubmitBar extends ConsumerStatefulWidget {
   const SubmitBar({
     required this.label,
     required this.state,
@@ -89,10 +92,10 @@ class SubmitBar extends StatefulWidget {
   final bool destructive;
 
   @override
-  State<SubmitBar> createState() => _SubmitBarState();
+  ConsumerState<SubmitBar> createState() => _SubmitBarState();
 }
 
-class _SubmitBarState extends State<SubmitBar> {
+class _SubmitBarState extends ConsumerState<SubmitBar> {
   /// `true` entre o toque no botão e a resposta.
   ///
   /// Carrega duas responsabilidades, e nenhuma delas depende do estado:
@@ -149,6 +152,7 @@ class _SubmitBarState extends State<SubmitBar> {
     // formulário levando o que o usuário digitou.
     if (state.hasError) {
       final error = state.error;
+      if (error is Failure) _reportShown(error);
       if (error is FieldFailure && error.field != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -161,11 +165,36 @@ class _SubmitBarState extends State<SubmitBar> {
     }
 
     if (state.hasValue) {
+      // Deu certo: a próxima falha é uma falha nova, mesmo sendo do mesmo tipo.
+      _reported = null;
       // Transição enviando → sucesso. Fora do build, porque onSuccess navega.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onSuccess?.call();
       });
     }
+  }
+
+  /// Última falha emitida — impede o evento de repetir por reconstrução.
+  Failure? _reported;
+
+  /// Emite `error_shown` na transição para a falha, e uma vez só.
+  ///
+  /// Fora do quadro, com `if (!mounted) return`: `didUpdateWidget` roda durante
+  /// a construção do pai, e é o mesmo cuidado que `onSuccess` e `onFieldError`
+  /// já tomam aqui.
+  void _reportShown(Failure failure) {
+    if (_reported.runtimeType == failure.runtimeType) return;
+    _reported = failure;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(telemetryProvider)
+          .track(
+            AppEvent.errorShown,
+            props: {EventProps.reason: failureReasonOf(failure)},
+          );
+    });
   }
 
   /// A falha que merece faixa. Validação com campo apontado não entra aqui —

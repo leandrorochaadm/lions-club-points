@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/file_download.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
@@ -37,6 +39,9 @@ Future<void> exportYear(
       content: csv,
       mimeType: 'text/csv',
     );
+    // Nem o slug nem o ano vão junto: o evento diz que a planilha saiu, e o
+    // clube já viaja como propriedade de pessoa.
+    ref.read(telemetryProvider).track(AppEvent.spreadsheetExported);
   } catch (error) {
     if (context.mounted) {
       showDone(context, 'Não foi possível gerar a planilha. Tente de novo.');

@@ -55,4 +55,44 @@ abstract final class AppConfig {
   /// terceira forma de dizer a mesma coisa — e a única que envelhece na leitura
   /// ("atualizado nesse dia") sem que nada tenha mudado.
   static const String commitSha = String.fromEnvironment('COMMIT_SHA');
+
+  /// DSN do projeto no Sentry. Vazio fora do build de publicação — e é isso
+  /// que mantém `flutter run`, `tool/run.sh` e `flutter test` sem rede.
+  ///
+  /// **Não é segredo.** O DSN é público por natureza, como a chave anônima do
+  /// Supabase: ele permite enviar evento, não ler nenhum.
+  static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
+  /// Ambiente publicado — um dos valores de [AppEnvironments].
+  ///
+  /// O padrão é `development`, que é o que vale em toda máquina de
+  /// desenvolvimento: o build de publicação informa o valor certo.
+  static const String environment = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: AppEnvironments.development,
+  );
+
+  /// `true` quando há DSN para onde reportar.
+  static bool get isSentryEnabled => sentryDsn.isNotEmpty;
+
+  /// Release no formato que o Sentry reconhece — `pacote@versão`.
+  ///
+  /// **A versão crua não serve.** Mandada sozinha, ela cria um release com nome
+  /// que as telas de release e a comparação entre versões do Sentry não
+  /// reconhecem. O `commitSha` vai à parte, em `dist`.
+  ///
+  /// Precisa ser byte a byte o mesmo que o `sentry_dart_plugin` usa ao subir os
+  /// source maps: diferindo em um caractere, o upload acontece, o painel não
+  /// reclama, e a pilha continua minificada.
+  static String get sentryRelease => 'lions_club_points@$appVersion';
+}
+
+/// Os três ambientes possíveis em [AppConfig.environment].
+///
+/// Existem como constantes para o `--dart-define` do CI e a guarda do demo não
+/// se desencontrarem por um caractere.
+abstract final class AppEnvironments {
+  static const String production = 'production';
+  static const String demo = 'demo';
+  static const String development = 'development';
 }

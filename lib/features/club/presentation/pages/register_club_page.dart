@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/funnel_timer.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -56,6 +60,14 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
   ClubRegistration? _registered;
 
   @override
+  void initState() {
+    super.initState();
+    // Etapa do funil de ativação, e começo do seu cronômetro.
+    ref.read(funnelTimerProvider).start(FunnelTimer.clubSignup);
+    ref.read(telemetryProvider).track(AppEvent.clubSignupStarted);
+  }
+
+  @override
   void dispose() {
     for (final controller in [
       _name,
@@ -93,6 +105,20 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     final state = await AsyncValue.guard(
       () async => _registered = await ref.read(registerClubProvider)(draft).unwrap(),
     );
+
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted && !state.hasError) {
+      ref
+          .read(telemetryProvider)
+          .track(
+            AppEvent.clubCreated,
+            props: {
+              EventProps.durationMs: ?ref.read(funnelTimerProvider).stop(FunnelTimer.clubSignup),
+            },
+          );
+    }
 
     if (mounted) setState(() => _submitting = state);
     return true;

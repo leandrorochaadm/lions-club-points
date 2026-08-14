@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
@@ -55,6 +57,10 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     final state = await AsyncValue.guard(
       () => ref.read(authRepositoryProvider).changeOwnPassword(_password.text).unwrap(),
     );
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted && !state.hasError) ref.read(telemetryProvider).track(AppEvent.passwordChanged);
     if (mounted) setState(() => _submitting = state);
     return true;
   }

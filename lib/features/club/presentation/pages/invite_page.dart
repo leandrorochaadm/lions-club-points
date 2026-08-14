@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/observability/app_event.dart';
+import 'package:lions_club_points/core/observability/event_props.dart';
+import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -28,15 +31,29 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 /// a pessoa preencheria nome, número e senha para só então descobrir que o
 /// convite não serve; e o seletor de cargo, que só existe no convite de
 /// fundador, apareceria ou sumiria debaixo dela.
-class InvitePage extends ConsumerWidget {
+class InvitePage extends ConsumerStatefulWidget {
   const InvitePage({this.code, super.key});
 
   /// Código lido do endereço. Nulo quando alguém abre `/criar-conta` na mão.
   final String? code;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final requested = code?.trim() ?? '';
+  ConsumerState<InvitePage> createState() => _InvitePageState();
+}
+
+class _InvitePageState extends ConsumerState<InvitePage> {
+  /// Primeira etapa do funil de ativação: alguém abriu o link do convite.
+  ///
+  /// **O código nunca vai junto** — ele é credencial: quem o tem cria conta.
+  @override
+  void initState() {
+    super.initState();
+    ref.read(telemetryProvider).track(AppEvent.inviteOpened);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final requested = widget.code?.trim() ?? '';
     if (requested.isEmpty) {
       return const AppScaffold(
         title: S.inviteTitle,
@@ -45,6 +62,19 @@ class InvitePage extends ConsumerWidget {
     }
 
     final preview = ref.watch(invitePreviewProvider(requested));
+
+    // `listen`, e não uma emissão do `build`: a etapa é a **transição** para a
+    // prévia carregada, e do `build` ela sairia a cada reconstrução.
+    ref.listen(invitePreviewProvider(requested), (previous, next) {
+      final status = next.value?.status;
+      if (status == null) return;
+      ref
+          .read(telemetryProvider)
+          .track(
+            status == InviteStatus.valid ? AppEvent.inviteValid : AppEvent.inviteInvalid,
+            props: {EventProps.reason: status.name},
+          );
+    });
 
     return AppScaffold(
       title: S.inviteTitle,
@@ -236,6 +266,13 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
     final state = await AsyncValue.guard(
       () => ref.read(acceptInviteProvider)(draft).unwrap(),
     );
+
+    // Só a conta criada é etapa do funil: a falha exibida já é contada uma vez,
+    // pelo `SubmitBar`, como `error_shown`.
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
+    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
+    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
+    if (mounted && !state.hasError) ref.read(telemetryProvider).track(AppEvent.accountCreated);
 
     if (mounted) setState(() => _submitting = state);
     return true;
