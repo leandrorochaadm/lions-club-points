@@ -28,12 +28,7 @@ final adminRemoteDataSourceProvider = AdminRemoteDataSourceProvider._();
 /// alguma coisa.
 
 final class AdminRemoteDataSourceProvider
-    extends
-        $FunctionalProvider<
-          AdminRemoteDataSource,
-          AdminRemoteDataSource,
-          AdminRemoteDataSource
-        >
+    extends $FunctionalProvider<AdminRemoteDataSource, AdminRemoteDataSource, AdminRemoteDataSource>
     with $Provider<AdminRemoteDataSource> {
   /// Injeção da área do administrador.
   ///
@@ -76,15 +71,12 @@ final class AdminRemoteDataSourceProvider
   }
 }
 
-String _$adminRemoteDataSourceHash() =>
-    r'a1b7d92c9def67945d7432aa49a54bf711aaaf96';
+String _$adminRemoteDataSourceHash() => r'a1b7d92c9def67945d7432aa49a54bf711aaaf96';
 
 @ProviderFor(adminRepository)
 final adminRepositoryProvider = AdminRepositoryProvider._();
 
-final class AdminRepositoryProvider
-    extends
-        $FunctionalProvider<AdminRepository, AdminRepository, AdminRepository>
+final class AdminRepositoryProvider extends $FunctionalProvider<AdminRepository, AdminRepository, AdminRepository>
     with $Provider<AdminRepository> {
   AdminRepositoryProvider._()
     : super(
@@ -102,8 +94,7 @@ final class AdminRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<AdminRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<AdminRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   AdminRepository create(Ref ref) {
@@ -125,12 +116,7 @@ String _$adminRepositoryHash() => r'1d764dfeabece2a891c109968cfcaeea0b1bafa9';
 final buildFounderInviteMessageProvider = BuildFounderInviteMessageProvider._();
 
 final class BuildFounderInviteMessageProvider
-    extends
-        $FunctionalProvider<
-          BuildFounderInviteMessage,
-          BuildFounderInviteMessage,
-          BuildFounderInviteMessage
-        >
+    extends $FunctionalProvider<BuildFounderInviteMessage, BuildFounderInviteMessage, BuildFounderInviteMessage>
     with $Provider<BuildFounderInviteMessage> {
   BuildFounderInviteMessageProvider._()
     : super(
@@ -166,8 +152,7 @@ final class BuildFounderInviteMessageProvider
   }
 }
 
-String _$buildFounderInviteMessageHash() =>
-    r'b168edeb33f9f441f0ea5e0ba864afe671526240';
+String _$buildFounderInviteMessageHash() => r'b168edeb33f9f441f0ea5e0ba864afe671526240';
 
 /// Os clubes da plataforma.
 
@@ -177,12 +162,7 @@ final adminClubsProvider = AdminClubsProvider._();
 /// Os clubes da plataforma.
 
 final class AdminClubsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<AdminClub>>,
-          List<AdminClub>,
-          FutureOr<List<AdminClub>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<AdminClub>>, List<AdminClub>, FutureOr<List<AdminClub>>>
     with $FutureModifier<List<AdminClub>>, $FutureProvider<List<AdminClub>> {
   /// Os clubes da plataforma.
   AdminClubsProvider._()
@@ -223,15 +203,8 @@ final adminInvitesProvider = AdminInvitesProvider._();
 /// a tela não reordena nada.
 
 final class AdminInvitesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<AdminInvite>>,
-          List<AdminInvite>,
-          FutureOr<List<AdminInvite>>
-        >
-    with
-        $FutureModifier<List<AdminInvite>>,
-        $FutureProvider<List<AdminInvite>> {
+    extends $FunctionalProvider<AsyncValue<List<AdminInvite>>, List<AdminInvite>, FutureOr<List<AdminInvite>>>
+    with $FutureModifier<List<AdminInvite>>, $FutureProvider<List<AdminInvite>> {
   /// Os convites de fundação, pendentes primeiro — a ordem vem pronta do banco, e
   /// a tela não reordena nada.
   AdminInvitesProvider._()
@@ -270,12 +243,7 @@ final adminClubDetailProvider = AdminClubDetailFamily._();
 /// Tudo o que a tela de detalhe de um clube mostra.
 
 final class AdminClubDetailProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<AdminClubDetail>,
-          AdminClubDetail,
-          FutureOr<AdminClubDetail>
-        >
+    extends $FunctionalProvider<AsyncValue<AdminClubDetail>, AdminClubDetail, FutureOr<AdminClubDetail>>
     with $FutureModifier<AdminClubDetail>, $FutureProvider<AdminClubDetail> {
   /// Tudo o que a tela de detalhe de um clube mostra.
   AdminClubDetailProvider._({
@@ -326,8 +294,7 @@ String _$adminClubDetailHash() => r'1342e5db0e0056caff51990abb97c569bd5e9566';
 
 /// Tudo o que a tela de detalhe de um clube mostra.
 
-final class AdminClubDetailFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<AdminClubDetail>, String> {
+final class AdminClubDetailFamily extends $Family with $FunctionalFamilyOverride<FutureOr<AdminClubDetail>, String> {
   AdminClubDetailFamily._()
     : super(
         retry: null,
@@ -339,8 +306,7 @@ final class AdminClubDetailFamily extends $Family
 
   /// Tudo o que a tela de detalhe de um clube mostra.
 
-  AdminClubDetailProvider call(String clubId) =>
-      AdminClubDetailProvider._(argument: clubId, from: this);
+  AdminClubDetailProvider call(String clubId) => AdminClubDetailProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'adminClubDetailProvider';

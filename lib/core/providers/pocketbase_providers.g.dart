@@ -25,8 +25,7 @@ final pocketBaseProvider = PocketBaseProvider._();
 /// `main()` com a sessão salva no navegador e não tem valor padrão: o
 /// `main()`, o `main_demo.dart` e os testes o sobrescrevem.
 
-final class PocketBaseProvider
-    extends $FunctionalProvider<PocketBase, PocketBase, PocketBase>
+final class PocketBaseProvider extends $FunctionalProvider<PocketBase, PocketBase, PocketBase>
     with $Provider<PocketBase> {
   /// Cliente do PocketBase.
   ///
@@ -50,8 +49,7 @@ final class PocketBaseProvider
 
   @$internal
   @override
-  $ProviderElement<PocketBase> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<PocketBase> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   PocketBase create(Ref ref) {
@@ -86,8 +84,7 @@ final supabaseClientProvider = SupabaseClientProvider._();
 /// nada disto é alcançado — os repositórios são sobrescritos com
 /// `ProviderScope(overrides:)`.
 
-final class SupabaseClientProvider
-    extends $FunctionalProvider<SupabaseClient, SupabaseClient, SupabaseClient>
+final class SupabaseClientProvider extends $FunctionalProvider<SupabaseClient, SupabaseClient, SupabaseClient>
     with $Provider<SupabaseClient> {
   /// Cliente do Supabase.
   ///
@@ -111,8 +108,7 @@ final class SupabaseClientProvider
 
   @$internal
   @override
-  $ProviderElement<SupabaseClient> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<SupabaseClient> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   SupabaseClient create(Ref ref) {
@@ -133,8 +129,7 @@ String _$supabaseClientHash() => r'3db2a4c212c7f24cea9810e376225aa1a6cab012';
 @ProviderFor(authRepository)
 final authRepositoryProvider = AuthRepositoryProvider._();
 
-final class AuthRepositoryProvider
-    extends $FunctionalProvider<AuthRepository, AuthRepository, AuthRepository>
+final class AuthRepositoryProvider extends $FunctionalProvider<AuthRepository, AuthRepository, AuthRepository>
     with $Provider<AuthRepository> {
   AuthRepositoryProvider._()
     : super(
@@ -152,8 +147,7 @@ final class AuthRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<AuthRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<AuthRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   AuthRepository create(Ref ref) {
@@ -178,8 +172,7 @@ final authChangesProvider = AuthChangesProvider._();
 
 /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
 
-final class AuthChangesProvider
-    extends $FunctionalProvider<AsyncValue<void>, void, Stream<void>>
+final class AuthChangesProvider extends $FunctionalProvider<AsyncValue<void>, void, Stream<void>>
     with $FutureModifier<void>, $StreamProvider<void> {
   /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
   AuthChangesProvider._()
@@ -198,8 +191,7 @@ final class AuthChangesProvider
 
   @$internal
   @override
-  $StreamProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<void> $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
 
   @override
   Stream<void> create(Ref ref) {
@@ -216,8 +208,7 @@ final isSignedInProvider = IsSignedInProvider._();
 
 /// `true` enquanto houver sessão.
 
-final class IsSignedInProvider extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
+final class IsSignedInProvider extends $FunctionalProvider<bool, bool, bool> with $Provider<bool> {
   /// `true` enquanto houver sessão.
   IsSignedInProvider._()
     : super(
@@ -235,8 +226,7 @@ final class IsSignedInProvider extends $FunctionalProvider<bool, bool, bool>
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   bool create(Ref ref) {
@@ -269,9 +259,7 @@ final nowProvider = NowProvider._();
 /// andamento é derivado daqui, e um teste que dependa do relógio real quebra
 /// sozinho em 1º de julho.
 
-final class NowProvider
-    extends $FunctionalProvider<DateTime, DateTime, DateTime>
-    with $Provider<DateTime> {
+final class NowProvider extends $FunctionalProvider<DateTime, DateTime, DateTime> with $Provider<DateTime> {
   /// Data e hora de agora.
   ///
   /// Passa por provider para o teste poder fixá-la: o ano leonístico em
@@ -293,8 +281,7 @@ final class NowProvider
 
   @$internal
   @override
-  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   DateTime create(Ref ref) {
