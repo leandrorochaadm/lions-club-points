@@ -115,3 +115,12 @@ abstract final class PbFields {
 abstract final class PbQueryParams {
   static const String slug = 'slug';
 }
+
+/// Caminhos de `expand` dos registros.
+///
+/// Back-relation: `<coleção>_via_<campo>`. Caminho de leitura:
+/// `'$prefix.<relação>.<campo>'`.
+abstract final class PbExpand {
+  static const String prefix = 'expand';
+  static const String attendanceViaActivity = 'attendance_via_activity';
+}

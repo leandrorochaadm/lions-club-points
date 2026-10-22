@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
@@ -365,6 +366,20 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     _store.activityTypes[index] = _store.activityTypes[index].copyWith(archivedAt: null);
     return _ok<void>(null);
   }
+}
+
+class DemoAttendanceRepository implements AttendanceRepository {
+  DemoAttendanceRepository(this._store);
+
+  final DemoStore _store;
+
+  @override
+  Future<Result<List<Attendance>>> attendancesOfYear(String clubId, LionsYear year) => _ok([
+    for (final activity in _store.activities)
+      if (activity.lionsYear == year)
+        for (final memberId in _store.attendance[activity.id] ?? const <String>{})
+          Attendance(activityId: activity.id, memberId: memberId),
+  ]);
 }
 
 class DemoActivityRepository implements ActivityRepository {

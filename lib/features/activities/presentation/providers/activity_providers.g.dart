@@ -55,7 +55,55 @@ final class ActivityRemoteDataSourceProvider
 }
 
 String _$activityRemoteDataSourceHash() =>
-    r'abeedaa0227a222fef53c62ef372cb18d5e52e41';
+    r'396ed1c2bcd27a9584223925107803bf8f859fd8';
+
+@ProviderFor(attendanceRepository)
+final attendanceRepositoryProvider = AttendanceRepositoryProvider._();
+
+final class AttendanceRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AttendanceRepository,
+          AttendanceRepository,
+          AttendanceRepository
+        >
+    with $Provider<AttendanceRepository> {
+  AttendanceRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'attendanceRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$attendanceRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AttendanceRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AttendanceRepository create(Ref ref) {
+    return attendanceRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AttendanceRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AttendanceRepository>(value),
+    );
+  }
+}
+
+String _$attendanceRepositoryHash() =>
+    r'd32f9b607ae977f4849cc0ce2048a5fd7d783840';
 
 @ProviderFor(activityTypeRepository)
 final activityTypeRepositoryProvider = ActivityTypeRepositoryProvider._();

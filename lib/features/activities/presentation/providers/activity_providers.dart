@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
+import 'package:lions_club_points/features/activities/data/datasources/pocketbase_activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -21,7 +22,13 @@ part 'activity_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 ActivityRemoteDataSource activityRemoteDataSource(Ref ref) =>
-    ActivityRemoteDataSource(ref.watch(supabaseClientProvider));
+    // O cliente é resolvido no primeiro pedido: montar o grafo não pode exigir
+    // o servidor.
+    PocketBaseActivityRemoteDataSource(() => ref.read(pocketBaseProvider));
+
+@Riverpod(keepAlive: true)
+AttendanceRepository attendanceRepository(Ref ref) =>
+    AttendanceRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
 @Riverpod(keepAlive: true)
 ActivityTypeRepository activityTypeRepository(Ref ref) =>

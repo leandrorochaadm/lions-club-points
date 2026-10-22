@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
@@ -21,8 +22,8 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
     bool onlyOffered = true,
   }) => guard(
     // A ordem é aplicada pelo **domínio**. O `order('name')` da consulta continua
-    // lá e não é redundante: ele torna a ordem estável já na resposta do banco, e
-    // esta linha é o que a garante — mesmo que a colação do Postgres discorde do
+    // lá e não é redundante: ele torna a ordem estável já na resposta do servidor, e
+    // esta linha é o que a garante — mesmo que a colação do servidor discorde do
     // `compareTo` do Dart num nome que o clube digitou com acento ou minúscula.
     () async => ActivityType.sortedByName(
       (await _remote.listTypes(
@@ -87,8 +88,8 @@ class GlobalCauseRepositoryImpl implements GlobalCauseRepository {
   Future<Result<List<GlobalCause>>> list() => guard(
     // A ordem é aplicada pelo **domínio**, não pelo `order by` da consulta. O
     // `order by name` continua lá e não é redundante: ele torna a ordem estável
-    // já na resposta do banco, e esta linha é o que a garante — mesmo que a
-    // colação do Postgres discorde do `compareTo` do Dart num nome acentuado.
+    // já na resposta do servidor, e esta linha é o que a garante — mesmo que a
+    // colação do servidor discorde do `compareTo` do Dart num nome acentuado.
     () async => GlobalCause.sortedByName(
       (await _remote.listGlobalCauses()).map((model) => model.toEntity()),
     ),
@@ -182,5 +183,16 @@ class ActivityRepositoryImpl implements ActivityRepository {
       presentMemberIds: presentMemberIds,
     ),
     notFoundLabel: 'esta participação',
+  );
+}
+
+class AttendanceRepositoryImpl implements AttendanceRepository {
+  const AttendanceRepositoryImpl(this._remote);
+
+  final ActivityRemoteDataSource _remote;
+
+  @override
+  Future<Result<List<Attendance>>> attendancesOfYear(String clubId, LionsYear year) => guard(
+    () async => (await _remote.attendancesOfYear(clubId, year.startYear)).map((model) => model.toEntity()).toList(),
   );
 }

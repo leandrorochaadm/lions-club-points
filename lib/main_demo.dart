@@ -75,6 +75,9 @@ Future<void> main() async {
         activityRepositoryProvider.overrideWithValue(
           DemoActivityRepository(store),
         ),
+        attendanceRepositoryProvider.overrideWithValue(
+          DemoAttendanceRepository(store),
+        ),
         globalCauseRepositoryProvider.overrideWithValue(
           const DemoGlobalCauseRepository(),
         ),
