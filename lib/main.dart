@@ -75,7 +75,8 @@ Future<void> main() async {
       options.sendDefaultPii = false;
 
       // Breadcrumb se desliga na fonte, e não no filtro: a URL de uma consulta
-      // ao Supabase carrega `?id=eq.<uuid>`, e a migalha de clique carrega o
+      // ao PocketBase carrega o id do registro — num convite, o próprio código —
+      // e o filtro, e a migalha de clique carrega o
       // rótulo do widget tocado — numa lista de presença, o nome do associado.
       // O `beforeBreadcrumb` pode não alcançar migalha automática, e na web
       // quem as gera é o SDK JavaScript injetado.

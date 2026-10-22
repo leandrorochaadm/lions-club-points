@@ -18,7 +18,10 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:pocketbase/pocketbase.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../../helpers/fake_pocketbase.dart';
 
 /// Repositório que sempre falha, para verificar a travessia até o notifier.
 class _FailingClubRepository implements ClubRepository {
@@ -348,5 +351,46 @@ void main() {
       ).memberName,
       'Maria Silva',
     );
+  });
+
+  group('fronteira 1 — PocketBase', () {
+    ClientException failing(int status, [Map<String, dynamic>? body]) => ClientException(
+      statusCode: status,
+      response: body ?? FakePocketBase.errorBody(status),
+    );
+
+    test('batch com CNPJ repetido chega ao onDuplicate com o campo', () async {
+      String? received;
+      final result = await guard<void>(
+        () async => throw mapPocketBaseError(
+          failing(
+            400,
+            FakePocketBase.batchError(
+              0,
+              FakePocketBase.errorBody(400, data: FakePocketBase.notUnique('cnpj')),
+            ),
+          ),
+        ),
+        onDuplicate: (field) {
+          received = field;
+          return Duplicate('x', field: field);
+        },
+      );
+      expect(result, isA<Result<void>>());
+      expect(received, 'cnpj');
+    });
+
+    test('404 vira NotFound com o rótulo', () async {
+      final result = await guard<void>(
+        () async => throw mapPocketBaseError(failing(404)),
+        notFoundLabel: 'o associado',
+      );
+      expect(result.failureOrNull, isA<NotFound>().having((f) => f.what, 'what', 'o associado'));
+    });
+
+    test('429 vira NetworkFailure', () async {
+      final result = await guard<void>(() async => throw mapPocketBaseError(failing(429)));
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
   });
 }
