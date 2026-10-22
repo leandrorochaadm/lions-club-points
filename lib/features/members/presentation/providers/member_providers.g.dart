@@ -55,7 +55,7 @@ final class MemberRemoteDataSourceProvider
 }
 
 String _$memberRemoteDataSourceHash() =>
-    r'a2a3144dfcf0a0e6aa438c0581e828b22f3b83ed';
+    r'719b4a15edf84ae2e7bd738ac73fad12afce71c3';
 
 @ProviderFor(memberRepository)
 final memberRepositoryProvider = MemberRepositoryProvider._();
@@ -102,6 +102,47 @@ final class MemberRepositoryProvider
 }
 
 String _$memberRepositoryHash() => r'f2f750cdc07fcdc7ba07b8cafedc15422419b75f';
+
+@ProviderFor(manageMembers)
+final manageMembersProvider = ManageMembersProvider._();
+
+final class ManageMembersProvider
+    extends $FunctionalProvider<ManageMembers, ManageMembers, ManageMembers>
+    with $Provider<ManageMembers> {
+  ManageMembersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'manageMembersProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$manageMembersHash();
+
+  @$internal
+  @override
+  $ProviderElement<ManageMembers> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ManageMembers create(Ref ref) {
+    return manageMembers(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ManageMembers value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ManageMembers>(value),
+    );
+  }
+}
+
+String _$manageMembersHash() => r'7320252edfbcbbb8c1e424798152daac944b8a86';
 
 @ProviderFor(parseMemberList)
 final parseMemberListProvider = ParseMemberListProvider._();

@@ -690,5 +690,6 @@ abstract final class S {
   static const String invalidWhatsApp = 'Telefone inválido.';
   static const String invalidAreaCode = 'Informe o DDD.';
   static const String fullNameRequired = 'Informe nome e sobrenome.';
+  static const String memberNameTaken = 'Já existe um associado com este nome no clube.';
   static const String pointsMustBePositive = 'A pontuação precisa ser maior que zero.';
 }
