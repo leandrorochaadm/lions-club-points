@@ -34,6 +34,10 @@ class LionsYear implements Comparable<LionsYear> {
     return LionsYear(start);
   }
 
+  /// Anos distintos, do mais novo para o mais antigo.
+  static List<LionsYear> distinctDescending(Iterable<int> startYears) =>
+      (startYears.toSet().toList()..sort((a, b) => b.compareTo(a))).map(LionsYear.new).toList();
+
   /// Julho: mês em que o ano leonístico começa.
   static const int _firstMonth = 7;
 
