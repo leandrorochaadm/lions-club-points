@@ -59,3 +59,6 @@ failures/
 # Cloudflare (estado local do wrangler; `wrangler.jsonc` é versionado)
 .wrangler/
 node_modules/
+
+# PocketBase local (binário e dados, baixados pelo script `tool/pb.sh`)
+.pocketbase/
