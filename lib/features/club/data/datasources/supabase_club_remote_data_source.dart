@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
@@ -264,4 +265,26 @@ class SupabaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDa
 
   @override
   Future<void> registerClub(ClubRegistrationPlan plan) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<String> revokeRecordIds = const [],
+  }) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> revokeInvites(List<String> recordIds, DateTime at) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<String> loginOf(String userId) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> resetPassword({required String userId, required String login}) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
 }

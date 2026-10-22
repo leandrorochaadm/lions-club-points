@@ -201,6 +201,63 @@ final class ClubAccessRepositoryProvider
 String _$clubAccessRepositoryHash() =>
     r'79a6aee21c3937020a5a26a79ba4e556985b0d98';
 
+/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
+/// não o conhece (o `ManageAccess` cai no caminho legado). Sai no passo 27.
+
+@ProviderFor(accessManagementRepository)
+final accessManagementRepositoryProvider =
+    AccessManagementRepositoryProvider._();
+
+/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
+/// não o conhece (o `ManageAccess` cai no caminho legado). Sai no passo 27.
+
+final class AccessManagementRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AccessManagementRepository?,
+          AccessManagementRepository?,
+          AccessManagementRepository?
+        >
+    with $Provider<AccessManagementRepository?> {
+  /// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
+  /// não o conhece (o `ManageAccess` cai no caminho legado). Sai no passo 27.
+  AccessManagementRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessManagementRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessManagementRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AccessManagementRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AccessManagementRepository? create(Ref ref) {
+    return accessManagementRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccessManagementRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccessManagementRepository?>(value),
+    );
+  }
+}
+
+String _$accessManagementRepositoryHash() =>
+    r'9708d8cacb694a773b417155eba58f35a349a9ea';
+
 @ProviderFor(slugGenerator)
 final slugGeneratorProvider = SlugGeneratorProvider._();
 
@@ -293,6 +350,55 @@ final class RegisterClubProvider
 }
 
 String _$registerClubHash() => r'41efa8a10768d720f8d86a7436690928a5ec8e1f';
+
+/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
+/// autoriza.
+
+@ProviderFor(manageAccess)
+final manageAccessProvider = ManageAccessProvider._();
+
+/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
+/// autoriza.
+
+final class ManageAccessProvider
+    extends $FunctionalProvider<ManageAccess, ManageAccess, ManageAccess>
+    with $Provider<ManageAccess> {
+  /// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
+  /// autoriza.
+  ManageAccessProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'manageAccessProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$manageAccessHash();
+
+  @$internal
+  @override
+  $ProviderElement<ManageAccess> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ManageAccess create(Ref ref) {
+    return manageAccess(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ManageAccess value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ManageAccess>(value),
+    );
+  }
+}
+
+String _$manageAccessHash() => r'b2be409fd0b9d29ff1def30ab3715bd19d9d99e6';
 
 @ProviderFor(acceptInvite)
 final acceptInviteProvider = AcceptInviteProvider._();

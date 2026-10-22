@@ -1,6 +1,7 @@
 import 'package:lions_club_points/features/club/data/datasources/supabase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
@@ -107,4 +108,24 @@ abstract interface class ClubRemoteDataSource {
     required String memberId,
     required String authUserId,
   });
+
+  /// Convites de parceiro não reivindicados e não revogados do clube, vencidos
+  /// inclusos, do mais novo ao mais antigo.
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId);
+
+  /// Grava o convite e revoga os registros de [revokeRecordIds] num batch.
+  Future<void> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<String> revokeRecordIds = const [],
+  });
+
+  /// Revoga os convites em [at]. Lista vazia não faz pedido.
+  Future<void> revokeInvites(List<String> recordIds, DateTime at);
+
+  /// Login da conta: o texto do e-mail antes do `@`.
+  Future<String> loginOf(String userId);
+
+  /// A senha vira o [login] e a conta é remarcada como senha inicial.
+  Future<void> resetPassword({required String userId, required String login});
 }

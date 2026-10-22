@@ -198,7 +198,7 @@ class ClubRepositoryImpl implements ClubRepository, InviteRepository {
       guard(() => _remote.closeYear(clubId, year.startYear), year: year.label);
 }
 
-class ClubAccessRepositoryImpl implements ClubAccessRepository {
+class ClubAccessRepositoryImpl implements ClubAccessRepository, AccessManagementRepository {
   const ClubAccessRepositoryImpl(this._remote);
 
   final ClubRemoteDataSource _remote;
@@ -235,6 +235,60 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
   @override
   Future<Result<String>> resetAccess(ClubRole role) => guard(
     () => _remote.resetAccess(role.apiValue),
+    notFoundLabel: 'esse acesso',
+  );
+
+  @override
+  Future<Result<List<PartnerInvite>>> pendingPartnerInvites(String clubId) =>
+      guard(() async => (await _remote.pendingPartnerInvites(clubId)).map((m) => m.toEntity()).toList());
+
+  /// Convite reivindicado entre a leitura e o envio responde 404 dentro do
+  /// batch, e o lote inteiro é desfeito.
+  @override
+  Future<Result<void>> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<PartnerInvite> revoke = const [],
+  }) => guard(
+    () => _remote.savePartnerInvite(
+      invite,
+      createdBy: createdBy,
+      revokeRecordIds: [for (final r in revoke) InviteCode.toRecordId(r.code)],
+    ),
+    notFoundLabel: 'o convite pendente',
+    onDuplicate: _inviteDuplicate,
+  );
+
+  /// Código repetido: o caso de uso sorteia outro. A mensagem nunca chega à
+  /// tela; esgotadas as tentativas, a tela recebe `UnexpectedFailure`.
+  static Failure _inviteDuplicate(String? field) => switch (field) {
+    PbFields.id => const Duplicate(S.registerClubFailed, field: InviteCode.takenField),
+    _ => const UnexpectedFailure(),
+  };
+
+  /// Mesmo cuidado do [savePartnerInvite]: convite reivindicado no meio do
+  /// caminho responde 404 e o lote inteiro é desfeito.
+  @override
+  Future<Result<void>> revokeInvites(
+    List<PartnerInvite> invites, {
+    required DateTime at,
+  }) => guard(
+    () => _remote.revokeInvites([for (final i in invites) InviteCode.toRecordId(i.code)], at),
+    notFoundLabel: 'o convite pendente',
+  );
+
+  @override
+  Future<Result<void>> upsertTerm(Term term) => guard(() => _remote.upsertTerm(term));
+
+  @override
+  Future<Result<String>> loginOf(String userId) => guard(() => _remote.loginOf(userId), notFoundLabel: 'esse acesso');
+
+  @override
+  Future<Result<void>> resetPassword({
+    required String userId,
+    required String login,
+  }) => guard(
+    () => _remote.resetPassword(userId: userId, login: login),
     notFoundLabel: 'esse acesso',
   );
 

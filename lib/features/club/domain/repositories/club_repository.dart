@@ -141,14 +141,23 @@ abstract interface class ClubAccessRepository {
   ///
   /// Substitui o antigo `grant`, que criava a conta da outra pessoa na hora,
   /// com o WhatsApp dela como senha. Quem cria o vínculo agora é o próprio
-  /// aceite, no banco, quando ela escolhe a senha dela.
+  /// aceite, no servidor, quando ela escolhe a senha dela.
+  ///
+  /// Caminho legado: produção passa pelo `ManageAccess` com
+  /// [AccessManagementRepository]; sai no passo 27.
   Future<Result<PartnerInvite>> issuePartnerInvite();
 
   /// Cancela o convite pendente. O código deixa de servir na hora — é a saída
   /// para quando o link vai parar na conversa errada.
+  ///
+  /// Caminho legado: produção passa pelo `ManageAccess` com
+  /// [AccessManagementRepository]; sai no passo 27.
   Future<Result<void>> revokePartnerInvite();
 
   /// Troca a pessoa que ocupa o cargo, na virada da diretoria.
+  ///
+  /// Caminho legado: produção passa pelo `ManageAccess` com
+  /// [AccessManagementRepository]; sai no passo 27.
   Future<Result<void>> transfer({
     required String accessId,
     required String memberId,
@@ -167,5 +176,43 @@ abstract interface class ClubAccessRepository {
   /// Não há nada a comunicar além do que a pessoa já sabe — e é isso que
   /// permite ao clube resolver sozinho, "no mesmo dia", sem acionar o
   /// administrador da plataforma.
+  ///
+  /// Caminho legado: produção passa pelo `ManageAccess` com
+  /// [AccessManagementRepository]; sai no passo 27.
   Future<Result<String>> resetAccess(ClubRole role);
+}
+
+/// Escritas prontas da gestão de acesso no PocketBase.
+///
+/// Quem decide cargo, prazo e alvo é o caso de uso `ManageAccess`; o servidor
+/// só autoriza.
+abstract interface class AccessManagementRepository {
+  /// Convites de parceiro não reivindicados e não revogados, vencidos inclusos.
+  Future<Result<List<PartnerInvite>>> pendingPartnerInvites(String clubId);
+
+  /// Grava o convite e revoga os [revoke] num único batch. Código repetido →
+  /// `Duplicate(field: InviteCode.takenField)`.
+  Future<Result<void>> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<PartnerInvite> revoke = const [],
+  });
+
+  /// Revoga os convites em [at]. Lista vazia → sucesso, sem pedido.
+  Future<Result<void>> revokeInvites(
+    List<PartnerInvite> invites, {
+    required DateTime at,
+  });
+
+  /// Busca → atualiza ou cria o mandato por (clube, ano, cargo).
+  Future<Result<void>> upsertTerm(Term term);
+
+  /// Login da conta: o texto do e-mail antes do `@`. Inexistente → `NotFound`.
+  Future<Result<String>> loginOf(String userId);
+
+  /// A senha vira o [login] e a conta é remarcada como senha inicial.
+  Future<Result<void>> resetPassword({
+    required String userId,
+    required String login,
+  });
 }

@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/club/domain/usecases/accept_invite.da
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/get_founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/get_invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/usecases/manage_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -51,6 +52,14 @@ InviteRepository? inviteRepository(Ref ref) {
 @Riverpod(keepAlive: true)
 ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
+/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
+/// não o conhece (o `ManageAccess` cai no caminho legado). Sai no passo 27.
+@Riverpod(keepAlive: true)
+AccessManagementRepository? accessManagementRepository(Ref ref) {
+  final repository = ref.watch(clubAccessRepositoryProvider);
+  return repository is AccessManagementRepository ? repository as AccessManagementRepository : null;
+}
+
 @riverpod
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
 
@@ -74,6 +83,25 @@ RegisterClub registerClub(Ref ref) {
     // O código do convite é a chave de leitura anônima dele.
     random: Random.secure(),
     newId: RecordId.generate,
+  );
+}
+
+/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
+/// autoriza.
+@riverpod
+ManageAccess manageAccess(Ref ref) {
+  final management = ref.watch(accessManagementRepositoryProvider);
+  final repository = ref.watch(clubAccessRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  if (management == null) return ManageAccess(repository, () => now, Random.secure());
+  final auth = ref.watch(authRepositoryProvider);
+  // O código do convite é a chave da leitura anônima dele.
+  return ManageAccess(
+    repository,
+    () => now,
+    Random.secure(),
+    management: management,
+    currentUserId: () => auth.currentUserId,
   );
 }
 

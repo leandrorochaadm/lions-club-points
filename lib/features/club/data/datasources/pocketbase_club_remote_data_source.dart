@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/club_registration_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_acceptance_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
@@ -24,8 +25,8 @@ import 'package:pocketbase/pocketbase.dart';
 /// O servidor só devolve registros do clube de quem pede (API Rules do passo
 /// 01). O clube da sessão vem do vínculo, nunca do slug. A página pública lê o
 /// snapshot publicado. O convite é lido por id (= código), e o anônimo só vê
-/// convite ainda não usado. O cadastro do clube é um batch. A gestão de acesso
-/// ainda passa pelo Supabase até o passo 19.
+/// convite ainda não usado. O cadastro do clube e a gestão do convite parceiro
+/// são batches. A senha do colega é trocada pela regra de gestão de `users`.
 class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDataSource {
   const PocketBaseClubRemoteDataSource(
     this._client, {
@@ -439,5 +440,85 @@ class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemote
     required String accessId,
     required String memberId,
     required String authUserId,
-  }) => _legacy().transferAccess(accessId: accessId, memberId: memberId, authUserId: authUserId);
+  }) => run(() async {
+    // O dono do acesso não muda na troca de associado, e o servidor recusa
+    // `user` no corpo: só o associado vai.
+    await _client().collection(PbCollections.clubAccess).update(accessId, body: {PbFields.member: memberId});
+  });
+
+  @override
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId) => run(() async {
+    final pb = _client();
+    final records = await pb
+        .collection(PbCollections.clubInvite)
+        .getFullList(
+          filter: pb.filter(
+            '${PbFields.club} = {:club} && ${PbFields.kind} = {:kind} && '
+            '${PbFields.claimedAt} = "" && ${PbFields.revokedAt} = ""',
+            {'club': clubId, 'kind': InviteKind.partner.apiValue},
+          ),
+          sort: _newestFirst,
+          fields: _inviteFields,
+        );
+    return [for (final record in records) PartnerInviteModel.fromRecord(record)];
+  });
+
+  @override
+  Future<void> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<String> revokeRecordIds = const [],
+  }) => run(() async {
+    final batch = _client().createBatch();
+    // Revogado no mesmo instante em que o novo nasce.
+    final revokedAt = PbDate.instant(invite.createdAt);
+    for (final id in revokeRecordIds) {
+      batch.collection(PbCollections.clubInvite).update(id, body: {PbFields.revokedAt: revokedAt});
+    }
+    batch
+        .collection(PbCollections.clubInvite)
+        .create(body: ClubRegistrationBodies.partnerInvite(invite, createdBy: createdBy));
+    await batch.send();
+  });
+
+  @override
+  Future<void> revokeInvites(List<String> recordIds, DateTime at) => run(() async {
+    if (recordIds.isEmpty) return;
+    final batch = _client().createBatch();
+    final revokedAt = PbDate.instant(at);
+    // Só `revoked_at`: a regra do servidor recusa qualquer outro campo.
+    for (final id in recordIds) {
+      batch.collection(PbCollections.clubInvite).update(id, body: {PbFields.revokedAt: revokedAt});
+    }
+    await batch.send();
+  });
+
+  @override
+  Future<String> loginOf(String userId) => run(() async {
+    final record = await _client()
+        .collection(PbCollections.users)
+        .getOne(userId, fields: '${PbFields.id},${PbFields.email}');
+    // O login é o WhatsApp, e o e-mail técnico é `<login>@clube.invalid`.
+    final email = record.get<String>(PbFields.email, '');
+    final at = email.indexOf('@');
+    if (at <= 0) throw const NotFoundException();
+    return email.substring(0, at);
+  });
+
+  @override
+  Future<void> resetPassword({required String userId, required String login}) => run(() async {
+    // Trocar a senha invalida as sessões abertas da pessoa no servidor. Sem
+    // `oldPassword` nem `email`: a regra de gestão do colega exige a flag e
+    // recusa trocar o e-mail.
+    await _client()
+        .collection(PbCollections.users)
+        .update(
+          userId,
+          body: {
+            PbFields.password: login,
+            PbFields.passwordConfirm: login,
+            PbFields.mustChangePassword: true,
+          },
+        );
+  });
 }
