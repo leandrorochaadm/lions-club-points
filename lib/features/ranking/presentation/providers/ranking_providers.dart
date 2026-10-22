@@ -1,7 +1,9 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
+import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/ranking/data/datasources/pocketbase_ranking_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_club_ranking.dart';
 import 'package:lions_club_points/features/ranking/data/repositories/ranking_repository_impl.dart';
@@ -10,15 +12,51 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/build_share_text.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/get_member_statement.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ranking_providers.g.dart';
 
+// O cliente é resolvido no primeiro pedido, porque montar o grafo não pode
+// exigir o servidor.
 @Riverpod(keepAlive: true)
-RankingRemoteDataSource rankingRemoteDataSource(Ref ref) => RankingRemoteDataSource(ref.watch(supabaseClientProvider));
+RankingRemoteDataSource rankingRemoteDataSource(Ref ref) => PocketBaseRankingRemoteDataSource(
+  () => ref.read(pocketBaseProvider),
+  legacy: () => RankingRemoteDataSource(ref.read(supabaseClientProvider)),
+);
 
 @Riverpod(keepAlive: true)
 RankingRepository rankingRepository(Ref ref) => RankingRepositoryImpl(ref.watch(rankingRemoteDataSourceProvider));
+
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [RankingSourceRepository], senão `null`.
+///
+/// O teste de tipo é transição: um fake que só conhece o contrato antigo cai no
+/// legado, e o passo 27 apaga o teste de tipo.
+@Riverpod(keepAlive: true)
+RankingSourceRepository? rankingSourceRepository(Ref ref) {
+  final repository = ref.watch(rankingRepositoryProvider);
+  if (repository is RankingSourceRepository) return repository as RankingSourceRepository;
+  return null;
+}
+
+@riverpod
+ComputeScores? computeScores(Ref ref) {
+  final sources = ref.watch(rankingSourceRepositoryProvider);
+  if (sources == null) return null;
+  final now = ref.watch(nowProvider);
+  return ComputeScores(
+    sources: sources,
+    activities: ref.watch(activityRepositoryProvider),
+    attendances: ref.watch(attendanceRepositoryProvider),
+    now: () => now,
+  );
+}
+
+@riverpod
+GetMemberStatement getMemberStatement(Ref ref) =>
+    GetMemberStatement(ref.watch(rankingRepositoryProvider), compute: ref.watch(computeScoresProvider));
 
 @riverpod
 BuildShareText buildShareText(Ref ref) => const BuildShareText();
@@ -27,6 +65,7 @@ BuildShareText buildShareText(Ref ref) => const BuildShareText();
 GetClubRanking getClubRanking(Ref ref) => GetClubRanking(
   ref.watch(rankingRepositoryProvider),
   ref.watch(clubRepositoryProvider),
+  compute: ref.watch(computeScoresProvider),
 );
 
 /// Ranking do clube logado.
@@ -52,7 +91,7 @@ Future<Ranking> publicRanking(Ref ref, String slug, LionsYear year) =>
 /// Só com sessão.
 @riverpod
 Future<Statement> memberStatement(Ref ref, String memberId, LionsYear year) =>
-    ref.watch(rankingRepositoryProvider).statement(memberId, year).unwrap();
+    ref.watch(getMemberStatementProvider)(memberId, year).unwrap();
 
 /// Extrato pelo endereço público — só de quem aparece no ranking daquele ano.
 @riverpod

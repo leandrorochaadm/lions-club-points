@@ -2,6 +2,9 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
@@ -9,7 +12,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/points_table.
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 
-class RankingRepositoryImpl implements RankingRepository {
+class RankingRepositoryImpl implements RankingRepository, RankingSourceRepository {
   const RankingRepositoryImpl(this._remote);
 
   final RankingRemoteDataSource _remote;
@@ -19,6 +22,28 @@ class RankingRepositoryImpl implements RankingRepository {
     final rows = await _remote.scores(clubId, year.startYear);
     return rows.map((row) => row.toEntity()).toList();
   }, notFoundLabel: 'o ranking deste ano');
+
+  @override
+  Future<Result<List<Member>>> members(String clubId) => guard(() async {
+    final rows = await _remote.members(clubId);
+    return rows.map((row) => row.toEntity()).toList();
+  });
+
+  @override
+  Future<Result<Member>> member(String memberId) =>
+      guard(() async => (await _remote.member(memberId)).toEntity(), notFoundLabel: 'este associado');
+
+  @override
+  Future<Result<List<ClubAccess>>> accesses(String clubId) => guard(() async {
+    final rows = await _remote.accesses(clubId);
+    return rows.map((row) => row.toEntity()).toList();
+  });
+
+  @override
+  Future<Result<List<Term>>> terms(String clubId, LionsYear year) => guard(() async {
+    final rows = await _remote.terms(clubId, year.startYear);
+    return rows.map((row) => row.toEntity()).toList();
+  });
 
   @override
   Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) => guard(() async {

@@ -23,6 +23,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_preview.d
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
@@ -32,6 +33,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/points_table.
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
+import 'package:lions_club_points/features/ranking/domain/score_calculator.dart';
 
 // Repositórios de demonstração, servidos por `DemoStore` em vez do Supabase.
 //
@@ -181,13 +183,15 @@ class DemoClubAccessRepository implements ClubAccessRepository {
     final member = _store.memberById(memberId);
     if (member == null) return _fail<void>(const NotFound('o associado'));
 
+    final role = _store.accesses[index].role;
     _store.accesses[index] = _store.accesses[index].copyWith(
       memberId: memberId,
       memberName: member.fullName,
       authUserId: authUserId,
       identity: authUserId,
     );
-    _store.terms.putIfAbsent(LionsYear.fromDate(DateTime.now()).startYear, () => {}).add(memberId);
+    // O mandato do cargo acompanha a troca (R7): é sobrescrito.
+    _store.terms.putIfAbsent(LionsYear.fromDate(DateTime.now()).startYear, () => {})[role] = memberId;
     return _ok<void>(null);
   }
 
@@ -375,12 +379,7 @@ class DemoAttendanceRepository implements AttendanceRepository {
   final DemoStore _store;
 
   @override
-  Future<Result<List<Attendance>>> attendancesOfYear(String clubId, LionsYear year) => _ok([
-    for (final activity in _store.activities)
-      if (activity.lionsYear == year)
-        for (final memberId in _store.attendance[activity.id] ?? const <String>{})
-          Attendance(activityId: activity.id, memberId: memberId),
-  ]);
+  Future<Result<List<Attendance>>> attendancesOfYear(String clubId, LionsYear year) => _ok(_store.attendancesOf(year));
 }
 
 class DemoActivityRepository implements ActivityRepository {
@@ -515,25 +514,63 @@ class DemoActivityRepository implements ActivityRepository {
   }
 }
 
-class DemoRankingRepository implements RankingRepository {
+class DemoRankingRepository implements RankingRepository, RankingSourceRepository {
   DemoRankingRepository(this._store);
 
   final DemoStore _store;
 
   @override
-  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) => _ok(_store.scoresOf(year));
+  Future<Result<List<Member>>> members(String clubId) => _ok(List.of(_store.members));
+
+  @override
+  Future<Result<Member>> member(String memberId) {
+    final member = _store.memberById(memberId);
+    if (member == null) return _fail(const NotFound('o associado'));
+    return _ok(member);
+  }
+
+  @override
+  Future<Result<List<ClubAccess>>> accesses(String clubId) => _ok(List.of(_store.accesses));
+
+  @override
+  Future<Result<List<Term>>> terms(String clubId, LionsYear year) => _ok(_store.termsOf(year));
+
+  List<MemberScore> _scoresOf(LionsYear year) => ScoreCalculator.scores(
+    year: year,
+    current: LionsYear.fromDate(DateTime.now()),
+    members: _store.members,
+    activities: _store.activitiesOfYear(year),
+    attendances: _store.attendancesOf(year),
+    accesses: _store.accesses,
+    terms: _store.termsOf(year),
+  );
+
+  Statement? _statementOf(String memberId, LionsYear year) {
+    final member = _store.memberById(memberId);
+    if (member == null) return null;
+    return ScoreCalculator.statement(
+      memberId: memberId,
+      memberName: member.fullName,
+      year: year,
+      activities: _store.activitiesOfYear(year),
+      attendances: _store.attendancesOf(year),
+    );
+  }
+
+  @override
+  Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) => _ok(_scoresOf(year));
 
   @override
   Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) {
     if (slug != _store.club.slug || _store.club.isBlocked) {
       return _fail(const NotFound('este clube'));
     }
-    return _ok(_store.scoresOf(year));
+    return _ok(_scoresOf(year));
   }
 
   @override
   Future<Result<Statement>> statement(String memberId, LionsYear year) {
-    final statement = _store.statementOf(memberId, year);
+    final statement = _statementOf(memberId, year);
     if (statement == null) return _fail(const NotFound('o associado'));
     return _ok(statement.copyWith(position: _positionOf(memberId, year)));
   }
@@ -552,7 +589,7 @@ class DemoRankingRepository implements RankingRepository {
     // saiu respondem 'não encontrado' — a mesma resposta de slug inexistente.
     if (position == null) return _fail(const NotFound('o associado'));
 
-    final statement = _store.statementOf(memberId, year);
+    final statement = _statementOf(memberId, year);
     if (statement == null) return _fail(const NotFound('o associado'));
     return _ok(statement.copyWith(position: position));
   }
@@ -582,7 +619,7 @@ class DemoRankingRepository implements RankingRepository {
   /// é do domínio: monta o mesmo [Ranking] que a tela veria.
   int? _positionOf(String memberId, LionsYear year) => Ranking.from(
     year: year,
-    scores: _store.scoresOf(year),
+    scores: _scoresOf(year),
     status: _store.statusOf(year),
     // Só a posição interessa aqui, e ela não depende de haver atividade.
     hasActivity: true,

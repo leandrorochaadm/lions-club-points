@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
 
 /// Monta o ranking de um ano a partir das três leituras que ele exige.
 ///
@@ -17,8 +18,10 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 ///
 /// O que cada leitura traz, e por que nenhuma delas basta sozinha:
 ///
-/// 1. **pontuações** — quem concorre e quanto somou. Já vem sem os dirigentes
-///    do ano e sem quem saiu do clube: a elegibilidade é decidida na consulta;
+/// 1. **pontuações** — quem concorre e quanto somou, calculadas pelo
+///    `ComputeScores` a partir das leituras cruas. Sem `compute` vale o
+///    caminho legado (`RankingRepository.scores`), que existe só até o
+///    passo 27;
 /// 2. **estado do ano** — aberto, encerrado ou reaberto. É o que vira a faixa
 ///    de resultado oficial e o que trava a escrita;
 /// 3. **anos com participação** — para saber se o ano escolhido teve algum
@@ -32,21 +35,22 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 /// estado do ano não dá para dizer se o que está na tela é resultado oficial,
 /// e mostrar a lista sem essa informação seria pior do que mostrar o erro.
 class GetClubRanking {
-  const GetClubRanking(this._ranking, this._club);
+  const GetClubRanking(this._ranking, this._club, {ComputeScores? compute}) : _compute = compute;
 
   final RankingRepository _ranking;
   final ClubRepository _club;
+  final ComputeScores? _compute;
 
   /// Ranking do clube da sessão.
   Future<Result<Ranking>> byClub(String clubId, LionsYear year) => _compose(
     year: year,
-    scores: () => _ranking.scores(clubId, year),
+    scores: () => _compute?.scores(clubId, year) ?? _ranking.scores(clubId, year),
     status: () => _club.yearStatus(clubId, year),
     years: () => _club.yearsWithActivity(clubId),
   );
 
   /// Ranking pelo endereço público, sem login. Muda a origem das três
-  /// leituras — a RLS decide o que responde a quem —, nunca a montagem.
+  /// leituras — o servidor decide o que responde a quem —, nunca a montagem.
   Future<Result<Ranking>> bySlug(String slug, LionsYear year) => _compose(
     year: year,
     scores: () => _ranking.publicScores(slug, year),
