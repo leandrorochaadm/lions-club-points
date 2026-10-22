@@ -169,7 +169,7 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'2f243b04dd88d4803e0fb0a51d03fefcc7e7d876';
+String _$authRepositoryHash() => r'44f6511b9bbff116d48986a8cdd858c5e5552eb9';
 
 /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
 
@@ -179,9 +179,8 @@ final authChangesProvider = AuthChangesProvider._();
 /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
 
 final class AuthChangesProvider
-    extends
-        $FunctionalProvider<AsyncValue<AuthState>, AuthState, Stream<AuthState>>
-    with $FutureModifier<AuthState>, $StreamProvider<AuthState> {
+    extends $FunctionalProvider<AsyncValue<void>, void, Stream<void>>
+    with $FutureModifier<void>, $StreamProvider<void> {
   /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
   AuthChangesProvider._()
     : super(
@@ -199,16 +198,16 @@ final class AuthChangesProvider
 
   @$internal
   @override
-  $StreamProviderElement<AuthState> $createElement($ProviderPointer pointer) =>
+  $StreamProviderElement<void> $createElement($ProviderPointer pointer) =>
       $StreamProviderElement(pointer);
 
   @override
-  Stream<AuthState> create(Ref ref) {
+  Stream<void> create(Ref ref) {
     return authChanges(ref);
   }
 }
 
-String _$authChangesHash() => r'bcdc71684d9961d3a384d7c6e3ec96f2f3eba28c';
+String _$authChangesHash() => r'df2f89c005e773d3b9720f6070b53bb9b9c5d3e5';
 
 /// `true` enquanto houver sessão.
 

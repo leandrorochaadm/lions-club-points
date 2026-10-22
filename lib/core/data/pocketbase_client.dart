@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// servidor, não o segredo do token.
 abstract final class PocketBaseClient {
   static const String authStorageKey = 'pb_auth';
+  static const Duration refreshTimeout = Duration(seconds: 5);
+  static const int _unauthorized = 401;
 
   /// Lê a sessão salva **antes** de criar o cliente: o `AsyncAuthStore` exige o
   /// valor inicial de forma síncrona. Não renova nem valida o token.
@@ -19,5 +23,31 @@ abstract final class PocketBaseClient {
       clear: () => prefs.remove(authStorageKey),
     );
     return PocketBase(baseUrl, authStore: store);
+  }
+
+  /// Confere com o servidor a sessão salva no navegador, no início do app.
+  ///
+  /// Sem isto, um token revogado (senha trocada em outro aparelho, conta
+  /// apagada) deixaria a pessoa "logada" numa sessão que o servidor não aceita.
+  /// Só a resposta 401 descarta a sessão: erro de rede, 5xx ou demora mantêm a
+  /// sessão salva e o app abre; o primeiro pedido decide.
+  static Future<void> refreshSession(
+    PocketBase pb, {
+    Duration timeout = refreshTimeout,
+  }) async {
+    final store = pb.authStore;
+    if (store.token.isEmpty) return;
+    final collectionName = store.record?.collectionName ?? '';
+    if (!store.isValid || collectionName.isEmpty) {
+      store.clear();
+      return;
+    }
+    try {
+      await pb.collection(collectionName).authRefresh().timeout(timeout);
+    } on ClientException catch (error) {
+      if (error.statusCode == _unauthorized) store.clear();
+    } on TimeoutException {
+      // Mantém a sessão salva: o primeiro pedido decide.
+    }
   }
 }

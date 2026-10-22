@@ -29,7 +29,6 @@ import 'package:lions_club_points/features/ranking/presentation/pages/points_tab
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'app_router.g.dart';
 
@@ -257,8 +256,8 @@ class _AuthRefresh extends ChangeNotifier {
     _provider = ref.listen(authChangesProvider, (_, _) => notifyListeners());
   }
 
-  late final StreamSubscription<AuthState> _stream;
-  late final ProviderSubscription<AsyncValue<AuthState>> _provider;
+  late final StreamSubscription<void> _stream;
+  late final ProviderSubscription<AsyncValue<void>> _provider;
 
   @override
   void dispose() {

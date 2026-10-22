@@ -1,7 +1,8 @@
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:lions_club_points/features/auth/data/pocketbase_auth_repository.dart';
 import 'package:pocketbase/pocketbase.dart' show PocketBase;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
 
 part 'pocketbase_providers.g.dart';
 
@@ -25,12 +26,14 @@ PocketBase pocketBase(Ref ref) => throw UnimplementedError(
 @Riverpod(keepAlive: true)
 SupabaseClient supabaseClient(Ref ref) => Supabase.instance.client;
 
+// O cliente é resolvido no primeiro uso: montar usecases que só guardam uma
+// referência não pode exigir o servidor.
 @Riverpod(keepAlive: true)
-AuthRepository authRepository(Ref ref) => AuthRepository(ref.watch(supabaseClientProvider));
+AuthRepository authRepository(Ref ref) => PocketBaseAuthRepository(() => ref.read(pocketBaseProvider));
 
 /// Entradas e saídas do sistema. O roteador escuta para redirecionar.
 @Riverpod(keepAlive: true)
-Stream<AuthState> authChanges(Ref ref) => ref.watch(authRepositoryProvider).changes;
+Stream<void> authChanges(Ref ref) => ref.watch(authRepositoryProvider).changes;
 
 /// `true` enquanto houver sessão.
 @riverpod

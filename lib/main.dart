@@ -48,6 +48,9 @@ Future<void> main() async {
   // Quem optou por sair não tem nada inicializado — nem o Sentry, nem o
   // posthog-js, que o `web/index.html` já decidiu antes daqui. Desligar pelo
   // `beforeSend` não bastaria: a sessão e os breadcrumbs já teriam começado.
+  // A sessão salva é conferida com o servidor antes da primeira tela.
+  await PocketBaseClient.refreshSession(pocketBase);
+
   final off = optedOut(stored: readOptOut(), url: Uri.base);
 
   if (off || !AppConfig.isSentryEnabled) {

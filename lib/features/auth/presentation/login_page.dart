@@ -147,7 +147,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       // "Usuário ou senha incorretos" — mandando procurar
                       // defeito na senha. É a tela que menos perdoa esse erro,
                       // porque quem não entrou não tem como investigar.
-                      inputFormatters: [Masks.phone],
+                      // Com letra ou `@`, o texto passa sem máscara (entrada do
+                      // administrador).
+                      inputFormatters: [Masks.login],
                       autofillHints: const [AutofillHints.username],
                       validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                     ),
