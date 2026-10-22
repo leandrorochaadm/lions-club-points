@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/activities/domain/usecases/update_act
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'activity_providers.g.dart';
@@ -44,17 +45,41 @@ GlobalCauseRepository globalCauseRepository(Ref ref) =>
     GlobalCauseRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
 @riverpod
-CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(activityTypeRepositoryProvider));
+CreateActivityType createActivityType(Ref ref) {
+  final now = ref.watch(nowProvider);
+  return CreateActivityType(
+    ref.watch(activityTypeRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+    now: () => now,
+  );
+}
 
 @riverpod
-RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
+RestoreActivityType restoreActivityType(Ref ref) {
+  final now = ref.watch(nowProvider);
+  return RestoreActivityType(
+    ref.watch(activityTypeRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+    now: () => now,
+  );
+}
 
 @riverpod
-SaveActivity saveActivity(Ref ref) =>
-    SaveActivity(ref.watch(activityRepositoryProvider), clubs: ref.watch(clubRepositoryProvider));
+SaveActivity saveActivity(Ref ref) => SaveActivity(
+  ref.watch(activityRepositoryProvider),
+  clubs: ref.watch(clubRepositoryProvider),
+  publisher: ref.watch(publicSnapshotPublisherProvider),
+);
 
 @riverpod
-UpdateActivityType updateActivityType(Ref ref) => UpdateActivityType(ref.watch(activityTypeRepositoryProvider));
+UpdateActivityType updateActivityType(Ref ref) {
+  final now = ref.watch(nowProvider);
+  return UpdateActivityType(
+    ref.watch(activityTypeRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+    now: () => now,
+  );
+}
 
 @riverpod
 StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
@@ -63,7 +88,10 @@ StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
 );
 
 @riverpod
-CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));
+CancelActivity cancelActivity(Ref ref) => CancelActivity(
+  ref.watch(activityRepositoryProvider),
+  publisher: ref.watch(publicSnapshotPublisherProvider),
+);
 
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 @riverpod

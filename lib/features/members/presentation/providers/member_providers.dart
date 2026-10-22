@@ -7,6 +7,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 import 'package:lions_club_points/features/members/domain/usecases/manage_members.dart';
 import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'member_providers.g.dart';
@@ -20,7 +21,14 @@ MemberRemoteDataSource memberRemoteDataSource(Ref ref) =>
 MemberRepository memberRepository(Ref ref) => MemberRepositoryImpl(ref.watch(memberRemoteDataSourceProvider));
 
 @riverpod
-ManageMembers manageMembers(Ref ref) => ManageMembers(ref.watch(memberRepositoryProvider));
+ManageMembers manageMembers(Ref ref) {
+  final now = ref.watch(nowProvider);
+  return ManageMembers(
+    ref.watch(memberRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+    now: () => now,
+  );
+}
 
 @riverpod
 ParseMemberList parseMemberList(Ref ref) => const ParseMemberList();

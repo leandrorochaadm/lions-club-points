@@ -295,7 +295,7 @@ final class CreateActivityTypeProvider
 }
 
 String _$createActivityTypeHash() =>
-    r'6cc647ea9d7b895c425293d072e8688cea85276f';
+    r'698268e971d1804cf5d2e1f9e4ca9d76ab17be14';
 
 @ProviderFor(restoreActivityType)
 final restoreActivityTypeProvider = RestoreActivityTypeProvider._();
@@ -343,7 +343,7 @@ final class RestoreActivityTypeProvider
 }
 
 String _$restoreActivityTypeHash() =>
-    r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
+    r'1f16d7c55865172bce4d022e52399018d0b3d301';
 
 @ProviderFor(saveActivity)
 final saveActivityProvider = SaveActivityProvider._();
@@ -384,7 +384,7 @@ final class SaveActivityProvider
   }
 }
 
-String _$saveActivityHash() => r'e0168fb0ae4d01b0383c150647ae278c85e2cad0';
+String _$saveActivityHash() => r'4fbaf238cc8e44c539b0311a9dc9b66d8e3c86d3';
 
 @ProviderFor(updateActivityType)
 final updateActivityTypeProvider = UpdateActivityTypeProvider._();
@@ -432,7 +432,7 @@ final class UpdateActivityTypeProvider
 }
 
 String _$updateActivityTypeHash() =>
-    r'3e2f21d119cc1d4bdb73076968d2aee3fc2d9978';
+    r'62178e5479478ff9069c228418dd2afab236fc5a';
 
 @ProviderFor(startQuickMeeting)
 final startQuickMeetingProvider = StartQuickMeetingProvider._();
@@ -520,7 +520,7 @@ final class CancelActivityProvider
   }
 }
 
-String _$cancelActivityHash() => r'bbe46449f20d6ef2839608d427b3395d0126a098';
+String _$cancelActivityHash() => r'2fcf30c63c154f110a34b0d7e44fa5905f5f6bc6';
 
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 

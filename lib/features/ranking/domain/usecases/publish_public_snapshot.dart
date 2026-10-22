@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/public_snapshot_builder.dart';
@@ -9,7 +10,7 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
 
 /// Monta e grava a cópia pronta da página pública de um clube num ano.
-class PublishPublicSnapshot {
+class PublishPublicSnapshot implements PublicSnapshotPublisher {
   const PublishPublicSnapshot({
     required PublicSnapshotRepository snapshots,
     required ComputeScores compute,
@@ -29,6 +30,7 @@ class PublishPublicSnapshot {
   ///
   /// Se alguma leitura falhar, devolve a **primeira** falha na ordem fixa
   /// scoredYear → yearStatus → pointsTable → yearsWithActivity, sem gravar.
+  @override
   Future<Result<void>> call(Club club, LionsYear year) async {
     final scoredFuture = _compute.scoredYear(club.id, year);
     final statusFuture = _club.yearStatus(club.id, year);

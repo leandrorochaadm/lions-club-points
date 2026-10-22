@@ -102,6 +102,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                   name: result.name,
                   description: result.description,
                   defaultPoints: result.points,
+                  club: club,
                 )
               : await updateType(
                   clubId: club.id,
@@ -109,6 +110,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                   name: result.name,
                   description: result.description,
                   defaultPoints: result.points,
+                  club: club,
                 );
           // Só a criação é etapa: alterar um tipo que já existe não muda o
           // tamanho do catálogo, que é o que o número responde.
@@ -209,7 +211,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                                 onEdit: () => edit(type: visible[index]),
                                 onToggle: () => visible[index].isOffered
                                     ? run(repository.archive(visible[index].id))
-                                    : restore(restoreType(clubId: club.id, id: visible[index].id)),
+                                    : restore(restoreType(clubId: club.id, id: visible[index].id, club: club)),
                               ),
                               onEdit: () => edit(type: visible[index]),
                               // Desativar é repasse puro — libera vaga, não decide
@@ -217,7 +219,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                               // usecase, que confere o teto antes.
                               onArchive: () => run(repository.archive(visible[index].id)),
                               onRestore: () => restore(
-                                restoreType(clubId: club.id, id: visible[index].id),
+                                restoreType(clubId: club.id, id: visible[index].id, club: club),
                               ),
                             ),
                           ),

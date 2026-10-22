@@ -18,6 +18,8 @@ import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -41,7 +43,12 @@ Future<void> main() async {
   // Criado antes da bifurcação do Sentry para valer com e sem ele.
   final pocketBase = await PocketBaseClient.create(AppConfig.pocketBaseUrl);
   final root = ProviderScope(
-    overrides: [pocketBaseProvider.overrideWithValue(pocketBase)],
+    overrides: [
+      pocketBaseProvider.overrideWithValue(pocketBase),
+      // A porta nasce nula para os testes e o demo; é aqui que o app real passa
+      // a publicar o snapshot público.
+      publicSnapshotPublisherProvider.overrideWith((ref) => ref.watch(publishPublicSnapshotProvider)),
+    ],
     child: const LionsClubPointsApp(),
   );
 
