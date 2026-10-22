@@ -180,14 +180,14 @@ class AdminAccessSection extends ConsumerWidget {
       if (!confirmed || !context.mounted) return;
     }
 
-    final result = await ref.read(adminRepositoryProvider).issuePartnerInvite(clubId: clubId, role: role);
+    final result = await ref.read(adminActionsProvider).issuePartnerInvite(club: detail.club, role: role);
     if (!context.mounted) return;
 
     switch (result) {
       case Success(value: final invite):
         const buildMessage = BuildInviteMessage();
         // **A invalidação vem antes da cópia, e a ordem é o conserto.** O
-        // convite já existe no banco neste ponto; deixar a atualização da tela
+        // convite já existe no servidor neste ponto; deixar a atualização da tela
         // depender do que acontece na área de transferência é o que fazia a
         // lista mentir quando o navegador recusava.
         ref.invalidate(adminClubDetailProvider(clubId));
@@ -223,7 +223,7 @@ class AdminAccessSection extends ConsumerWidget {
     if (!confirmed || !context.mounted) return;
 
     final result = await ref
-        .read(adminRepositoryProvider)
+        .read(adminActionsProvider)
         .restoreAccess(
           clubId: clubId,
           role: role,
@@ -254,7 +254,7 @@ class AdminAccessSection extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).revokeAccess(clubId: clubId, role: role);
+    final result = await ref.read(adminActionsProvider).revokeAccess(clubId: clubId, role: role);
     if (!context.mounted) return;
 
     switch (result) {

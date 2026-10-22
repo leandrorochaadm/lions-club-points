@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/admin/data/datasources/admin_remote_data_source.dart';
@@ -7,6 +9,7 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/admin/domain/repositories/admin_repository.dart';
+import 'package:lions_club_points/features/admin/domain/usecases/admin_actions.dart';
 import 'package:lions_club_points/features/admin/domain/usecases/build_founder_invite_message.dart';
 import 'package:lions_club_points/features/admin/domain/usecases/list_founder_invites.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -33,6 +36,28 @@ AdminRepository adminRepository(Ref ref) => AdminRepositoryImpl(
   ref.watch(adminRemoteDataSourceProvider),
   ref.watch(legacyAdminRemoteDataSourceProvider),
 );
+
+/// O contrato novo de ações do admin, ou `null` se o repositório sobrescrito
+/// não o conhece (o `AdminActions` cai no caminho legado). Sai no passo 27.
+@Riverpod(keepAlive: true)
+AdminManagementRepository? adminManagementRepository(Ref ref) {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository is AdminManagementRepository ? repository as AdminManagementRepository : null;
+}
+
+/// As ações passam pelo caso de uso, que decide cargo, prazo e alvo; o servidor
+/// só autoriza. O código do convite é a chave da leitura anônima dele, por isso
+/// `Random.secure()`.
+@riverpod
+AdminActions adminActions(Ref ref) {
+  final now = ref.watch(nowProvider);
+  return AdminActions(
+    ref.watch(adminRepositoryProvider),
+    () => now,
+    Random.secure(),
+    management: ref.watch(adminManagementRepositoryProvider),
+  );
+}
 
 @Riverpod(keepAlive: true)
 BuildFounderInviteMessage buildFounderInviteMessage(Ref ref) => const BuildFounderInviteMessage();

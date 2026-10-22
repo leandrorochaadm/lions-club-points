@@ -1,12 +1,19 @@
 import 'package:lions_club_points/core/data/pb_date.dart';
 import 'package:lions_club_points/core/data/pb_schema.dart';
+import 'package:lions_club_points/core/data/pb_upsert.dart';
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/admin/data/models/admin_models.dart';
+import 'package:lions_club_points/features/admin/data/models/admin_write_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/club_registration_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
+import 'package:lions_club_points/features/club/domain/invite_code.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:pocketbase/pocketbase.dart' show PocketBase, RecordModel, ResultList;
 
@@ -170,5 +177,170 @@ class AdminRemoteDataSource with RemoteDataSource {
       for (final invite in results[0])
         AdminInviteModel.fromRecord(invite, contact: contacts[invite.id], club: clubs[invite.id]),
     ];
+  });
+
+  /// Id do superuser logado; só vale depois da porta de [_requireSuperuser].
+  String get _superuserId => _client().authStore.record!.id;
+
+  /// Acesso do cargo, ou `null` se vago. [inviteRecordId] é o convite que o
+  /// gerou (nulo nos acessos migrados).
+  Future<({String id, String? inviteRecordId})?> accessSlot({required String clubId, required ClubRole role}) =>
+      run(() async {
+        final pb = _requireSuperuser();
+        final page = await pb
+            .collection(PbCollections.clubAccess)
+            .getList(
+              page: 1,
+              perPage: 1,
+              skipTotal: true,
+              filter: pb.filter('${PbFields.club} = {:club} && ${PbFields.role} = {:role}', {
+                'club': clubId,
+                'role': role.apiValue,
+              }),
+              fields: '${PbFields.id},${PbFields.invite}',
+            );
+        if (page.items.isEmpty) return null;
+        final record = page.items.first;
+        final invite = record.get<String>(PbFields.invite, '');
+        return (id: record.id, inviteRecordId: invite.isEmpty ? null : invite);
+      });
+
+  /// Atualiza ou cria o acesso por `(club, role)`.
+  Future<void> saveAccess({
+    required String clubId,
+    required ClubRole role,
+    required String memberId,
+    required String authUserId,
+  }) => run(() async {
+    final pb = _requireSuperuser();
+    await PbUpsert.save(
+      pb.collection(PbCollections.clubAccess),
+      filter: pb.filter('${PbFields.club} = {:club} && ${PbFields.role} = {:role}', {
+        'club': clubId,
+        'role': role.apiValue,
+      }),
+      keys: {PbFields.club: clubId, PbFields.role: role.apiValue},
+      fields: AdminWriteBodies.accessFields(memberId: memberId, authUserId: authUserId, createdBy: _superuserId),
+    );
+  });
+
+  /// Ids dos convites parceiros do clube e cargo, reivindicados e não revogados.
+  Future<List<String>> claimedInviteRecordIds({required String clubId, required ClubRole role}) => run(() async {
+    final pb = _requireSuperuser();
+    final records = await pb
+        .collection(PbCollections.clubInvite)
+        .getFullList(
+          filter: pb.filter(
+            '${PbFields.club} = {:club} && ${PbFields.kind} = {:kind} && ${PbFields.role} = {:role} && '
+            '${PbFields.claimedAt} != "" && ${PbFields.revokedAt} = ""',
+            {'club': clubId, 'kind': InviteKind.partner.apiValue, 'role': role.apiValue},
+          ),
+          fields: PbFields.id,
+        );
+    return [for (final record in records) record.id];
+  });
+
+  /// Num batch: apaga o acesso e revoga o convite dele e os de
+  /// [alsoRevokeRecordIds].
+  Future<void> removeAccess({
+    required String accessId,
+    String? inviteRecordId,
+    List<String> alsoRevokeRecordIds = const [],
+    required DateTime at,
+  }) => run(() async {
+    final pb = _requireSuperuser();
+    final revokedAt = PbDate.instant(at);
+    final batch = pb.createBatch();
+    batch.collection(PbCollections.clubAccess).delete(accessId);
+    final ids = <String>{?inviteRecordId, ...alsoRevokeRecordIds};
+    for (final id in ids) {
+      batch.collection(PbCollections.clubInvite).update(id, body: {PbFields.revokedAt: revokedAt});
+    }
+    await batch.send();
+  });
+
+  /// Atualiza ou cria o mandato por `(club, lions_year, role)`.
+  Future<void> upsertTerm(Term term) => run(() async {
+    final pb = _requireSuperuser();
+    await PbUpsert.save(
+      pb.collection(PbCollections.term),
+      filter: pb.filter(
+        '${PbFields.club} = {:club} && ${PbFields.lionsYear} = {:year} && ${PbFields.role} = {:role}',
+        {'club': term.clubId, 'year': term.year.startYear, 'role': term.role.apiValue},
+      ),
+      keys: {
+        PbFields.club: term.clubId,
+        PbFields.lionsYear: term.year.startYear,
+        PbFields.role: term.role.apiValue,
+      },
+      fields: {PbFields.member: term.memberId},
+    );
+  });
+
+  /// Convites parceiros do clube sem dono e sem revogação, vencidos inclusos.
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId) => run(() async {
+    final pb = _requireSuperuser();
+    final records = await pb
+        .collection(PbCollections.clubInvite)
+        .getFullList(
+          filter: pb.filter(
+            '${PbFields.club} = {:club} && ${PbFields.kind} = {:kind} && '
+            '${PbFields.claimedAt} = "" && ${PbFields.revokedAt} = ""',
+            {'club': clubId, 'kind': InviteKind.partner.apiValue},
+          ),
+          sort: _newestFirst,
+          fields: _inviteFields,
+        );
+    return records.map(PartnerInviteModel.fromRecord).toList();
+  });
+
+  /// Num batch: revoga os pendentes e cria o convite novo.
+  Future<void> savePartnerInvite(ClubInvite invite, {List<String> revokeRecordIds = const []}) => run(() async {
+    final pb = _requireSuperuser();
+    final createdBy = _superuserId;
+    final batch = pb.createBatch();
+    for (final id in revokeRecordIds) {
+      batch
+          .collection(PbCollections.clubInvite)
+          .update(id, body: {PbFields.revokedAt: PbDate.instant(invite.createdAt)});
+    }
+    batch
+        .collection(PbCollections.clubInvite)
+        .create(body: ClubRegistrationBodies.partnerInvite(invite, createdBy: createdBy));
+    await batch.send();
+  });
+
+  /// Cria o convite de fundação.
+  Future<void> createFounderInvite(ClubInvite invite) => run(() async {
+    final pb = _requireSuperuser();
+    await pb
+        .collection(PbCollections.clubInvite)
+        .create(body: AdminWriteBodies.founderInvite(invite, createdBy: _superuserId));
+  });
+
+  /// Convite pelo código, ou `null` se não existe. Busca por filtro para o
+  /// código inexistente não virar 404.
+  Future<ClubInviteModel?> inviteByCode(String code) => run(() async {
+    final pb = _requireSuperuser();
+    final page = await pb
+        .collection(PbCollections.clubInvite)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.id} = {:id}', {'id': InviteCode.toRecordId(code)}),
+        );
+    return page.items.isEmpty ? null : ClubInviteModel.fromRecord(page.items.first);
+  });
+
+  /// Revoga os convites num batch; lista vazia não faz pedido.
+  Future<void> revokeInvites(List<String> recordIds, DateTime at) => run(() async {
+    final pb = _requireSuperuser();
+    if (recordIds.isEmpty) return;
+    final batch = pb.createBatch();
+    for (final id in recordIds) {
+      batch.collection(PbCollections.clubInvite).update(id, body: {PbFields.revokedAt: PbDate.instant(at)});
+    }
+    await batch.send();
   });
 }

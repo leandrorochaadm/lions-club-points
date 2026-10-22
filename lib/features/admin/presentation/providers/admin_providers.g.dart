@@ -170,6 +170,114 @@ final class AdminRepositoryProvider
 
 String _$adminRepositoryHash() => r'b282df53cec20916f9fb0bc487c92cf7049cacf8';
 
+/// O contrato novo de ações do admin, ou `null` se o repositório sobrescrito
+/// não o conhece (o `AdminActions` cai no caminho legado). Sai no passo 27.
+
+@ProviderFor(adminManagementRepository)
+final adminManagementRepositoryProvider = AdminManagementRepositoryProvider._();
+
+/// O contrato novo de ações do admin, ou `null` se o repositório sobrescrito
+/// não o conhece (o `AdminActions` cai no caminho legado). Sai no passo 27.
+
+final class AdminManagementRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AdminManagementRepository?,
+          AdminManagementRepository?,
+          AdminManagementRepository?
+        >
+    with $Provider<AdminManagementRepository?> {
+  /// O contrato novo de ações do admin, ou `null` se o repositório sobrescrito
+  /// não o conhece (o `AdminActions` cai no caminho legado). Sai no passo 27.
+  AdminManagementRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminManagementRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminManagementRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminManagementRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AdminManagementRepository? create(Ref ref) {
+    return adminManagementRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminManagementRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminManagementRepository?>(value),
+    );
+  }
+}
+
+String _$adminManagementRepositoryHash() =>
+    r'660eaeb3b35ed605287fcd202a2ad75d8d8df8ff';
+
+/// As ações passam pelo caso de uso, que decide cargo, prazo e alvo; o servidor
+/// só autoriza. O código do convite é a chave da leitura anônima dele, por isso
+/// `Random.secure()`.
+
+@ProviderFor(adminActions)
+final adminActionsProvider = AdminActionsProvider._();
+
+/// As ações passam pelo caso de uso, que decide cargo, prazo e alvo; o servidor
+/// só autoriza. O código do convite é a chave da leitura anônima dele, por isso
+/// `Random.secure()`.
+
+final class AdminActionsProvider
+    extends $FunctionalProvider<AdminActions, AdminActions, AdminActions>
+    with $Provider<AdminActions> {
+  /// As ações passam pelo caso de uso, que decide cargo, prazo e alvo; o servidor
+  /// só autoriza. O código do convite é a chave da leitura anônima dele, por isso
+  /// `Random.secure()`.
+  AdminActionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminActionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminActionsHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminActions> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AdminActions create(Ref ref) {
+    return adminActions(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminActions value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminActions>(value),
+    );
+  }
+}
+
+String _$adminActionsHash() => r'fb361ef744b259337b906f58b3148bb8904cbd4d';
+
 @ProviderFor(buildFounderInviteMessage)
 final buildFounderInviteMessageProvider = BuildFounderInviteMessageProvider._();
 
