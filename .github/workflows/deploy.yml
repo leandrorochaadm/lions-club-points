@@ -22,16 +22,18 @@ env:
   # Mesma versão de `.fvmrc` e do CI.
   FLUTTER_VERSION: 3.44.8
 
-# **Este workflow não toca no banco, e é decisão.** Aplicar as migrations aqui
-# exigiria a senha do Postgres como segredo do repositório — o que daria DDL em
-# produção a qualquer workflow, inclusive a `action` de terceiro que se venha a
-# acrescentar. O `CLOUDFLARE_API_TOKEN` acima publica arquivos estáticos; aquela
-# credencial apagaria tabelas.
+# **Este workflow não toca no servidor do PocketBase, e é decisão.** Aplicar as
+# migrations aqui exigiria SSH na VPS ou um token de superusuário como segredo
+# do repositório — o que daria controle total do banco a qualquer workflow,
+# inclusive a `action` de terceiro que se venha a acrescentar. O
+# `CLOUDFLARE_API_TOKEN` publica arquivos estáticos; aquela credencial
+# apagaria coleções.
 #
-# Quem guarda a ordem é `tool/hooks/pre-push`, que roda `./tool/db.sh status` e
-# cancela o push com migration pendente. Cobre todos os pushes enquanto todos
-# saírem da mesma máquina — que é o caso hoje. Deixando de ser, este comentário
-# é o lugar de reabrir a conta.
+# Migration nova vai à mão: copiar `pb_migrations/` para a VPS
+# (`/opt/pocketbase/<projeto>/pb_migrations`) e reiniciar o serviço; o `serve`
+# aplica as pendentes. Faça isso **antes** de publicar o app que depende dela.
+# Não há guarda automática; se os pushes deixarem de sair de uma máquina só,
+# este comentário é o lugar de reabrir a conta.
 jobs:
   publicar:
     name: Compilar e publicar
@@ -62,9 +64,9 @@ jobs:
       - run: flutter pub get
 
       - name: Compilar
-        # As chaves são públicas por natureza: quem protege os dados é a RLS no
-        # banco. Ainda assim entram por segredo, para não versionar o endereço
-        # do projeto.
+        # O endereço do PocketBase é público por natureza: quem protege os dados
+        # são as API Rules no servidor. Ainda assim entra por segredo, para não
+        # versionar o endereço.
         #
         # Versão e commit vão para a tela de entrada (`VersionLabel`) e
         # respondem "o que está no ar agora?" sem abrir o GitHub. A versão sai
@@ -82,6 +84,8 @@ jobs:
         # valor chega como variável, e `"$VAR"` é sempre um argumento só. É o
         # mesmo princípio de consulta parametrizada contra concatenar SQL.
         env:
+          POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
+          # Transição: o app ainda inicializa o cliente antigo; sai na remoção do Supabase.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
@@ -98,6 +102,7 @@ jobs:
           # `--source-maps` é o que faz a pilha do Sentry ser legível. Sem ele
           # a issue chega como `main.dart.js:1:23456` — existe e não diz onde.
           flutter build web --release --source-maps \
+            --dart-define=POCKETBASE_URL="$POCKETBASE_URL" \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=PUBLIC_HOST="$PUBLIC_HOST" \
@@ -111,8 +116,8 @@ jobs:
         # árvore de trabalho não é modificada e a ordem dos dois builds deixa de
         # importar para a chave.
         #
-        # A chave é de ingestão, pública por natureza — mesmo raciocínio da
-        # chave anônima do Supabase. Ela entra por segredo só para não versionar
+        # A chave é de ingestão, pública por natureza — mesmo raciocínio do
+        # endereço do PocketBase. Ela entra por segredo só para não versionar
         # o projeto do painel.
         #
         # Sem `POSTHOG_KEY` cadastrado, o marcador fica como está e nada
@@ -177,9 +182,8 @@ jobs:
         # `usePathUrlStrategy()` resolverem sob o prefixo; sem ele o demo
         # buscaria tudo na raiz e carregaria o aplicativo de produção.
         #
-        # Sem `SUPABASE_URL` e sem `SUPABASE_ANON_KEY` de propósito: a
-        # demonstração não fala com o banco, e não há por que embutir chave num
-        # bundle que não a usa.
+        # Sem `POCKETBASE_URL` de propósito: a demonstração não fala com o
+        # servidor.
         run: |
           versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
           flutter build web --release \
