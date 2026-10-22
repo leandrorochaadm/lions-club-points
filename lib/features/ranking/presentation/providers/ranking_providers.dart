@@ -1,6 +1,6 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_club_ranking.dart';

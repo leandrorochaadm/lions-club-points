@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'supabase_providers.dart';
+part of 'pocketbase_providers.dart';
 
 // **************************************************************************
 // RiverpodGenerator
@@ -8,6 +8,67 @@ part of 'supabase_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Cliente do PocketBase.
+///
+/// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
+/// apresentação o observa: quem depende dele são os datasources. É criado no
+/// `main()` com a sessão salva no navegador e não tem valor padrão: o
+/// `main()`, o `main_demo.dart` e os testes o sobrescrevem.
+
+@ProviderFor(pocketBase)
+final pocketBaseProvider = PocketBaseProvider._();
+
+/// Cliente do PocketBase.
+///
+/// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
+/// apresentação o observa: quem depende dele são os datasources. É criado no
+/// `main()` com a sessão salva no navegador e não tem valor padrão: o
+/// `main()`, o `main_demo.dart` e os testes o sobrescrevem.
+
+final class PocketBaseProvider
+    extends $FunctionalProvider<PocketBase, PocketBase, PocketBase>
+    with $Provider<PocketBase> {
+  /// Cliente do PocketBase.
+  ///
+  /// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
+  /// apresentação o observa: quem depende dele são os datasources. É criado no
+  /// `main()` com a sessão salva no navegador e não tem valor padrão: o
+  /// `main()`, o `main_demo.dart` e os testes o sobrescrevem.
+  PocketBaseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pocketBaseProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pocketBaseHash();
+
+  @$internal
+  @override
+  $ProviderElement<PocketBase> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PocketBase create(Ref ref) {
+    return pocketBase(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PocketBase value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PocketBase>(value),
+    );
+  }
+}
+
+String _$pocketBaseHash() => r'e6782498333281495dcbd6fa611add92def5cac8';
+
 /// Cliente do Supabase.
 ///
 /// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de

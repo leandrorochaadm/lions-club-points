@@ -10,7 +10,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';

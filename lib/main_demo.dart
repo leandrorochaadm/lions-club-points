@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/config/url_strategy.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/demo/demo_repositories.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
@@ -16,7 +16,11 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/main.dart';
+import 'package:pocketbase/pocketbase.dart' show PocketBase;
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+// Nenhum pedido chega a sair, porque todos os repositórios estão sobrescritos.
+const String _offlineUrl = 'http://demo.invalid';
 
 /// Entrypoint de **demonstração**: o app inteiro, sem Supabase.
 ///
@@ -47,6 +51,7 @@ Future<void> main() async {
       // `Override` não faz parte da API pública do Riverpod 3 — não há como
       // nomeá-lo no retorno de um helper.
       overrides: [
+        pocketBaseProvider.overrideWithValue(PocketBase(_offlineUrl)),
         // Sessão fingida: o roteador só pergunta se há alguém logado.
         isSignedInProvider.overrideWith(
           (ref) => ref.watch(demoSignedInProvider),

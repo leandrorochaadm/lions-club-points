@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/config/url_strategy.dart';
+import 'package:lions_club_points/core/data/pocketbase_client.dart';
 import 'package:lions_club_points/core/observability/privacy.dart';
 import 'package:lions_club_points/core/observability/privacy_storage.dart';
 import 'package:lions_club_points/core/observability/sentry_policy.dart';
 import 'package:lions_club_points/core/observability/sentry_telemetry.dart';
 import 'package:lions_club_points/core/observability/telemetry_hooks.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -36,13 +38,20 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseAnonKey,
   );
 
+  // Criado antes da bifurcação do Sentry para valer com e sem ele.
+  final pocketBase = await PocketBaseClient.create(AppConfig.pocketBaseUrl);
+  final root = ProviderScope(
+    overrides: [pocketBaseProvider.overrideWithValue(pocketBase)],
+    child: const LionsClubPointsApp(),
+  );
+
   // Quem optou por sair não tem nada inicializado — nem o Sentry, nem o
   // posthog-js, que o `web/index.html` já decidiu antes daqui. Desligar pelo
   // `beforeSend` não bastaria: a sessão e os breadcrumbs já teriam começado.
   final off = optedOut(stored: readOptOut(), url: Uri.base);
 
   if (off || !AppConfig.isSentryEnabled) {
-    runApp(const ProviderScope(child: LionsClubPointsApp()));
+    runApp(root);
     return;
   }
 
@@ -89,7 +98,7 @@ Future<void> main() async {
       options.beforeBreadcrumb = (breadcrumb, hint) =>
           breadcrumb == null ? null : filterBreadcrumb(breadcrumb, screen: currentScreen);
     },
-    appRunner: () => runApp(const ProviderScope(child: LionsClubPointsApp())),
+    appRunner: () => runApp(root),
   );
 }
 

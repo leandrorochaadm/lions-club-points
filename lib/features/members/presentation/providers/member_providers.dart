@@ -1,5 +1,5 @@
 import 'package:lions_club_points/core/error/result_x.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/members/data/datasources/member_remote_data_source.dart';
 import 'package:lions_club_points/features/members/data/repositories/member_repository_impl.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
