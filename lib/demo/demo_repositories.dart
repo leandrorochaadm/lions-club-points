@@ -30,8 +30,10 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
+import 'package:lions_club_points/features/ranking/domain/public_snapshot_builder.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/score_calculator.dart';
 
@@ -514,7 +516,7 @@ class DemoActivityRepository implements ActivityRepository {
   }
 }
 
-class DemoRankingRepository implements RankingRepository, RankingSourceRepository {
+class DemoRankingRepository implements RankingRepository, RankingSourceRepository, PublicSnapshotRepository {
   DemoRankingRepository(this._store);
 
   final DemoStore _store;
@@ -593,6 +595,38 @@ class DemoRankingRepository implements RankingRepository, RankingSourceRepositor
     if (statement == null) return _fail(const NotFound('o associado'));
     return _ok(statement.copyWith(position: position));
   }
+
+  @override
+  Future<Result<PublicClubSnapshot?>> publicClub(String slug) {
+    if (_isHidden(slug)) return _ok(null);
+    return _ok(
+      PublicSnapshotBuilder.club(club: _store.club, pointsTable: _pointsTable(), years: _store.yearsWithActivity()),
+    );
+  }
+
+  @override
+  Future<Result<PublicYearSnapshot?>> publicYear(String slug, LionsYear year) {
+    if (_isHidden(slug)) return _ok(null);
+    return _ok(
+      PublicSnapshotBuilder.year(
+        clubId: _store.club.id,
+        year: year,
+        status: _store.statusOf(year),
+        scores: _scoresOf(year),
+        activities: _store.activitiesOfYear(year),
+        attendances: _store.attendancesOf(year),
+      ),
+    );
+  }
+
+  // O demo lê sempre o estado atual; não guarda cópia.
+  @override
+  Future<Result<bool>> hasPublicYear(String clubId, LionsYear year) => _ok(true);
+
+  @override
+  Future<Result<void>> savePublicSnapshot(PublicClubSnapshot club, PublicYearSnapshot year) => _ok(null);
+
+  bool _isHidden(String slug) => slug != _store.club.slug || _store.club.isBlocked;
 
   @override
   Future<Result<PointsTable>> pointsTable(String clubId) => _ok(_pointsTable());

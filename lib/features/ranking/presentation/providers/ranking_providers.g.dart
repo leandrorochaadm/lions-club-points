@@ -169,6 +169,68 @@ final class RankingSourceRepositoryProvider
 String _$rankingSourceRepositoryHash() =>
     r'8fd0424e1fcb7d4523d929bc5e50fdb2e77741b3';
 
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [PublicSnapshotRepository], senão `null`.
+///
+/// O teste de tipo é transição: o passo 27 junta os contratos.
+
+@ProviderFor(publicSnapshotRepository)
+final publicSnapshotRepositoryProvider = PublicSnapshotRepositoryProvider._();
+
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [PublicSnapshotRepository], senão `null`.
+///
+/// O teste de tipo é transição: o passo 27 junta os contratos.
+
+final class PublicSnapshotRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PublicSnapshotRepository?,
+          PublicSnapshotRepository?,
+          PublicSnapshotRepository?
+        >
+    with $Provider<PublicSnapshotRepository?> {
+  /// O próprio [rankingRepositoryProvider] se ele implementar
+  /// [PublicSnapshotRepository], senão `null`.
+  ///
+  /// O teste de tipo é transição: o passo 27 junta os contratos.
+  PublicSnapshotRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'publicSnapshotRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$publicSnapshotRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PublicSnapshotRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PublicSnapshotRepository? create(Ref ref) {
+    return publicSnapshotRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PublicSnapshotRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PublicSnapshotRepository?>(value),
+    );
+  }
+}
+
+String _$publicSnapshotRepositoryHash() =>
+    r'ab74dece135e233aee4c0b87c0b23153eccfa82f';
+
 @ProviderFor(computeScores)
 final computeScoresProvider = ComputeScoresProvider._();
 
@@ -209,6 +271,109 @@ final class ComputeScoresProvider
 }
 
 String _$computeScoresHash() => r'e0a80db0ca456e32691a4b345f9beb2f88b123b3';
+
+@ProviderFor(getPublicSnapshot)
+final getPublicSnapshotProvider = GetPublicSnapshotProvider._();
+
+final class GetPublicSnapshotProvider
+    extends
+        $FunctionalProvider<
+          GetPublicSnapshot,
+          GetPublicSnapshot,
+          GetPublicSnapshot
+        >
+    with $Provider<GetPublicSnapshot> {
+  GetPublicSnapshotProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'getPublicSnapshotProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$getPublicSnapshotHash();
+
+  @$internal
+  @override
+  $ProviderElement<GetPublicSnapshot> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GetPublicSnapshot create(Ref ref) {
+    return getPublicSnapshot(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GetPublicSnapshot value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GetPublicSnapshot>(value),
+    );
+  }
+}
+
+String _$getPublicSnapshotHash() => r'0b06f2407839d30ba7f057c601c830e5a51cedb1';
+
+/// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+/// (passos 22–23) pula a publicação nesse caso.
+
+@ProviderFor(publishPublicSnapshot)
+final publishPublicSnapshotProvider = PublishPublicSnapshotProvider._();
+
+/// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+/// (passos 22–23) pula a publicação nesse caso.
+
+final class PublishPublicSnapshotProvider
+    extends
+        $FunctionalProvider<
+          PublishPublicSnapshot?,
+          PublishPublicSnapshot?,
+          PublishPublicSnapshot?
+        >
+    with $Provider<PublishPublicSnapshot?> {
+  /// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+  /// (passos 22–23) pula a publicação nesse caso.
+  PublishPublicSnapshotProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'publishPublicSnapshotProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$publishPublicSnapshotHash();
+
+  @$internal
+  @override
+  $ProviderElement<PublishPublicSnapshot?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PublishPublicSnapshot? create(Ref ref) {
+    return publishPublicSnapshot(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PublishPublicSnapshot? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PublishPublicSnapshot?>(value),
+    );
+  }
+}
+
+String _$publishPublicSnapshotHash() =>
+    r'aa8ff0191dd5a6f349752e36480998714fce96e1';
 
 @ProviderFor(getMemberStatement)
 final getMemberStatementProvider = GetMemberStatementProvider._();
@@ -338,7 +503,7 @@ final class GetClubRankingProvider
   }
 }
 
-String _$getClubRankingHash() => r'1339f97026d22419e090847144f566df1a25874f';
+String _$getClubRankingHash() => r'7642daadf97992e50791e6cf7505ea91c3cd855e';
 
 /// Ranking do clube logado.
 ///
@@ -689,7 +854,7 @@ final class PublicMemberStatementProvider
 }
 
 String _$publicMemberStatementHash() =>
-    r'def5c4bdf85b76ece79daf913dd55e959082386d';
+    r'a83df0a0a3a1543eca4ba3f06f07d53e0fd328c6';
 
 /// Extrato pelo endereço público — só de quem aparece no ranking daquele ano.
 
@@ -853,7 +1018,7 @@ final class PublicPointsTableProvider
   }
 }
 
-String _$publicPointsTableHash() => r'd0169990ee6784c35522ccf8c4410a2d79eba212';
+String _$publicPointsTableHash() => r'29e5de49b5cecf3fa93b72e2656f5cfe8edf6b08';
 
 final class PublicPointsTableFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PointsTable>, String> {

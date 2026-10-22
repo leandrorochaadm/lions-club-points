@@ -1,8 +1,10 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
@@ -28,6 +30,10 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 ///    lançamento. Sem isso, um ano vazio apareceria como quarenta linhas
 ///    zeradas em vez do aviso; ver `Ranking.hasActivity`.
 ///
+/// No caminho público (`bySlug`) com `snapshots`, o item 1 e o 2 vêm de
+/// `public_year` e o item 3 de `public_club.years`: a cópia pronta publicada
+/// pelo dirigente.
+///
 /// Ordem, posição e empate continuam em `Ranking.from` — este caso de uso
 /// junta os dados, não decide o ranking.
 ///
@@ -35,11 +41,14 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 /// estado do ano não dá para dizer se o que está na tela é resultado oficial,
 /// e mostrar a lista sem essa informação seria pior do que mostrar o erro.
 class GetClubRanking {
-  const GetClubRanking(this._ranking, this._club, {ComputeScores? compute}) : _compute = compute;
+  const GetClubRanking(this._ranking, this._club, {ComputeScores? compute, PublicSnapshotRepository? snapshots})
+    : _compute = compute,
+      _snapshots = snapshots;
 
   final RankingRepository _ranking;
   final ClubRepository _club;
   final ComputeScores? _compute;
+  final PublicSnapshotRepository? _snapshots;
 
   /// Ranking do clube da sessão.
   Future<Result<Ranking>> byClub(String clubId, LionsYear year) => _compose(
@@ -51,12 +60,43 @@ class GetClubRanking {
 
   /// Ranking pelo endereço público, sem login. Muda a origem das três
   /// leituras — o servidor decide o que responde a quem —, nunca a montagem.
-  Future<Result<Ranking>> bySlug(String slug, LionsYear year) => _compose(
-    year: year,
-    scores: () => _ranking.publicScores(slug, year),
-    status: () => _club.publicYearStatus(slug, year),
-    years: () => _club.publicYearsWithActivity(slug),
-  );
+  Future<Result<Ranking>> bySlug(String slug, LionsYear year) async {
+    final snapshots = _snapshots;
+    if (snapshots == null) {
+      return _compose(
+        year: year,
+        scores: () => _ranking.publicScores(slug, year),
+        status: () => _club.publicYearStatus(slug, year),
+        years: () => _club.publicYearsWithActivity(slug),
+      );
+    }
+
+    final PublicClubSnapshot club;
+    switch (await snapshots.publicClub(slug)) {
+      case Failed(:final failure):
+        return Result<Ranking>.failure(failure);
+      case Success(:final value):
+        if (value == null) return const Result<Ranking>.failure(NotFound('este clube'));
+        club = value;
+    }
+
+    final PublicYearSnapshot? snapshot;
+    switch (await snapshots.publicYear(slug, year)) {
+      case Failed(:final failure):
+        return Result<Ranking>.failure(failure);
+      case Success(:final value):
+        snapshot = value;
+    }
+
+    return Result<Ranking>.success(
+      Ranking.from(
+        year: year,
+        scores: snapshot?.scores ?? const <MemberScore>[],
+        status: snapshot?.status ?? YearStatus.open(year),
+        hasActivity: club.years.contains(year),
+      ),
+    );
+  }
 
   Future<Result<Ranking>> _compose({
     required LionsYear year,

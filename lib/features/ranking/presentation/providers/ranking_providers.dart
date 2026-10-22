@@ -14,6 +14,8 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 import 'package:lions_club_points/features/ranking/domain/usecases/build_share_text.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_member_statement.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/get_public_snapshot.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/publish_public_snapshot.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ranking_providers.g.dart';
@@ -41,6 +43,17 @@ RankingSourceRepository? rankingSourceRepository(Ref ref) {
   return null;
 }
 
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [PublicSnapshotRepository], senão `null`.
+///
+/// O teste de tipo é transição: o passo 27 junta os contratos.
+@Riverpod(keepAlive: true)
+PublicSnapshotRepository? publicSnapshotRepository(Ref ref) {
+  final repository = ref.watch(rankingRepositoryProvider);
+  if (repository is PublicSnapshotRepository) return repository as PublicSnapshotRepository;
+  return null;
+}
+
 @riverpod
 ComputeScores? computeScores(Ref ref) {
   final sources = ref.watch(rankingSourceRepositoryProvider);
@@ -51,6 +64,25 @@ ComputeScores? computeScores(Ref ref) {
     activities: ref.watch(activityRepositoryProvider),
     attendances: ref.watch(attendanceRepositoryProvider),
     now: () => now,
+  );
+}
+
+@riverpod
+GetPublicSnapshot getPublicSnapshot(Ref ref) =>
+    GetPublicSnapshot(ref.watch(rankingRepositoryProvider), snapshots: ref.watch(publicSnapshotRepositoryProvider));
+
+/// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+/// (passos 22–23) pula a publicação nesse caso.
+@riverpod
+PublishPublicSnapshot? publishPublicSnapshot(Ref ref) {
+  final snapshots = ref.watch(publicSnapshotRepositoryProvider);
+  final compute = ref.watch(computeScoresProvider);
+  if (snapshots == null || compute == null) return null;
+  return PublishPublicSnapshot(
+    snapshots: snapshots,
+    compute: compute,
+    ranking: ref.watch(rankingRepositoryProvider),
+    club: ref.watch(clubRepositoryProvider),
   );
 }
 
@@ -66,6 +98,7 @@ GetClubRanking getClubRanking(Ref ref) => GetClubRanking(
   ref.watch(rankingRepositoryProvider),
   ref.watch(clubRepositoryProvider),
   compute: ref.watch(computeScoresProvider),
+  snapshots: ref.watch(publicSnapshotRepositoryProvider),
 );
 
 /// Ranking do clube logado.
@@ -100,7 +133,7 @@ Future<Statement> publicMemberStatement(
   String slug,
   LionsYear year,
   String memberId,
-) => ref.watch(rankingRepositoryProvider).publicStatement(slug: slug, year: year, memberId: memberId).unwrap();
+) => ref.watch(getPublicSnapshotProvider).statement(slug: slug, year: year, memberId: memberId).unwrap();
 
 @riverpod
 Future<PointsTable> clubPointsTable(Ref ref, String clubId) =>
@@ -108,4 +141,4 @@ Future<PointsTable> clubPointsTable(Ref ref, String clubId) =>
 
 @riverpod
 Future<PointsTable> publicPointsTable(Ref ref, String slug) =>
-    ref.watch(rankingRepositoryProvider).publicPointsTable(slug).unwrap();
+    ref.watch(getPublicSnapshotProvider).pointsTable(slug).unwrap();

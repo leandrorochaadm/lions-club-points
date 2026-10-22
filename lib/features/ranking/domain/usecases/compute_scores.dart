@@ -11,6 +11,9 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/score_calculator.dart';
 
+/// Pontuações do ano com as atividades e presenças que as originaram.
+typedef ScoredYear = ({List<MemberScore> scores, List<Activity> activities, List<Attendance> attendances});
+
 /// Junta as leituras cruas e entrega ao [ScoreCalculator].
 ///
 /// As leituras saem **juntas**: sete idas ao servidor em fila deixariam a tela
@@ -34,6 +37,15 @@ class ComputeScores {
 
   /// Quem concorre no [year] e quanto somou. Não ordena.
   Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year) async {
+    return switch (await scoredYear(clubId, year)) {
+      Failed(:final failure) => Result.failure(failure),
+      Success(:final value) => Result.success(value.scores),
+    };
+  }
+
+  /// Igual a [scores], mas devolve também as atividades e presenças lidas, para
+  /// a publicação montar os extratos sem ler tudo de novo.
+  Future<Result<ScoredYear>> scoredYear(String clubId, LionsYear year) async {
     final current = LionsYear.fromDate(_now());
 
     final membersFuture = _sources.members(clubId);
@@ -81,17 +93,16 @@ class ComputeScores {
         attendances = value;
     }
 
-    return Result.success(
-      ScoreCalculator.scores(
-        year: year,
-        current: current,
-        members: members,
-        activities: activities,
-        attendances: attendances,
-        accesses: accesses,
-        terms: terms,
-      ),
+    final scores = ScoreCalculator.scores(
+      year: year,
+      current: current,
+      members: members,
+      activities: activities,
+      attendances: attendances,
+      accesses: accesses,
+      terms: terms,
     );
+    return Result.success((scores: scores, activities: activities, attendances: attendances));
   }
 
   /// Extrato de qualquer associado — inclusive dirigente e inativo. A posição

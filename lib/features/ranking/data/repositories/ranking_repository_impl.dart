@@ -6,13 +6,15 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 
-class RankingRepositoryImpl implements RankingRepository, RankingSourceRepository {
+class RankingRepositoryImpl implements RankingRepository, RankingSourceRepository, PublicSnapshotRepository {
   const RankingRepositoryImpl(this._remote);
 
   final RankingRemoteDataSource _remote;
@@ -104,6 +106,26 @@ class RankingRepositoryImpl implements RankingRepository, RankingSourceRepositor
   Future<Result<PointsTable>> publicPointsTable(String slug) => guard(
     () async => _toTable(await _remote.publicPointsTable(slug)),
     notFoundLabel: 'este clube',
+  );
+
+  @override
+  Future<Result<PublicClubSnapshot?>> publicClub(String slug) =>
+      guard(() async => (await _remote.publicClub(slug))?.toEntity(), notFoundLabel: 'este clube');
+
+  @override
+  Future<Result<PublicYearSnapshot?>> publicYear(String slug, LionsYear year) =>
+      guard(() async => (await _remote.publicYear(slug, year.startYear))?.toEntity(), notFoundLabel: 'este clube');
+
+  @override
+  Future<Result<bool>> hasPublicYear(String clubId, LionsYear year) =>
+      guard(() => _remote.hasPublicYear(clubId, year.startYear));
+
+  @override
+  Future<Result<void>> savePublicSnapshot(PublicClubSnapshot club, PublicYearSnapshot year) => guard(
+    () => _remote.savePublicSnapshot(
+      PublicClubSnapshotModel.fromEntity(club),
+      PublicYearSnapshotModel.fromEntity(year),
+    ),
   );
 
   /// Converte e entrega ao domínio. A **ordem alfabética** é aplicada em

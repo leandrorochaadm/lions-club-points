@@ -3,11 +3,13 @@ import 'package:lions_club_points/features/club/data/models/club_access_model.da
 import 'package:lions_club_points/features/club/data/models/term_model.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-/// Legado da migração: usado pelo teste antigo e pelas leituras públicas até o
-/// passo 15, e apagado no passo 27.
+/// Legado da migração: as leituras públicas deixaram de passar por aqui em
+/// produção (a página pública lê o snapshot); seguem só para o caminho legado e
+/// o teste antigo. Apagado no passo 27.
 ///
 /// A leitura pública sai por funções `public_*`, que exigem o slug.
 class SupabaseRankingRemoteDataSource with RemoteDataSource implements RankingRemoteDataSource {
@@ -126,6 +128,21 @@ class SupabaseRankingRemoteDataSource with RemoteDataSource implements RankingRe
 
   @override
   Future<List<TermModel>> terms(String clubId, int year) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<PublicClubSnapshotModel?> publicClub(String slug) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<PublicYearSnapshotModel?> publicYear(String slug, int year) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<bool> hasPublicYear(String clubId, int year) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> savePublicSnapshot(PublicClubSnapshotModel club, PublicYearSnapshotModel year) =>
       throw UnsupportedError('PocketBase only; removed in step 27');
 
   List<MemberScoreModel> _mapScores(List<dynamic> rows) =>

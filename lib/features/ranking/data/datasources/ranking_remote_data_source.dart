@@ -2,6 +2,7 @@ import 'package:lions_club_points/features/club/data/models/club_access_model.da
 import 'package:lions_club_points/features/club/data/models/term_model.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/supabase_ranking_remote_data_source.dart';
+import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -51,4 +52,17 @@ abstract interface class RankingRemoteDataSource {
 
   /// Leitura crua: mandatos do ano pedido.
   Future<List<TermModel>> terms(String clubId, int year);
+
+  /// Leitura pública pelo slug: cópia pronta do clube (`public_club`), ou
+  /// `null` se não existe, está bloqueado ou não foi publicada.
+  Future<PublicClubSnapshotModel?> publicClub(String slug);
+
+  /// Leitura pública pelo slug: cópia pronta de um ano (`public_year`).
+  Future<PublicYearSnapshotModel?> publicYear(String slug, int year);
+
+  /// Leitura do dirigente pelo clube: o ano já foi publicado?
+  Future<bool> hasPublicYear(String clubId, int year);
+
+  /// Escrita do dirigente pelo clube: grava `public_club` e depois `public_year`.
+  Future<void> savePublicSnapshot(PublicClubSnapshotModel club, PublicYearSnapshotModel year);
 }
