@@ -216,3 +216,12 @@ abstract interface class AccessManagementRepository {
     required String login,
   });
 }
+
+/// Lista de todos os clubes, para a ferramenta de publicação dos retratos.
+///
+/// Só faz sentido com sessão de superusuário: para o dirigente, a API Rule de
+/// `club` devolve apenas o próprio clube.
+abstract interface class ClubDirectoryRepository {
+  /// Todos os clubes, inclusive bloqueados, ordenados por nome.
+  Future<Result<List<Club>>> allClubs();
+}
