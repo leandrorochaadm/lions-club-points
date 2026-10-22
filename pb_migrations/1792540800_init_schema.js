@@ -183,7 +183,8 @@ migrate((app) => {
   const rules = {
     users: {
       list: USERS_READ, view: USERS_READ, create: '',
-      update: any('id = @request.auth.id',
+      update: any(
+        'id = @request.auth.id && (@request.body.must_change_password:isset = false || @request.body.must_change_password = true || @request.body.password:isset = true)',
         `${COLLEAGUE} && @request.body.must_change_password = true && @request.body.email:isset = false`),
       delete: null, manage: COLLEAGUE,
     },
@@ -213,6 +214,7 @@ migrate((app) => {
         '@request.body.invite.claimed_by = @request.auth.id', '@request.body.invite.revoked_at = ""',
         '@request.body.invite.role = @request.body.role',
         '(@request.body.invite.club = @request.body.club || @request.body.club.founder_invite = @request.body.invite)',
+        '(@request.body.member:isset = false || @request.body.member.club = @request.body.club)',
       ].join(' && '),
       update: `${C} && ${KEEP_CLUB} && ${unset('user', 'role', 'invite')} && @request.body.member.club = club`,
     },

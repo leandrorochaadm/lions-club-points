@@ -11,7 +11,7 @@ const CAUSES = [
   'Câncer Infantil', 'Diabetes', 'Esforços Humanitários', 'Fome',
   'Juventude', 'Meio Ambiente', 'Socorro em Catástrofes', 'Visão',
 ]
-const INVITE_LABEL = '/api/collections/club_invite/records/'
+const INVITE_LABEL = 'club_invite:view'
 
 migrate((app) => {
   const col = app.findCollectionByNameOrId('global_cause')

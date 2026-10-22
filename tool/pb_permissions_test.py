@@ -45,7 +45,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -65,6 +65,12 @@ BACKOFF_SECONDS = (1, 2, 4, 8, 16, 32)
 REQUEST_TIMEOUT = 15.0
 HEALTH_TIMEOUT = 20.0
 SERVER_LOG: Path | None = None
+UNIQUE_CODES: frozenset[str] = frozenset({'validation_not_unique'})
+PK_CODES: frozenset[str] = frozenset({
+    'validation_not_unique', 'validation_pk_not_unique', 'validation_invalid_or_existing_id',
+})
+RESET_PASSWORD = 'novasenha1'
+CHANGED_PASSWORD = 'outra1234'
 
 
 class Exit(IntEnum):
@@ -179,6 +185,38 @@ class BatchOp:
     method: str
     url: str
     body: dict[str, Any] | None = None
+
+
+def batch_failure(response: Response) -> tuple[int, Response] | None:
+    """Índice e resposta do sub-request que falhou (`data.requests` lista ou objeto)."""
+    data = response.data
+    requests = data.get('requests') if isinstance(data, dict) else None
+    entries: dict[int, Any] = {}
+    if isinstance(requests, list):
+        entries = {index: entry for index, entry in enumerate(requests) if entry}
+    elif isinstance(requests, dict):
+        entries = {int(key): entry for key, entry in requests.items() if str(key).isdigit()}
+    if not entries:
+        return None
+    index = min(entries)
+    entry = entries[index] if isinstance(entries[index], dict) else {}
+    inner = entry.get('response') if isinstance(entry.get('response'), dict) else {}
+    return index, Response(inner.get('status', 0), inner, f'{response.request} [sub-request {index}]')
+
+
+def unique_fields(body: Any, codes: frozenset[str] = UNIQUE_CODES) -> set[str]:
+    """Campos de `data` cujo código de erro é de unicidade."""
+    data = body.get('data') if isinstance(body, dict) else None
+    if not isinstance(data, dict):
+        return set()
+    return {
+        name for name, error in data.items()
+        if isinstance(error, dict) and error.get('code') in codes
+    }
+
+
+def password_works(base_url: str, email: str, password: str) -> bool:
+    return Pb(base_url).auth(Collection.USERS, email, password).status == 200
 
 
 def record_url(collection: Collection, record: str | None = None) -> str:
@@ -481,6 +519,33 @@ class Report:
             return
         self.check(f'{name} (segue existindo)', self._exists(collection, target_id))
 
+    def denied_status(self, name: str, response: Response, statuses: frozenset[int]) -> bool:
+        return self.check(name, response.status in statuses, response.describe())
+
+    def not_unique(
+        self, name: str, response: Response, fields: frozenset[str], codes: frozenset[str] = UNIQUE_CODES
+    ) -> bool:
+        got = unique_fields(response.body, codes)
+        print(f'     campos com código de unicidade: {sorted(got)}')
+        return self.check(name, response.status == 400 and bool(got & fields), response.describe())
+
+    def batch_not_unique(
+        self, name: str, response: Response, index: int, field: str, codes: frozenset[str] = UNIQUE_CODES
+    ) -> bool:
+        print(f'batch error body: {response.body}')
+        failure = batch_failure(response)
+        ok = False
+        detail = response.describe()
+        if response.status == 400 and failure is not None and failure[0] == index:
+            got = unique_fields(failure[1].body, codes)
+            codes_seen = {
+                name_: error.get('code') for name_, error in (failure[1].data or {}).items()
+                if isinstance(error, dict)
+            } if isinstance(failure[1].data, dict) else {}
+            print(f'     {field}: código {codes_seen.get(field)}')
+            ok = field in got
+        return self.check(name, ok, detail)
+
 
 @dataclass(frozen=True)
 class Person:
@@ -679,6 +744,12 @@ class Context:
     c_account: Account = field(init=False)
     c_invite: str = field(init=False)
     spare_b: str = field(init=False)
+    founder_d: Account = field(init=False)
+    claimer: Account = field(init=False)
+    d_invite: str = field(init=False)
+    d_ids: ClubIds = field(init=False)
+    d_partner_invite: str = field(init=False)
+    partner_a_password: str = PASSWORD
 
     @property
     def superuser(self) -> Pb:
@@ -746,8 +817,10 @@ def seed_identities(ctx: Context) -> None:
     founder_a = sign_up(ctx, '03', 'founder_a')
     partner_a = sign_up(ctx, '04', 'partner_a')
     ctx.c_account = sign_up(ctx, '05', 'founder_c')
+    ctx.founder_d = sign_up(ctx, '06', 'founder_d')
+    ctx.claimer = sign_up(ctx, '07', 'claimer')
     invites: dict[str, str] = {}
-    for key in ('A', 'B', 'C'):
+    for key in ('A', 'B', 'C', 'D'):
         invites[key] = invite_id()
         response = ctx.superuser.create(
             Collection.CLUB_INVITE,
@@ -759,6 +832,7 @@ def seed_identities(ctx: Context) -> None:
         )
         ctx.report.allowed(f'superuser cria o convite de fundador {key}', response)
     ctx.c_invite = invites['C']
+    ctx.d_invite = invites['D']
     ctx.a = Club(new_club_ids(), 'A', founder_a, partner_a, invites['A'], invite_id())
     ctx.b = Club(new_club_ids(), 'B', founder_b, partner_b, invites['B'], invite_id())
 
@@ -1355,6 +1429,538 @@ def superuser_reads_all(ctx: Context) -> None:
     )
 
 
+# ── Casos do passo 03 ───────────────────────────────────────────────────────
+
+
+def claim_body(user_id: str) -> dict[str, Any]:
+    return {'claimed_by': user_id, 'claimed_at': now()}
+
+
+def items_of(response: Response) -> list[dict[str, Any]]:
+    return response.body.get('items', []) if isinstance(response.body, dict) else []
+
+
+def run_batch(actor: Pb, ops: list[BatchOp]) -> Response:
+    """Batch que espera a janela de criações esvaziar e repete se o 429 vier de dentro."""
+    time.sleep(5)
+    for wait in (*BACKOFF_SECONDS, 0):
+        response = actor.batch(ops)
+        failure = batch_failure(response) if response.status == 400 else None
+        if not (failure and failure[1].status == 429):
+            break
+        time.sleep(wait)
+    return response
+
+
+def public_slug_scoping(ctx: Context) -> None:
+    ctx.report.start('public_slug_scoping')
+    report = ctx.report
+    a, b = ctx.a, ctx.b
+    slug_a, slug_b = a.ids.slug, b.ids.slug
+    for collection in PUBLIC_COLLECTIONS:
+        rows = items_of(ctx.superuser.list(collection))
+        ids_a = {row['id'] for row in rows if row['club'] == a.ids.club}
+        ids_b = {row['id'] for row in rows if row['club'] == b.ids.club}
+        report.check(f'{collection}: há snapshots de A e de B', bool(ids_a) and bool(ids_b), f'{ids_a} {ids_b}')
+
+        def only(name: str, response: Response, expected: set[str]) -> None:
+            got = {row['id'] for row in items_of(response)}
+            report.check(name, response.status == 200 and got == expected and response.total == len(expected),
+                         response.describe())
+
+        anon = ctx.anonymous
+        empty = anon.list(collection)
+        report.check(f'{collection}: anônimo sem chave → vazio', empty.status == 200 and empty.total == 0,
+                     empty.describe())
+        only(f'[controle] {collection}: anônimo com slug de A → só A',
+             anon.list(collection, query={'slug': slug_a}), ids_a)
+        only(f'{collection}: anônimo com slug de B → só B',
+             anon.list(collection, query={'slug': slug_b}), ids_b)
+        for label, value in (('inexistente', 'nao-existe-9z'), ('vazio', ''), ('injeção', 'x" || "1"="1')):
+            response = anon.list(collection, query={'slug': value})
+            report.check(f'{collection}: anônimo com slug {label} → vazio',
+                         response.status == 200 and response.total == 0, response.describe())
+        only(f'{collection}: founder_b com slug de A → só A (B não aparece)',
+             b.founder.pb.list(collection, query={'slug': slug_a}), ids_a)
+        only(f'{collection}: founder_b sem chave → só B', b.founder.pb.list(collection), ids_b)
+        only(f'{collection}: founder_a sem chave → só A', a.founder.pb.list(collection), ids_a)
+        target = sorted(ids_a)[0]
+        report.allowed(f'[controle] {collection}: anônimo vê o de A com slug_a',
+                       anon.view(collection, target, query={'slug': slug_a}))
+        report.denied_status(f'{collection}: anônimo vê o de A com slug_b → 404',
+                             anon.view(collection, target, query={'slug': slug_b}), frozenset({404}))
+        report.denied_status(f'{collection}: anônimo vê o de A sem chave → 404',
+                             anon.view(collection, target), frozenset({404}))
+
+
+def invite_contact_visibility(ctx: Context) -> None:
+    ctx.report.start('invite_contact_visibility')
+    report = ctx.report
+    a, outsider = ctx.a, ctx.outsider
+    pending = invite_id()
+    report.allowed('founder_a cria o convite parceiro pendente novo', a.founder.pb.create(
+        Collection.CLUB_INVITE,
+        {
+            'id': pending, 'kind': InviteKind.PARTNER, 'role': Role.SECRETARY, 'club': a.ids.club,
+            'club_name': 'Lions Clube A (teste)', 'created_by': a.founder.user_id, 'expires_at': in_days(7),
+        },
+    ))
+    report.allowed('[controle] anônimo vê o convite pendente', ctx.anonymous.view(Collection.CLUB_INVITE, pending))
+    listed = ctx.anonymous.list(Collection.CLUB_INVITE_CONTACT, filter=f'invite = "{pending}"')
+    report.check('anônimo não lista contato', listed.status == 200 and listed.total == 0, listed.describe())
+    report.denied_status('anônimo não vê o contato do parceiro de A',
+                         ctx.anonymous.view(Collection.CLUB_INVITE_CONTACT, a.partner_invite), frozenset({404}))
+    contact = {'first_name': 'Fulano', 'last_name': 'Teste', 'whatsapp': '11999990000'}
+    report.denied_create(outsider.pb, Collection.CLUB_INVITE_CONTACT,
+                         {'id': pending, 'invite': pending, **contact})
+    report.allowed('[controle] outsider cria o contato do convite que reivindicou',
+                   outsider.pb.create(Collection.CLUB_INVITE_CONTACT,
+                                      {'id': ctx.spare_b, 'invite': ctx.spare_b, **contact}))
+    listed = outsider.pb.list(Collection.CLUB_INVITE_CONTACT)
+    report.check('outsider lista só o próprio contato', listed.status == 200 and listed.total == 1,
+                 listed.describe())
+    report.denied_status('outsider não vê o contato do parceiro de A',
+                         outsider.pb.view(Collection.CLUB_INVITE_CONTACT, a.partner_invite), frozenset({404}))
+    own = a.partner.pb.view(Collection.CLUB_INVITE_CONTACT, a.partner_invite)
+    report.check('[controle] partner_a vê o próprio contato',
+                 own.status == 200 and own.body.get('first_name') == a.partner.person.first_name, own.describe())
+    report.allowed('[controle] founder_a vê o contato do parceiro',
+                   a.founder.pb.view(Collection.CLUB_INVITE_CONTACT, a.partner_invite))
+
+
+def invite_lifecycle(ctx: Context) -> None:
+    ctx.report.start('invite_lifecycle')
+    report = ctx.report
+    a, b, claimer, outsider = ctx.a, ctx.b, ctx.claimer, ctx.outsider
+    ids = {name: invite_id() for name in ('expired', 'fresh', 'to_revoke', 'forged', 'noted')}
+    for name, expires in (
+        ('expired', pb_date(datetime.now(UTC) - timedelta(minutes=1))),
+        ('fresh', in_days(7)), ('to_revoke', in_days(7)), ('forged', in_days(7)), ('noted', in_days(7)),
+    ):
+        report.allowed(f'superuser cria o convite {name}', ctx.superuser.create(Collection.CLUB_INVITE, {
+            'id': ids[name], 'kind': InviteKind.PARTNER, 'role': Role.SECRETARY, 'club': a.ids.club,
+            'club_name': 'Lions Clube A (teste)', 'note': 'segredo', 'created_by': ctx.superuser.user_id,
+            'expires_at': expires,
+        }))
+    invite = Collection.CLUB_INVITE
+    report.denied_update(claimer.pb, invite, ids['expired'], claim_body(claimer.user_id))
+    report.allowed('[controle] founder_a revoga o convite', a.founder.pb.update(
+        invite, ids['to_revoke'], {'revoked_at': now()}))
+    report.denied_update(claimer.pb, invite, ids['to_revoke'], claim_body(claimer.user_id))
+    report.denied_update(claimer.pb, invite, ids['forged'], claim_body(outsider.user_id))
+    report.denied_update(ctx.anonymous, invite, ids['forged'], claim_body(claimer.user_id))
+    report.denied_update(claimer.pb, invite, ids['fresh'], {'claimed_by': claimer.user_id})
+    locked = {
+        'kind': InviteKind.FOUNDER, 'club': b.ids.club, 'expires_at': in_days(60),
+        'revoked_at': now(), 'created_by': 'x', 'club_name': 'Outro', 'role': Role.PRESIDENT,
+    }
+    for name, value in locked.items():
+        report.denied_update(claimer.pb, invite, ids['fresh'], {**claim_body(claimer.user_id), name: value})
+    # campo oculto: o PocketBase pode recusar ou ignorar o valor; o que importa é a note não mudar
+    claimer.pb.update(invite, ids['noted'], {**claim_body(claimer.user_id), 'note': 'outra'})
+    report.check('note oculta não é sobrescrita pelo claimer',
+                 sup_get(ctx, invite, ids['noted']).get('note') == 'segredo')
+    report.allowed('[controle] claimer reivindica o convite válido',
+                   claimer.pb.update(invite, ids['fresh'], claim_body(claimer.user_id)))
+    report.denied_update(outsider.pb, invite, ids['fresh'], claim_body(outsider.user_id))
+    before = sup_get(ctx, invite, ids['fresh'])
+    again = claimer.pb.update(invite, ids['fresh'], claim_body(claimer.user_id))
+    report.denied_status('claimer não reivindica de novo', again, frozenset({404}))
+    after = sup_get(ctx, invite, ids['fresh'])
+    report.check('reivindicação repetida não mudou claimed_at', after.get('claimed_at') == before.get('claimed_at'))
+    report.denied_update(a.founder.pb, invite, ids['fresh'], {'revoked_at': now()})
+    report.denied_update(a.founder.pb, invite, ids['forged'], {'revoked_at': now(), 'expires_at': in_days(60)})
+    report.allowed('[controle] founder_a revoga só com revoked_at',
+                   a.founder.pb.update(invite, ids['forged'], {'revoked_at': now()}))
+    seen = claimer.pb.view(invite, ids['fresh'])
+    report.check('claimer vê o convite sem a note', seen.status == 200 and 'note' not in seen.body, seen.describe())
+    seen = a.founder.pb.view(invite, ids['fresh'])
+    report.check('founder_a vê o convite sem a note', seen.status == 200 and 'note' not in seen.body,
+                 seen.describe())
+    club = a.founder.pb.view(Collection.CLUB, a.ids.club, query={'expand': 'founder_invite'})
+    expanded = club.body.get('expand', {}).get('founder_invite') if isinstance(club.body, dict) else None
+    report.check('expand de founder_invite não traz a note',
+                 club.status == 200 and (expanded is None or 'note' not in expanded), club.describe())
+    by_note = a.founder.pb.list(invite, filter='note = "segredo"')
+    report.check('note oculta não serve de filtro',
+                 not (by_note.status == 200 and (by_note.total or 0) >= 1), by_note.describe())
+    report.check('[controle] superuser lê a note', sup_get(ctx, invite, ids['fresh']).get('note') == 'segredo')
+
+
+def immutable_club_fields(ctx: Context) -> None:
+    ctx.report.start('immutable_club_fields')
+    report = ctx.report
+    a, b = ctx.a, ctx.b
+    name = unique_name()
+    locked = [
+        {'name': name, 'slug': 'outro-endereco-9z9z'},
+        {'name': name, 'blocked_at': now()},
+        {'name': name, 'founder_invite': b.founder_invite},
+    ]
+    for actor in (a.founder.pb, a.partner.pb):
+        for body in locked:
+            report.denied_update(actor, Collection.CLUB, a.ids.club, body)
+    report.allowed('[controle] founder_a altera só o nome',
+                   a.founder.pb.update(Collection.CLUB, a.ids.club, {'name': name}))
+
+
+def year_reopen(ctx: Context) -> None:
+    ctx.report.start('year_reopen')
+    report = ctx.report
+    a = ctx.a
+    pb = a.founder.pb
+    status = Collection.LIONS_YEAR_STATUS
+    target = a.year_status
+    report.denied_update(pb, status, target, {'closed_at': ''})
+    report.denied_update(pb, status, target, {'closed_at': '', 'reopened_at': now()})
+    report.denied_update(pb, status, target, {'reopened_at': now()})
+    report.denied_update(pb, status, target, {'closed_at': now(), 'lions_year': PAST_YEAR})
+    report.allowed('[controle] founder_a encerra de novo com valor novo',
+                   pb.update(status, target, {'closed_at': now()}))
+    year = 2023
+    report.denied_create(pb, status, {'id': record_id(), 'club': a.ids.club, 'lions_year': year, 'closed_at': ''})
+    report.allowed('[controle] founder_a cria status encerrado', pb.create(status, {
+        'id': record_id(), 'club': a.ids.club, 'lions_year': year, 'closed_at': now(),
+    }))
+    report.allowed('superuser reabre o ano', ctx.superuser.update(
+        status, target, {'closed_at': '', 'reopened_at': now()}))
+    report.allowed('founder_a encerra o ano de novo', pb.update(status, target, {'closed_at': now()}))
+
+
+def term_member_swap(ctx: Context) -> None:
+    ctx.report.start('term_member_swap')
+    report = ctx.report
+    a, b = ctx.a, ctx.b
+    pb = b.founder.pb
+    target = b.ids.founder_term
+    current = sup_get(ctx, Collection.TERM, target).get('member')
+    other = next(m for m in (b.ids.founder_member, b.ids.partner_member) if m != current)
+    report.denied_update(pb, Collection.TERM, target, {'member': a.ids.founder_member})
+    report.denied_update(pb, Collection.TERM, target, {'member': other, 'role': Role.SECRETARY})
+    report.denied_update(pb, Collection.TERM, target, {'member': other, 'lions_year': PAST_YEAR})
+    report.allowed('[controle] founder_b troca o associado por outro de B',
+                   pb.update(Collection.TERM, target, {'member': other}))
+    report.allowed('founder_b volta ao associado original',
+                   pb.update(Collection.TERM, target, {'member': current}))
+
+
+def batch_error_shape(ctx: Context) -> None:
+    ctx.report.start('batch_error_shape')
+    report = ctx.report
+    a, b = ctx.a, ctx.b
+    d = ctx.founder_d
+    execute_batch(
+        d.pb, founder_accept_ops(ctx.d_invite, Role.PRESIDENT, d.person, d.user_id),
+        'aceite do fundador de D (batch)', report,
+    )
+
+    def attempt(ids: ClubIds, partner_invite: str) -> tuple[Response, list[BatchOp]]:
+        ops = register_ops(ids, d.person, ctx.d_invite, Role.PRESIDENT, partner_invite, d.user_id, 'D')
+        return run_batch(d.pb, ops), ops
+
+    def nothing_left(label: str, ids: ClubIds) -> None:
+        left = [
+            (c, r) for c, r in ((Collection.CLUB, ids.club), (Collection.CLUB_ACCESS, ids.founder_access))
+            if ctx.superuser.view(c, r).status != 404
+        ]
+        report.check(f'{label}: nada ficou gravado', not left, f'sobrou: {left}')
+
+    ids = replace(new_club_ids(), cnpj=a.ids.cnpj)
+    response, _ = attempt(ids, invite_id())
+    report.batch_not_unique('batch com CNPJ repetido', response, 0, 'cnpj')
+    nothing_left('CNPJ repetido', ids)
+    ids = replace(new_club_ids(), slug=a.ids.slug)
+    response, _ = attempt(ids, invite_id())
+    report.batch_not_unique('batch com slug repetido', response, 0, 'slug')
+    nothing_left('slug repetido', ids)
+    ids = new_club_ids()
+    response, _ = attempt(ids, b.partner_invite)
+    report.batch_not_unique('batch com código de convite repetido', response, 16, 'id', PK_CODES)
+    nothing_left('código de convite repetido', ids)
+    ctx.d_ids = new_club_ids()
+    ctx.d_partner_invite = invite_id()
+    response, ops = attempt(ctx.d_ids, ctx.d_partner_invite)
+    report.check('[controle] batch de D com tudo novo',
+                 response.status == 200 and isinstance(response.body, list) and len(response.body) == len(ops),
+                 response.describe())
+
+
+def club_access_member_relation(ctx: Context) -> None:
+    ctx.report.start('club_access_member_relation')
+    report = ctx.report
+    a, d, claimer = ctx.a, ctx.d_ids, ctx.claimer
+    report.allowed('claimer reivindica o convite parceiro de D', claimer.pb.update(
+        Collection.CLUB_INVITE, ctx.d_partner_invite, claim_body(claimer.user_id)))
+    body = {
+        'id': record_id(), 'club': d.club, 'role': Role.SECRETARY, 'user': claimer.user_id,
+        'invite': ctx.d_partner_invite, 'created_by': claimer.user_id,
+    }
+    report.denied_create(claimer.pb, Collection.CLUB_ACCESS, {**body, 'member': a.ids.founder_member})
+    report.allowed('[controle] claimer cria o acesso sem member', claimer.pb.create(Collection.CLUB_ACCESS, body))
+    report.denied_update(claimer.pb, Collection.CLUB_ACCESS, body['id'], {'member': a.ids.partner_member})
+    report.allowed('[controle] claimer aponta o acesso para um associado de D', claimer.pb.update(
+        Collection.CLUB_ACCESS, body['id'], {'member': d.founder_member}))
+
+
+def uniqueness(ctx: Context) -> None:
+    ctx.report.start('uniqueness')
+    report = ctx.report
+    a, outsider = ctx.a, ctx.outsider
+    pb = a.founder.pb
+    club = a.ids.club
+    f = frozenset
+    report.not_unique('lions_year_status (club, lions_year)', pb.create(Collection.LIONS_YEAR_STATUS, {
+        'id': record_id(), 'club': club, 'lions_year': OLD_YEAR, 'closed_at': now(),
+        'closed_by': a.founder.user_id,
+    }), f({'club', 'lions_year'}))
+    report.not_unique('public_year (club, lions_year)', pb.create(Collection.PUBLIC_YEAR, {
+        'id': record_id(), 'club': club, 'lions_year': CURRENT_YEAR, 'status': {}, 'scores': [],
+        'statements': {},
+    }), f({'club', 'lions_year'}))
+    report.not_unique('public_club.club', pb.create(Collection.PUBLIC_CLUB, {
+        'id': record_id(), 'club': club, 'name': 'Outro', 'points_table': [], 'years': [],
+    }), f({'club'}))
+    report.not_unique('term (club, lions_year, role)', pb.create(Collection.TERM, {
+        'id': record_id(), 'club': club, 'lions_year': CURRENT_YEAR, 'role': Role.PRESIDENT,
+        'member': a.ids.founder_member,
+    }), f({'club', 'lions_year', 'role'}))
+    report.not_unique('club.founder_invite', pb.create(Collection.CLUB, {
+        'id': record_id(), 'founder_invite': a.founder_invite, 'name': unique_name(),
+        'cnpj': digits(14), 'slug': f'x{record_id()}',
+    }), f({'founder_invite'}))
+    report.not_unique('club_invite_contact.invite', a.partner.pb.create(Collection.CLUB_INVITE_CONTACT, {
+        'id': invite_id(), 'invite': a.partner_invite, 'first_name': 'Outro', 'last_name': 'Contato',
+        'whatsapp': '11999990000',
+    }), f({'invite'}))
+
+    taken = invite_id()
+    report.allowed('founder_a cria convite parceiro de cargo ocupado', pb.create(Collection.CLUB_INVITE, {
+        'id': taken, 'kind': InviteKind.PARTNER, 'role': Role.PRESIDENT, 'club': club,
+        'club_name': 'Lions Clube A (teste)', 'created_by': a.founder.user_id, 'expires_at': in_days(7),
+    }))
+    report.allowed('outsider reivindica esse convite', outsider.pb.update(
+        Collection.CLUB_INVITE, taken, claim_body(outsider.user_id)))
+    report.not_unique('club_access (club, role)', outsider.pb.create(Collection.CLUB_ACCESS, {
+        'id': record_id(), 'club': club, 'role': Role.PRESIDENT, 'user': outsider.user_id, 'invite': taken,
+        'created_by': outsider.user_id,
+    }), f({'club', 'role'}))
+    mine = ctx.superuser.list(
+        Collection.CLUB_ACCESS, filter=f'club = "{club}" && user = "{outsider.user_id}"')
+    report.check('outsider não ganhou acesso em A', mine.status == 200 and mine.total == 0, mine.describe())
+    report.allowed('superuser revoga o convite deixado (limpeza)', ctx.superuser.update(
+        Collection.CLUB_INVITE, taken, {'revoked_at': now()}))
+
+    found = items_of(ctx.superuser.list(Collection.CLUB, filter=f'founder_invite = "{ctx.c_invite}"'))
+    if found:
+        club_c = found[0]['id']
+    else:
+        club_c = record_id()
+        report.allowed('superuser cria o clube C descartável', ctx.superuser.create(Collection.CLUB, {
+            'id': club_c, 'name': 'Clube C', 'cnpj': digits(14), 'slug': f'c{record_id()}',
+        }))
+    taken_access = sup_get(ctx, Collection.CLUB_ACCESS, a.ids.partner_access)
+    other = record_id()
+    response = ctx.superuser.create(Collection.CLUB_ACCESS, {
+        'id': other, 'club': club_c, 'role': Role.PRESIDENT, 'user': outsider.user_id,
+        'invite': taken_access.get('invite'),
+    })
+    report.not_unique('club_access.invite (superuser)', response, f({'invite'}))
+    report.denied_status('o acesso duplicado não existe', ctx.superuser.view(Collection.CLUB_ACCESS, other),
+                         frozenset({404}))
+
+
+def blocked_club(ctx: Context) -> None:
+    ctx.report.start('blocked_club')
+    report = ctx.report
+    a = ctx.a
+    pb = a.founder.pb
+    club = a.ids.club
+    slug = {'slug': a.ids.slug}
+    anon = ctx.anonymous
+
+    def member_body() -> dict[str, Any]:
+        return {'id': record_id(), 'club': club, 'first_name': 'Durante', 'last_name': 'Bloqueio', 'active': True}
+
+    def activity_body() -> dict[str, Any]:
+        return {
+            'id': record_id(), 'club': club, 'activity_type': a.ids.type_ids[0], 'name': unique_name(),
+            'date': ACTIVITY_DATE, 'lions_year': CURRENT_YEAR, 'points': 5,
+        }
+
+    member = member_body()
+    report.allowed('[controle] founder_a cria associado', pb.create(Collection.MEMBER, member))
+    presence = {'id': record_id(), 'club': club, 'activity': a.activity, 'member': member['id']}
+    report.allowed('[controle] founder_a cria presença', pb.create(Collection.ATTENDANCE, presence))
+    seen = anon.list(Collection.PUBLIC_CLUB, query=slug)
+    report.check('[controle] anônimo vê public_club de A', seen.status == 200 and seen.total == 1, seen.describe())
+    years = anon.list(Collection.PUBLIC_YEAR, query=slug)
+    report.check('[controle] anônimo vê public_year de A', years.status == 200 and (years.total or 0) >= 1,
+                 years.describe())
+    public_year = items_of(years)[0]['id'] if items_of(years) else a.public_year
+
+    report.allowed('superuser bloqueia o clube A', ctx.superuser.update(Collection.CLUB, club, {'blocked_at': now()}))
+    report.denied_create(pb, Collection.MEMBER, member_body())
+    report.denied_create(pb, Collection.ACTIVITY, activity_body())
+    report.denied_create(pb, Collection.ATTENDANCE, {
+        'id': record_id(), 'club': club, 'activity': a.activity, 'member': member['id']})
+    report.denied_update(pb, Collection.MEMBER, member['id'], {'first_name': unique_name()})
+    report.denied_update(pb, Collection.ACTIVITY, a.activity, {'name': unique_name()})
+    report.denied_delete(pb, Collection.ATTENDANCE, presence['id'])
+    report.denied_update(pb, Collection.CLUB, club, {'blocked_at': ''})
+    report.allowed_list(pb, Collection.MEMBER, a.ids.founder_member)
+    for collection in PUBLIC_COLLECTIONS:
+        hidden = anon.list(collection, query=slug)
+        report.check(f'{collection}: clube bloqueado some da página pública',
+                     hidden.status == 200 and hidden.total == 0, hidden.describe())
+    report.denied_status('public_club de clube bloqueado → 404', anon.view(
+        Collection.PUBLIC_CLUB, club, query=slug), frozenset({404}))
+    report.denied_status('public_year de clube bloqueado → 404', anon.view(
+        Collection.PUBLIC_YEAR, public_year, query=slug), frozenset({404}))
+
+    report.allowed('superuser desbloqueia o clube A', ctx.superuser.update(Collection.CLUB, club, {'blocked_at': ''}))
+    member = member_body()
+    report.allowed('[controle] depois: cria associado', pb.create(Collection.MEMBER, member))
+    report.allowed('[controle] depois: cria atividade', pb.create(Collection.ACTIVITY, activity_body()))
+    again = {'id': record_id(), 'club': club, 'activity': a.activity, 'member': member['id']}
+    report.allowed('[controle] depois: cria presença', pb.create(Collection.ATTENDANCE, again))
+    report.allowed('[controle] depois: apaga a presença', pb.delete(Collection.ATTENDANCE, again['id']), 204)
+    seen = anon.list(Collection.PUBLIC_CLUB, query=slug)
+    report.check('[controle] depois: public_club volta', seen.status == 200 and seen.total == 1, seen.describe())
+    years = anon.list(Collection.PUBLIC_YEAR, query=slug)
+    report.check('[controle] depois: public_year volta', years.status == 200 and (years.total or 0) >= 1,
+                 years.describe())
+
+
+def pending_password_change(ctx: Context) -> None:
+    ctx.report.start('pending_password_change')
+    report = ctx.report
+    a, b = ctx.a, ctx.b
+    partner = a.partner
+    base = ctx.server.base_url
+    reset = {'password': RESET_PASSWORD, 'passwordConfirm': RESET_PASSWORD, 'must_change_password': True}
+    refused = frozenset({403, 404})
+
+    def old_password_still_works(label: str, account: Account, password: str) -> None:
+        report.check(f'{label}: a senha antiga segue valendo', password_works(base, account.email, password))
+
+    report.denied_status('founder_b não redefine a senha de partner_a',
+                         b.founder.pb.update(Collection.USERS, partner.user_id, reset), refused)
+    old_password_still_works('após founder_b', partner, ctx.partner_a_password)
+    response = a.founder.pb.update(Collection.USERS, partner.user_id, {
+        'password': RESET_PASSWORD, 'passwordConfirm': RESET_PASSWORD})
+    report.denied_status('founder_a não redefine a senha sem a flag', response, refused)
+    old_password_still_works('após redefinir sem a flag', partner, ctx.partner_a_password)
+    report.denied_update(a.founder.pb, Collection.USERS, partner.user_id, {
+        'email': '11999990099@clube.invalid', 'must_change_password': True})
+    own = a.founder.pb.update(Collection.USERS, a.founder.user_id, reset)
+    report.denied_status('founder_a não troca a própria senha sem oldPassword', own, frozenset({400}))
+    old_password_still_works('após o pedido sem oldPassword', a.founder, PASSWORD)
+    report.allowed('[controle] founder_a redefine a senha de partner_a',
+                   a.founder.pb.update(Collection.USERS, partner.user_id, reset))
+    pending = ctx.anonymous.login(Collection.USERS, partner.email, RESET_PASSWORD, label='partner_a')
+    report.check('partner_a entra com a senha nova e a flag ligada',
+                 sup_get(ctx, Collection.USERS, partner.user_id).get('must_change_password') is True)
+
+    member = a.ids.founder_member
+    report.denied_list(pending, Collection.MEMBER, member)
+    report.denied_view(pending, Collection.CLUB, a.ids.club)
+    report.denied_create(pending, Collection.MEMBER, {
+        'id': record_id(), 'club': a.ids.club, 'first_name': 'Pendente', 'last_name': 'Teste', 'active': True})
+    report.denied_update(pending, Collection.MEMBER, member, {'first_name': unique_name()})
+    listed = pending.list(Collection.USERS)
+    report.check('conta pendente lista só o próprio registro', listed.status == 200 and listed.total == 1,
+                 listed.describe())
+    report.denied_status('conta pendente não vê o dirigente',
+                         pending.view(Collection.USERS, a.founder.user_id), frozenset({404}))
+    report.denied_status('conta pendente não redefine a senha de founder_a',
+                         pending.update(Collection.USERS, a.founder.user_id, reset), refused)
+    old_password_still_works('após a conta pendente', a.founder, PASSWORD)
+    report.denied_update(pending, Collection.USERS, partner.user_id, {'must_change_password': False})
+    report.allowed('[controle] conta pendente altera outro campo próprio',
+                   pending.update(Collection.USERS, partner.user_id, {'saw_officer_notice': True}))
+    report.allowed('[controle] conta pendente troca a senha', pending.update(Collection.USERS, partner.user_id, {
+        'password': CHANGED_PASSWORD, 'passwordConfirm': CHANGED_PASSWORD, 'oldPassword': RESET_PASSWORD,
+        'must_change_password': False,
+    }))
+    partner.pb = ctx.anonymous.login(Collection.USERS, partner.email, CHANGED_PASSWORD, label='partner_a')
+    ctx.partner_a_password = CHANGED_PASSWORD
+    report.allowed_list(partner.pb, Collection.MEMBER, member)
+
+
+def revoked_access_stays_out(ctx: Context) -> None:
+    ctx.report.start('revoked_access_stays_out')
+    report = ctx.report
+    a, d = ctx.a, ctx.founder_d
+    partner = a.partner
+    invite = Collection.CLUB_INVITE
+    report.allowed_list(partner.pb, Collection.MEMBER, a.ids.founder_member)
+    access = sup_get(ctx, Collection.CLUB_ACCESS, a.ids.partner_access)
+    old_invite = access.get('invite', '')
+    report.allowed('superuser apaga o acesso de partner_a',
+                   ctx.superuser.delete(Collection.CLUB_ACCESS, a.ids.partner_access), 204)
+    report.allowed('superuser revoga o convite de partner_a',
+                   ctx.superuser.update(invite, old_invite, {'revoked_at': now()}))
+    report.denied_list(partner.pb, Collection.MEMBER, a.ids.founder_member)
+    report.denied_create(partner.pb, Collection.CLUB_ACCESS, {
+        'id': record_id(), 'club': a.ids.club, 'role': Role.SECRETARY, 'user': partner.user_id,
+        'invite': old_invite, 'created_by': partner.user_id,
+    })
+    report.denied_update(partner.pb, invite, old_invite, {'revoked_at': ''})
+    before = sup_get(ctx, invite, old_invite)
+    response = partner.pb.update(invite, old_invite, claim_body(partner.user_id))
+    report.denied_status('partner_a não reivindica o convite antigo', response, frozenset({404}))
+    after = sup_get(ctx, invite, old_invite)
+    report.check('o convite antigo não mudou',
+                 all(after.get(k) == before.get(k) for k in ('claimed_at', 'revoked_at')))
+
+    fresh = invite_id()
+    report.allowed('[controle] founder_a cria convite parceiro novo', a.founder.pb.create(invite, {
+        'id': fresh, 'kind': InviteKind.PARTNER, 'role': Role.SECRETARY, 'club': a.ids.club,
+        'club_name': 'Lions Clube A (teste)', 'created_by': a.founder.user_id, 'expires_at': in_days(7),
+    }))
+    report.allowed('[controle] partner_a reivindica o convite novo',
+                   partner.pb.update(invite, fresh, claim_body(partner.user_id)))
+    report.allowed('[controle] partner_a recria o acesso com o convite novo',
+                   partner.pb.create(Collection.CLUB_ACCESS, {
+                       'id': record_id(), 'club': a.ids.club, 'role': Role.SECRETARY, 'user': partner.user_id,
+                       'invite': fresh, 'created_by': partner.user_id, 'member': a.ids.partner_member,
+                   }))
+    report.allowed_list(partner.pb, Collection.MEMBER, a.ids.founder_member)
+
+    # fundador: a recusa vem da revogação, não de outra coisa
+    ids = ctx.d_ids
+    recreate = {
+        'club': ids.club, 'role': Role.PRESIDENT, 'user': d.user_id, 'invite': ctx.d_invite,
+        'created_by': d.user_id,
+    }
+    report.allowed('superuser apaga o acesso de founder_d (convite intacto)',
+                   ctx.superuser.delete(Collection.CLUB_ACCESS, ids.founder_access), 204)
+    again = {'id': record_id(), **recreate}
+    report.allowed('[controle] founder_d recria o acesso com a prova ainda válida',
+                   d.pb.create(Collection.CLUB_ACCESS, again))
+    report.allowed('superuser apaga o acesso de novo', ctx.superuser.delete(Collection.CLUB_ACCESS, again['id']), 204)
+    report.allowed('superuser revoga o convite de fundador de D',
+                   ctx.superuser.update(invite, ctx.d_invite, {'revoked_at': now()}))
+    report.denied_create(d.pb, Collection.CLUB_ACCESS, {'id': record_id(), **recreate})
+
+
+def rate_limit_429(ctx: Context) -> None:
+    ctx.report.start('rate_limit_429')
+    report = ctx.report
+    statuses: list[int] = []
+    for _ in range(40):
+        response = ctx.anonymous.view(Collection.CLUB_INVITE, invite_id(), retry_429=False)
+        statuses.append(response.status)
+        if response.status == 429:
+            break
+    report.check(f'429 em até 31 pedidos (veio no {len(statuses)}º)',
+                 statuses[-1] == 429 and len(statuses) <= 31, str(statuses))
+    report.check('os pedidos antes do 429 deram 404', all(s == 404 for s in statuses[:-1]), str(statuses))
+    listed = ctx.a.founder.pb.list(Collection.MEMBER)
+    report.check('o limite é só da rota de convite (founder_a lista associados)',
+                 listed.status == 200, listed.describe())
+
+
 CASES: list[Callable[[Context], None]] = [
     synthetic_email,
     seed_identities,
@@ -1367,6 +1973,19 @@ CASES: list[Callable[[Context], None]] = [
     club_a_vs_b,
     cross_club_relations,
     superuser_reads_all,
+    public_slug_scoping,
+    invite_contact_visibility,
+    invite_lifecycle,
+    immutable_club_fields,
+    year_reopen,
+    term_member_swap,
+    batch_error_shape,
+    club_access_member_relation,
+    uniqueness,
+    blocked_club,
+    pending_password_change,
+    revoked_access_stays_out,
+    rate_limit_429,
 ]
 
 
