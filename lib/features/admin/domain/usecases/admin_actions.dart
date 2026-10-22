@@ -24,8 +24,8 @@ import 'package:lions_club_points/features/club/domain/public_snapshot_publisher
 ///
 /// Dois caminhos: com [AdminManagementRepository] decide tudo aqui e chama as
 /// primitivas do PocketBase; sem ele (fake das telas e demo) repassa aos
-/// métodos de [AdminRepository], sem ler relógio nem sorteio. O legado some no
-/// passo 27.
+/// métodos de [AdminRepository], sem ler relógio nem sorteio. O legado é
+/// da migração.
 ///
 /// Restaurar e revogar acesso publicam a página pública do ano em andamento.
 /// O superuser publica por cima das regras do servidor; o clube vem do detalhe,

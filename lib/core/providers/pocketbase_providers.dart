@@ -1,8 +1,9 @@
+import 'package:lions_club_points/core/data/legacy_unavailable.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/data/pocketbase_auth_repository.dart';
 import 'package:pocketbase/pocketbase.dart' show PocketBase;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 part 'pocketbase_providers.g.dart';
 
@@ -17,14 +18,12 @@ PocketBase pocketBase(Ref ref) => throw UnimplementedError(
   'pocketBaseProvider deve ser sobrescrito no main(), no main_demo.dart ou no teste.',
 );
 
-/// Cliente do Supabase.
+/// Cliente do SDK antigo.
 ///
-/// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
-/// apresentação o observa: quem depende dele são os datasources. Nos testes,
-/// nada disto é alcançado — os repositórios são sobrescritos com
-/// `ProviderScope(overrides:)`.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// Os testes o sobrescrevem; em produção, ler o provider lança erro.
 @Riverpod(keepAlive: true)
-SupabaseClient supabaseClient(Ref ref) => Supabase.instance.client;
+SupabaseClient supabaseClient(Ref ref) => legacyUnavailable();
 
 // O cliente é resolvido no primeiro uso: montar usecases que só guardam uma
 // referência não pode exigir o servidor.

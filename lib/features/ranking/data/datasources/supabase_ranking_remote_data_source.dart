@@ -9,7 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 /// Legado da migração: as leituras públicas deixaram de passar por aqui em
 /// produção (a página pública lê o snapshot); seguem só para o caminho legado e
-/// o teste antigo. Apagado no passo 27.
+/// o teste antigo.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
 ///
 /// A leitura pública sai por funções `public_*`, que exigem o slug.
 class SupabaseRankingRemoteDataSource with RemoteDataSource implements RankingRemoteDataSource {
@@ -117,33 +118,29 @@ class SupabaseRankingRemoteDataSource with RemoteDataSource implements RankingRe
   });
 
   @override
-  Future<List<MemberModel>> members(String clubId) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<MemberModel>> members(String clubId) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<MemberModel> member(String memberId) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<MemberModel> member(String memberId) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<List<ClubAccessModel>> accesses(String clubId) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<ClubAccessModel>> accesses(String clubId) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<List<TermModel>> terms(String clubId, int year) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<TermModel>> terms(String clubId, int year) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<PublicClubSnapshotModel?> publicClub(String slug) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<PublicClubSnapshotModel?> publicClub(String slug) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<PublicYearSnapshotModel?> publicYear(String slug, int year) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<PublicYearSnapshotModel?> publicYear(String slug, int year) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<bool> hasPublicYear(String clubId, int year) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<bool> hasPublicYear(String clubId, int year) => throw UnsupportedError('PocketBase only');
 
   @override
   Future<void> savePublicSnapshot(PublicClubSnapshotModel club, PublicYearSnapshotModel year) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+      throw UnsupportedError('PocketBase only');
 
   List<MemberScoreModel> _mapScores(List<dynamic> rows) =>
       rows.cast<Map<String, dynamic>>().map(MemberScoreModel.fromJson).toList();

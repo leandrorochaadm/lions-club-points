@@ -107,7 +107,7 @@ class GlobalCauseModel {
 /// Linha da tabela `activity`, com o nome do tipo e a contagem de presentes
 /// trazidos na mesma consulta.
 ///
-/// A contagem vem do banco como uma lista de agregação do PostgREST
+/// A contagem vem do banco como uma lista de agregação do formato legado
 /// (`attendance(count)`); traduzi-la para um inteiro é conversão de formato,
 /// não cálculo de domínio.
 @JsonSerializable(fieldRename: FieldRename.snake)
@@ -144,7 +144,7 @@ class ActivityModel {
       canceledAt: PbDate.parseInstant(record.get<String>(PbFields.canceledAt)),
       note: _nullIfEmpty(record.get<String>(PbFields.note)),
       globalCauseId: _nullIfEmpty(record.get<String>(PbFields.globalCause)),
-      // Ponte com o formato antigo; simplificada no passo 27.
+      // Ponte com o formato antigo.
       activityType: {PbFields.name: typeName},
       globalCause: causeName.isEmpty ? null : {PbFields.name: causeName},
       attendance: [

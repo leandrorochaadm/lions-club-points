@@ -9,7 +9,7 @@ part 'club_model.g.dart';
 
 /// Registro de `club`.
 ///
-/// `fromJson`/`toJson` são o formato legado (sai no passo 27); `fromRecord` é a
+/// `fromJson`/`toJson` são o formato legado (legado da migração); `fromRecord` é a
 /// leitura do PocketBase.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class ClubModel {

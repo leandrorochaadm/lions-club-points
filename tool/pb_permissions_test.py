@@ -8,7 +8,7 @@
     uv run tool/pb_permissions_test.py
     uv run tool/pb_permissions_test.py --keep-data      # não apaga a pasta temporária
 
-Substitui `supabase/test/rls_test.sql`. O teste sobe um PocketBase novo (pasta
+Substitui o teste SQL antigo de RLS. O teste sobe um PocketBase novo (pasta
 temporária, porta livre, `migrate up` com as migrations do repositório) e:
 
 1. prova que o e-mail sintético `<dígitos>@clube.invalid` e a senha de 6

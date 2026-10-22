@@ -9,7 +9,7 @@ import 'package:pocketbase/pocketbase.dart' show RecordModel;
 part 'ranking_models.g.dart';
 
 /// Linha devolvida por `club_ranking` / `public_ranking`. Formato das funções
-/// do Supabase, mantido para o legado até o passo 27.
+/// do formato antigo, mantido para o legado.
 ///
 /// A função do banco também calcula `position` com `rank()`. O app **não a
 /// lê**: a posição exibida é decidida por `Ranking.from`, no domínio. A coluna
@@ -54,7 +54,7 @@ class MemberScoreModel {
 }
 
 /// Linha devolvida por `member_statement` / `public_statement`. Formato das
-/// funções do Supabase, mantido para o legado até o passo 27.
+/// funções do formato antigo, mantido para o legado.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class StatementEntryModel {
   const StatementEntryModel({

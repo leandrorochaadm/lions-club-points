@@ -3,8 +3,7 @@ import 'package:lions_club_points/features/members/data/datasources/member_remot
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Legado da migração: mantido para o teste antigo, apagado no passo 27.
-/// Nada em produção usa esta classe.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
 class SupabaseMemberRemoteDataSource with RemoteDataSource implements MemberRemoteDataSource {
   const SupabaseMemberRemoteDataSource(this._client);
 

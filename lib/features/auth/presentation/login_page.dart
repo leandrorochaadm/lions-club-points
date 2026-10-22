@@ -142,7 +142,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       // **A máscara é o teto de dígitos, não enfeite.** Sem
                       // ela este era o único campo de WhatsApp do aplicativo
                       // que aceitava mais de onze dígitos: quem digitasse com
-                      // o `+55` montava outro endereço técnico, o Supabase
+                      // o `+55` montava outro endereço técnico, o servidor
                       // respondia `invalid_credentials`, e a tela dizia
                       // "Usuário ou senha incorretos" — mandando procurar
                       // defeito na senha. É a tela que menos perdoa esse erro,

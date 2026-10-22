@@ -11,7 +11,8 @@ import 'package:lions_club_points/features/ranking/data/models/ranking_models.da
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 /// Legado da migração: usado pelo teste antigo e pelos métodos de convite,
-/// cadastro e gestão de acesso até os passos 17–19; apagado no passo 27.
+/// cadastro e gestão de acesso.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
 class SupabaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDataSource {
   const SupabaseClubRemoteDataSource(this._client);
 
@@ -245,46 +246,43 @@ class SupabaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDa
   });
 
   @override
-  Future<ClubInviteModel?> inviteByCode(String code) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<ClubInviteModel?> inviteByCode(String code) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<List<ClubInviteModel>> myClaimedInvites() => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<ClubInviteModel>> myClaimedInvites() => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<bool> hasAccess() => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<bool> hasAccess() => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<void> claimInvite(InviteAcceptancePlan plan) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<void> claimInvite(InviteAcceptancePlan plan) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<void> upsertTerm(Term term) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<void> upsertTerm(Term term) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<InviteContactModel?> inviteContact(String inviteRecordId) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<InviteContactModel?> inviteContact(String inviteRecordId) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<void> registerClub(ClubRegistrationPlan plan) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<void> registerClub(ClubRegistrationPlan plan) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId) => throw UnsupportedError('PocketBase only');
 
   @override
   Future<void> savePartnerInvite(
     ClubInvite invite, {
     required String createdBy,
     List<String> revokeRecordIds = const [],
-  }) => throw UnsupportedError('PocketBase only; removed in step 27');
+  }) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<void> revokeInvites(List<String> recordIds, DateTime at) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<void> revokeInvites(List<String> recordIds, DateTime at) => throw UnsupportedError('PocketBase only');
 
   @override
-  Future<String> loginOf(String userId) => throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<String> loginOf(String userId) => throw UnsupportedError('PocketBase only');
 
   @override
   Future<void> resetPassword({required String userId, required String login}) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+      throw UnsupportedError('PocketBase only');
 }

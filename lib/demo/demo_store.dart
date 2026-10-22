@@ -14,7 +14,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
 /// Banco de demonstração em memória.
 ///
-/// Existe para o app rodar **sem Supabase**, só para ver as telas. Não é
+/// Existe para o app rodar **sem servidor**, só para ver as telas. Não é
 /// mocktail nem parte do aplicativo publicado: nada em `lib/main.dart` importa
 /// este arquivo, e o entrypoint de demonstração é `lib/main_demo.dart`.
 ///

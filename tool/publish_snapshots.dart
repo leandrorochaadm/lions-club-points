@@ -14,9 +14,8 @@
 //
 // O cálculo vem do `PublishPublicSnapshot`: nada é reimplementado aqui.
 //
-// Enquanto o mapper legado importar `supabase_flutter` (que puxa `dart:ui`; no
-// passo 27 ele vai para `legacy_error_mapper.dart` e continua na cadeia), o
-// `dart run` não compila. Até lá, rode pelo executor do Flutter:
+// Enquanto `lib/core/error/legacy_error_mapper.dart` existir, o pacote antigo
+// puxa `dart:ui` e o `dart run` não compila; rodar por
 // `tool/publish_snapshots_runner_test.dart`.
 
 import 'dart:io';

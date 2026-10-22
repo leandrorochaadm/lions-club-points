@@ -67,31 +67,25 @@ final class PocketBaseProvider extends $FunctionalProvider<PocketBase, PocketBas
 
 String _$pocketBaseHash() => r'e6782498333281495dcbd6fa611add92def5cac8';
 
-/// Cliente do Supabase.
+/// Cliente do SDK antigo.
 ///
-/// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
-/// apresentação o observa: quem depende dele são os datasources. Nos testes,
-/// nada disto é alcançado — os repositórios são sobrescritos com
-/// `ProviderScope(overrides:)`.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// Os testes o sobrescrevem; em produção, ler o provider lança erro.
 
 @ProviderFor(supabaseClient)
 final supabaseClientProvider = SupabaseClientProvider._();
 
-/// Cliente do Supabase.
+/// Cliente do SDK antigo.
 ///
-/// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
-/// apresentação o observa: quem depende dele são os datasources. Nos testes,
-/// nada disto é alcançado — os repositórios são sobrescritos com
-/// `ProviderScope(overrides:)`.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// Os testes o sobrescrevem; em produção, ler o provider lança erro.
 
 final class SupabaseClientProvider extends $FunctionalProvider<SupabaseClient, SupabaseClient, SupabaseClient>
     with $Provider<SupabaseClient> {
-  /// Cliente do Supabase.
+  /// Cliente do SDK antigo.
   ///
-  /// **É a única porta de entrada para o SDK.** Nenhuma tela e nenhum provider de
-  /// apresentação o observa: quem depende dele são os datasources. Nos testes,
-  /// nada disto é alcançado — os repositórios são sobrescritos com
-  /// `ProviderScope(overrides:)`.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+  /// Os testes o sobrescrevem; em produção, ler o provider lança erro.
   SupabaseClientProvider._()
     : super(
         from: null,
@@ -124,7 +118,7 @@ final class SupabaseClientProvider extends $FunctionalProvider<SupabaseClient, S
   }
 }
 
-String _$supabaseClientHash() => r'3db2a4c212c7f24cea9810e376225aa1a6cab012';
+String _$supabaseClientHash() => r'de134b42ee9e4f846393224039ac4d7dd6f9a34f';
 
 @ProviderFor(authRepository)
 final authRepositoryProvider = AuthRepositoryProvider._();

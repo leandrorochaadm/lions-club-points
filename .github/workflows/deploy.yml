@@ -85,9 +85,6 @@ jobs:
         # mesmo princípio de consulta parametrizada contra concatenar SQL.
         env:
           POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
-          # Transição: o app ainda inicializa o cliente antigo; sai na remoção do Supabase.
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
@@ -103,8 +100,6 @@ jobs:
           # a issue chega como `main.dart.js:1:23456` — existe e não diz onde.
           flutter build web --release --source-maps \
             --dart-define=POCKETBASE_URL="$POCKETBASE_URL" \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=PUBLIC_HOST="$PUBLIC_HOST" \
             --dart-define=APP_VERSION="$versao" \
             --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)" \

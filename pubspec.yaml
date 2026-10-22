@@ -39,6 +39,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2
+  # Legado da migração: só a quarentena de lib/ usada por testes antigos; nada em produção chama.
   supabase_flutter: ^2.16.0
   # SDK Dart do PocketBase (servidor 0.40.5); as numerações do SDK e do servidor são independentes.
   pocketbase: ^0.25.2

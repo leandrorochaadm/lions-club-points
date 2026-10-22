@@ -32,9 +32,7 @@ PublicClubSnapshotModel _$PublicClubSnapshotModelFromJson(
   pointsTable: (json['points_table'] as List<dynamic>)
       .map((e) => PointsTableRowModel.fromJson(e as Map<String, dynamic>))
       .toList(),
-  years: (json['years'] as List<dynamic>)
-      .map((e) => (e as num).toInt())
-      .toList(),
+  years: (json['years'] as List<dynamic>).map((e) => (e as num).toInt()).toList(),
 );
 
 Map<String, dynamic> _$PublicClubSnapshotModelToJson(
@@ -52,12 +50,9 @@ PublicYearSnapshotModel _$PublicYearSnapshotModelFromJson(
   clubId: json['club'] as String,
   lionsYear: (json['lions_year'] as num).toInt(),
   status: YearStatusModel.fromJson(json['status'] as Map<String, dynamic>),
-  scores: (json['scores'] as List<dynamic>)
-      .map((e) => MemberScoreModel.fromJson(e as Map<String, dynamic>))
-      .toList(),
+  scores: (json['scores'] as List<dynamic>).map((e) => MemberScoreModel.fromJson(e as Map<String, dynamic>)).toList(),
   statements: (json['statements'] as Map<String, dynamic>).map(
-    (k, e) =>
-        MapEntry(k, PublicStatementModel.fromJson(e as Map<String, dynamic>)),
+    (k, e) => MapEntry(k, PublicStatementModel.fromJson(e as Map<String, dynamic>)),
   ),
 );
 

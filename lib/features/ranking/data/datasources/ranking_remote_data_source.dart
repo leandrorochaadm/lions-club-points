@@ -8,9 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 /// Contrato do datasource de ranking, extrato e tabela de pontos.
 ///
-/// Implementado pelo PocketBase, pelo legado do Supabase e pelo mock do teste.
+/// Implementado pelo PocketBase, pelo legado e pelo mock do teste.
 abstract interface class RankingRemoteDataSource {
-  // Transição; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   factory RankingRemoteDataSource(SupabaseClient client) = SupabaseRankingRemoteDataSource;
 
   /// Legado: pontuações apuradas no servidor.

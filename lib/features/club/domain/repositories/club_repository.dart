@@ -23,7 +23,7 @@ abstract interface class ClubRepository {
   /// Nunca falha por convite ruim — devolve um estado, e é a tela que decide o
   /// que dizer sobre cada um dos cinco.
   ///
-  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
+  /// Caminho legado: produção usa [InviteRepository].
   Future<Result<InvitePreview>> invitePreview(String code);
 
   /// Reivindica o convite para a conta da sessão, gravando nome, WhatsApp e
@@ -33,7 +33,7 @@ abstract interface class ClubRepository {
   /// mesma transação. No de fundador não cria nada além do carimbo: o clube
   /// ainda não existe, e quem o cria é [register].
   ///
-  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
+  /// Caminho legado: produção usa [InviteRepository].
   Future<Result<void>> acceptInvite(InviteSignUp draft);
 
   /// Se a conta da sessão tem um convite de fundador em mãos.
@@ -44,13 +44,13 @@ abstract interface class ClubRepository {
   ///
   /// Informa; não autoriza. Quem recusa continua sendo o banco.
   ///
-  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
+  /// Caminho legado: produção usa [InviteRepository].
   Future<Result<FounderInvite>> founderInvite();
 
   /// Cadastra o clube de quem já reivindicou um convite de fundador.
   ///
-  /// Caminho legado: produção usa [InviteRepository.registerClub]; sai no
-  /// passo 27.
+  /// Caminho legado: produção usa [InviteRepository.registerClub]; legado
+  /// da migração.
   ///
   /// O [slug] chega pronto: gerá-lo é decisão do domínio, não da consulta.
   ///
@@ -144,20 +144,20 @@ abstract interface class ClubAccessRepository {
   /// aceite, no servidor, quando ela escolhe a senha dela.
   ///
   /// Caminho legado: produção passa pelo `ManageAccess` com
-  /// [AccessManagementRepository]; sai no passo 27.
+  /// [AccessManagementRepository].
   Future<Result<PartnerInvite>> issuePartnerInvite();
 
   /// Cancela o convite pendente. O código deixa de servir na hora — é a saída
   /// para quando o link vai parar na conversa errada.
   ///
   /// Caminho legado: produção passa pelo `ManageAccess` com
-  /// [AccessManagementRepository]; sai no passo 27.
+  /// [AccessManagementRepository].
   Future<Result<void>> revokePartnerInvite();
 
   /// Troca a pessoa que ocupa o cargo, na virada da diretoria.
   ///
   /// Caminho legado: produção passa pelo `ManageAccess` com
-  /// [AccessManagementRepository]; sai no passo 27.
+  /// [AccessManagementRepository].
   Future<Result<void>> transfer({
     required String accessId,
     required String memberId,
@@ -178,7 +178,7 @@ abstract interface class ClubAccessRepository {
   /// administrador da plataforma.
   ///
   /// Caminho legado: produção passa pelo `ManageAccess` com
-  /// [AccessManagementRepository]; sai no passo 27.
+  /// [AccessManagementRepository].
   Future<Result<String>> resetAccess(ClubRole role);
 }
 

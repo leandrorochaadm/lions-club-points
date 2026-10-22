@@ -9,7 +9,7 @@ import 'package:lions_club_points/features/ranking/data/models/ranking_models.da
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 /// Chaves da linha de acesso que o repositório lê (formato legado mantido pela
-/// ponte). Existe só porque `accesses` devolve `Map`; sai no passo 27.
+/// ponte). Existe só porque `accesses` devolve `Map`.
 abstract final class ClubAccessRow {
   static const String id = 'id';
   static const String clubId = 'club_id';
@@ -23,7 +23,7 @@ abstract final class ClubAccessRow {
 
 /// Acesso ao servidor para clube, acessos e estado do ano.
 abstract interface class ClubRemoteDataSource {
-  /// Transição; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   factory ClubRemoteDataSource(SupabaseClient client) = SupabaseClubRemoteDataSource;
 
   /// O que se sabe de um convite, sem sessão nenhuma.

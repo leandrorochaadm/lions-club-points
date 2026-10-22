@@ -18,7 +18,7 @@ import 'package:lions_club_points/features/club/domain/invite_code.dart';
 
 /// Implementação sobre o PocketBase. As ações do admin passam pelo
 /// `AdminActions` com as primitivas daqui; os métodos legados só servem ao
-/// caminho legado e saem no passo 27.
+/// caminho legado.
 ///
 /// Cada método é `guard(...)` chamando o datasource e convertendo model →
 /// entidade. Nenhum `if` que não seja sobre presença de dado: quem decide são

@@ -15,27 +15,27 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 /// no domain (`ScoreCalculator`).
 abstract interface class RankingRepository {
   /// **Legado.** O ranking logado é calculado por `ComputeScores`; este método
-  /// sai no passo 27.
+  /// Legado da migração.
   ///
   /// Quem concorre e quanto somou, no ano. Já vem sem os dirigentes daquele
   /// ano e sem quem saiu do clube.
   Future<Result<List<MemberScore>>> scores(String clubId, LionsYear year);
 
   /// **Legado.** A página pública lê o snapshot ([PublicSnapshotRepository]);
-  /// este método sai no passo 27.
+  /// este método Legado da migração.
   ///
   /// Idem, pelo endereço público. Slug inexistente ou clube bloqueado
   /// respondem [NotFound].
   Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year);
 
   /// **Legado.** O extrato logado é calculado por `ComputeScores`; este método
-  /// sai no passo 27.
+  /// Legado da migração.
   ///
   /// Extrato de qualquer associado — inclusive dirigentes e quem saiu.
   /// Exige sessão.
   Future<Result<Statement>> statement(String memberId, LionsYear year);
 
-  /// **Legado.** A página pública lê o snapshot; este método sai no passo 27.
+  /// **Legado.** A página pública lê o snapshot; este método Legado da migração.
   ///
   /// Extrato pelo endereço público, **só de quem aparece no ranking daquele
   /// ano**. Para os demais, responde [NotFound].
@@ -47,7 +47,7 @@ abstract interface class RankingRepository {
 
   Future<Result<PointsTable>> pointsTable(String clubId);
 
-  /// **Legado.** A página pública lê o snapshot; este método sai no passo 27.
+  /// **Legado.** A página pública lê o snapshot; este método Legado da migração.
   Future<Result<PointsTable>> publicPointsTable(String slug);
 }
 
@@ -55,7 +55,7 @@ abstract interface class RankingRepository {
 /// dirigente.
 ///
 /// Fica à parte do [RankingRepository] para não mudar o contrato que os fakes
-/// dos testes implementam; o passo 27 junta os dois.
+/// dos testes implementam.
 abstract interface class PublicSnapshotRepository {
   /// Cópia do clube pelo endereço público. Slug inexistente, clube bloqueado
   /// ou snapshot ainda não publicado → `Success(null)`, não [NotFound]. Quem

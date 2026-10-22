@@ -1,5 +1,5 @@
 import 'dart:math';
-
+import 'package:lions_club_points/core/data/legacy_unavailable.dart';
 import 'package:lions_club_points/core/data/record_id.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
@@ -10,15 +10,15 @@ import 'package:lions_club_points/features/club/data/repositories/club_repositor
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
-import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
-import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
-import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
-import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
+import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
 import 'package:lions_club_points/features/club/domain/usecases/get_founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/get_invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/usecases/manage_access.dart';
@@ -36,14 +36,14 @@ part 'club_providers.g.dart';
 ClubRemoteDataSource clubRemoteDataSource(Ref ref) => PocketBaseClubRemoteDataSource(
   // O cliente é resolvido no primeiro pedido: montar o grafo não pode exigir o servidor.
   () => ref.read(pocketBaseProvider),
-  legacy: () => ClubRemoteDataSource(ref.read(supabaseClientProvider)),
+  legacy: legacyUnavailable,
 );
 
 @Riverpod(keepAlive: true)
 ClubRepository clubRepository(Ref ref) => ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
 /// O contrato novo de convite, ou `null` se o repositório ainda for o legado
-/// (os usecases caem no caminho antigo). Sai no passo 27.
+/// (os usecases caem no caminho antigo). Legado da migração.
 @Riverpod(keepAlive: true)
 InviteRepository? inviteRepository(Ref ref) {
   final repository = ref.watch(clubRepositoryProvider);
@@ -54,7 +54,7 @@ InviteRepository? inviteRepository(Ref ref) {
 ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
 /// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
-/// não o conhece (o `ManageAccess` cai no caminho legado). Sai no passo 27.
+/// não o conhece (o `ManageAccess` cai no caminho legado). Legado da migração.
 @Riverpod(keepAlive: true)
 AccessManagementRepository? accessManagementRepository(Ref ref) {
   final repository = ref.watch(clubAccessRepositoryProvider);

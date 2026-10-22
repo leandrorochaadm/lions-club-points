@@ -9,12 +9,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 /// plataforma. O associado **não** é usuário: não se cadastra, não tem senha e
 /// nunca autentica.
 ///
-/// Uma única forma de entrar, pelo provedor de autenticação: usuário e senha
+/// Uma única forma de entrar, pelo PocketBase: usuário e senha
 /// administrados pelo próprio clube. **O sistema não envia e-mails** — não há
 /// recuperação de senha por link, e é por isso que a redefinição passa pela
 /// outra pessoa do clube.
 abstract interface class AuthRepository {
-  // Transição: só o teste antigo usa; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   factory AuthRepository(SupabaseClient client) = SupabaseAuthRepository;
 
   /// Domínio interno usado para transformar o nome de usuário escolhido pelo
@@ -29,10 +29,10 @@ abstract interface class AuthRepository {
   /// chega a alguém por engano.
   static const String usernameDomain = 'clube.invalid';
 
-  /// Legado do Supabase; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   static const String initialPasswordFlag = 'senha_inicial';
 
-  /// Legado do Supabase; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   static const String officerNoticeFlag = 'aviso_dirigente_lido';
 
   /// Endereço técnico de um login, disponível para quem precisa montá-lo fora
@@ -53,7 +53,7 @@ abstract interface class AuthRepository {
   }
 
   /// Não nulo enquanto houver sessão válida. O tipo é aberto só para os fakes
-  /// antigos; o passo 27 estreita.
+  /// antigos.
   Object? get currentSession;
 
   String? get currentUserId;

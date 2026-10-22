@@ -1,3 +1,4 @@
+import 'package:lions_club_points/core/data/legacy_unavailable.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
@@ -5,7 +6,6 @@ import 'package:lions_club_points/features/activities/presentation/providers/act
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/pocketbase_ranking_remote_data_source.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
-import 'package:lions_club_points/features/ranking/domain/usecases/get_club_ranking.dart';
 import 'package:lions_club_points/features/ranking/data/repositories/ranking_repository_impl.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
@@ -13,6 +13,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/build_share_text.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
+import 'package:lions_club_points/features/ranking/domain/usecases/get_club_ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_member_statement.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/publish_public_snapshot.dart';
@@ -26,7 +27,7 @@ part 'ranking_providers.g.dart';
 @Riverpod(keepAlive: true)
 RankingRemoteDataSource rankingRemoteDataSource(Ref ref) => PocketBaseRankingRemoteDataSource(
   () => ref.read(pocketBaseProvider),
-  legacy: () => RankingRemoteDataSource(ref.read(supabaseClientProvider)),
+  legacy: legacyUnavailable,
 );
 
 @Riverpod(keepAlive: true)
@@ -36,7 +37,7 @@ RankingRepository rankingRepository(Ref ref) => RankingRepositoryImpl(ref.watch(
 /// [RankingSourceRepository], senão `null`.
 ///
 /// O teste de tipo é transição: um fake que só conhece o contrato antigo cai no
-/// legado, e o passo 27 apaga o teste de tipo.
+/// legado.
 @Riverpod(keepAlive: true)
 RankingSourceRepository? rankingSourceRepository(Ref ref) {
   final repository = ref.watch(rankingRepositoryProvider);
@@ -47,7 +48,7 @@ RankingSourceRepository? rankingSourceRepository(Ref ref) {
 /// O próprio [rankingRepositoryProvider] se ele implementar
 /// [PublicSnapshotRepository], senão `null`.
 ///
-/// O teste de tipo é transição: o passo 27 junta os contratos.
+/// O teste de tipo existe porque os contratos novo e antigo ainda são separados.
 @Riverpod(keepAlive: true)
 PublicSnapshotRepository? publicSnapshotRepository(Ref ref) {
   final repository = ref.watch(rankingRepositoryProvider);

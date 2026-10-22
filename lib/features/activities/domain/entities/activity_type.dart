@@ -90,7 +90,7 @@ abstract class ActivityType with _$ActivityType {
   /// pontos pública e a logada.
   ///
   /// **Estava garantida em três critérios diferentes**, e nenhum era o domínio: o
-  /// `order by` do Postgres na consulta pública, o `order('name')` do PostgREST na
+  /// `order by` do Postgres na consulta pública, o `sort` por nome do PocketBase na
   /// leitura logada, e um `compareTo` **sem** `toLowerCase` no demo. O terceiro
   /// divergia dos outros dois de verdade: um tipo escrito 'doação' aparecia depois
   /// de todos os que começam com maiúscula, só no demo.

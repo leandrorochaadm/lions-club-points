@@ -8,8 +8,8 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 /// Extrato e tabela de pontos da página pública.
 ///
 /// Com `snapshots`, lê a cópia pronta. Sem ele vale o caminho legado
-/// (`RankingRepository.publicStatement`/`publicPointsTable`), que existe só até
-/// o passo 27.
+/// (`RankingRepository.publicStatement`/`publicPointsTable`), que é legado da
+/// migração.
 class GetPublicSnapshot {
   const GetPublicSnapshot(this._ranking, {PublicSnapshotRepository? snapshots}) : _snapshots = snapshots;
 

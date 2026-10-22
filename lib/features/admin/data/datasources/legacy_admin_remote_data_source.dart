@@ -4,17 +4,19 @@ import 'package:lions_club_points/features/club/data/models/invite_models.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Acesso ao Supabase para as ações do administrador que ainda não migraram.
+/// Acesso ao SDK antigo para as ações do administrador que ainda não migraram.
 ///
-/// Transição: o passo 21 troca estas chamadas, em produção, por primitivas do
-/// PocketBase; o arquivo fica só para o caminho legado e os testes. Devolve
-/// **models**, nunca entidades, e não decide nada.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// Devolve **models**, nunca entidades, e não decide nada.
 class LegacyAdminRemoteDataSource with RemoteDataSource {
-  const LegacyAdminRemoteDataSource(this._client);
+  LegacyAdminRemoteDataSource(SupabaseClient client) : _client = (() => client);
 
-  final SupabaseClient _client;
+  /// Resolve o cliente só no primeiro uso, para montar o grafo sem ele.
+  const LegacyAdminRemoteDataSource.lazy(this._client);
 
-  String? get _userId => _client.auth.currentUser?.id;
+  final SupabaseClient Function() _client;
+
+  String? get _userId => _client().auth.currentUser?.id;
 
   /// Aponta o cargo para outro associado, criando o vínculo se não houver.
   ///
@@ -26,7 +28,7 @@ class LegacyAdminRemoteDataSource with RemoteDataSource {
     required String memberId,
     required String authUserId,
   }) => run(() async {
-    await _client.from('club_access').upsert({
+    await _client().from('club_access').upsert({
       'club_id': clubId,
       'role': role.apiValue,
       'member_id': memberId,
@@ -36,7 +38,7 @@ class LegacyAdminRemoteDataSource with RemoteDataSource {
   });
 
   Future<void> revokeAccess({required String clubId, required ClubRole role}) => run(
-    () => _client.rpc<void>(
+    () => _client().rpc<void>(
       'admin_revoke_access',
       params: {'p_club_id': clubId, 'p_role': role.apiValue},
     ),
@@ -46,7 +48,7 @@ class LegacyAdminRemoteDataSource with RemoteDataSource {
     required String clubId,
     required ClubRole role,
   }) => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>(
+    final row = await _client().rpc<Map<String, dynamic>>(
       'admin_issue_partner_invite',
       params: {'p_club_id': clubId, 'p_role': role.apiValue},
     );
@@ -54,7 +56,7 @@ class LegacyAdminRemoteDataSource with RemoteDataSource {
   });
 
   Future<AdminInviteModel> issueFounderInvite(String note) => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>(
+    final row = await _client().rpc<Map<String, dynamic>>(
       'issue_founder_invite',
       params: {'p_note': note},
     );
@@ -62,6 +64,6 @@ class LegacyAdminRemoteDataSource with RemoteDataSource {
   });
 
   Future<void> revokeFounderInvite(String code) => run(
-    () => _client.rpc<void>('revoke_founder_invite', params: {'p_code': code}),
+    () => _client().rpc<void>('revoke_founder_invite', params: {'p_code': code}),
   );
 }

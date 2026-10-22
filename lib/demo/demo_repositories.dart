@@ -37,7 +37,7 @@ import 'package:lions_club_points/features/ranking/domain/public_snapshot_builde
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/score_calculator.dart';
 
-// Repositórios de demonstração, servidos por `DemoStore` em vez do Supabase.
+// Repositórios de demonstração, servidos por `DemoStore` em vez do servidor.
 //
 // Ocupam exatamente o lugar de `data/`: implementam as mesmas interfaces de
 // `domain/`, devolvem `Result` com `Failure` tipada e não decidem nada de

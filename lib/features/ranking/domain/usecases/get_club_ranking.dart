@@ -23,8 +23,8 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 ///
 /// 1. **pontuações** — quem concorre e quanto somou, calculadas pelo
 ///    `ComputeScores` a partir das leituras cruas. Sem `compute` vale o
-///    caminho legado (`RankingRepository.scores`), que existe só até o
-///    passo 27;
+///    caminho legado (`RankingRepository.scores`), que é legado da
+///    migração;
 /// 2. **estado do ano** — aberto, encerrado ou reaberto. É o que vira a faixa
 ///    de resultado oficial e o que trava a escrita;
 /// 3. **anos com participação** — para saber se o ano escolhido teve algum

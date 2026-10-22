@@ -1,5 +1,5 @@
 import 'dart:math';
-
+import 'package:lions_club_points/core/data/legacy_unavailable.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/admin/data/datasources/admin_remote_data_source.dart';
@@ -30,7 +30,7 @@ AdminRemoteDataSource adminRemoteDataSource(Ref ref) => AdminRemoteDataSource(()
 
 @Riverpod(keepAlive: true)
 LegacyAdminRemoteDataSource legacyAdminRemoteDataSource(Ref ref) =>
-    LegacyAdminRemoteDataSource(ref.watch(supabaseClientProvider));
+    const LegacyAdminRemoteDataSource.lazy(legacyUnavailable);
 
 @Riverpod(keepAlive: true)
 AdminRepository adminRepository(Ref ref) => AdminRepositoryImpl(
@@ -39,7 +39,7 @@ AdminRepository adminRepository(Ref ref) => AdminRepositoryImpl(
 );
 
 /// O contrato novo de ações do admin, ou `null` se o repositório sobrescrito
-/// não o conhece (o `AdminActions` cai no caminho legado). Sai no passo 27.
+/// não o conhece (o `AdminActions` cai no caminho legado). Legado da migração.
 @Riverpod(keepAlive: true)
 AdminManagementRepository? adminManagementRepository(Ref ref) {
   final repository = ref.watch(adminRepositoryProvider);

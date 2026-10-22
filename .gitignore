@@ -53,7 +53,7 @@ temp/
 failures/
 
 
-# Ambiente local (chaves do Supabase)
+# Ambiente local (endereço da API)
 .env.local
 
 # Cloudflare (estado local do wrangler; `wrangler.jsonc` é versionado)

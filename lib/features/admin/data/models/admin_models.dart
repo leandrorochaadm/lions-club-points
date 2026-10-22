@@ -19,7 +19,7 @@ part 'admin_models.g.dart';
 /// Não reusa `ClubModel`: a consulta traz quatro campos e uma contagem, e não
 /// o registro inteiro. Reusar exigiria pedir treze campos que a lista não mostra.
 ///
-/// `fromJson` é o formato legado (sai no passo 27); `fromRecord` é a leitura do
+/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
 /// PocketBase.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AdminClubModel {
@@ -58,7 +58,7 @@ class AdminClubModel {
 
 /// Um registro de `club_invite` do tipo `founder`, com o contato e o clube.
 ///
-/// `fromJson` é o formato legado (sai no passo 27); `fromRecord` é a leitura do
+/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
 /// PocketBase.
 ///
 /// Os campos vêm crus, sem estado calculado: quem decide se o convite está
@@ -135,7 +135,7 @@ class AdminInviteModel {
 
 /// Quem ocupa um cargo, no detalhe do clube.
 ///
-/// `fromJson` é o formato legado (sai no passo 27); `fromRecord` é a leitura do
+/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
 /// PocketBase.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AdminAccessModel {

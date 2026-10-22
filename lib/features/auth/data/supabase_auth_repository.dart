@@ -7,7 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Implementação antiga sobre o Supabase Auth.
 ///
 /// Legado da migração, mantido para `auth_repository_test.dart`; nada em
-/// produção a usa. Apagada no passo 27.
+/// produção a usa.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
 class SupabaseAuthRepository implements AuthRepository {
   const SupabaseAuthRepository(this._client);
 

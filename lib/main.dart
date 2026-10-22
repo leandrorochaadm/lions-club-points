@@ -21,7 +21,6 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,13 +31,6 @@ Future<void> main() async {
 
   // Locale fixo pt_BR: datas e plurais não seguem a configuração do aparelho.
   await initializeDateFormatting(Fmt.locale);
-
-  // A chave publicável é pública por natureza: quem protege os dados é a RLS
-  // no banco, não o segredo da chave.
-  await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
-    publishableKey: AppConfig.supabaseAnonKey,
-  );
 
   // Criado antes da bifurcação do Sentry para valer com e sem ele.
   final pocketBase = await PocketBaseClient.create(AppConfig.pocketBaseUrl);

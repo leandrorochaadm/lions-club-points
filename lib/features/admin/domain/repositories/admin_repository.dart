@@ -38,7 +38,7 @@ abstract class AdminRepository {
   /// perderam.
   ///
   /// Caminho legado: produção passa pelo `AdminActions` com
-  /// `AdminManagementRepository`; sai no passo 27.
+  /// `AdminManagementRepository`.
   Future<Result<void>> restoreAccess({
     required String clubId,
     required ClubRole role,
@@ -53,7 +53,7 @@ abstract class AdminRepository {
   /// `AdminActions.revokeAccess`.
   ///
   /// Caminho legado: produção passa pelo `AdminActions` com
-  /// `AdminManagementRepository`; sai no passo 27.
+  /// `AdminManagementRepository`.
   Future<Result<void>> revokeAccess({required String clubId, required ClubRole role});
 
   /// Emite o convite de um cargo vago de um clube, por fora dele.
@@ -62,7 +62,7 @@ abstract class AdminRepository {
   /// próprio convite.
   ///
   /// Caminho legado: produção passa pelo `AdminActions` com
-  /// `AdminManagementRepository`; sai no passo 27.
+  /// `AdminManagementRepository`.
   Future<Result<PartnerInvite>> issuePartnerInvite({
     required String clubId,
     required ClubRole role,
@@ -78,13 +78,13 @@ abstract class AdminRepository {
   /// meses depois.
   ///
   /// Caminho legado: produção passa pelo `AdminActions` com
-  /// `AdminManagementRepository`; sai no passo 27.
+  /// `AdminManagementRepository`.
   Future<Result<AdminInvite>> issueFounderInvite({required String note});
 
   /// Cancela um convite de fundação que ainda não foi usado.
   ///
   /// Caminho legado: produção passa pelo `AdminActions` com
-  /// `AdminManagementRepository`; sai no passo 27.
+  /// `AdminManagementRepository`.
   Future<Result<void>> revokeFounderInvite(String code);
 }
 

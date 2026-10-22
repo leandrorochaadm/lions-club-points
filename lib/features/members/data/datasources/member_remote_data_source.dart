@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 /// Contrato de acesso remoto à lista de associados.
 abstract interface class MemberRemoteDataSource {
-  // Transição: só o teste antigo usa; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   factory MemberRemoteDataSource(SupabaseClient client) = SupabaseMemberRemoteDataSource;
 
   Future<List<MemberModel>> list(String clubId);

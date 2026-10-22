@@ -54,7 +54,7 @@ class AcceptedInvite {
 /// `InviteAcceptancePlan`, envia com `claimInvite` (um batch) e, no parceiro,
 /// grava o mandato com `upsertTerm` e publica a página pública do ano (sem
 /// desfazer nada se falhar). Caminho legado (sem `invites`):
-/// `invitePreview` + `acceptInvite(draft)`; sai no passo 27.
+/// `invitePreview` + `acceptInvite(draft)`.
 ///
 /// **Sem desfazer, e isto é a decisão central.** Se o passo 4 falhar, a conta
 /// do passo 3 fica. Não é resíduo: é uma conta legítima, com senha conhecida

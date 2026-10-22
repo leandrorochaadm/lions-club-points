@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 /// O servidor confere só o clube, o clube ativo e a relação do mesmo clube.
 /// Ano encerrado, teto de tipos e nomes ficam no domain.
 abstract interface class ActivityRemoteDataSource {
-  // Transição: só o teste antigo usa; sai no passo 27.
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
   factory ActivityRemoteDataSource(SupabaseClient client) = SupabaseActivityRemoteDataSource;
 
   /// Tipos do clube, por nome. [onlyOffered] deixa de fora os arquivados.

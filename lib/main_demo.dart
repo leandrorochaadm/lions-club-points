@@ -21,7 +21,7 @@ import 'package:pocketbase/pocketbase.dart' show PocketBase;
 // Nenhum pedido chega a sair, porque todos os repositórios estão sobrescritos.
 const String _offlineUrl = 'http://demo.invalid';
 
-/// Entrypoint de **demonstração**: o app inteiro, sem Supabase.
+/// Entrypoint de **demonstração**: o app inteiro, sem servidor.
 ///
 /// ```bash
 /// fvm flutter run -d chrome -t lib/main_demo.dart

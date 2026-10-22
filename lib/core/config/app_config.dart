@@ -2,20 +2,15 @@
 ///
 /// ```bash
 /// fvm flutter run -d chrome \
-///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-///   --dart-define=SUPABASE_ANON_KEY=... \
 ///   --dart-define=POCKETBASE_URL=http://127.0.0.1:8090 \
 ///   --dart-define=PUBLIC_HOST=https://lions-pontos.tektonsoftwares.workers.dev
 /// ```
 ///
-/// A chave anônima do Supabase é pública por natureza — quem protege os dados
-/// é a RLS no banco, não o segredo da chave.
+/// O endereço do PocketBase é público por natureza — quem protege os dados são
+/// as API Rules no servidor.
 abstract final class AppConfig {
-  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-  );
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+  static const String supabaseUrl = '';
 
   /// Endereço do servidor PocketBase, com esquema (`http://127.0.0.1:8090`
   /// local, via `tool/pb.sh serve`).
@@ -35,9 +30,8 @@ abstract final class AppConfig {
     defaultValue: 'https://lions-pontos.tektonsoftwares.workers.dev',
   );
 
-  /// `true` quando as chaves do Supabase e o endereço do PocketBase foram
-  /// informados (transição até o passo 27 da migração).
-  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty && pocketBaseUrl.isNotEmpty;
+  /// `true` quando o endereço do PocketBase foi informado.
+  static bool get isConfigured => pocketBaseUrl.isNotEmpty;
 
   /// Versão do `pubspec.yaml`, **com o número do build** — `1.0.0+1`.
   ///

@@ -7,7 +7,7 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 /// Extrato logado de um associado.
 ///
 /// Com [ComputeScores], calcula no domain. Sem ele, vale o caminho legado
-/// (`RankingRepository.statement`), que existe só até o passo 27.
+/// (`RankingRepository.statement`), que é legado da migração.
 class GetMemberStatement {
   const GetMemberStatement(this._ranking, {ComputeScores? compute}) : _compute = compute;
 

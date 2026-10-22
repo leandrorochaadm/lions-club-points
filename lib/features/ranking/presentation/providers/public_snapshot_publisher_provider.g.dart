@@ -24,12 +24,7 @@ final publicSnapshotPublisherProvider = PublicSnapshotPublisherProvider._();
 /// `ranking_providers.dart` sem fechar o ciclo ranking → activities → members.
 
 final class PublicSnapshotPublisherProvider
-    extends
-        $FunctionalProvider<
-          PublicSnapshotPublisher?,
-          PublicSnapshotPublisher?,
-          PublicSnapshotPublisher?
-        >
+    extends $FunctionalProvider<PublicSnapshotPublisher?, PublicSnapshotPublisher?, PublicSnapshotPublisher?>
     with $Provider<PublicSnapshotPublisher?> {
   /// Porta de publicação do snapshot público, nula por padrão.
   ///
@@ -70,8 +65,7 @@ final class PublicSnapshotPublisherProvider
   }
 }
 
-String _$publicSnapshotPublisherHash() =>
-    r'1e91c9e54ad3deea8107a00bfc17472f2d93806f';
+String _$publicSnapshotPublisherHash() => r'1e91c9e54ad3deea8107a00bfc17472f2d93806f';
 
 /// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
 ///
@@ -85,12 +79,7 @@ final publicSnapshotEnsurerProvider = PublicSnapshotEnsurerProvider._();
 /// Nula nos testes e no demo; o `main()` liga a publicação real com override.
 
 final class PublicSnapshotEnsurerProvider
-    extends
-        $FunctionalProvider<
-          PublicSnapshotEnsurer?,
-          PublicSnapshotEnsurer?,
-          PublicSnapshotEnsurer?
-        >
+    extends $FunctionalProvider<PublicSnapshotEnsurer?, PublicSnapshotEnsurer?, PublicSnapshotEnsurer?>
     with $Provider<PublicSnapshotEnsurer?> {
   /// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
   ///
@@ -129,5 +118,4 @@ final class PublicSnapshotEnsurerProvider
   }
 }
 
-String _$publicSnapshotEnsurerHash() =>
-    r'bfdcdac8a09b8b09720dfca11c8d7644b2bc51e6';
+String _$publicSnapshotEnsurerHash() => r'bfdcdac8a09b8b09720dfca11c8d7644b2bc51e6';

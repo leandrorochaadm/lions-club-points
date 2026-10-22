@@ -8,7 +8,7 @@ part 'member_model.g.dart';
 /// Registro de `member`.
 ///
 /// `fromJson`, `toJson` e `toInsertJson` (`club_id`) são o formato do banco
-/// antigo e saem no passo 27; o PocketBase entra por `fromRecord`.
+/// antigo, legado da migração; o PocketBase entra por `fromRecord`.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class MemberModel {
   const MemberModel({

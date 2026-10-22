@@ -3,8 +3,7 @@ import 'package:lions_club_points/features/activities/data/datasources/activity_
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Legado da migração: mantido para o teste antigo, apagado no passo 27.
-/// Nada em produção usa esta classe.
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
 class SupabaseActivityRemoteDataSource with RemoteDataSource implements ActivityRemoteDataSource {
   const SupabaseActivityRemoteDataSource(this._client);
 
@@ -244,8 +243,7 @@ class SupabaseActivityRemoteDataSource with RemoteDataSource implements Activity
   });
 
   @override
-  Future<List<AttendanceModel>> attendancesOfYear(String clubId, int year) =>
-      throw UnsupportedError('PocketBase only; removed in step 27');
+  Future<List<AttendanceModel>> attendancesOfYear(String clubId, int year) => throw UnsupportedError('PocketBase only');
 
   // ── Causas globais ────────────────────────────────────────────────────────
 

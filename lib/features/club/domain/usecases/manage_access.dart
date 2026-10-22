@@ -24,8 +24,8 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 ///
 /// Dois caminhos: com [AccessManagementRepository] decide tudo aqui e chama as
 /// primitivas do PocketBase; sem ele (demo e espiões de teste) repassa aos
-/// métodos de [ClubAccessRepository], sem ler sessão nem relógio. O legado sai
-/// no passo 27.
+/// métodos de [ClubAccessRepository], sem ler sessão nem relógio. O legado é
+/// da migração.
 class ManageAccess {
   ManageAccess(
     this._repository,

@@ -42,7 +42,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 /// tipos padrão, mandato do fundador e convite do parceiro) e o envia. Se o
 /// código do convite sorteado já existir, monta o plano de novo, até
 /// [InviteCode.maxGenerationAttempts] vezes. Sem `invites`, segue o caminho
-/// legado (`register`); sai no passo 27.
+/// legado (`register`).
 class RegisterClub {
   const RegisterClub(
     this._repository,

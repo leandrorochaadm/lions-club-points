@@ -23,8 +23,8 @@ import 'package:pocketbase/pocketbase.dart';
 /// o primeiro clube de todos. A busca de gravação (`hasPublicYear` e o
 /// "atualiza ou cria") vai **sem** slug: filtra pelo clube do dirigente.
 ///
-/// As leituras legadas de ranking e extrato público seguem pelo Supabase até o
-/// passo 27.
+/// As leituras legadas de ranking e extrato público ficam no legado, que em
+/// produção lança erro.
 class PocketBaseRankingRemoteDataSource with RemoteDataSource implements RankingRemoteDataSource {
   const PocketBaseRankingRemoteDataSource(this._client, {required RankingRemoteDataSource Function() legacy})
     : _legacy = legacy;
@@ -194,16 +194,16 @@ class PocketBaseRankingRemoteDataSource with RemoteDataSource implements Ranking
 
   @override
   Future<List<MemberScoreModel>> scores(String clubId, int year) => run(
-    () async => throw UnsupportedError('Logged ranking is computed in the domain; removed in step 27'),
+    () async => throw UnsupportedError('Logged ranking is computed in the domain'),
   );
 
   @override
   Future<List<StatementEntryModel>> statement(String memberId, int year) => run(
-    () async => throw UnsupportedError('Logged ranking is computed in the domain; removed in step 27'),
+    () async => throw UnsupportedError('Logged ranking is computed in the domain'),
   );
 
   @override
   Future<String> memberName(String memberId) => run(
-    () async => throw UnsupportedError('Logged ranking is computed in the domain; removed in step 27'),
+    () async => throw UnsupportedError('Logged ranking is computed in the domain'),
   );
 }
