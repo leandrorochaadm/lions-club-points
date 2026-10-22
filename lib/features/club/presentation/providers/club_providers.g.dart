@@ -398,7 +398,7 @@ final class ManageAccessProvider
   }
 }
 
-String _$manageAccessHash() => r'b2be409fd0b9d29ff1def30ab3715bd19d9d99e6';
+String _$manageAccessHash() => r'6515d309071bd59c23779b1a03480a99719cb3c6';
 
 @ProviderFor(acceptInvite)
 final acceptInviteProvider = AcceptInviteProvider._();
@@ -439,7 +439,7 @@ final class AcceptInviteProvider
   }
 }
 
-String _$acceptInviteHash() => r'127255b1ead7749f83ea5481819ac7d73903677e';
+String _$acceptInviteHash() => r'9cc124cc114799a55d9ff74ee9f00d81c008240b';
 
 @ProviderFor(getInvitePreview)
 final getInvitePreviewProvider = GetInvitePreviewProvider._();
@@ -668,7 +668,7 @@ final class CloseYearProvider
   }
 }
 
-String _$closeYearHash() => r'5357565fd613ad0683d60952ab1ab90b2a5d6c31';
+String _$closeYearHash() => r'feb4ecae666ef32455d875c4b64ebc60c68afcde';
 
 /// Clube da sessão. Todo o trecho logado depende dele.
 

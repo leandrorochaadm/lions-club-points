@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
@@ -51,7 +52,8 @@ class AcceptedInvite {
 /// Caminho novo (com `InviteRepository`): `inviteByCode` + `InvitePreview.from`;
 /// depois do `signUp`, confere `hasAccess` e o fundador pendente, monta o
 /// `InviteAcceptancePlan`, envia com `claimInvite` (um batch) e, no parceiro,
-/// grava o mandato com `upsertTerm`. Caminho legado (sem `invites`):
+/// grava o mandato com `upsertTerm` e publica a página pública do ano (sem
+/// desfazer nada se falhar). Caminho legado (sem `invites`):
 /// `invitePreview` + `acceptInvite(draft)`; sai no passo 27.
 ///
 /// **Sem desfazer, e isto é a decisão central.** Se o passo 4 falhar, a conta
@@ -67,10 +69,12 @@ class AcceptInvite {
     String? Function()? currentUserId,
     DateTime Function()? now,
     String Function()? newId,
+    PublicSnapshotPublisher? publisher,
   }) : _invites = invites,
        _currentUserId = currentUserId,
        _now = now,
        _newId = newId,
+       _publisher = publisher,
        assert(invites == null || (currentUserId != null && now != null && newId != null));
 
   final ClubRepository _repository;
@@ -79,6 +83,7 @@ class AcceptInvite {
   final String? Function()? _currentUserId;
   final DateTime Function()? _now;
   final String Function()? _newId;
+  final PublicSnapshotPublisher? _publisher;
 
   Future<Result<AcceptedInvite>> call(InviteSignUp draft) {
     final invites = _invites;
@@ -157,7 +162,15 @@ class AcceptInvite {
 
     // O mandato fica fora do batch (a chave única pode já existir). Se falhar,
     // o acesso já tira a pessoa do ranking do ano corrente; o erro é ignorado.
-    if (plan.term case final term?) await invites.upsertTerm(term);
+    if (plan.term case final term?) {
+      await invites.upsertTerm(term);
+      await PublicSnapshotRefresh.runForClub(
+        _publisher,
+        loadClub: _repository.currentClub,
+        clubId: invite.clubId!,
+        years: [term.year],
+      );
+    }
 
     return Result<AcceptedInvite>.success(AcceptedInvite(needsClub: preview.needsClub));
   }

@@ -10,7 +10,7 @@ import 'package:lions_club_points/features/ranking/domain/repositories/ranking_r
 import 'package:lions_club_points/features/ranking/domain/usecases/compute_scores.dart';
 
 /// Monta e grava a cópia pronta da página pública de um clube num ano.
-class PublishPublicSnapshot implements PublicSnapshotPublisher {
+class PublishPublicSnapshot implements PublicSnapshotPublisher, PublicSnapshotEnsurer {
   const PublishPublicSnapshot({
     required PublicSnapshotRepository snapshots,
     required ComputeScores compute,
@@ -91,6 +91,7 @@ class PublishPublicSnapshot implements PublicSnapshotPublisher {
   /// Quem chama (passos 22–23) ignora o `Failed`: a publicação não desfaz a
   /// escrita de origem, e o inesperado já chega ao Sentry pelo
   /// `RemoteDataSource.run`.
+  @override
   Future<Result<void>> ensure(Club club, LionsYear year) async {
     switch (await _snapshots.hasPublicYear(club.id, year)) {
       case Failed(:final failure):

@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/public_snapshot.dart';
@@ -34,6 +35,10 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 /// `public_year` e o item 3 de `public_club.years`: a cópia pronta publicada
 /// pelo dirigente.
 ///
+/// Com `ensurer`, `byClub` também garante a página pública do ano: lê o clube
+/// da sessão e publica só se ainda não houver cópia (clubes migrados). Roda em
+/// paralelo com a composição, e a falha dele nunca muda o ranking.
+///
 /// Ordem, posição e empate continuam em `Ranking.from` — este caso de uso
 /// junta os dados, não decide o ranking.
 ///
@@ -41,22 +46,39 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 /// estado do ano não dá para dizer se o que está na tela é resultado oficial,
 /// e mostrar a lista sem essa informação seria pior do que mostrar o erro.
 class GetClubRanking {
-  const GetClubRanking(this._ranking, this._club, {ComputeScores? compute, PublicSnapshotRepository? snapshots})
-    : _compute = compute,
-      _snapshots = snapshots;
+  const GetClubRanking(
+    this._ranking,
+    this._club, {
+    ComputeScores? compute,
+    PublicSnapshotRepository? snapshots,
+    PublicSnapshotEnsurer? ensurer,
+  }) : _compute = compute,
+       _snapshots = snapshots,
+       _ensurer = ensurer;
 
   final RankingRepository _ranking;
   final ClubRepository _club;
   final ComputeScores? _compute;
   final PublicSnapshotRepository? _snapshots;
+  final PublicSnapshotEnsurer? _ensurer;
 
   /// Ranking do clube da sessão.
-  Future<Result<Ranking>> byClub(String clubId, LionsYear year) => _compose(
-    year: year,
-    scores: () => _compute?.scores(clubId, year) ?? _ranking.scores(clubId, year),
-    status: () => _club.yearStatus(clubId, year),
-    years: () => _club.yearsWithActivity(clubId),
-  );
+  Future<Result<Ranking>> byClub(String clubId, LionsYear year) async {
+    final ensured = PublicSnapshotRefresh.ensure(
+      _ensurer,
+      loadClub: _club.currentClub,
+      clubId: clubId,
+      year: year,
+    );
+    final ranking = await _compose(
+      year: year,
+      scores: () => _compute?.scores(clubId, year) ?? _ranking.scores(clubId, year),
+      status: () => _club.yearStatus(clubId, year),
+      years: () => _club.yearsWithActivity(clubId),
+    );
+    await ensured;
+    return ranking;
+  }
 
   /// Ranking pelo endereço público, sem login. Muda a origem das três
   /// leituras — o servidor decide o que responde a quem —, nunca a montagem.

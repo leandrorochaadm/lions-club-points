@@ -12,6 +12,11 @@ abstract interface class PublicSnapshotPublisher {
   Future<Result<void>> call(Club club, LionsYear year);
 }
 
+/// Garante que o ano tenha cópia publicada, publicando só se ainda não houver.
+abstract interface class PublicSnapshotEnsurer {
+  Future<Result<void>> ensure(Club club, LionsYear year);
+}
+
 /// Publica depois de uma escrita sem nunca desfazê-la nem reprová-la.
 abstract final class PublicSnapshotRefresh {
   /// Publica cada ano, um por vez, na ordem recebida e sem repetir.
@@ -36,6 +41,56 @@ abstract final class PublicSnapshotRefresh {
       } catch (error, stack) {
         reportUnexpected?.call(error, stack);
       }
+    }
+  }
+
+  /// Como [run], para quem só tem o id do clube na assinatura (que não pode
+  /// mudar). O clube só é lido quando há publicador.
+  ///
+  /// Falha na leitura ou clube de outro id (a sessão está em outro clube): não
+  /// publica. Exceção na leitura vai para `reportUnexpected`, sem relançar.
+  static Future<void> runForClub(
+    PublicSnapshotPublisher? publisher, {
+    required Future<Result<Club>> Function() loadClub,
+    required String clubId,
+    required Iterable<LionsYear> years,
+  }) async {
+    if (publisher == null) return;
+    final Club club;
+    try {
+      switch (await loadClub()) {
+        case Failed():
+          return;
+        case Success(:final value):
+          if (value.id != clubId) return;
+          club = value;
+      }
+    } catch (error, stack) {
+      reportUnexpected?.call(error, stack);
+      return;
+    }
+    await run(publisher, club: club, years: years);
+  }
+
+  /// Como [runForClub], mas chama [PublicSnapshotEnsurer.ensure]. `Failed` é
+  /// ignorado e exceção vai para `reportUnexpected`; nunca relança.
+  static Future<void> ensure(
+    PublicSnapshotEnsurer? ensurer, {
+    required Future<Result<Club>> Function() loadClub,
+    required String clubId,
+    required LionsYear year,
+  }) async {
+    if (ensurer == null) return;
+    try {
+      switch (await loadClub()) {
+        case Failed():
+          return;
+        case Success(:final value):
+          if (value.id != clubId) return;
+          await ensurer.ensure(value, year);
+      }
+    } catch (error, stack) {
+      reportUnexpected?.call(error, stack);
     }
   }
 }

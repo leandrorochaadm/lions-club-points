@@ -16,6 +16,7 @@ import 'package:lions_club_points/features/ranking/domain/usecases/compute_score
 import 'package:lions_club_points/features/ranking/domain/usecases/get_member_statement.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/get_public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/usecases/publish_public_snapshot.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ranking_providers.g.dart';
@@ -99,6 +100,7 @@ GetClubRanking getClubRanking(Ref ref) => GetClubRanking(
   ref.watch(clubRepositoryProvider),
   compute: ref.watch(computeScoresProvider),
   snapshots: ref.watch(publicSnapshotRepositoryProvider),
+  ensurer: ref.watch(publicSnapshotEnsurerProvider),
 );
 
 /// Ranking do clube logado.

@@ -10,3 +10,9 @@ part 'public_snapshot_publisher_provider.g.dart';
 /// `ranking_providers.dart` sem fechar o ciclo ranking → activities → members.
 @riverpod
 PublicSnapshotPublisher? publicSnapshotPublisher(Ref ref) => null;
+
+/// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
+///
+/// Nula nos testes e no demo; o `main()` liga a publicação real com override.
+@riverpod
+PublicSnapshotEnsurer? publicSnapshotEnsurer(Ref ref) => null;

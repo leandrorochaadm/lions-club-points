@@ -276,7 +276,7 @@ final class AdminActionsProvider
   }
 }
 
-String _$adminActionsHash() => r'fb361ef744b259337b906f58b3148bb8904cbd4d';
+String _$adminActionsHash() => r'46d72a04741640bab4e052252908aee2df8f3e08';
 
 @ProviderFor(buildFounderInviteMessage)
 final buildFounderInviteMessageProvider = BuildFounderInviteMessageProvider._();

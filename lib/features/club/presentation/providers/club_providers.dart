@@ -23,6 +23,7 @@ import 'package:lions_club_points/features/club/domain/usecases/get_founder_invi
 import 'package:lions_club_points/features/club/domain/usecases/get_invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/usecases/manage_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'club_providers.g.dart';
@@ -102,6 +103,8 @@ ManageAccess manageAccess(Ref ref) {
     Random.secure(),
     management: management,
     currentUserId: () => auth.currentUserId,
+    clubs: ref.watch(clubRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
   );
 }
 
@@ -120,6 +123,7 @@ AcceptInvite acceptInvite(Ref ref) {
     currentUserId: () => auth.currentUserId,
     now: () => now,
     newId: RecordId.generate,
+    publisher: ref.watch(publicSnapshotPublisherProvider),
   );
 }
 
@@ -144,7 +148,8 @@ BuildInviteMessage buildInviteMessage(Ref ref) => const BuildInviteMessage();
 BuildAccessMessage buildAccessMessage(Ref ref) => const BuildAccessMessage();
 
 @riverpod
-CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));
+CloseYear closeYear(Ref ref) =>
+    CloseYear(ref.watch(clubRepositoryProvider), publisher: ref.watch(publicSnapshotPublisherProvider));
 
 // ── Leitura ──────────────────────────────────────────────────────────────────
 

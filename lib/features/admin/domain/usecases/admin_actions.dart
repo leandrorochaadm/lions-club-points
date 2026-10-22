@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/invite_code.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 
 /// Ações do administrador sobre acessos e convites.
 ///
@@ -25,18 +26,25 @@ import 'package:lions_club_points/features/club/domain/invite_code.dart';
 /// primitivas do PocketBase; sem ele (fake das telas e demo) repassa aos
 /// métodos de [AdminRepository], sem ler relógio nem sorteio. O legado some no
 /// passo 27.
+///
+/// Restaurar e revogar acesso publicam a página pública do ano em andamento.
+/// O superuser publica por cima das regras do servidor; o clube vem do detalhe,
+/// porque a assinatura só tem o id.
 class AdminActions {
   const AdminActions(
     this._repository,
     this._now,
     this._random, {
     AdminManagementRepository? management,
-  }) : _management = management;
+    PublicSnapshotPublisher? publisher,
+  }) : _management = management,
+       _publisher = publisher;
 
   final AdminRepository _repository;
   final DateTime Function() _now;
   final Random _random;
   final AdminManagementRepository? _management;
+  final PublicSnapshotPublisher? _publisher;
 
   /// Aponta o cargo para outro associado e grava o mandato do ano corrente.
   Future<Result<void>> restoreAccess({
@@ -69,9 +77,19 @@ class AdminActions {
       for (final invite in (pending as Success<List<PartnerInvite>>).value)
         if (invite.role == role) invite.code,
     ];
-    if (codes.isEmpty) return const Result<void>.success(null);
-    return management.revokeInvites(codes, at: _now().toUtc());
+    final Result<void> result = codes.isEmpty
+        ? const Result<void>.success(null)
+        : await management.revokeInvites(codes, at: _now().toUtc());
+    if (result is Success<void>) await _publish(clubId);
+    return result;
   }
+
+  Future<void> _publish(String clubId) => PublicSnapshotRefresh.runForClub(
+    _publisher,
+    loadClub: () async => (await _repository.clubDetail(clubId)).map((d) => d.club),
+    clubId: clubId,
+    years: [LionsYear.fromDate(_now())],
+  );
 
   /// Tira o acesso do cargo e revoga os convites que serviriam de prova.
   Future<Result<void>> revokeAccess({required String clubId, required ClubRole role}) async {
@@ -86,7 +104,7 @@ class AdminActions {
     final claimed = await management.claimedInviteCodes(clubId: clubId, role: role);
     if (claimed case Failed(:final failure)) return Result<void>.failure(failure);
 
-    return management.removeAccess(
+    final removed = await management.removeAccess(
       slot,
       at: _now().toUtc(),
       alsoRevoke: [
@@ -94,6 +112,8 @@ class AdminActions {
           if (code != slot.inviteCode) code,
       ],
     );
+    if (removed is Success<void>) await _publish(clubId);
+    return removed;
   }
 
   /// Emite o convite de um cargo vago, revogando os pendentes do clube.

@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/admin/domain/repositories/admin_repos
 import 'package:lions_club_points/features/admin/domain/usecases/admin_actions.dart';
 import 'package:lions_club_points/features/admin/domain/usecases/build_founder_invite_message.dart';
 import 'package:lions_club_points/features/admin/domain/usecases/list_founder_invites.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'admin_providers.g.dart';
@@ -56,6 +57,7 @@ AdminActions adminActions(Ref ref) {
     () => now,
     Random.secure(),
     management: ref.watch(adminManagementRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
   );
 }
 

@@ -503,7 +503,7 @@ final class GetClubRankingProvider
   }
 }
 
-String _$getClubRankingHash() => r'7642daadf97992e50791e6cf7505ea91c3cd855e';
+String _$getClubRankingHash() => r'b5e635f75d11c4d296765691c4f4c1f7d56e3f25';
 
 /// Ranking do clube logado.
 ///

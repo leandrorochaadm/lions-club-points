@@ -72,3 +72,62 @@ final class PublicSnapshotPublisherProvider
 
 String _$publicSnapshotPublisherHash() =>
     r'1e91c9e54ad3deea8107a00bfc17472f2d93806f';
+
+/// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
+///
+/// Nula nos testes e no demo; o `main()` liga a publicação real com override.
+
+@ProviderFor(publicSnapshotEnsurer)
+final publicSnapshotEnsurerProvider = PublicSnapshotEnsurerProvider._();
+
+/// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
+///
+/// Nula nos testes e no demo; o `main()` liga a publicação real com override.
+
+final class PublicSnapshotEnsurerProvider
+    extends
+        $FunctionalProvider<
+          PublicSnapshotEnsurer?,
+          PublicSnapshotEnsurer?,
+          PublicSnapshotEnsurer?
+        >
+    with $Provider<PublicSnapshotEnsurer?> {
+  /// Porta do `ensure` do snapshot público, nula por padrão como a de publicar.
+  ///
+  /// Nula nos testes e no demo; o `main()` liga a publicação real com override.
+  PublicSnapshotEnsurerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'publicSnapshotEnsurerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$publicSnapshotEnsurerHash();
+
+  @$internal
+  @override
+  $ProviderElement<PublicSnapshotEnsurer?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PublicSnapshotEnsurer? create(Ref ref) {
+    return publicSnapshotEnsurer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PublicSnapshotEnsurer? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PublicSnapshotEnsurer?>(value),
+    );
+  }
+}
+
+String _$publicSnapshotEnsurerHash() =>
+    r'bfdcdac8a09b8b09720dfca11c8d7644b2bc51e6';

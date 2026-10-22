@@ -11,10 +11,12 @@ import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/invite_code.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 
 /// Gestão de acesso ao clube: convite do parceiro, redefinição de senha e
-/// troca de pessoa no cargo.
+/// troca de pessoa no cargo. A troca publica a página pública do ano, sem
+/// desfazer nada se a publicação falhar.
 ///
 /// **É caso de uso porque decide.** Só duas pessoas lançam; o convite é do
 /// cargo oposto ao de quem o emite; a senha volta a ser o login; a troca de
@@ -31,8 +33,12 @@ class ManageAccess {
     this._random, {
     AccessManagementRepository? management,
     String? Function()? currentUserId,
+    ClubRepository? clubs,
+    PublicSnapshotPublisher? publisher,
   }) : _management = management,
        _currentUserId = currentUserId,
+       _clubs = clubs,
+       _publisher = publisher,
        assert(management == null || currentUserId != null);
 
   final ClubAccessRepository _repository;
@@ -40,6 +46,8 @@ class ManageAccess {
   final Random _random;
   final AccessManagementRepository? _management;
   final String? Function()? _currentUserId;
+  final ClubRepository? _clubs;
+  final PublicSnapshotPublisher? _publisher;
 
   /// Emite o convite do cargo oposto ao de quem chama, revogando os pendentes.
   Future<Result<PartnerInvite>> issuePartnerInvite(Club club) async {
@@ -130,14 +138,20 @@ class ManageAccess {
     if (management == null || result is Failed<void>) return result;
 
     // O mandato é o que a troca muda: falha aqui é falha da transferência.
-    return management.upsertTerm(
-      Term(
-        clubId: access.clubId,
-        year: LionsYear.fromDate(_now()),
-        role: access.role,
-        memberId: memberId,
-      ),
+    final year = LionsYear.fromDate(_now());
+    final termResult = await management.upsertTerm(
+      Term(clubId: access.clubId, year: year, role: access.role, memberId: memberId),
     );
+    final clubs = _clubs;
+    if (termResult is Success<void> && clubs != null) {
+      await PublicSnapshotRefresh.runForClub(
+        _publisher,
+        loadClub: clubs.currentClub,
+        clubId: access.clubId,
+        years: [year],
+      );
+    }
+    return termResult;
   }
 
   Future<Result<_Caller>> _caller(Club club) async {

@@ -45,9 +45,10 @@ Future<void> main() async {
   final root = ProviderScope(
     overrides: [
       pocketBaseProvider.overrideWithValue(pocketBase),
-      // A porta nasce nula para os testes e o demo; é aqui que o app real passa
-      // a publicar o snapshot público.
+      // As portas (publicar e garantir) nascem nulas para os testes e o demo; é
+      // aqui que o app real passa a publicar o snapshot público.
       publicSnapshotPublisherProvider.overrideWith((ref) => ref.watch(publishPublicSnapshotProvider)),
+      publicSnapshotEnsurerProvider.overrideWith((ref) => ref.watch(publishPublicSnapshotProvider)),
     ],
     child: const LionsClubPointsApp(),
   );
