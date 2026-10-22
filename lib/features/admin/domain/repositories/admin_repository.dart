@@ -12,11 +12,8 @@ import 'package:lions_club_points/features/club/domain/entities/partner_invite.d
 /// para a plataforma, e o socorro a um clube que se trancou para fora. O
 /// administrador não administra o dia a dia de clube nenhum — quem lança
 /// presença, encerra ano e troca a diretoria é o próprio clube.
-///
-/// Toda ação daqui fica registrada no histórico por gatilho no banco.
 abstract class AdminRepository {
-  /// Os clubes da plataforma. Só o administrador enxerga mais de um: a política
-  /// de leitura de `club` limita todo o resto ao próprio.
+  /// Os clubes da plataforma. Só a sessão de superuser lê esta lista.
   Future<Result<List<AdminClub>>> listClubs();
 
   /// Tudo o que a tela de detalhe mostra, numa leitura só.
@@ -60,7 +57,8 @@ abstract class AdminRepository {
     required ClubRole role,
   });
 
-  /// Os convites de fundação já emitidos, pendentes primeiro.
+  /// Os convites de fundação já emitidos, sem ordem garantida; quem ordena para a
+  /// tela é `ListFounderInvites`.
   Future<Result<List<AdminInvite>>> listFounderInvites();
 
   /// Emite um convite de fundação, válido por trinta dias.

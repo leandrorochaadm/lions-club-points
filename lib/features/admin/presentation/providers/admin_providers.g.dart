@@ -77,7 +77,56 @@ final class AdminRemoteDataSourceProvider
 }
 
 String _$adminRemoteDataSourceHash() =>
-    r'a1b7d92c9def67945d7432aa49a54bf711aaaf96';
+    r'dafdc636d1731095ef65227e7bfa675f3b7f488e';
+
+@ProviderFor(legacyAdminRemoteDataSource)
+final legacyAdminRemoteDataSourceProvider =
+    LegacyAdminRemoteDataSourceProvider._();
+
+final class LegacyAdminRemoteDataSourceProvider
+    extends
+        $FunctionalProvider<
+          LegacyAdminRemoteDataSource,
+          LegacyAdminRemoteDataSource,
+          LegacyAdminRemoteDataSource
+        >
+    with $Provider<LegacyAdminRemoteDataSource> {
+  LegacyAdminRemoteDataSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'legacyAdminRemoteDataSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$legacyAdminRemoteDataSourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<LegacyAdminRemoteDataSource> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LegacyAdminRemoteDataSource create(Ref ref) {
+    return legacyAdminRemoteDataSource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LegacyAdminRemoteDataSource value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LegacyAdminRemoteDataSource>(value),
+    );
+  }
+}
+
+String _$legacyAdminRemoteDataSourceHash() =>
+    r'6078af34c2d988aa104e4e63074448a516d218df';
 
 @ProviderFor(adminRepository)
 final adminRepositoryProvider = AdminRepositoryProvider._();
@@ -119,7 +168,7 @@ final class AdminRepositoryProvider
   }
 }
 
-String _$adminRepositoryHash() => r'1d764dfeabece2a891c109968cfcaeea0b1bafa9';
+String _$adminRepositoryHash() => r'b282df53cec20916f9fb0bc487c92cf7049cacf8';
 
 @ProviderFor(buildFounderInviteMessage)
 final buildFounderInviteMessageProvider = BuildFounderInviteMessageProvider._();
@@ -213,14 +262,62 @@ final class AdminClubsProvider
 
 String _$adminClubsHash() => r'bc0212118b0f4f6eb85814f38c0a351edf706e8e';
 
-/// Os convites de fundação, pendentes primeiro — a ordem vem pronta do banco, e
-/// a tela não reordena nada.
+@ProviderFor(listFounderInvites)
+final listFounderInvitesProvider = ListFounderInvitesProvider._();
+
+final class ListFounderInvitesProvider
+    extends
+        $FunctionalProvider<
+          ListFounderInvites,
+          ListFounderInvites,
+          ListFounderInvites
+        >
+    with $Provider<ListFounderInvites> {
+  ListFounderInvitesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'listFounderInvitesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$listFounderInvitesHash();
+
+  @$internal
+  @override
+  $ProviderElement<ListFounderInvites> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ListFounderInvites create(Ref ref) {
+    return listFounderInvites(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ListFounderInvites value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ListFounderInvites>(value),
+    );
+  }
+}
+
+String _$listFounderInvitesHash() =>
+    r'49942b53efd1d862f246b43bc8d202658ad7e559';
+
+/// Os convites de fundação, pendentes primeiro — a ordem vem do
+/// `ListFounderInvites`, e a tela não reordena nada.
 
 @ProviderFor(adminInvites)
 final adminInvitesProvider = AdminInvitesProvider._();
 
-/// Os convites de fundação, pendentes primeiro — a ordem vem pronta do banco, e
-/// a tela não reordena nada.
+/// Os convites de fundação, pendentes primeiro — a ordem vem do
+/// `ListFounderInvites`, e a tela não reordena nada.
 
 final class AdminInvitesProvider
     extends
@@ -232,8 +329,8 @@ final class AdminInvitesProvider
     with
         $FutureModifier<List<AdminInvite>>,
         $FutureProvider<List<AdminInvite>> {
-  /// Os convites de fundação, pendentes primeiro — a ordem vem pronta do banco, e
-  /// a tela não reordena nada.
+  /// Os convites de fundação, pendentes primeiro — a ordem vem do
+  /// `ListFounderInvites`, e a tela não reordena nada.
   AdminInvitesProvider._()
     : super(
         from: null,
@@ -260,7 +357,7 @@ final class AdminInvitesProvider
   }
 }
 
-String _$adminInvitesHash() => r'6eb3de501df360730a19e7d07ad8bf4555597d77';
+String _$adminInvitesHash() => r'1c8a300259c5e4945a51facd7b6e61fe880c0c91';
 
 /// Tudo o que a tela de detalhe de um clube mostra.
 

@@ -32,8 +32,8 @@ class AdminPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clubs = ref.watch(adminClubsProvider);
 
-    // A recusa vem da RLS, que é quem de fato protege — aqui apenas não se
-    // revela que existe algo ali.
+    // A recusa vem da camada de dados (sessão que não é de superuser); quem
+    // protege os dados de cada clube são as API Rules.
     if (clubs.error is PermissionDenied || clubs.error is NotFound) {
       return const NotFoundPage();
     }
