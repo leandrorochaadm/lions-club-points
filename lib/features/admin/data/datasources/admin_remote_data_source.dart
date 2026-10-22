@@ -85,7 +85,7 @@ class AdminRemoteDataSource with RemoteDataSource {
   }) => run(() async {
     await _client.from('club_access').upsert({
       'club_id': clubId,
-      'role': role.value,
+      'role': role.apiValue,
       'member_id': memberId,
       'auth_user_id': authUserId,
       'created_by': _userId,
@@ -95,7 +95,7 @@ class AdminRemoteDataSource with RemoteDataSource {
   Future<void> revokeAccess({required String clubId, required ClubRole role}) => run(
     () => _client.rpc<void>(
       'admin_revoke_access',
-      params: {'p_club_id': clubId, 'p_role': role.value},
+      params: {'p_club_id': clubId, 'p_role': role.apiValue},
     ),
   );
 
@@ -105,7 +105,7 @@ class AdminRemoteDataSource with RemoteDataSource {
   }) => run(() async {
     final row = await _client.rpc<Map<String, dynamic>>(
       'admin_issue_partner_invite',
-      params: {'p_club_id': clubId, 'p_role': role.value},
+      params: {'p_club_id': clubId, 'p_role': role.apiValue},
     );
     return PartnerInviteModel.fromJson(row);
   });

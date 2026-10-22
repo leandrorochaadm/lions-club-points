@@ -32,8 +32,8 @@ class InvitePreviewModel {
 
   InvitePreview toEntity() => InvitePreview(
     status: InviteStatus.fromValue(status),
-    kind: InviteKind.fromValue(kind),
-    role: role == null ? null : ClubRole.fromValue(role!),
+    kind: kind == null ? InviteKind.whenMissing : InviteKind.fromApi(kind!),
+    role: role == null ? null : ClubRole.fromApi(role!),
     clubName: clubName,
     clubId: clubId,
   );
@@ -62,7 +62,7 @@ class PartnerInviteModel {
 
   PartnerInvite toEntity() => PartnerInvite(
     code: code,
-    role: ClubRole.fromValue(role),
+    role: ClubRole.fromApi(role),
     expiresAt: expiresAt,
     claimedAt: claimedAt,
   );

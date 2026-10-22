@@ -116,7 +116,7 @@ class AdminAccessModel {
   final String? identity;
 
   AdminAccess toEntity() => AdminAccess(
-    role: ClubRole.fromValue(role),
+    role: ClubRole.fromApi(role),
     memberId: memberId,
     memberName: memberName,
     authUserId: authUserId,

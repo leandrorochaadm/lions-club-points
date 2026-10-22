@@ -44,7 +44,7 @@ class ClubRepositoryImpl implements ClubRepository {
         firstName: name?.firstName ?? draft.fullName.trim(),
         lastName: name?.lastName ?? '',
         whatsApp: draft.login,
-        role: draft.role?.value,
+        role: draft.role?.apiValue,
       ),
       // Nome completo que já existe no clube. A mensagem pede a conferência do
       // nome **sem** dizer de quem é o que já está lá: confirmar o nome do
@@ -179,7 +179,7 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
 
   @override
   Future<Result<String>> resetAccess(ClubRole role) => guard(
-    () => _remote.resetAccess(role.value),
+    () => _remote.resetAccess(role.apiValue),
     notFoundLabel: 'esse acesso',
   );
 
@@ -188,7 +188,7 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
     return ClubAccess(
       id: row['id'] as String,
       clubId: row['club_id'] as String,
-      role: ClubRole.fromValue(row['role'] as String),
+      role: ClubRole.fromApi(row['role'] as String),
       memberId: row['member_id'] as String,
       memberName: member == null ? '' : '${member['first_name']} ${member['last_name']}',
       authUserId: row['auth_user_id'] as String,

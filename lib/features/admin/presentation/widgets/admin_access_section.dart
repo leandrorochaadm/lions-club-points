@@ -90,13 +90,13 @@ class AdminAccessSection extends ConsumerWidget {
                     // vezes, e emitir outro é a exceção.
                     if (pending != null)
                       OutlinedButton.icon(
-                        key: AdminKeys.copyPartnerButton(role.value),
+                        key: AdminKeys.copyPartnerButton(role.name),
                         onPressed: () => _copyInvite(context, pending),
                         icon: const Icon(Icons.copy),
                         label: const Text(S.copyInvite),
                       ),
                     OutlinedButton(
-                      key: AdminKeys.issuePartnerButton(role.value),
+                      key: AdminKeys.issuePartnerButton(role.name),
                       onPressed: () => _issueInvite(context, ref),
                       child: Text(_hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner),
                     ),
@@ -114,7 +114,7 @@ class AdminAccessSection extends ConsumerWidget {
       children: [
         SectionHeader(role.label.toUpperCase()),
         ListTile(
-          key: AdminKeys.accessTile(role.value),
+          key: AdminKeys.accessTile(role.name),
           contentPadding: const EdgeInsets.only(
             left: AppTheme.screenPadding,
             right: AppTheme.space4,
@@ -122,17 +122,17 @@ class AdminAccessSection extends ConsumerWidget {
           title: Text(access.memberName, style: theme.textTheme.bodyLarge),
           subtitle: access.identity == null ? null : Text(access.identity!, style: theme.textTheme.bodySmall),
           trailing: PopupMenuButton<String>(
-            key: AdminKeys.accessMenu(role.value),
+            key: AdminKeys.accessMenu(role.name),
             onSelected: (value) =>
                 value == 'restore' ? _restoreAccess(context, ref, access) : _revokeAccess(context, ref, access),
             itemBuilder: (context) => [
               PopupMenuItem(
-                key: AdminKeys.restoreAccessOption(role.value),
+                key: AdminKeys.restoreAccessOption(role.name),
                 value: 'restore',
                 child: const Text(S.restoreAccess),
               ),
               PopupMenuItem(
-                key: AdminKeys.revokeAccessOption(role.value),
+                key: AdminKeys.revokeAccessOption(role.name),
                 value: 'revoke',
                 child: const Text(S.revokeAccess),
               ),
