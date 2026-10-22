@@ -14,6 +14,8 @@ import 'package:lions_club_points/features/activities/domain/usecases/get_activi
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/update_activity_type.dart';
+import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -48,7 +50,11 @@ CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(a
 RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
 
 @riverpod
-SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));
+SaveActivity saveActivity(Ref ref) =>
+    SaveActivity(ref.watch(activityRepositoryProvider), clubs: ref.watch(clubRepositoryProvider));
+
+@riverpod
+UpdateActivityType updateActivityType(Ref ref) => UpdateActivityType(ref.watch(activityTypeRepositoryProvider));
 
 @riverpod
 StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(

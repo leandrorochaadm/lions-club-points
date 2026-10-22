@@ -1,6 +1,7 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -309,7 +310,7 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
       (type) => type.name.toLowerCase() == name.toLowerCase(),
     )) {
       return _fail(
-        const Duplicate('Já existe um tipo com este nome.', field: 'name'),
+        const Duplicate(S.activityTypeNameTaken, field: 'name'),
       );
     }
     // O teto, contando **apenas os oferecidos** — que é o invariante inteiro. Um

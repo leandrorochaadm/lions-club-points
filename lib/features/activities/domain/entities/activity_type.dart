@@ -41,9 +41,9 @@ abstract class ActivityType with _$ActivityType {
   /// participação carrega o catálogo inteiro num dropdown — sem teto, a tela
   /// mais usada do secretário vira uma rolagem infinita.
   ///
-  /// Conta só os oferecidos: arquivado não ocupa vaga. É o invariante que o
-  /// gatilho `activity_type_limit` guarda no banco, e que os quatro lugares
-  /// deste aplicativo precisam respeitar do mesmo jeito.
+  /// Conta só os oferecidos: arquivado não ocupa vaga. Só o domain garante este
+  /// invariante (o servidor não confere), e os quatro lugares deste aplicativo
+  /// precisam respeitá-lo do mesmo jeito.
   static const int maxOfferedPerClub = 20;
 
   /// Menor pontuação que um tipo — e uma participação — pode valer.
@@ -54,11 +54,14 @@ abstract class ActivityType with _$ActivityType {
   /// sem somar nada — o que muda o desempate do ranking em favor de quem lançou
   /// mais nadas. Negativo seria punição, e punir não está no regulamento do clube.
   ///
-  /// O banco garante o mesmo, por `check (points > 0)` e
-  /// `check (default_points > 0)`. A duplicação é a de sempre: o banco é o
-  /// guardião, isto é a expressão em Dart — e é ela que permite a recusa chegar
-  /// com o campo apontado, em vez de virar "confira os dados informados".
+  /// Só o domain garante esta regra: o servidor não confere a pontuação. É
+  /// também ele que permite a recusa chegar com o campo apontado.
   static const int minPoints = 1;
+
+  /// Tamanho máximo da descrição, já aparada.
+  ///
+  /// Conta caracteres (`runes`), como o `length()` do SQL antigo.
+  static const int maxDescriptionLength = 128;
 
   /// `true` quando [points] é pontuação válida. A tela **pergunta** isto em vez
   /// de comparar com zero por conta própria.

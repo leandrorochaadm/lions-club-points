@@ -1,8 +1,12 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
+import 'package:lions_club_points/features/club/domain/write_guard.dart';
 
 /// O que o formulário único envia num toque.
 ///
@@ -56,10 +60,17 @@ class ActivityDraft {
 /// A ordem não é escolha de estilo: a presença referencia a participação, e o id
 /// dela só existe depois da primeira gravação. Num caminho de criação, marcar
 /// antes é impossível.
+///
+/// Também trava a gravação em clube bloqueado e em ano encerrado (sem gatilhos
+/// no servidor, o domain é o guardião). Ao editar, o ano antigo também é
+/// conferido: isso fecha o furo do gatilho, que só via a data nova e deixava
+/// tirar uma participação de um ano encerrado. Sem [clubs] não há trava; só os
+/// testes antigos constroem assim, e o provider de produção sempre o passa.
 class SaveActivity {
-  const SaveActivity(this._repository);
+  const SaveActivity(this._repository, {ClubRepository? clubs}) : _clubs = clubs;
 
   final ActivityRepository _repository;
+  final ClubRepository? _clubs;
 
   /// Devolve o id da participação salva — o formulário precisa dele para navegar
   /// para a edição depois de criar.
@@ -72,6 +83,9 @@ class SaveActivity {
         ValidationFailure(S.pointsMustBePositive, field: 'points'),
       );
     }
+
+    final refusal = await _checkWriteGuard(draft);
+    if (refusal != null) return Result<String>.failure(refusal);
 
     final saved = draft.id == null
         ? await _repository.create(
@@ -97,6 +111,41 @@ class SaveActivity {
       Failed(:final failure) => Result<String>.failure(failure),
       Success(:final value) => _saveAttendance(draft, value.id),
     };
+  }
+
+  /// Falha que impede a gravação, ou `null` quando pode gravar.
+  Future<Failure?> _checkWriteGuard(ActivityDraft draft) async {
+    final clubs = _clubs;
+    if (clubs == null) return null;
+
+    final clubResult = await clubs.currentClub();
+    if (clubResult case Failed(:final failure)) return failure;
+    final club = (clubResult as Success<Club>).value;
+    final blocked = WriteGuard.check(club: club);
+    if (blocked != null) return blocked;
+
+    final years = <LionsYear>[LionsYear.fromDate(draft.date)];
+    if (draft.id != null) {
+      final old = await _repository.byId(draft.id!);
+      switch (old) {
+        case Failed(:final failure):
+          return failure;
+        case Success(:final value):
+          if (!years.contains(value.lionsYear)) years.add(value.lionsYear);
+      }
+    }
+
+    for (final year in years) {
+      final statusResult = await clubs.yearStatus(draft.clubId, year);
+      switch (statusResult) {
+        case Failed(:final failure):
+          return failure;
+        case Success(:final value):
+          final closed = WriteGuard.check(club: club, status: value);
+          if (closed != null) return YearClosed(year.label);
+      }
+    }
+    return null;
   }
 
   Future<Result<String>> _saveAttendance(ActivityDraft draft, String id) async {

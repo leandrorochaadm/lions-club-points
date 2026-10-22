@@ -13,12 +13,7 @@ part of 'activity_providers.dart';
 final activityRemoteDataSourceProvider = ActivityRemoteDataSourceProvider._();
 
 final class ActivityRemoteDataSourceProvider
-    extends
-        $FunctionalProvider<
-          ActivityRemoteDataSource,
-          ActivityRemoteDataSource,
-          ActivityRemoteDataSource
-        >
+    extends $FunctionalProvider<ActivityRemoteDataSource, ActivityRemoteDataSource, ActivityRemoteDataSource>
     with $Provider<ActivityRemoteDataSource> {
   ActivityRemoteDataSourceProvider._()
     : super(
@@ -54,19 +49,13 @@ final class ActivityRemoteDataSourceProvider
   }
 }
 
-String _$activityRemoteDataSourceHash() =>
-    r'396ed1c2bcd27a9584223925107803bf8f859fd8';
+String _$activityRemoteDataSourceHash() => r'396ed1c2bcd27a9584223925107803bf8f859fd8';
 
 @ProviderFor(attendanceRepository)
 final attendanceRepositoryProvider = AttendanceRepositoryProvider._();
 
 final class AttendanceRepositoryProvider
-    extends
-        $FunctionalProvider<
-          AttendanceRepository,
-          AttendanceRepository,
-          AttendanceRepository
-        >
+    extends $FunctionalProvider<AttendanceRepository, AttendanceRepository, AttendanceRepository>
     with $Provider<AttendanceRepository> {
   AttendanceRepositoryProvider._()
     : super(
@@ -102,19 +91,13 @@ final class AttendanceRepositoryProvider
   }
 }
 
-String _$attendanceRepositoryHash() =>
-    r'd32f9b607ae977f4849cc0ce2048a5fd7d783840';
+String _$attendanceRepositoryHash() => r'd32f9b607ae977f4849cc0ce2048a5fd7d783840';
 
 @ProviderFor(activityTypeRepository)
 final activityTypeRepositoryProvider = ActivityTypeRepositoryProvider._();
 
 final class ActivityTypeRepositoryProvider
-    extends
-        $FunctionalProvider<
-          ActivityTypeRepository,
-          ActivityTypeRepository,
-          ActivityTypeRepository
-        >
+    extends $FunctionalProvider<ActivityTypeRepository, ActivityTypeRepository, ActivityTypeRepository>
     with $Provider<ActivityTypeRepository> {
   ActivityTypeRepositoryProvider._()
     : super(
@@ -150,19 +133,13 @@ final class ActivityTypeRepositoryProvider
   }
 }
 
-String _$activityTypeRepositoryHash() =>
-    r'8be2fa07f701e6b0f29a27785ed3b7f66140e2f1';
+String _$activityTypeRepositoryHash() => r'8be2fa07f701e6b0f29a27785ed3b7f66140e2f1';
 
 @ProviderFor(activityRepository)
 final activityRepositoryProvider = ActivityRepositoryProvider._();
 
 final class ActivityRepositoryProvider
-    extends
-        $FunctionalProvider<
-          ActivityRepository,
-          ActivityRepository,
-          ActivityRepository
-        >
+    extends $FunctionalProvider<ActivityRepository, ActivityRepository, ActivityRepository>
     with $Provider<ActivityRepository> {
   ActivityRepositoryProvider._()
     : super(
@@ -198,19 +175,13 @@ final class ActivityRepositoryProvider
   }
 }
 
-String _$activityRepositoryHash() =>
-    r'aeb7d34f4369daceec754e13517b0dc84e9fd2ab';
+String _$activityRepositoryHash() => r'aeb7d34f4369daceec754e13517b0dc84e9fd2ab';
 
 @ProviderFor(globalCauseRepository)
 final globalCauseRepositoryProvider = GlobalCauseRepositoryProvider._();
 
 final class GlobalCauseRepositoryProvider
-    extends
-        $FunctionalProvider<
-          GlobalCauseRepository,
-          GlobalCauseRepository,
-          GlobalCauseRepository
-        >
+    extends $FunctionalProvider<GlobalCauseRepository, GlobalCauseRepository, GlobalCauseRepository>
     with $Provider<GlobalCauseRepository> {
   GlobalCauseRepositoryProvider._()
     : super(
@@ -246,19 +217,13 @@ final class GlobalCauseRepositoryProvider
   }
 }
 
-String _$globalCauseRepositoryHash() =>
-    r'b85b630a7b11fbaa7abce4a0e00199e20c6be66a';
+String _$globalCauseRepositoryHash() => r'b85b630a7b11fbaa7abce4a0e00199e20c6be66a';
 
 @ProviderFor(createActivityType)
 final createActivityTypeProvider = CreateActivityTypeProvider._();
 
 final class CreateActivityTypeProvider
-    extends
-        $FunctionalProvider<
-          CreateActivityType,
-          CreateActivityType,
-          CreateActivityType
-        >
+    extends $FunctionalProvider<CreateActivityType, CreateActivityType, CreateActivityType>
     with $Provider<CreateActivityType> {
   CreateActivityTypeProvider._()
     : super(
@@ -294,19 +259,13 @@ final class CreateActivityTypeProvider
   }
 }
 
-String _$createActivityTypeHash() =>
-    r'6cc647ea9d7b895c425293d072e8688cea85276f';
+String _$createActivityTypeHash() => r'6cc647ea9d7b895c425293d072e8688cea85276f';
 
 @ProviderFor(restoreActivityType)
 final restoreActivityTypeProvider = RestoreActivityTypeProvider._();
 
 final class RestoreActivityTypeProvider
-    extends
-        $FunctionalProvider<
-          RestoreActivityType,
-          RestoreActivityType,
-          RestoreActivityType
-        >
+    extends $FunctionalProvider<RestoreActivityType, RestoreActivityType, RestoreActivityType>
     with $Provider<RestoreActivityType> {
   RestoreActivityTypeProvider._()
     : super(
@@ -342,14 +301,12 @@ final class RestoreActivityTypeProvider
   }
 }
 
-String _$restoreActivityTypeHash() =>
-    r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
+String _$restoreActivityTypeHash() => r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
 
 @ProviderFor(saveActivity)
 final saveActivityProvider = SaveActivityProvider._();
 
-final class SaveActivityProvider
-    extends $FunctionalProvider<SaveActivity, SaveActivity, SaveActivity>
+final class SaveActivityProvider extends $FunctionalProvider<SaveActivity, SaveActivity, SaveActivity>
     with $Provider<SaveActivity> {
   SaveActivityProvider._()
     : super(
@@ -367,8 +324,7 @@ final class SaveActivityProvider
 
   @$internal
   @override
-  $ProviderElement<SaveActivity> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<SaveActivity> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   SaveActivity create(Ref ref) {
@@ -384,18 +340,55 @@ final class SaveActivityProvider
   }
 }
 
-String _$saveActivityHash() => r'326efac1171bf22e4149a83f7fcdea45766bc68c';
+String _$saveActivityHash() => r'e0168fb0ae4d01b0383c150647ae278c85e2cad0';
+
+@ProviderFor(updateActivityType)
+final updateActivityTypeProvider = UpdateActivityTypeProvider._();
+
+final class UpdateActivityTypeProvider
+    extends $FunctionalProvider<UpdateActivityType, UpdateActivityType, UpdateActivityType>
+    with $Provider<UpdateActivityType> {
+  UpdateActivityTypeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'updateActivityTypeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$updateActivityTypeHash();
+
+  @$internal
+  @override
+  $ProviderElement<UpdateActivityType> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  UpdateActivityType create(Ref ref) {
+    return updateActivityType(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(UpdateActivityType value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<UpdateActivityType>(value),
+    );
+  }
+}
+
+String _$updateActivityTypeHash() => r'3e2f21d119cc1d4bdb73076968d2aee3fc2d9978';
 
 @ProviderFor(startQuickMeeting)
 final startQuickMeetingProvider = StartQuickMeetingProvider._();
 
 final class StartQuickMeetingProvider
-    extends
-        $FunctionalProvider<
-          StartQuickMeeting,
-          StartQuickMeeting,
-          StartQuickMeeting
-        >
+    extends $FunctionalProvider<StartQuickMeeting, StartQuickMeeting, StartQuickMeeting>
     with $Provider<StartQuickMeeting> {
   StartQuickMeetingProvider._()
     : super(
@@ -436,8 +429,7 @@ String _$startQuickMeetingHash() => r'9162010e903d482ddce018e3b06ee6c4628f50af';
 @ProviderFor(cancelActivity)
 final cancelActivityProvider = CancelActivityProvider._();
 
-final class CancelActivityProvider
-    extends $FunctionalProvider<CancelActivity, CancelActivity, CancelActivity>
+final class CancelActivityProvider extends $FunctionalProvider<CancelActivity, CancelActivity, CancelActivity>
     with $Provider<CancelActivity> {
   CancelActivityProvider._()
     : super(
@@ -455,8 +447,7 @@ final class CancelActivityProvider
 
   @$internal
   @override
-  $ProviderElement<CancelActivity> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CancelActivity> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   CancelActivity create(Ref ref) {
@@ -482,15 +473,8 @@ final offeredActivityTypesProvider = OfferedActivityTypesFamily._();
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
 final class OfferedActivityTypesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<ActivityType>>,
-          List<ActivityType>,
-          FutureOr<List<ActivityType>>
-        >
-    with
-        $FutureModifier<List<ActivityType>>,
-        $FutureProvider<List<ActivityType>> {
+    extends $FunctionalProvider<AsyncValue<List<ActivityType>>, List<ActivityType>, FutureOr<List<ActivityType>>>
+    with $FutureModifier<List<ActivityType>>, $FutureProvider<List<ActivityType>> {
   /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
   OfferedActivityTypesProvider._({
     required OfferedActivityTypesFamily super.from,
@@ -536,8 +520,7 @@ final class OfferedActivityTypesProvider
   }
 }
 
-String _$offeredActivityTypesHash() =>
-    r'bca80f5d25780ab54a450e24386dc8c71230b31d';
+String _$offeredActivityTypesHash() => r'bca80f5d25780ab54a450e24386dc8c71230b31d';
 
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
@@ -554,8 +537,7 @@ final class OfferedActivityTypesFamily extends $Family
 
   /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 
-  OfferedActivityTypesProvider call(String clubId) =>
-      OfferedActivityTypesProvider._(argument: clubId, from: this);
+  OfferedActivityTypesProvider call(String clubId) => OfferedActivityTypesProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'offeredActivityTypesProvider';
@@ -571,15 +553,8 @@ final allActivityTypesProvider = AllActivityTypesFamily._();
 /// manutenção precisa mostrá-los.
 
 final class AllActivityTypesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<ActivityType>>,
-          List<ActivityType>,
-          FutureOr<List<ActivityType>>
-        >
-    with
-        $FutureModifier<List<ActivityType>>,
-        $FutureProvider<List<ActivityType>> {
+    extends $FunctionalProvider<AsyncValue<List<ActivityType>>, List<ActivityType>, FutureOr<List<ActivityType>>>
+    with $FutureModifier<List<ActivityType>>, $FutureProvider<List<ActivityType>> {
   /// Todos os tipos, inclusive os que deixaram de ser oferecidos — a tela de
   /// manutenção precisa mostrá-los.
   AllActivityTypesProvider._({
@@ -645,8 +620,7 @@ final class AllActivityTypesFamily extends $Family
   /// Todos os tipos, inclusive os que deixaram de ser oferecidos — a tela de
   /// manutenção precisa mostrá-los.
 
-  AllActivityTypesProvider call(String clubId) =>
-      AllActivityTypesProvider._(argument: clubId, from: this);
+  AllActivityTypesProvider call(String clubId) => AllActivityTypesProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'allActivityTypesProvider';
@@ -670,15 +644,8 @@ final globalCausesProvider = GlobalCausesProvider._();
 /// fala com ele direto, como o guia de convenções permite.
 
 final class GlobalCausesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<GlobalCause>>,
-          List<GlobalCause>,
-          FutureOr<List<GlobalCause>>
-        >
-    with
-        $FutureModifier<List<GlobalCause>>,
-        $FutureProvider<List<GlobalCause>> {
+    extends $FunctionalProvider<AsyncValue<List<GlobalCause>>, List<GlobalCause>, FutureOr<List<GlobalCause>>>
+    with $FutureModifier<List<GlobalCause>>, $FutureProvider<List<GlobalCause>> {
   /// As oito causas globais do Lions.
   ///
   /// `keepAlive` porque a lista é global e imutável na prática: recarregá-la a cada
@@ -717,12 +684,7 @@ String _$globalCausesHash() => r'701a47636cc93e969b944930deeae5ddc9458652';
 final clubActivitiesProvider = ClubActivitiesFamily._();
 
 final class ClubActivitiesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Activity>>,
-          List<Activity>,
-          FutureOr<List<Activity>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Activity>>, List<Activity>, FutureOr<List<Activity>>>
     with $FutureModifier<List<Activity>>, $FutureProvider<List<Activity>> {
   ClubActivitiesProvider._({
     required ClubActivitiesFamily super.from,
@@ -771,11 +733,7 @@ final class ClubActivitiesProvider
 String _$clubActivitiesHash() => r'db1247680a3da0c0dc8ffd8b98beaf5ff957aee1';
 
 final class ClubActivitiesFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<List<Activity>>,
-          (String, LionsYear)
-        > {
+    with $FunctionalFamilyOverride<FutureOr<List<Activity>>, (String, LionsYear)> {
   ClubActivitiesFamily._()
     : super(
         retry: null,
@@ -795,9 +753,7 @@ final class ClubActivitiesFamily extends $Family
 @ProviderFor(activityById)
 final activityByIdProvider = ActivityByIdFamily._();
 
-final class ActivityByIdProvider
-    extends
-        $FunctionalProvider<AsyncValue<Activity>, Activity, FutureOr<Activity>>
+final class ActivityByIdProvider extends $FunctionalProvider<AsyncValue<Activity>, Activity, FutureOr<Activity>>
     with $FutureModifier<Activity>, $FutureProvider<Activity> {
   ActivityByIdProvider._({
     required ActivityByIdFamily super.from,
@@ -822,8 +778,7 @@ final class ActivityByIdProvider
 
   @$internal
   @override
-  $FutureProviderElement<Activity> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Activity> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Activity> create(Ref ref) {
@@ -844,8 +799,7 @@ final class ActivityByIdProvider
 
 String _$activityByIdHash() => r'd73b433af155c2cea88b9767a38ad13d6d70324e';
 
-final class ActivityByIdFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Activity>, String> {
+final class ActivityByIdFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Activity>, String> {
   ActivityByIdFamily._()
     : super(
         retry: null,
@@ -855,8 +809,7 @@ final class ActivityByIdFamily extends $Family
         isAutoDispose: true,
       );
 
-  ActivityByIdProvider call(String activityId) =>
-      ActivityByIdProvider._(argument: activityId, from: this);
+  ActivityByIdProvider call(String activityId) => ActivityByIdProvider._(argument: activityId, from: this);
 
   @override
   String toString() => r'activityByIdProvider';
@@ -872,12 +825,7 @@ final activityAttendanceProvider = ActivityAttendanceFamily._();
 /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
 final class ActivityAttendanceProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Set<String>>,
-          Set<String>,
-          FutureOr<Set<String>>
-        >
+    extends $FunctionalProvider<AsyncValue<Set<String>>, Set<String>, FutureOr<Set<String>>>
     with $FutureModifier<Set<String>>, $FutureProvider<Set<String>> {
   /// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
   /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
@@ -925,14 +873,12 @@ final class ActivityAttendanceProvider
   }
 }
 
-String _$activityAttendanceHash() =>
-    r'ff71573a0e92f02472a91b07190347a37117e163';
+String _$activityAttendanceHash() => r'ff71573a0e92f02472a91b07190347a37117e163';
 
 /// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
 /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
-final class ActivityAttendanceFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Set<String>>, String> {
+final class ActivityAttendanceFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Set<String>>, String> {
   ActivityAttendanceFamily._()
     : super(
         retry: null,
@@ -945,8 +891,7 @@ final class ActivityAttendanceFamily extends $Family
   /// Quem já está marcado como presente. Semeia o formulário **uma vez**; dali em
   /// diante o dono do estado é o formulário, e ele não volta a ler este provider.
 
-  ActivityAttendanceProvider call(String activityId) =>
-      ActivityAttendanceProvider._(argument: activityId, from: this);
+  ActivityAttendanceProvider call(String activityId) => ActivityAttendanceProvider._(argument: activityId, from: this);
 
   @override
   String toString() => r'activityAttendanceProvider';
@@ -956,12 +901,7 @@ final class ActivityAttendanceFamily extends $Family
 final getActivityParticipantsProvider = GetActivityParticipantsProvider._();
 
 final class GetActivityParticipantsProvider
-    extends
-        $FunctionalProvider<
-          GetActivityParticipants,
-          GetActivityParticipants,
-          GetActivityParticipants
-        >
+    extends $FunctionalProvider<GetActivityParticipants, GetActivityParticipants, GetActivityParticipants>
     with $Provider<GetActivityParticipants> {
   GetActivityParticipantsProvider._()
     : super(
@@ -997,8 +937,7 @@ final class GetActivityParticipantsProvider
   }
 }
 
-String _$getActivityParticipantsHash() =>
-    r'a0486dbe15b0e3ef738ed7f823d4aab5098023fc';
+String _$getActivityParticipantsHash() => r'a0486dbe15b0e3ef738ed7f823d4aab5098023fc';
 
 /// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
 /// participação lista.
@@ -1018,12 +957,7 @@ final activityParticipantsProvider = ActivityParticipantsFamily._();
 /// provider de tela.
 
 final class ActivityParticipantsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Member>>,
-          List<Member>,
-          FutureOr<List<Member>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Member>>, List<Member>, FutureOr<List<Member>>>
     with $FutureModifier<List<Member>>, $FutureProvider<List<Member>> {
   /// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
   /// participação lista.
@@ -1075,8 +1009,7 @@ final class ActivityParticipantsProvider
   }
 }
 
-String _$activityParticipantsHash() =>
-    r'1a7da128723f6c7a22d7623ec1090f973c00c0ec';
+String _$activityParticipantsHash() => r'1a7da128723f6c7a22d7623ec1090f973c00c0ec';
 
 /// Quem esteve presente, **com nome e em ordem alfabética** — o que a ficha da
 /// participação lista.
@@ -1103,11 +1036,10 @@ final class ActivityParticipantsFamily extends $Family
   /// associados; o provider daqui watch a **interface de domínio** dela, nunca o
   /// provider de tela.
 
-  ActivityParticipantsProvider call(String clubId, String activityId) =>
-      ActivityParticipantsProvider._(
-        argument: (clubId, activityId),
-        from: this,
-      );
+  ActivityParticipantsProvider call(String clubId, String activityId) => ActivityParticipantsProvider._(
+    argument: (clubId, activityId),
+    from: this,
+  );
 
   @override
   String toString() => r'activityParticipantsProvider';

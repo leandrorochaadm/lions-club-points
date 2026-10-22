@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -14,7 +15,7 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
 
   final ActivityRemoteDataSource _remote;
 
-  static Failure _duplicateName(String? field) => const Duplicate('Já existe um tipo com este nome.', field: 'name');
+  static Failure _duplicateName(String? field) => const Duplicate(S.activityTypeNameTaken, field: 'name');
 
   @override
   Future<Result<List<ActivityType>>> list(

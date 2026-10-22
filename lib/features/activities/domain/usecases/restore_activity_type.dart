@@ -10,8 +10,8 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 /// libera, e por isso segue como repasse puro, sem usecase.
 ///
 /// É a decisão que se esquece ao implementar só o botão: sem esta leitura, um
-/// clube com 20 tipos oferecidos reativaria o 21º e só descobriria o problema
-/// pelo `P0008` do gatilho `activity_type_limit`, com mensagem vinda do banco.
+/// clube com 20 tipos oferecidos reativaria o 21º: nada o impede, porque o
+/// servidor não confere o teto.
 class RestoreActivityType {
   const RestoreActivityType(this._repository);
 

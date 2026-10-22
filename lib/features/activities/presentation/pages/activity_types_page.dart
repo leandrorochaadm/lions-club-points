@@ -53,6 +53,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
         final repository = ref.watch(activityTypeRepositoryProvider);
         final createType = ref.watch(createActivityTypeProvider);
         final restoreType = ref.watch(restoreActivityTypeProvider);
+        final updateType = ref.watch(updateActivityTypeProvider);
 
         void refresh() {
           ref
@@ -92,9 +93,9 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
           final result = await _askType(context, type: type);
           if (result == null || !context.mounted) return;
 
-          // Criar passa pelo usecase, porque criar tem decisão — o teto. Alterar
-          // não tem: renomear ou corrigir os pontos de um tipo que já é oferecido
-          // não consome vaga, e o gatilho do banco também não dispara aí.
+          // Criar passa pelo usecase por causa do teto. Alterar também passa por
+          // usecase, porque o nome único e a descrição são conferidos no domínio;
+          // só a criação consome vaga.
           final saved = type == null
               ? await createType(
                   clubId: club.id,
@@ -102,7 +103,8 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                   description: result.description,
                   defaultPoints: result.points,
                 )
-              : await repository.update(
+              : await updateType(
+                  clubId: club.id,
                   id: type.id,
                   name: result.name,
                   description: result.description,
@@ -491,7 +493,7 @@ Future<({String name, String? description, int points})?> _askType(
                 key: ActivityTypesKeys.dialogDescription,
                 controller: description,
                 maxLines: 2,
-                maxLength: 128,
+                maxLength: ActivityType.maxDescriptionLength,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: '${S.typeDescription} ${S.optionalField}',
