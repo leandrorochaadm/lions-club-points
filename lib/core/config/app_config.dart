@@ -4,6 +4,7 @@
 /// fvm flutter run -d chrome \
 ///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
 ///   --dart-define=SUPABASE_ANON_KEY=... \
+///   --dart-define=POCKETBASE_URL=http://127.0.0.1:8090 \
 ///   --dart-define=PUBLIC_HOST=https://lions-pontos.tektonsoftwares.workers.dev
 /// ```
 ///
@@ -16,6 +17,14 @@ abstract final class AppConfig {
     'SUPABASE_ANON_KEY',
   );
 
+  /// Endereço do servidor PocketBase, com esquema (`http://127.0.0.1:8090`
+  /// local, via `tool/pb.sh serve`).
+  ///
+  /// Sem `defaultValue`: vazio no `flutter test` e no demo, para nenhum teste
+  /// abrir rede. Não é segredo — quem protege os dados são as API Rules do
+  /// servidor.
+  static const String pocketBaseUrl = String.fromEnvironment('POCKETBASE_URL');
+
   /// Host usado para montar o link divulgável do ranking.
   ///
   /// **Vai com `https://`.** O endereço termina numa mensagem de WhatsApp, e
@@ -26,8 +35,9 @@ abstract final class AppConfig {
     defaultValue: 'https://lions-pontos.tektonsoftwares.workers.dev',
   );
 
-  /// `true` quando as duas chaves do Supabase foram informadas.
-  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  /// `true` quando as chaves do Supabase e o endereço do PocketBase foram
+  /// informados (transição até o passo 27 da migração).
+  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty && pocketBaseUrl.isNotEmpty;
 
   /// Versão do `pubspec.yaml`, **com o número do build** — `1.0.0+1`.
   ///
@@ -59,8 +69,8 @@ abstract final class AppConfig {
   /// DSN do projeto no Sentry. Vazio fora do build de publicação — e é isso
   /// que mantém `flutter run`, `tool/run.sh` e `flutter test` sem rede.
   ///
-  /// **Não é segredo.** O DSN é público por natureza, como a chave anônima do
-  /// Supabase: ele permite enviar evento, não ler nenhum.
+  /// **Não é segredo.** O DSN é público por natureza, como o endereço do
+  /// PocketBase: ele permite enviar evento, não ler nenhum.
   static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
   /// Ambiente publicado — um dos valores de [AppEnvironments].

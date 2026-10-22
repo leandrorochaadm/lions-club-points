@@ -22,14 +22,15 @@ set -a
 source .env.local
 set +a
 
-if [[ -z "${SUPABASE_URL:-}" || -z "${SUPABASE_ANON_KEY:-}" ]]; then
-  echo 'SUPABASE_URL e SUPABASE_ANON_KEY precisam estar preenchidos em .env.local' >&2
+if [[ -z "${SUPABASE_URL:-}" || -z "${SUPABASE_ANON_KEY:-}" || -z "${POCKETBASE_URL:-}" ]]; then
+  echo 'SUPABASE_URL, SUPABASE_ANON_KEY e POCKETBASE_URL precisam estar preenchidos em .env.local' >&2
   exit 1
 fi
 
 fvm flutter build web --release \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+  --dart-define=POCKETBASE_URL="$POCKETBASE_URL" \
   --dart-define=PUBLIC_HOST="${PUBLIC_HOST:-https://lions-pontos.tektonsoftwares.workers.dev}"
 
 exec npx --yes wrangler@4 deploy "$@"

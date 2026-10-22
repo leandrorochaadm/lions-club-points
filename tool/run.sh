@@ -5,8 +5,8 @@
 #   ./tool/run.sh --release           # qualquer argumento vai para o `flutter run`
 #   ./tool/run.sh -d edge
 #
-# **Por que este script precisa existir.** `AppConfig.supabaseUrl` é um
-# `String.fromEnvironment`, resolvido pelo **compilador**: o valor tem de
+# **Por que este script precisa existir.** `AppConfig.supabaseUrl` (e
+# `AppConfig.pocketBaseUrl`) é um `String.fromEnvironment`, resolvido pelo **compilador**: o valor tem de
 # existir na hora do build, e nenhum pacote que lê arquivo em tempo de execução
 # o alimenta. A única fonte é `--dart-define`. O `.env.local` já estava aqui,
 # mas só `tool/db.sh` o lia — do lado do Flutter não havia ponte, e digitar os
@@ -42,10 +42,12 @@ set +a
 faltando=()
 [[ -z "${SUPABASE_URL:-}" ]] && faltando+=('SUPABASE_URL')
 [[ -z "${SUPABASE_ANON_KEY:-}" ]] && faltando+=('SUPABASE_ANON_KEY')
+[[ -z "${POCKETBASE_URL:-}" ]] && faltando+=('POCKETBASE_URL')
 
 if (( ${#faltando[@]} )); then
   echo "Preencha em .env.local: ${faltando[*]}" >&2
-  echo 'Os dois estão no painel do Supabase, em Project Settings → API.' >&2
+  echo 'As chaves do Supabase estão em Project Settings → API.' >&2
+  echo 'POCKETBASE_URL é o endereço do servidor (local: tool/pb.sh serve, http://127.0.0.1:8090).' >&2
   exit 1
 fi
 
@@ -54,6 +56,7 @@ fi
 defines=(
   "--dart-define=SUPABASE_URL=${SUPABASE_URL}"
   "--dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
+  "--dart-define=POCKETBASE_URL=${POCKETBASE_URL}"
 )
 [[ -n "${PUBLIC_HOST:-}" ]] && defines+=("--dart-define=PUBLIC_HOST=${PUBLIC_HOST}")
 
@@ -61,6 +64,7 @@ defines=(
 # apontando para o projeto errado — que é a outra metade do problema que este
 # script resolve.
 echo "── Supabase: ${SUPABASE_URL}"
+echo "── PocketBase: ${POCKETBASE_URL}"
 
 # Chrome por padrão, porque o alvo do projeto é web. Um `-d` nos argumentos
 # vence, por vir depois.
