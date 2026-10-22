@@ -3,12 +3,15 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 
 /// Contrato de acesso aos dados do clube. A implementação vive em `data/`.
@@ -18,6 +21,8 @@ abstract interface class ClubRepository {
   /// Alcançável **sem sessão**: quem abre o link recebido ainda não tem conta.
   /// Nunca falha por convite ruim — devolve um estado, e é a tela que decide o
   /// que dizer sobre cada um dos cinco.
+  ///
+  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
   Future<Result<InvitePreview>> invitePreview(String code);
 
   /// Reivindica o convite para a conta da sessão, gravando nome, WhatsApp e
@@ -26,6 +31,8 @@ abstract interface class ClubRepository {
   /// No convite de parceiro, cria também o associado e o vínculo de acesso, na
   /// mesma transação. No de fundador não cria nada além do carimbo: o clube
   /// ainda não existe, e quem o cria é [register].
+  ///
+  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
   Future<Result<void>> acceptInvite(InviteSignUp draft);
 
   /// Se a conta da sessão tem um convite de fundador em mãos.
@@ -35,6 +42,8 @@ abstract interface class ClubRepository {
   /// recusado depois de sete campos preenchidos.
   ///
   /// Informa; não autoriza. Quem recusa continua sendo o banco.
+  ///
+  /// Caminho legado: produção usa [InviteRepository]; sai no passo 27.
   Future<Result<FounderInvite>> founderInvite();
 
   /// Cadastra o clube de quem já reivindicou um convite de fundador.
@@ -78,6 +87,26 @@ abstract interface class ClubRepository {
 
   /// Encerra o ano: o ranking vira resultado oficial e a escrita trava.
   Future<Result<void>> closeYear(String clubId, LionsYear year);
+}
+
+/// Contrato do convite no PocketBase: leituras cruas e escritas prontas.
+///
+/// Quem decide é o caso de uso; o servidor só autoriza.
+abstract interface class InviteRepository {
+  /// Inexistente, revogado-e-oculto ou usado por outro → `Success(null)`.
+  Future<Result<ClubInvite?>> inviteByCode(String code);
+
+  /// Convites reivindicados pela conta da sessão. Sem sessão → `Success([])`.
+  Future<Result<List<ClubInvite>>> myClaimedInvites();
+
+  /// A conta da sessão já é dirigente de algum clube.
+  Future<Result<bool>> hasAccess();
+
+  /// Envia o aceite num batch. Recusa do servidor → `InvalidInvite`.
+  Future<Result<void>> claimInvite(InviteAcceptancePlan plan);
+
+  /// Busca → atualiza ou cria o mandato por (clube, ano, cargo).
+  Future<Result<void>> upsertTerm(Term term);
 }
 
 /// Contrato de administração dos acessos ao clube.

@@ -6,8 +6,12 @@ import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/invite_acceptance_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
+import 'package:lions_club_points/features/club/domain/invite_code.dart';
 import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:pocketbase/pocketbase.dart';
@@ -17,8 +21,9 @@ import 'package:pocketbase/pocketbase.dart';
 ///
 /// O servidor só devolve registros do clube de quem pede (API Rules do passo
 /// 01). O clube da sessão vem do vínculo, nunca do slug. A página pública lê o
-/// snapshot publicado. Os métodos de convite, cadastro e gestão de acesso
-/// ainda passam pelo Supabase até os passos 17–19.
+/// snapshot publicado. O convite é lido por id (= código), e o anônimo só vê
+/// convite ainda não usado. Cadastro e gestão de acesso ainda passam pelo
+/// Supabase até os passos 18–19.
 class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDataSource {
   const PocketBaseClubRemoteDataSource(
     this._client, {
@@ -39,6 +44,10 @@ class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemote
       '${PbFields.id},${PbFields.club},${PbFields.role},${PbFields.member},${PbFields.user},'
       '$_memberPath.${PbFields.firstName},$_memberPath.${PbFields.lastName}';
   static const String _inviteFields = '${PbFields.id},${PbFields.role},${PbFields.expiresAt},${PbFields.claimedAt}';
+  static const String _invitePreviewFields =
+      '${PbFields.id},${PbFields.kind},${PbFields.role},${PbFields.club},${PbFields.clubName},'
+      '${PbFields.expiresAt},${PbFields.revokedAt},${PbFields.claimedAt},${PbFields.claimedBy},${PbFields.created}';
+  static final RegExp _inviteIdFormat = RegExp(r'^[a-z0-9]{6}$');
   static const String _newestFirst = '-${PbFields.created}';
 
   String _userId(PocketBase pb) {
@@ -238,6 +247,113 @@ class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemote
       ClubAccessRow.lastName: members.first.get<String>(PbFields.lastName, ''),
     };
   }
+
+  @override
+  Future<ClubInviteModel?> inviteByCode(String code) => run(() async {
+    final id = InviteCode.toRecordId(code);
+    // Fora do formato não vai ao servidor: poupa o limite de pedidos.
+    if (!_inviteIdFormat.hasMatch(id)) return null;
+    final pb = _client();
+    final RecordModel record;
+    try {
+      record = await pb.collection(PbCollections.clubInvite).getOne(id, fields: _invitePreviewFields);
+    } on ClientException catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+    return _withFoundedClub(pb, ClubInviteModel.fromRecord(record));
+  });
+
+  @override
+  Future<List<ClubInviteModel>> myClaimedInvites() => run(() async {
+    final pb = _client();
+    final userId = pb.authStore.record?.id;
+    if (userId == null || userId.isEmpty) return const <ClubInviteModel>[];
+    final records = await pb
+        .collection(PbCollections.clubInvite)
+        .getFullList(
+          filter: pb.filter('${PbFields.claimedBy} = {:user}', {'user': userId}),
+          sort: _newestFirst,
+          fields: _invitePreviewFields,
+        );
+    return [for (final record in records) await _withFoundedClub(pb, ClubInviteModel.fromRecord(record))];
+  });
+
+  /// O convite de fundador fica sem `club`; o clube fundado vem pela relação
+  /// `club.founder_invite`.
+  Future<ClubInviteModel> _withFoundedClub(PocketBase pb, ClubInviteModel invite) async {
+    if (invite.kind != InviteKind.founder.apiValue || invite.claimedAt == null) return invite;
+    final page = await pb
+        .collection(PbCollections.club)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.founderInvite} = {:invite}', {'invite': invite.id}),
+          fields: '${PbFields.id},${PbFields.name}',
+        );
+    if (page.items.isEmpty) return invite;
+    final club = page.items.first;
+    return invite.withFoundedClub(id: club.id, name: club.get<String>(PbFields.name, ''));
+  }
+
+  @override
+  Future<bool> hasAccess() => run(() async {
+    final pb = _client();
+    final page = await pb
+        .collection(PbCollections.clubAccess)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.user} = {:user}', {'user': _userId(pb)}),
+          fields: PbFields.id,
+        );
+    return page.items.isNotEmpty;
+  });
+
+  @override
+  Future<void> claimInvite(InviteAcceptancePlan plan) => run(() async {
+    final pb = _client();
+    final batch = pb.createBatch();
+    final inviteId = plan.claimed.recordId;
+    batch
+        .collection(PbCollections.clubInvite)
+        .update(inviteId, body: InviteAcceptanceBodies.claim(plan.claimed, withRole: plan.isFounder));
+    batch.collection(PbCollections.clubInviteContact).create(body: InviteAcceptanceBodies.contact(plan.claimed));
+    if (!plan.isFounder) {
+      final access = plan.access!;
+      final member = plan.member!;
+      batch
+          .collection(PbCollections.clubAccess)
+          .create(body: InviteAcceptanceBodies.access(access, inviteRecordId: inviteId));
+      batch.collection(PbCollections.member).create(body: InviteAcceptanceBodies.member(member));
+      batch
+          .collection(PbCollections.clubAccess)
+          .update(access.id, body: InviteAcceptanceBodies.accessMember(member.id));
+      final club = plan.clubOfficerUpdate!;
+      batch.collection(PbCollections.club).update(club.id, body: InviteAcceptanceBodies.clubOfficer(club, access.role));
+    }
+    await batch.send();
+  });
+
+  @override
+  Future<void> upsertTerm(Term term) => run(() async {
+    final pb = _client();
+    await PbUpsert.save(
+      pb.collection(PbCollections.term),
+      filter: pb.filter(
+        '${PbFields.club} = {:club} && ${PbFields.lionsYear} = {:year} && ${PbFields.role} = {:role}',
+        {'club': term.clubId, 'year': term.year.startYear, 'role': term.role.apiValue},
+      ),
+      keys: {
+        PbFields.club: term.clubId,
+        PbFields.lionsYear: term.year.startYear,
+        PbFields.role: term.role.apiValue,
+      },
+      fields: {PbFields.member: term.memberId},
+    );
+  });
 
   @override
   Future<InvitePreviewModel> invitePreview(String code) => _legacy().invitePreview(code);

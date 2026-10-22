@@ -3,6 +3,8 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -239,4 +241,19 @@ class SupabaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDa
   }) => run(() async {
     await _client.from('club_access').update({'member_id': memberId, 'auth_user_id': authUserId}).eq('id', accessId);
   });
+
+  @override
+  Future<ClubInviteModel?> inviteByCode(String code) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<List<ClubInviteModel>> myClaimedInvites() => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<bool> hasAccess() => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> claimInvite(InviteAcceptancePlan plan) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> upsertTerm(Term term) => throw UnsupportedError('PocketBase only; removed in step 27');
 }

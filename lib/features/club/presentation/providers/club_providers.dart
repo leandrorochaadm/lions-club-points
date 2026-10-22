@@ -1,3 +1,4 @@
+import 'package:lions_club_points/core/data/record_id.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
@@ -16,6 +17,8 @@ import 'package:lions_club_points/features/club/domain/entities/invite_preview.d
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
+import 'package:lions_club_points/features/club/domain/usecases/get_founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/get_invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -35,6 +38,14 @@ ClubRemoteDataSource clubRemoteDataSource(Ref ref) => PocketBaseClubRemoteDataSo
 @Riverpod(keepAlive: true)
 ClubRepository clubRepository(Ref ref) => ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
+/// O contrato novo de convite, ou `null` se o repositório ainda for o legado
+/// (os usecases caem no caminho antigo). Sai no passo 27.
+@Riverpod(keepAlive: true)
+InviteRepository? inviteRepository(Ref ref) {
+  final repository = ref.watch(clubRepositoryProvider);
+  return repository is InviteRepository ? repository as InviteRepository : null;
+}
+
 @Riverpod(keepAlive: true)
 ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
@@ -50,10 +61,36 @@ RegisterClub registerClub(Ref ref) => RegisterClub(
 );
 
 @riverpod
-AcceptInvite acceptInvite(Ref ref) => AcceptInvite(
-  ref.watch(clubRepositoryProvider),
-  ref.watch(authRepositoryProvider).signUpWithPassword,
-);
+AcceptInvite acceptInvite(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final auth = ref.watch(authRepositoryProvider);
+  if (invites == null) return AcceptInvite(ref.watch(clubRepositoryProvider), auth.signUpWithPassword);
+  // O objeto `auth`, e não o `ref`, dentro da closure: o id muda depois do
+  // `signUp`, e o `ref` não vale depois que o provider é descartado.
+  final now = ref.watch(nowProvider);
+  return AcceptInvite(
+    ref.watch(clubRepositoryProvider),
+    auth.signUpWithPassword,
+    invites: invites,
+    currentUserId: () => auth.currentUserId,
+    now: () => now,
+    newId: RecordId.generate,
+  );
+}
+
+@riverpod
+GetInvitePreview getInvitePreview(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final legacy = ref.watch(clubRepositoryProvider);
+  if (invites == null) return GetInvitePreview(legacy);
+  final auth = ref.watch(authRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  return GetInvitePreview(legacy, invites: invites, currentUserId: () => auth.currentUserId, now: () => now);
+}
+
+@riverpod
+GetFounderInvite getFounderInvite(Ref ref) =>
+    GetFounderInvite(ref.watch(clubRepositoryProvider), invites: ref.watch(inviteRepositoryProvider));
 
 @riverpod
 BuildInviteMessage buildInviteMessage(Ref ref) => const BuildInviteMessage();
@@ -131,8 +168,7 @@ Future<ClubAccess?> myClubAccess(Ref ref, String clubId) async {
 /// Família por código porque a tela recebe o código pelo endereço, e duas abas
 /// abertas em convites diferentes não podem compartilhar resposta.
 @riverpod
-Future<InvitePreview> invitePreview(Ref ref, String code) =>
-    ref.watch(clubRepositoryProvider).invitePreview(code).unwrap();
+Future<InvitePreview> invitePreview(Ref ref, String code) => ref.watch(getInvitePreviewProvider)(code).unwrap();
 
 /// Se a conta em sessão pode cadastrar clube.
 ///
@@ -146,7 +182,7 @@ Future<InvitePreview> invitePreview(Ref ref, String code) =>
 /// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
 /// formulário nenhum chegou a ser montado.
 @riverpod
-Future<FounderInvite> founderInvite(Ref ref) => ref.watch(clubRepositoryProvider).founderInvite().unwrap();
+Future<FounderInvite> founderInvite(Ref ref) => ref.watch(getFounderInviteProvider)().unwrap();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
 ///

@@ -1,8 +1,19 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
 /// Cria a conta de quem está aceitando o convite e abre a sessão dela.
 typedef SignUpWithPassword =
@@ -31,11 +42,17 @@ class AcceptedInvite {
 ///
 /// 1. `draft.problem` — o que a própria pessoa digitou errado. Vem antes de
 ///    tudo porque não custa rede e não deixa rastro;
-/// 2. `invitePreview` — o convite serve? **Antes do `signUp`**, senão uma conta
-///    nasceria para um convite que a pessoa não pode usar, e ela ficaria com um
-///    acesso sem clube e sem caminho;
+/// 2. leitura do convite — o convite serve? **Antes do `signUp`**, senão uma
+///    conta nasceria para um convite que a pessoa não pode usar, e ela ficaria
+///    com um acesso sem clube e sem caminho;
 /// 3. `signUp` — a conta, com a senha que ela escolheu;
-/// 4. `acceptInvite` — o vínculo, na transação do banco.
+/// 4. gravação do vínculo.
+///
+/// Caminho novo (com `InviteRepository`): `inviteByCode` + `InvitePreview.from`;
+/// depois do `signUp`, confere `hasAccess` e o fundador pendente, monta o
+/// `InviteAcceptancePlan`, envia com `claimInvite` (um batch) e, no parceiro,
+/// grava o mandato com `upsertTerm`. Caminho legado (sem `invites`):
+/// `invitePreview` + `acceptInvite(draft)`; sai no passo 27.
 ///
 /// **Sem desfazer, e isto é a decisão central.** Se o passo 4 falhar, a conta
 /// do passo 3 fica. Não é resíduo: é uma conta legítima, com senha conhecida
@@ -43,12 +60,161 @@ class AcceptedInvite {
 /// abre o mesmo link e retoma. A máquina de desfazer que existia aqui é o que
 /// apagou a conta de um usuário real.
 class AcceptInvite {
-  const AcceptInvite(this._repository, this._signUp);
+  const AcceptInvite(
+    this._repository,
+    this._signUp, {
+    InviteRepository? invites,
+    String? Function()? currentUserId,
+    DateTime Function()? now,
+    String Function()? newId,
+  }) : _invites = invites,
+       _currentUserId = currentUserId,
+       _now = now,
+       _newId = newId,
+       assert(invites == null || (currentUserId != null && now != null && newId != null));
 
   final ClubRepository _repository;
   final SignUpWithPassword _signUp;
+  final InviteRepository? _invites;
+  final String? Function()? _currentUserId;
+  final DateTime Function()? _now;
+  final String Function()? _newId;
 
-  Future<Result<AcceptedInvite>> call(InviteSignUp draft) async {
+  Future<Result<AcceptedInvite>> call(InviteSignUp draft) {
+    final invites = _invites;
+    return invites == null ? _legacy(draft) : _withPlan(invites, draft);
+  }
+
+  Future<Result<AcceptedInvite>> _withPlan(InviteRepository invites, InviteSignUp draft) async {
+    if (draft.problem case final problem?) {
+      return Result<AcceptedInvite>.failure(problem);
+    }
+
+    final ClubInvite? invite;
+    switch (await invites.inviteByCode(draft.code)) {
+      case Failed(:final failure):
+        return Result<AcceptedInvite>.failure(failure);
+      case Success(:final value):
+        invite = value;
+    }
+
+    final preview = InvitePreview.from(invite, currentUserId: _currentUserId!(), now: _now!());
+    // Vale para os quatro estados que não são `valid`: nenhum cria conta.
+    if (invite == null || !preview.canSignUp) {
+      return const Result<AcceptedInvite>.failure(InvalidInvite());
+    }
+
+    // Vale o `kind` do servidor, não o do rascunho.
+    final ClubRole role;
+    if (invite.kind == InviteKind.founder) {
+      final chosen = draft.role;
+      if (chosen == null) {
+        return const Result<AcceptedInvite>.failure(
+          ValidationFailure(S.requiredField, field: InviteSignUpFields.role),
+        );
+      }
+      role = chosen;
+    } else {
+      final fixed = invite.role;
+      if (fixed == null || invite.clubId == null) {
+        return const Result<AcceptedInvite>.failure(InvalidInvite());
+      }
+      role = fixed;
+    }
+
+    final session = await _signUp(username: draft.login, password: draft.password);
+    if (session case Failed(:final failure)) {
+      return Result<AcceptedInvite>.failure(failure);
+    }
+
+    // O `signUp` abre a sessão; sem id depois dele, algo está errado.
+    final userId = _currentUserId();
+    if (userId == null) return const Result<AcceptedInvite>.failure(UnexpectedFailure());
+
+    switch (await invites.hasAccess()) {
+      case Failed(:final failure):
+        return Result<AcceptedInvite>.failure(failure);
+      case Success(:final value) when value:
+        return const Result<AcceptedInvite>.failure(AccountHasClub());
+      case Success():
+        break;
+    }
+
+    switch (await invites.myClaimedInvites()) {
+      case Failed(:final failure):
+        return Result<AcceptedInvite>.failure(failure);
+      case Success(:final value) when FounderInvite.from(value).pending:
+        return const Result<AcceptedInvite>.failure(AccountHasClub());
+      case Success():
+        break;
+    }
+
+    final plan = _buildPlan(invite, draft, role, userId);
+    // A conta fica se o envio falhar: ver "Sem desfazer" acima.
+    if (await invites.claimInvite(plan) case Failed(:final failure)) {
+      return Result<AcceptedInvite>.failure(failure);
+    }
+
+    // O mandato fica fora do batch (a chave única pode já existir). Se falhar,
+    // o acesso já tira a pessoa do ranking do ano corrente; o erro é ignorado.
+    if (plan.term case final term?) await invites.upsertTerm(term);
+
+    return Result<AcceptedInvite>.success(AcceptedInvite(needsClub: preview.needsClub));
+  }
+
+  InviteAcceptancePlan _buildPlan(ClubInvite invite, InviteSignUp draft, ClubRole role, String userId) {
+    final moment = _now!();
+    final name = Member.splitFullName(draft.fullName)!;
+    final claimed = invite.copyWith(
+      role: role,
+      claimedAt: moment.toUtc(),
+      claimedBy: userId,
+      firstName: name.firstName,
+      lastName: name.lastName,
+      whatsApp: draft.login,
+    );
+    if (invite.kind == InviteKind.founder) return InviteAcceptancePlan(claimed: claimed);
+
+    final clubId = invite.clubId!;
+    final member = Member(
+      id: _newId!(),
+      clubId: clubId,
+      firstName: name.firstName,
+      lastName: name.lastName,
+    );
+    final access = ClubAccess(
+      id: _newId(),
+      clubId: clubId,
+      role: role,
+      memberId: member.id,
+      memberName: member.fullName,
+      authUserId: userId,
+    );
+    final isPresident = role == ClubRole.president;
+    return InviteAcceptancePlan(
+      claimed: claimed,
+      access: access,
+      member: member,
+      term: Term(clubId: clubId, year: LionsYear.fromDate(moment), role: role, memberId: member.id),
+      clubOfficerUpdate: Club(
+        id: clubId,
+        name: invite.clubName ?? '',
+        city: '',
+        state: '',
+        division: '',
+        district: '',
+        cnpj: '',
+        address: '',
+        presidentName: isPresident ? member.fullName : '',
+        presidentWhatsApp: isPresident ? draft.login : '',
+        secretaryName: isPresident ? '' : member.fullName,
+        secretaryWhatsApp: isPresident ? '' : draft.login,
+        slug: '',
+      ),
+    );
+  }
+
+  Future<Result<AcceptedInvite>> _legacy(InviteSignUp draft) async {
     if (draft.problem case final problem?) {
       return Result<AcceptedInvite>.failure(problem);
     }

@@ -1,6 +1,8 @@
 import 'package:lions_club_points/features/club/data/datasources/supabase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -36,6 +38,21 @@ abstract interface class ClubRemoteDataSource {
     required String whatsApp,
     String? role,
   });
+
+  /// Convite pelo código, ou `null` se não existe ou o servidor não o mostra.
+  Future<ClubInviteModel?> inviteByCode(String code);
+
+  /// Convites reivindicados pela conta da sessão; sem sessão, lista vazia.
+  Future<List<ClubInviteModel>> myClaimedInvites();
+
+  /// Se a conta da sessão já é dirigente de algum clube.
+  Future<bool> hasAccess();
+
+  /// Envia o aceite num batch, na ordem fixa do plano.
+  Future<void> claimInvite(InviteAcceptancePlan plan);
+
+  /// Atualiza ou cria o mandato por (clube, ano, cargo).
+  Future<void> upsertTerm(Term term);
 
   /// Cadastra o clube, o associado fundador e o acesso dele.
   Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({required ClubModel club});

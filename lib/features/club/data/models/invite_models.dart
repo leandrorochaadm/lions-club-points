@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lions_club_points/core/data/pb_date.dart';
 import 'package:lions_club_points/core/data/pb_schema.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
@@ -76,5 +77,85 @@ class PartnerInviteModel {
     role: ClubRole.fromApi(role),
     expiresAt: expiresAt,
     claimedAt: claimedAt,
+  );
+}
+
+/// Registro `club_invite` do PocketBase, lido sem o contato.
+///
+/// O id do registro é o código do convite sem prefixo.
+class ClubInviteModel {
+  const ClubInviteModel({
+    required this.id,
+    required this.kind,
+    required this.createdAt,
+    this.role,
+    this.clubId,
+    this.clubName,
+    this.expiresAt,
+    this.revokedAt,
+    this.claimedAt,
+    this.claimedBy,
+  });
+
+  factory ClubInviteModel.fromRecord(RecordModel record) {
+    String? text(String field) {
+      final value = record.get<String>(field, '');
+      return value.isEmpty ? null : value;
+    }
+
+    return ClubInviteModel(
+      id: record.id,
+      kind: record.get<String>(PbFields.kind, ''),
+      role: text(PbFields.role),
+      clubId: text(PbFields.club),
+      clubName: text(PbFields.clubName),
+      expiresAt: PbDate.parseInstant(record.get<String>(PbFields.expiresAt, '')),
+      revokedAt: PbDate.parseInstant(record.get<String>(PbFields.revokedAt, '')),
+      claimedAt: PbDate.parseInstant(record.get<String>(PbFields.claimedAt, '')),
+      claimedBy: text(PbFields.claimedBy),
+      // O servidor sempre manda `created`; o valor só evita quebrar com
+      // `fields` restrito.
+      createdAt:
+          PbDate.parseInstant(record.get<String>(PbFields.created, '')) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+  }
+
+  final String id;
+  final String kind;
+  final String? role;
+  final String? clubId;
+  final String? clubName;
+  final DateTime? expiresAt;
+  final DateTime? revokedAt;
+  final DateTime? claimedAt;
+  final String? claimedBy;
+  final DateTime createdAt;
+
+  /// Cópia com o clube fundado com este convite (`club.founder_invite`).
+  ClubInviteModel withFoundedClub({required String id, required String name}) => ClubInviteModel(
+    id: this.id,
+    kind: kind,
+    role: role,
+    clubId: id,
+    clubName: name,
+    expiresAt: expiresAt,
+    revokedAt: revokedAt,
+    claimedAt: claimedAt,
+    claimedBy: claimedBy,
+    createdAt: createdAt,
+  );
+
+  ClubInvite toEntity() => ClubInvite(
+    code: InviteCode.fromRecordId(id),
+    kind: kind.isEmpty ? InviteKind.whenMissing : InviteKind.fromApi(kind),
+    role: role == null ? null : ClubRole.fromApi(role!),
+    clubId: clubId,
+    clubName: clubName,
+    expiresAt: expiresAt,
+    revokedAt: revokedAt,
+    claimedAt: claimedAt,
+    claimedBy: claimedBy,
+    createdAt: createdAt,
   );
 }

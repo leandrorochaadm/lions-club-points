@@ -6,22 +6,48 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
-class ClubRepositoryImpl implements ClubRepository {
+class ClubRepositoryImpl implements ClubRepository, InviteRepository {
   const ClubRepositoryImpl(this._remote);
 
   final ClubRemoteDataSource _remote;
+
+  @override
+  Future<Result<ClubInvite?>> inviteByCode(String code) =>
+      guard(() async => (await _remote.inviteByCode(code))?.toEntity());
+
+  @override
+  Future<Result<List<ClubInvite>>> myClaimedInvites() =>
+      guard(() async => (await _remote.myClaimedInvites()).map((m) => m.toEntity()).toList());
+
+  @override
+  Future<Result<bool>> hasAccess() => guard(() => _remote.hasAccess());
+
+  /// Convite usado, revogado ou vencido entre a prévia e o envio, ou cargo já
+  /// ocupado, dão a mesma resposta: o convite não serve mais.
+  @override
+  Future<Result<void>> claimInvite(InviteAcceptancePlan plan) => guard(
+    () => _remote.claimInvite(plan),
+    onDuplicate: (_) => const InvalidInvite(),
+    onNotFound: () => const InvalidInvite(),
+  );
+
+  @override
+  Future<Result<void>> upsertTerm(Term term) => guard(() => _remote.upsertTerm(term));
 
   @override
   Future<Result<InvitePreview>> invitePreview(String code) =>

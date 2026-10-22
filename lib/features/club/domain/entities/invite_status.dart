@@ -16,15 +16,18 @@ enum InviteStatus {
   /// existir.
   claimedByMe,
 
-  /// Já foi usado por outra conta, ou o cargo já foi ocupado no clube. Do ponto
-  /// de vista de quem abre o link, os dois pedem a mesma ação.
+  /// Já foi usado por outra conta. Só aparece para quem ainda enxerga o convite
+  /// depois de usado (os dirigentes do clube); para os demais o servidor nem
+  /// confirma que ele existe, e o valor é [unknown]. O cargo já ocupado não é
+  /// mais conferido aqui.
   claimed,
 
   /// Passou do prazo sem ser usado. Distinto de [unknown] de propósito: aqui a
   /// saída é pedir outro, e não conferir se o link está certo.
   expired,
 
-  /// Não existe **ou** foi revogado.
+  /// Não existe **ou** foi revogado. Inclui o convite usado por outra pessoa,
+  /// que o servidor não mostra.
   ///
   /// Os dois casos são o mesmo valor de propósito: separá-los confirmaria a um
   /// estranho que aquele código existiu um dia. É a mesma escolha da leitura
