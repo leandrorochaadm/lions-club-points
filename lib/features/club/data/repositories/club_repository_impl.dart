@@ -103,14 +103,12 @@ class ClubRepositoryImpl implements ClubRepository {
 
   @override
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId) => guard(
-    () async => (await _remote.yearsWithActivity(clubId)).map(LionsYear.new).toList(),
+    () async => LionsYear.distinctDescending(await _remote.yearsWithActivity(clubId)),
   );
 
   @override
   Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug) => guard(
-    () async => (await _remote.publicYearsWithActivity(
-      slug,
-    )).map(LionsYear.new).toList(),
+    () async => LionsYear.distinctDescending(await _remote.publicYearsWithActivity(slug)),
     notFoundLabel: 'este clube',
   );
 
@@ -184,14 +182,14 @@ class ClubAccessRepositoryImpl implements ClubAccessRepository {
   );
 
   ClubAccess _toEntity(Map<String, dynamic> row) {
-    final member = row['member'] as Map<String, dynamic>?;
+    final member = row[ClubAccessRow.member] as Map<String, dynamic>?;
     return ClubAccess(
-      id: row['id'] as String,
-      clubId: row['club_id'] as String,
-      role: ClubRole.fromApi(row['role'] as String),
-      memberId: row['member_id'] as String,
-      memberName: member == null ? '' : '${member['first_name']} ${member['last_name']}',
-      authUserId: row['auth_user_id'] as String,
+      id: row[ClubAccessRow.id] as String,
+      clubId: row[ClubAccessRow.clubId] as String,
+      role: ClubRole.fromApi(row[ClubAccessRow.role] as String),
+      memberId: row[ClubAccessRow.memberId] as String,
+      memberName: member == null ? '' : '${member[ClubAccessRow.firstName]} ${member[ClubAccessRow.lastName]}',
+      authUserId: row[ClubAccessRow.authUserId] as String,
     );
   }
 }

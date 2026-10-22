@@ -30,7 +30,7 @@ abstract interface class ClubRepository {
 
   /// Se a conta da sessão tem um convite de fundador em mãos.
   ///
-  /// É a mesma condição que [register] vai cobrar no banco, perguntada
+  /// É a mesma condição que [register] vai cobrar no servidor, perguntada
   /// **antes** — para a interface parar de oferecer o cadastro a quem seria
   /// recusado depois de sete campos preenchidos.
   ///
@@ -56,21 +56,24 @@ abstract interface class ClubRepository {
   /// barra de endereço.
   Future<Result<Club>> currentClub();
 
-  /// Clube pelo endereço público. Responde [NotFound] para slug inexistente
-  /// **e** para clube bloqueado: o ranking sai do ar sem revelar nada.
+  /// Clube pelo endereço público, lido da cópia pública publicada pelo clube.
+  /// Slug inexistente, clube bloqueado e cópia ainda não publicada dão a mesma
+  /// resposta ([NotFound]): o ranking sai do ar sem revelar nada.
   Future<Result<Club>> bySlug(String slug);
 
   /// Anos leonísticos com participação lançada — os únicos que o filtro oferece.
+  /// Inclusive anos só com participações canceladas; sem repetição, do mais
+  /// novo ao mais antigo.
   Future<Result<List<LionsYear>>> yearsWithActivity(String clubId);
 
-  /// Idem, pelo endereço público.
+  /// Idem, pelo endereço público, lido da cópia pública publicada pelo clube.
   Future<Result<List<LionsYear>>> publicYearsWithActivity(String slug);
 
   /// Estado de um ano: aberto, encerrado ou reaberto.
   Future<Result<YearStatus>> yearStatus(String clubId, LionsYear year);
 
-  /// Idem, pelo endereço público — a faixa de resultado oficial aparece para
-  /// quem abre o link.
+  /// Idem, pelo endereço público, lido da cópia pública publicada pelo clube —
+  /// a faixa de resultado oficial aparece para quem abre o link.
   Future<Result<YearStatus>> publicYearStatus(String slug, LionsYear year);
 
   /// Encerra o ano: o ranking vira resultado oficial e a escrita trava.

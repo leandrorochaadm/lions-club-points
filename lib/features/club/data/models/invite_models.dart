@@ -1,9 +1,13 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:lions_club_points/core/data/pb_date.dart';
+import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:lions_club_points/features/club/domain/invite_code.dart';
+import 'package:pocketbase/pocketbase.dart' show RecordModel;
 
 part 'invite_models.g.dart';
 
@@ -54,6 +58,13 @@ class PartnerInviteModel {
   });
 
   factory PartnerInviteModel.fromJson(Map<String, dynamic> json) => _$PartnerInviteModelFromJson(json);
+
+  factory PartnerInviteModel.fromRecord(RecordModel record) => PartnerInviteModel(
+    code: InviteCode.fromRecordId(record.id),
+    role: record.get<String>(PbFields.role, ''),
+    expiresAt: PbDate.parseInstant(record.get<String>(PbFields.expiresAt, '')),
+    claimedAt: PbDate.parseInstant(record.get<String>(PbFields.claimedAt, '')),
+  );
 
   final String code;
   final String role;

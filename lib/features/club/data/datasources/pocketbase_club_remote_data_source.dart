@@ -1,0 +1,282 @@
+import 'package:lions_club_points/core/data/pb_date.dart';
+import 'package:lions_club_points/core/data/pb_public_read.dart';
+import 'package:lions_club_points/core/data/pb_schema.dart';
+import 'package:lions_club_points/core/data/pb_upsert.dart';
+import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
+import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
+import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
+import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
+import 'package:pocketbase/pocketbase.dart';
+
+/// Leituras do clube, do ano e dos acessos, e o encerramento do ano, no
+/// PocketBase.
+///
+/// O servidor só devolve registros do clube de quem pede (API Rules do passo
+/// 01). O clube da sessão vem do vínculo, nunca do slug. A página pública lê o
+/// snapshot publicado. Os métodos de convite, cadastro e gestão de acesso
+/// ainda passam pelo Supabase até os passos 17–19.
+class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDataSource {
+  const PocketBaseClubRemoteDataSource(
+    this._client, {
+    required ClubRemoteDataSource Function() legacy,
+    DateTime Function() now = DateTime.now,
+  }) : _legacy = legacy,
+       _now = now;
+
+  /// Resolvido no primeiro uso, para montar o grafo sem exigir o servidor.
+  final PocketBase Function() _client;
+  final ClubRemoteDataSource Function() _legacy;
+  final DateTime Function() _now;
+
+  static const String _memberPath = '${PbExpand.prefix}.${PbFields.member}';
+  static const String _statusFields = '${PbFields.closedAt},${PbFields.reopenedAt}';
+  static const String _publicYearFields = '${PbFields.club},${PbFields.lionsYear},${PbFields.status}';
+  static const String _accessFields =
+      '${PbFields.id},${PbFields.club},${PbFields.role},${PbFields.member},${PbFields.user},'
+      '$_memberPath.${PbFields.firstName},$_memberPath.${PbFields.lastName}';
+  static const String _inviteFields = '${PbFields.id},${PbFields.role},${PbFields.expiresAt},${PbFields.claimedAt}';
+  static const String _newestFirst = '-${PbFields.created}';
+
+  String _userId(PocketBase pb) {
+    final id = pb.authStore.record?.id;
+    if (id == null || id.isEmpty) throw const AuthenticationException();
+    return id;
+  }
+
+  @override
+  Future<ClubModel> currentClub() => run(() async {
+    final pb = _client();
+    final page = await pb
+        .collection(PbCollections.clubAccess)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.user} = {:user}', {'user': _userId(pb)}),
+          expand: PbFields.club,
+        );
+    if (page.items.isEmpty) throw const NotFoundException();
+    final clubs = page.items.first.get<List<RecordModel>>('${PbExpand.prefix}.${PbFields.club}', const []);
+    if (clubs.isEmpty) throw const NotFoundException();
+    return ClubModel.fromRecord(clubs.first);
+  });
+
+  @override
+  Future<ClubModel> bySlug(String slug) => run(() async {
+    final snapshot = await _publicClub(slug);
+    if (snapshot == null) throw const NotFoundException();
+    // `public_club` não tem slug: o servidor garante que é o da query.
+    return ClubModel(
+      id: snapshot.clubId,
+      name: snapshot.name,
+      city: '',
+      state: '',
+      division: '',
+      district: '',
+      cnpj: '',
+      address: '',
+      presidentName: '',
+      presidentWhatsapp: '',
+      secretaryName: '',
+      secretaryWhatsapp: '',
+      slug: slug,
+    );
+  });
+
+  @override
+  Future<List<int>> yearsWithActivity(String clubId) => run(() async {
+    final pb = _client();
+    final records = await pb
+        .collection(PbCollections.activity)
+        .getFullList(
+          filter: pb.filter('${PbFields.club} = {:club}', {'club': clubId}),
+          fields: PbFields.lionsYear,
+        );
+    return [for (final record in records) record.get<int>(PbFields.lionsYear)];
+  });
+
+  @override
+  Future<List<int>> publicYearsWithActivity(String slug) => run(() async {
+    final snapshot = await _publicClub(slug);
+    return snapshot == null ? <int>[] : snapshot.years;
+  });
+
+  @override
+  Future<YearStatusModel?> yearStatus(String clubId, int year) => run(() async {
+    final pb = _client();
+    final page = await pb
+        .collection(PbCollections.lionsYearStatus)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.club} = {:club} && ${PbFields.lionsYear} = {:year}', {
+            'club': clubId,
+            'year': year,
+          }),
+          fields: _statusFields,
+        );
+    return page.items.isEmpty ? null : YearStatusModel.fromRecord(page.items.first);
+  });
+
+  @override
+  Future<YearStatusModel?> publicYearStatus(String slug, int year) => run(() async {
+    final pb = _client();
+    final page = await pb
+        .collection(PbCollections.publicYear)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          query: PbPublicRead.query(slug),
+          filter: PbPublicRead.filter(
+            pb,
+            slug,
+            pb.filter('${PbFields.lionsYear} = {:year}', {'year': year}),
+          ),
+          fields: _publicYearFields,
+        );
+    return page.items.isEmpty ? null : PublicYearSnapshotModel.fromRecord(page.items.first).status;
+  });
+
+  @override
+  Future<void> closeYear(String clubId, int year) => run(() async {
+    final pb = _client();
+    final userId = _userId(pb);
+    await PbUpsert.save(
+      pb.collection(PbCollections.lionsYearStatus),
+      filter: pb.filter('${PbFields.club} = {:club} && ${PbFields.lionsYear} = {:year}', {
+        'club': clubId,
+        'year': year,
+      }),
+      keys: {PbFields.club: clubId, PbFields.lionsYear: year},
+      fields: {PbFields.closedAt: PbDate.instant(_now()), PbFields.closedBy: userId},
+    );
+  });
+
+  @override
+  Future<List<Map<String, dynamic>>> accesses(String clubId) => run(() async {
+    final pb = _client();
+    final records = await pb
+        .collection(PbCollections.clubAccess)
+        .getFullList(
+          filter: pb.filter('${PbFields.club} = {:club}', {'club': clubId}),
+          expand: PbFields.member,
+          fields: _accessFields,
+        );
+    return [
+      for (final record in records)
+        {
+          ClubAccessRow.id: record.id,
+          ClubAccessRow.clubId: record.get<String>(PbFields.club, ''),
+          ClubAccessRow.role: record.get<String>(PbFields.role, ''),
+          ClubAccessRow.memberId: record.get<String>(PbFields.member, ''),
+          ClubAccessRow.authUserId: record.get<String>(PbFields.user, ''),
+          ClubAccessRow.member: _memberName(record),
+        },
+    ];
+  });
+
+  @override
+  Future<PartnerInviteModel?> partnerInvite() => run(() async {
+    final pb = _client();
+    // Sem sessão não há clube, logo não há convite (e a tela não deve falhar).
+    final userId = pb.authStore.record?.id;
+    if (userId == null || userId.isEmpty) return null;
+    final access = await pb
+        .collection(PbCollections.clubAccess)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter('${PbFields.user} = {:user}', {'user': userId}),
+          fields: PbFields.club,
+        );
+    if (access.items.isEmpty) return null;
+    final clubId = access.items.first.get<String>(PbFields.club, '');
+    // Vencido continua vindo: a tela diz "o convite venceu, emita outro".
+    final invites = await pb
+        .collection(PbCollections.clubInvite)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          filter: pb.filter(
+            '${PbFields.club} = {:club} && ${PbFields.kind} = {:kind} && '
+            '${PbFields.claimedAt} = "" && ${PbFields.revokedAt} = ""',
+            {'club': clubId, 'kind': InviteKind.partner.apiValue},
+          ),
+          sort: _newestFirst,
+          fields: _inviteFields,
+        );
+    return invites.items.isEmpty ? null : PartnerInviteModel.fromRecord(invites.items.first);
+  });
+
+  Future<PublicClubSnapshotModel?> _publicClub(String slug) async {
+    final pb = _client();
+    final page = await pb
+        .collection(PbCollections.publicClub)
+        .getList(
+          page: 1,
+          perPage: 1,
+          skipTotal: true,
+          query: PbPublicRead.query(slug),
+          filter: PbPublicRead.filter(pb, slug),
+        );
+    return page.items.isEmpty ? null : PublicClubSnapshotModel.fromRecord(page.items.first);
+  }
+
+  Map<String, dynamic>? _memberName(RecordModel record) {
+    final members = record.get<List<RecordModel>>(_memberPath, const []);
+    if (members.isEmpty) return null;
+    return {
+      ClubAccessRow.firstName: members.first.get<String>(PbFields.firstName, ''),
+      ClubAccessRow.lastName: members.first.get<String>(PbFields.lastName, ''),
+    };
+  }
+
+  @override
+  Future<InvitePreviewModel> invitePreview(String code) => _legacy().invitePreview(code);
+
+  @override
+  Future<bool> founderInvite() => _legacy().founderInvite();
+
+  @override
+  Future<void> acceptInvite({
+    required String code,
+    required String firstName,
+    required String lastName,
+    required String whatsApp,
+    String? role,
+  }) => _legacy().acceptInvite(
+    code: code,
+    firstName: firstName,
+    lastName: lastName,
+    whatsApp: whatsApp,
+    role: role,
+  );
+
+  @override
+  Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({required ClubModel club}) =>
+      _legacy().register(club: club);
+
+  @override
+  Future<PartnerInviteModel> issuePartnerInvite() => _legacy().issuePartnerInvite();
+
+  @override
+  Future<void> revokePartnerInvite() => _legacy().revokePartnerInvite();
+
+  @override
+  Future<String> resetAccess(String role) => _legacy().resetAccess(role);
+
+  @override
+  Future<void> transferAccess({
+    required String accessId,
+    required String memberId,
+    required String authUserId,
+  }) => _legacy().transferAccess(accessId: accessId, memberId: memberId, authUserId: authUserId);
+}

@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
+import 'package:lions_club_points/features/club/data/datasources/pocketbase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
@@ -25,7 +26,11 @@ part 'club_providers.g.dart';
 // qualquer nó com `overrideWith`.
 
 @Riverpod(keepAlive: true)
-ClubRemoteDataSource clubRemoteDataSource(Ref ref) => ClubRemoteDataSource(ref.watch(supabaseClientProvider));
+ClubRemoteDataSource clubRemoteDataSource(Ref ref) => PocketBaseClubRemoteDataSource(
+  // O cliente é resolvido no primeiro pedido: montar o grafo não pode exigir o servidor.
+  () => ref.read(pocketBaseProvider),
+  legacy: () => ClubRemoteDataSource(ref.read(supabaseClientProvider)),
+);
 
 @Riverpod(keepAlive: true)
 ClubRepository clubRepository(Ref ref) => ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
@@ -144,5 +149,11 @@ Future<InvitePreview> invitePreview(Ref ref, String code) =>
 Future<FounderInvite> founderInvite(Ref ref) => ref.watch(clubRepositoryProvider).founderInvite().unwrap();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
-@riverpod
+///
+/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
+/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
+/// dependem do convite.
+@Riverpod(retry: _noRetry)
 Future<PartnerInvite?> partnerInvite(Ref ref) => ref.watch(clubAccessRepositoryProvider).partnerInvite().unwrap();
+
+Duration? _noRetry(int retryCount, Object error) => null;

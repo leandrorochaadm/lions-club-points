@@ -55,7 +55,7 @@ final class ClubRemoteDataSourceProvider
 }
 
 String _$clubRemoteDataSourceHash() =>
-    r'64b910b5f2743f97a2d4e753acb0e92dccaabe86';
+    r'6eb791134887dc22fc33087dfe6686f391840bc4';
 
 @ProviderFor(clubRepository)
 final clubRepositoryProvider = ClubRepositoryProvider._();
@@ -1295,11 +1295,19 @@ final class FounderInviteProvider
 String _$founderInviteHash() => r'195cc8e7a6b3676af281abb83e55036a1473686d';
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+///
+/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
+/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
+/// dependem do convite.
 
 @ProviderFor(partnerInvite)
 final partnerInviteProvider = PartnerInviteProvider._();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+///
+/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
+/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
+/// dependem do convite.
 
 final class PartnerInviteProvider
     extends
@@ -1310,11 +1318,15 @@ final class PartnerInviteProvider
         >
     with $FutureModifier<PartnerInvite?>, $FutureProvider<PartnerInvite?> {
   /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
+  ///
+  /// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
+  /// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
+  /// dependem do convite.
   PartnerInviteProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'partnerInviteProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -1336,4 +1348,4 @@ final class PartnerInviteProvider
   }
 }
 
-String _$partnerInviteHash() => r'86cdbdfd10cdfe2a9b0bb5a4278d66e2f6fb7d22';
+String _$partnerInviteHash() => r'6f50701e6c1e7910dac4f1bd446b6f74e355d3b2';

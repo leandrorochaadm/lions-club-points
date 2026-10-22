@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:lions_club_points/core/data/pb_date.dart';
 import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
@@ -125,6 +126,11 @@ class YearStatusModel {
   const YearStatusModel({this.closedAt, this.reopenedAt});
 
   factory YearStatusModel.fromJson(Map<String, dynamic> json) => _$YearStatusModelFromJson(json);
+
+  factory YearStatusModel.fromRecord(RecordModel record) => YearStatusModel(
+    closedAt: PbDate.parseInstant(record.get<String>(PbFields.closedAt, '')),
+    reopenedAt: PbDate.parseInstant(record.get<String>(PbFields.reopenedAt, '')),
+  );
 
   final DateTime? closedAt;
   final DateTime? reopenedAt;

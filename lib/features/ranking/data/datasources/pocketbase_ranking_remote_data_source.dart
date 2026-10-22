@@ -1,3 +1,4 @@
+import 'package:lions_club_points/core/data/pb_public_read.dart';
 import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/core/data/pb_upsert.dart';
 import 'package:lions_club_points/core/data/remote_data_source.dart';
@@ -108,8 +109,8 @@ class PocketBaseRankingRemoteDataSource with RemoteDataSource implements Ranking
           page: 1,
           perPage: 1,
           skipTotal: true,
-          query: {PbQueryParams.slug: slug},
-          filter: _superuserSlugFilter(slug),
+          query: PbPublicRead.query(slug),
+          filter: PbPublicRead.filter(_client(), slug),
         );
     return page.items.isEmpty ? null : PublicClubSnapshotModel.fromRecord(page.items.first);
   });
@@ -118,15 +119,14 @@ class PocketBaseRankingRemoteDataSource with RemoteDataSource implements Ranking
   Future<PublicYearSnapshotModel?> publicYear(String slug, int year) => run(() async {
     final pb = _client();
     final yearFilter = pb.filter('${PbFields.lionsYear} = {:year}', {'year': year});
-    final superuserFilter = _superuserSlugFilter(slug);
     final page = await pb
         .collection(PbCollections.publicYear)
         .getList(
           page: 1,
           perPage: 1,
           skipTotal: true,
-          query: {PbQueryParams.slug: slug},
-          filter: superuserFilter == null ? yearFilter : '$yearFilter && $superuserFilter',
+          query: PbPublicRead.query(slug),
+          filter: PbPublicRead.filter(pb, slug, yearFilter),
         );
     return page.items.isEmpty ? null : PublicYearSnapshotModel.fromRecord(page.items.first);
   });
@@ -171,19 +171,6 @@ class PocketBaseRankingRemoteDataSource with RemoteDataSource implements Ranking
         ..remove(PbFields.lionsYear),
     );
   });
-
-  /// Só para a sessão de superuser: restringe ao clube do slug e não bloqueado.
-  /// Para anônimo e dirigente fica `null` — o filtro por relação pode esbarrar
-  /// na regra de `club`, que o anônimo não lê.
-  String? _superuserSlugFilter(String slug) {
-    final pb = _client();
-    final store = pb.authStore;
-    if (!store.isValid || store.record?.collectionName != PbCollections.superusers) return null;
-    return pb.filter(
-      '${PbFields.club}.${PbFields.slug} = {:slug} && ${PbFields.club}.${PbFields.blockedAt} = ""',
-      {'slug': slug},
-    );
-  }
 
   @override
   Future<List<MemberScoreModel>> publicScores(String slug, int year) => _legacy().publicScores(slug, year);
