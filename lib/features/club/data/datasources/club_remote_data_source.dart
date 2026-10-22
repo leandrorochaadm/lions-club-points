@@ -1,6 +1,7 @@
 import 'package:lions_club_points/features/club/data/datasources/supabase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
@@ -53,6 +54,12 @@ abstract interface class ClubRemoteDataSource {
 
   /// Atualiza ou cria o mandato por (clube, ano, cargo).
   Future<void> upsertTerm(Term term);
+
+  /// Contato (nome e WhatsApp) de quem aceitou o convite, ou `null` se não há.
+  Future<InviteContactModel?> inviteContact(String inviteRecordId);
+
+  /// Envia o cadastro do clube num batch único, na ordem fixa do plano.
+  Future<void> registerClub(ClubRegistrationPlan plan);
 
   /// Cadastra o clube, o associado fundador e o acesso dele.
   Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({required ClubModel club});

@@ -17,6 +17,13 @@ enum ClubRole {
     ClubRole.secretary => 'Secretário',
   };
 
+  /// O outro cargo. São exatamente dois por clube, então o convite do parceiro
+  /// é sempre do cargo oposto ao de quem o emite.
+  ClubRole get opposite => switch (this) {
+    ClubRole.president => ClubRole.secretary,
+    ClubRole.secretary => ClubRole.president,
+  };
+
   /// Converte o valor do servidor. Valor desconhecido é quebra de contrato e
   /// lança [ArgumentError].
   static ClubRole fromApi(String raw) {

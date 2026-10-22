@@ -1,4 +1,5 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -10,6 +11,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_invite.dart
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
@@ -18,6 +20,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.d
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/domain/invite_code.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 
@@ -48,6 +51,34 @@ class ClubRepositoryImpl implements ClubRepository, InviteRepository {
 
   @override
   Future<Result<void>> upsertTerm(Term term) => guard(() => _remote.upsertTerm(term));
+
+  @override
+  Future<Result<ClubInvite>> withContact(ClubInvite invite) =>
+      guard(() async => (await _remote.inviteContact(invite.recordId))?.applyTo(invite) ?? invite);
+
+  @override
+  Future<Result<ClubRegistration>> registerClub(ClubRegistrationPlan plan) => guard(
+    () async {
+      await _remote.registerClub(plan);
+      final partner = plan.partnerInvite;
+      return ClubRegistration(
+        club: plan.club,
+        partnerInvite: PartnerInvite(code: partner.code, role: partner.role!, expiresAt: partner.expiresAt),
+      );
+    },
+    onDuplicate: _registrationDuplicate,
+  );
+
+  /// CNPJ repetido avisa que o clube já está na plataforma, sem revelar quem é.
+  /// Qualquer outra coluna única (ex.: o slug) sai genérica, e de propósito:
+  /// dizer qual dado colidiu confirmaria a existência de um cadastro alheio.
+  static Failure _registrationDuplicate(String? field) => switch (field) {
+    PbFields.cnpj => const Duplicate(S.clubAlreadyRegistered, field: ClubDraftFields.cnpj),
+    PbFields.id => const Duplicate(S.registerClubFailed, field: InviteCode.takenField),
+    // O mesmo convite já fundou um clube (ex.: segunda aba).
+    PbFields.founderInvite || PbFields.invite => const InvalidInvite(),
+    _ => const Duplicate(S.registerClubFailed),
+  };
 
   @override
   Future<Result<InvitePreview>> invitePreview(String code) =>

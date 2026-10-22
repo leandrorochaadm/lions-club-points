@@ -15,6 +15,11 @@ abstract final class InviteCode {
   static const Duration founderValidity = Duration(days: 30);
   static const int maxGenerationAttempts = 10;
 
+  /// Valor do `Duplicate.field` quando o servidor recusa o id do convite por
+  /// repetição; o usecase que gerou o código sorteia outro. Não é campo de
+  /// formulário: esgotadas as tentativas, a tela recebe `UnexpectedFailure`.
+  static const String takenField = 'invite_code';
+
   /// Sorteia um código novo. Não confere repetição: quem repete é o usecase,
   /// até [maxGenerationAttempts], quando o servidor responde id duplicado.
   static String generate(Random random) {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:lions_club_points/core/data/record_id.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
@@ -52,13 +54,28 @@ ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(r
 @riverpod
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
 
-/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
-/// convite, e não há conta a criar nem a desfazer.
+/// Não recebe mais nada de autenticação para criar conta: quem cadastra o clube
+/// já entrou pelo convite, e não há conta a criar nem a desfazer. O id da
+/// sessão só identifica o fundador.
 @riverpod
-RegisterClub registerClub(Ref ref) => RegisterClub(
-  ref.watch(clubRepositoryProvider),
-  ref.watch(slugGeneratorProvider),
-);
+RegisterClub registerClub(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final legacy = ref.watch(clubRepositoryProvider);
+  final slugs = ref.watch(slugGeneratorProvider);
+  if (invites == null) return RegisterClub(legacy, slugs);
+  final auth = ref.watch(authRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  return RegisterClub(
+    legacy,
+    slugs,
+    invites: invites,
+    currentUserId: () => auth.currentUserId,
+    now: () => now,
+    // O código do convite é a chave de leitura anônima dele.
+    random: Random.secure(),
+    newId: RecordId.generate,
+  );
+}
 
 @riverpod
 AcceptInvite acceptInvite(Ref ref) {

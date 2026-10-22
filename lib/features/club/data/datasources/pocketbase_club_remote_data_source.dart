@@ -6,8 +6,10 @@ import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
+import 'package:lions_club_points/features/club/data/models/club_registration_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_acceptance_bodies.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
@@ -22,8 +24,8 @@ import 'package:pocketbase/pocketbase.dart';
 /// O servidor só devolve registros do clube de quem pede (API Rules do passo
 /// 01). O clube da sessão vem do vínculo, nunca do slug. A página pública lê o
 /// snapshot publicado. O convite é lido por id (= código), e o anônimo só vê
-/// convite ainda não usado. Cadastro e gestão de acesso ainda passam pelo
-/// Supabase até os passos 18–19.
+/// convite ainda não usado. O cadastro do clube é um batch. A gestão de acesso
+/// ainda passa pelo Supabase até o passo 19.
 class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDataSource {
   const PocketBaseClubRemoteDataSource(
     this._client, {
@@ -47,6 +49,7 @@ class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemote
   static const String _invitePreviewFields =
       '${PbFields.id},${PbFields.kind},${PbFields.role},${PbFields.club},${PbFields.clubName},'
       '${PbFields.expiresAt},${PbFields.revokedAt},${PbFields.claimedAt},${PbFields.claimedBy},${PbFields.created}';
+  static const String _contactFields = '${PbFields.id},${PbFields.firstName},${PbFields.lastName},${PbFields.whatsapp}';
   static final RegExp _inviteIdFormat = RegExp(r'^[a-z0-9]{6}$');
   static const String _newestFirst = '-${PbFields.created}';
 
@@ -334,6 +337,48 @@ class PocketBaseClubRemoteDataSource with RemoteDataSource implements ClubRemote
       final club = plan.clubOfficerUpdate!;
       batch.collection(PbCollections.club).update(club.id, body: InviteAcceptanceBodies.clubOfficer(club, access.role));
     }
+    await batch.send();
+  });
+
+  @override
+  Future<InviteContactModel?> inviteContact(String inviteRecordId) => run(() async {
+    final pb = _client();
+    try {
+      final record = await pb
+          .collection(PbCollections.clubInviteContact)
+          .getOne(inviteRecordId, fields: _contactFields);
+      return InviteContactModel.fromRecord(record);
+    } on ClientException catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+  });
+
+  @override
+  Future<void> registerClub(ClubRegistrationPlan plan) => run(() async {
+    final pb = _client();
+    final batch = pb.createBatch();
+    final inviteId = plan.founderInvite.recordId;
+    batch
+        .collection(PbCollections.club)
+        .create(body: ClubRegistrationBodies.club(plan.club, founderInviteRecordId: inviteId));
+    // Sem `member`: o associado só pode nascer depois do acesso.
+    batch
+        .collection(PbCollections.clubAccess)
+        .create(body: InviteAcceptanceBodies.access(plan.access, inviteRecordId: inviteId));
+    batch.collection(PbCollections.member).create(body: InviteAcceptanceBodies.member(plan.founder));
+    batch
+        .collection(PbCollections.clubAccess)
+        .update(plan.access.id, body: InviteAcceptanceBodies.accessMember(plan.founder.id));
+    batch.collection(PbCollections.term).create(body: ClubRegistrationBodies.term(plan.term));
+    for (final type in plan.defaultTypes) {
+      batch.collection(PbCollections.activityType).create(body: ClubRegistrationBodies.activityType(type));
+    }
+    batch
+        .collection(PbCollections.clubInvite)
+        .create(
+          body: ClubRegistrationBodies.partnerInvite(plan.partnerInvite, createdBy: plan.access.authUserId),
+        );
     await batch.send();
   });
 

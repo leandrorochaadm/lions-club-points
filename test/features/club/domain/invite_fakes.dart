@@ -1,6 +1,8 @@
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
@@ -50,6 +52,18 @@ class FakeInviteRepository implements InviteRepository {
     calls.add('upsertTerm');
     this.term = term;
     return termResult;
+  }
+
+  @override
+  Future<Result<ClubInvite>> withContact(ClubInvite invite) async {
+    calls.add('withContact');
+    return Result.success(invite);
+  }
+
+  @override
+  Future<Result<ClubRegistration>> registerClub(ClubRegistrationPlan plan) async {
+    calls.add('registerClub');
+    return const Result.failure(UnexpectedFailure());
   }
 }
 

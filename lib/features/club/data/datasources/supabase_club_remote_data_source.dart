@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
@@ -256,4 +257,11 @@ class SupabaseClubRemoteDataSource with RemoteDataSource implements ClubRemoteDa
 
   @override
   Future<void> upsertTerm(Term term) => throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<InviteContactModel?> inviteContact(String inviteRecordId) =>
+      throw UnsupportedError('PocketBase only; removed in step 27');
+
+  @override
+  Future<void> registerClub(ClubRegistrationPlan plan) => throw UnsupportedError('PocketBase only; removed in step 27');
 }

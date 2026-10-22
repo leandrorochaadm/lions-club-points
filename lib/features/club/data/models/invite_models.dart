@@ -80,6 +80,24 @@ class PartnerInviteModel {
   );
 }
 
+/// Registro `club_invite_contact`: nome e WhatsApp de quem aceitou o convite.
+class InviteContactModel {
+  const InviteContactModel({required this.firstName, required this.lastName, required this.whatsApp});
+
+  factory InviteContactModel.fromRecord(RecordModel record) => InviteContactModel(
+    firstName: record.get<String>(PbFields.firstName, ''),
+    lastName: record.get<String>(PbFields.lastName, ''),
+    whatsApp: record.get<String>(PbFields.whatsapp, ''),
+  );
+
+  final String firstName;
+  final String lastName;
+  final String whatsApp;
+
+  ClubInvite applyTo(ClubInvite invite) =>
+      invite.copyWith(firstName: firstName, lastName: lastName, whatsApp: whatsApp);
+}
+
 /// Registro `club_invite` do PocketBase, lido sem o contato.
 ///
 /// O id do registro é o código do convite sem prefixo.

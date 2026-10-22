@@ -37,11 +37,17 @@ abstract class FounderInvite with _$FounderInvite {
   ///
   /// Pendente = fundador, não revogado e ainda sem clube fundado. Não confere
   /// `claimedBy`: a lista já é a de "reivindicados por mim".
-  factory FounderInvite.from(Iterable<ClubInvite> claimed) {
-    final pending = claimed.any(
-      (invite) => invite.kind == InviteKind.founder && !invite.isRevoked && invite.clubId == null,
-    );
-    return FounderInvite(pending: pending);
+  factory FounderInvite.from(Iterable<ClubInvite> claimed) => FounderInvite(pending: pendingOf(claimed) != null);
+
+  /// O primeiro convite de fundador pendente entre os reivindicados, ou `null`.
+  ///
+  /// É o que o cadastro do clube precisa em mãos (cargo e contato), e não só o
+  /// "sim/não" de [FounderInvite.from].
+  static ClubInvite? pendingOf(Iterable<ClubInvite> claimed) {
+    for (final invite in claimed) {
+      if (invite.kind == InviteKind.founder && !invite.isRevoked && invite.clubId == null) return invite;
+    }
+    return null;
   }
 
   /// A ausência de convite.

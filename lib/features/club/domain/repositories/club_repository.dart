@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_access.dart
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
@@ -47,6 +48,9 @@ abstract interface class ClubRepository {
   Future<Result<FounderInvite>> founderInvite();
 
   /// Cadastra o clube de quem já reivindicou um convite de fundador.
+  ///
+  /// Caminho legado: produção usa [InviteRepository.registerClub]; sai no
+  /// passo 27.
   ///
   /// O [slug] chega pronto: gerá-lo é decisão do domínio, não da consulta.
   ///
@@ -107,6 +111,18 @@ abstract interface class InviteRepository {
 
   /// Busca → atualiza ou cria o mandato por (clube, ano, cargo).
   Future<Result<void>> upsertTerm(Term term);
+
+  /// O convite com nome e WhatsApp de quem o aceitou. Contato inexistente → o
+  /// mesmo convite, sem nome nem WhatsApp.
+  Future<Result<ClubInvite>> withContact(ClubInvite invite);
+
+  /// Envia o cadastro do clube num batch único.
+  ///
+  /// O plano chega pronto; o repositório não decide nada. CNPJ repetido →
+  /// `Duplicate` no campo `cnpj`; código de convite repetido →
+  /// `Duplicate(field: InviteCode.takenField)`; convite de fundador já usado em
+  /// outro cadastro → `InvalidInvite`.
+  Future<Result<ClubRegistration>> registerClub(ClubRegistrationPlan plan);
 }
 
 /// Contrato de administração dos acessos ao clube.
