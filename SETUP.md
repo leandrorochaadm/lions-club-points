@@ -80,7 +80,7 @@ env PB_URL='…' PB_SUPERUSER_EMAIL='…' PB_SUPERUSER_PASSWORD='…' \
 3. Confirmar a exceção do convite anônimo.
 4. Ensaiar a cópia contra um PocketBase local e depois rodar o `--apply` em produção.
 5. Publicar os snapshots.
-6. Apagar os secrets do backend anterior (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). `POCKETBASE_URL`, `VPS_SSH_KEY` e as variáveis `VPS_SSH_*` já estão cadastrados.
+6. Apagar no GitHub os dois secrets do backend anterior (`gh secret list` mostra quais são). `POCKETBASE_URL`, `VPS_SSH_KEY` e as variáveis `VPS_SSH_*` já estão cadastrados.
 7. Push na `main` (o `deploy.yml` publica).
 8. Avisar os dirigentes pelo WhatsApp.
 
