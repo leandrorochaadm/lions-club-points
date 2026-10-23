@@ -581,7 +581,7 @@ Nenhum ponto em aberto. Documento pronto para aprovação.
   Google já havia saído da interface durante a construção, porque quem ainda não tinha
   acesso tocava no botão por hábito, o provedor criava uma conta nova com o Gmail e a
   pessoa terminava dentro do sistema sem clube nenhum. Agora sai também por baixo: o
-  provedor é desligado no Supabase. **Nada muda para quem já usa** — quem tinha a conta do
+  provedor é desligado no servidor. **Nada muda para quem já usa** — quem tinha a conta do
   Google ligada continua entrando pela senha, que nunca deixou de valer. A devolução de
   acesso pelo outro dirigente continua sendo a saída de quem esquece a senha.
 

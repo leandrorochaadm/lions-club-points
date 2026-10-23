@@ -53,20 +53,20 @@ class AdminInviteCard extends ConsumerWidget {
     final note = await _askNote(context);
     if (note == null || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).issueFounderInvite(note: note);
+    final result = await ref.read(adminActionsProvider).issueFounderInvite(note: note);
     if (!context.mounted) return;
 
     switch (result) {
       case Success(value: final invite):
         final message = ref.read(buildFounderInviteMessageProvider)(
           link: Routes.toInvite(AppConfig.publicHost, invite.code),
-          // **O prazo que o banco carimbou**, e não `agora + 30 dias` calculado
-          // aqui: recalcular produziria uma data que diverge da real assim que
+          // **O prazo gravado pelo caso de uso**, e não um recalculado aqui:
+          // recalcular produziria uma data que diverge da real assim que
           // os dois relógios discordarem.
           expiresAt: invite.expiresAt,
         );
         // Antes da cópia, pelo mesmo motivo de `admin_access_section`: o
-        // convite existe no banco, e a lista tem de mostrá-lo mesmo que o
+        // convite existe no servidor, e a lista tem de mostrá-lo mesmo que o
         // navegador recuse a área de transferência.
         ref.invalidate(adminInvitesProvider);
         await copyToClipboard(context, message, successMessage: S.founderInviteCopied);

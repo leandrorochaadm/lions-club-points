@@ -1,4 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 
 part 'founder_invite.freezed.dart';
 
@@ -29,6 +31,24 @@ abstract class FounderInvite with _$FounderInvite {
   }) = _FounderInvite;
 
   const FounderInvite._();
+
+  /// Decide se há convite de fundador pendente entre os convites que a conta
+  /// da sessão reivindicou.
+  ///
+  /// Pendente = fundador, não revogado e ainda sem clube fundado. Não confere
+  /// `claimedBy`: a lista já é a de "reivindicados por mim".
+  factory FounderInvite.from(Iterable<ClubInvite> claimed) => FounderInvite(pending: pendingOf(claimed) != null);
+
+  /// O primeiro convite de fundador pendente entre os reivindicados, ou `null`.
+  ///
+  /// É o que o cadastro do clube precisa em mãos (cargo e contato), e não só o
+  /// "sim/não" de [FounderInvite.from].
+  static ClubInvite? pendingOf(Iterable<ClubInvite> claimed) {
+    for (final invite in claimed) {
+      if (invite.kind == InviteKind.founder && !invite.isRevoked && invite.clubId == null) return invite;
+    }
+    return null;
+  }
 
   /// A ausência de convite.
   ///

@@ -2,19 +2,19 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
-import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
-import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 
 /// Banco de demonstração em memória.
 ///
-/// Existe para o app rodar **sem Supabase**, só para ver as telas. Não é
+/// Existe para o app rodar **sem servidor**, só para ver as telas. Não é
 /// mocktail nem parte do aplicativo publicado: nada em `lib/main.dart` importa
 /// este arquivo, e o entrypoint de demonstração é `lib/main_demo.dart`.
 ///
@@ -39,7 +39,8 @@ final List<GlobalCause> demoGlobalCauses = [
   const GlobalCause(id: 'causa-8', name: 'Visão'),
 ];
 
-/// ao Postgres também faria: filtrar quem concorre e somar as linhas.
+/// Guarda linhas cruas; quem concorre e quanto somou é decidido pelo
+/// `ScoreCalculator`.
 class DemoStore {
   DemoStore._(this.club);
 
@@ -130,9 +131,9 @@ class DemoStore {
   /// Estado de cada ano leonístico, pelo ano de início.
   final Map<int, YearStatus> yearStatuses = {};
 
-  /// Dirigentes por ano leonístico — o que os tira do ranking daquele ano.
-  /// No banco isto é a tabela `term`.
-  final Map<int, Set<String>> terms = {};
+  /// Dirigentes por ano leonístico (ano → cargo → associado) — o que os tira do
+  /// ranking daquele ano. No banco isto é a tabela `term`.
+  final Map<int, Map<ClubRole, String>> terms = {};
 
   var _sequence = 0;
 
@@ -167,58 +168,18 @@ class DemoStore {
       {for (final activity in activities) activity.lionsYear.startYear}.map(LionsYear.new).toList()
         ..sort((a, b) => b.compareTo(a));
 
-  /// Pontuações apuradas do ano: quem concorre e quanto somou.
-  ///
-  /// Fica fora quem saiu do clube e quem era dirigente naquele ano — a mesma
-  /// elegibilidade que a consulta ao Postgres decide. Transformar isto em
-  /// posição é do domínio, não daqui.
-  List<MemberScore> scoresOf(LionsYear year) {
-    final officers = terms[year.startYear] ?? const <String>{};
-    final eligible = members.where(
-      (member) => member.active && !officers.contains(member.id),
-    );
-
-    return eligible.map((member) {
-      final entries = _entriesOf(member.id, year);
-      return MemberScore(
-        memberId: member.id,
-        fullName: member.fullName,
-        points: entries.fold(0, (sum, entry) => sum + entry.points),
-        participations: entries.length,
-      );
-    }).toList();
-  }
-
-  /// Extrato de qualquer associado — inclusive dirigente e quem saiu.
-  Statement? statementOf(String memberId, LionsYear year) {
-    final member = memberById(memberId);
-    if (member == null) return null;
-    return Statement(
-      memberId: member.id,
-      memberName: member.fullName,
-      year: year,
-      entries: _entriesOf(memberId, year),
-    );
-  }
-
-  /// Presenças em participações que ainda valem.
-  ///
-  /// **Uma fonte, e não duas.** Havia um segundo laço aqui, sobre os lançamentos
-  /// avulsos, e ele era a prova em miniatura de que as duas tabelas eram a mesma
-  /// coisa: as duas metades produziam a mesma `StatementEntry`, diferindo só no
-  /// `kind` — que existia justamente para dizer de qual laço a linha tinha saído.
-  List<StatementEntry> _entriesOf(String memberId, LionsYear year) => [
+  /// Presenças cruas do ano, inclusive de atividades canceladas.
+  List<Attendance> attendancesOf(LionsYear year) => [
     for (final activity in activities)
-      if (activity.lionsYear == year &&
-          !activity.isCanceled &&
-          (attendance[activity.id] ?? const <String>{}).contains(memberId))
-        StatementEntry(
-          date: activity.date,
-          label: activity.name,
-          points: activity.points,
-          note: activity.note,
-          cause: activity.globalCauseName,
-        ),
+      if (activity.lionsYear == year)
+        for (final memberId in attendance[activity.id] ?? const <String>{})
+          Attendance(activityId: activity.id, memberId: memberId),
+  ];
+
+  /// Mandatos do ano; ano sem mandato devolve lista vazia.
+  List<Term> termsOf(LionsYear year) => [
+    for (final entry in (terms[year.startYear] ?? const <ClubRole, String>{}).entries)
+      Term(clubId: club.id, year: year, role: entry.key, memberId: entry.value),
   ];
 
   // ── Semente ──────────────────────────────────────────────────────────────
@@ -256,10 +217,10 @@ class DemoStore {
     members[12] = members[12].copyWith(active: false);
 
     // Presidente e secretário do ano em andamento — fora do ranking de 2026.
-    terms[current.startYear] = {members[0].id, members[1].id};
+    terms[current.startYear] = {ClubRole.president: members[0].id, ClubRole.secretary: members[1].id};
     // Na diretoria anterior eram outros dois: trocar a diretoria não altera o
     // ranking de um ano já encerrado.
-    terms[previous.startYear] = {members[2].id, members[3].id};
+    terms[previous.startYear] = {ClubRole.president: members[2].id, ClubRole.secretary: members[3].id};
 
     accesses.addAll([
       ClubAccess(

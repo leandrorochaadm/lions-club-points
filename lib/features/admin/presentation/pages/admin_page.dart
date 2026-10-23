@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/failures.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -32,8 +32,8 @@ class AdminPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clubs = ref.watch(adminClubsProvider);
 
-    // A recusa vem da RLS, que é quem de fato protege — aqui apenas não se
-    // revela que existe algo ali.
+    // A recusa vem da camada de dados (sessão que não é de superuser); quem
+    // protege os dados de cada clube são as API Rules.
     if (clubs.error is PermissionDenied || clubs.error is NotFound) {
       return const NotFoundPage();
     }

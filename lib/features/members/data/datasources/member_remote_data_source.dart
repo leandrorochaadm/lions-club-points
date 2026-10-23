@@ -1,83 +1,31 @@
-import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/features/members/data/datasources/supabase_member_remote_data_source.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-/// Acesso ao Supabase para a lista de associados.
-class MemberRemoteDataSource with RemoteDataSource {
-  const MemberRemoteDataSource(this._client);
+/// Contrato de acesso remoto à lista de associados.
+abstract interface class MemberRemoteDataSource {
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+  factory MemberRemoteDataSource(SupabaseClient client) = SupabaseMemberRemoteDataSource;
 
-  final SupabaseClient _client;
-
-  static const String _columns = 'id, club_id, first_name, last_name, active';
-
-  Future<List<MemberModel>> list(String clubId) => run(() async {
-    final rows = await _client
-        .from('member')
-        .select(_columns)
-        .eq('club_id', clubId)
-        .order('first_name')
-        .order('last_name');
-    return rows.map(MemberModel.fromJson).toList();
-  });
+  Future<List<MemberModel>> list(String clubId);
 
   Future<MemberModel> add({
     required String clubId,
     required String firstName,
     required String lastName,
-  }) => run(() async {
-    final row = await _client
-        .from('member')
-        .insert({
-          'club_id': clubId,
-          'first_name': firstName,
-          'last_name': lastName,
-        })
-        .select(_columns)
-        .single();
-    return MemberModel.fromJson(row);
   });
 
-  /// Cadastra a lista colada numa única chamada.
-  ///
-  /// `ignoreDuplicates` evita que um nome já cadastrado derrube a colagem
-  /// inteira: o secretário cola a lista do clube, e parte dela pode já existir.
+  /// Cadastra a lista colada, ignorando os nomes já cadastrados no clube.
   Future<List<MemberModel>> addMany({
     required String clubId,
     required List<({String firstName, String lastName})> names,
-  }) => run(() async {
-    final rows = await _client
-        .from('member')
-        .upsert(
-          [
-            for (final name in names)
-              {
-                'club_id': clubId,
-                'first_name': name.firstName,
-                'last_name': name.lastName,
-              },
-          ],
-          onConflict: 'club_id, first_name, last_name',
-          ignoreDuplicates: true,
-        )
-        .select(_columns);
-    return rows.map(MemberModel.fromJson).toList();
   });
 
   Future<MemberModel> rename({
     required String memberId,
     required String firstName,
     required String lastName,
-  }) => run(() async {
-    final row = await _client
-        .from('member')
-        .update({'first_name': firstName, 'last_name': lastName})
-        .eq('id', memberId)
-        .select(_columns)
-        .single();
-    return MemberModel.fromJson(row);
   });
 
-  Future<void> setActive({required String memberId, required bool active}) => run(() async {
-    await _client.from('member').update({'active': active}).eq('id', memberId);
-  });
+  Future<void> setActive({required String memberId, required bool active});
 }

@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 
 /// Contrato do catálogo de tipos de participação do clube.
@@ -43,7 +44,7 @@ abstract interface class ActivityTypeRepository {
 ///
 /// **Só leitura, e é definitivo:** a lista é do Lions Internacional, mantida pelo
 /// administrador da plataforma direto no banco. Nenhuma tela do clube escreve
-/// aqui, e a RLS recusaria se tentasse.
+/// aqui, e o servidor recusaria se tentasse.
 abstract interface class GlobalCauseRepository {
   /// As causas ainda oferecidas, em ordem alfabética.
   Future<Result<List<GlobalCause>>> list();
@@ -92,4 +93,14 @@ abstract interface class ActivityRepository {
     required String activityId,
     required Set<String> presentMemberIds,
   });
+}
+
+/// Contrato das presenças cruas, para o cálculo do ranking.
+///
+/// Devolve todos os pares (atividade, associado) das atividades do ano,
+/// inclusive as canceladas. Quem filtra cancelada e repetição é o
+/// `ScoreCalculator`. Contrato separado de [ActivityRepository] para não
+/// quebrar os fakes que o implementam.
+abstract interface class AttendanceRepository {
+  Future<Result<List<Attendance>>> attendancesOfYear(String clubId, LionsYear year);
 }

@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
@@ -55,11 +56,11 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         );
   }
 
-  Future<void> _submit(String clubId) async {
+  Future<void> _submit(Club club) async {
     setState(() => _submitting = const AsyncLoading());
 
     final state = await AsyncValue.guard(() async {
-      await ref.read(memberRepositoryProvider).addMany(clubId: clubId, names: _parsed.names).unwrap();
+      await ref.read(manageMembersProvider).addMany(club, _parsed.names).unwrap();
       ref.invalidate(clubMembersProvider);
       ref.invalidate(clubRankingProvider);
     });
@@ -138,9 +139,9 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         onSubmit: () async {
           // Sem clube carregado não há o que enviar — e o botão volta a
           // aceitar toque assim que ele chegar.
-          final clubId = club.value?.id;
-          if (clubId == null) return false;
-          await _submit(clubId);
+          final loaded = club.value;
+          if (loaded == null) return false;
+          await _submit(loaded);
           return true;
         },
         onSuccess: () => Navigator.of(context).maybePop(),

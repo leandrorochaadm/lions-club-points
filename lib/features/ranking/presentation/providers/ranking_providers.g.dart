@@ -13,12 +13,7 @@ part of 'ranking_providers.dart';
 final rankingRemoteDataSourceProvider = RankingRemoteDataSourceProvider._();
 
 final class RankingRemoteDataSourceProvider
-    extends
-        $FunctionalProvider<
-          RankingRemoteDataSource,
-          RankingRemoteDataSource,
-          RankingRemoteDataSource
-        >
+    extends $FunctionalProvider<RankingRemoteDataSource, RankingRemoteDataSource, RankingRemoteDataSource>
     with $Provider<RankingRemoteDataSource> {
   RankingRemoteDataSourceProvider._()
     : super(
@@ -54,19 +49,13 @@ final class RankingRemoteDataSourceProvider
   }
 }
 
-String _$rankingRemoteDataSourceHash() =>
-    r'4797b159bc65327cf311c5ad8e1b850bddc03c56';
+String _$rankingRemoteDataSourceHash() => r'690c0c7e96b39cb71b8f06969a47af849f630cb7';
 
 @ProviderFor(rankingRepository)
 final rankingRepositoryProvider = RankingRepositoryProvider._();
 
 final class RankingRepositoryProvider
-    extends
-        $FunctionalProvider<
-          RankingRepository,
-          RankingRepository,
-          RankingRepository
-        >
+    extends $FunctionalProvider<RankingRepository, RankingRepository, RankingRepository>
     with $Provider<RankingRepository> {
   RankingRepositoryProvider._()
     : super(
@@ -104,11 +93,298 @@ final class RankingRepositoryProvider
 
 String _$rankingRepositoryHash() => r'08b1f608f0f6efb0ad4c6177114e5a70057bd737';
 
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [RankingSourceRepository], senão `null`.
+///
+/// O teste de tipo é transição: um fake que só conhece o contrato antigo cai no
+/// legado.
+
+@ProviderFor(rankingSourceRepository)
+final rankingSourceRepositoryProvider = RankingSourceRepositoryProvider._();
+
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [RankingSourceRepository], senão `null`.
+///
+/// O teste de tipo é transição: um fake que só conhece o contrato antigo cai no
+/// legado.
+
+final class RankingSourceRepositoryProvider
+    extends $FunctionalProvider<RankingSourceRepository?, RankingSourceRepository?, RankingSourceRepository?>
+    with $Provider<RankingSourceRepository?> {
+  /// O próprio [rankingRepositoryProvider] se ele implementar
+  /// [RankingSourceRepository], senão `null`.
+  ///
+  /// O teste de tipo é transição: um fake que só conhece o contrato antigo cai no
+  /// legado.
+  RankingSourceRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rankingSourceRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rankingSourceRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<RankingSourceRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RankingSourceRepository? create(Ref ref) {
+    return rankingSourceRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RankingSourceRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RankingSourceRepository?>(value),
+    );
+  }
+}
+
+String _$rankingSourceRepositoryHash() => r'8fd0424e1fcb7d4523d929bc5e50fdb2e77741b3';
+
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [PublicSnapshotRepository], senão `null`.
+///
+/// O teste de tipo existe porque os contratos novo e antigo ainda são separados.
+
+@ProviderFor(publicSnapshotRepository)
+final publicSnapshotRepositoryProvider = PublicSnapshotRepositoryProvider._();
+
+/// O próprio [rankingRepositoryProvider] se ele implementar
+/// [PublicSnapshotRepository], senão `null`.
+///
+/// O teste de tipo existe porque os contratos novo e antigo ainda são separados.
+
+final class PublicSnapshotRepositoryProvider
+    extends $FunctionalProvider<PublicSnapshotRepository?, PublicSnapshotRepository?, PublicSnapshotRepository?>
+    with $Provider<PublicSnapshotRepository?> {
+  /// O próprio [rankingRepositoryProvider] se ele implementar
+  /// [PublicSnapshotRepository], senão `null`.
+  ///
+  /// O teste de tipo existe porque os contratos novo e antigo ainda são separados.
+  PublicSnapshotRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'publicSnapshotRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$publicSnapshotRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PublicSnapshotRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PublicSnapshotRepository? create(Ref ref) {
+    return publicSnapshotRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PublicSnapshotRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PublicSnapshotRepository?>(value),
+    );
+  }
+}
+
+String _$publicSnapshotRepositoryHash() => r'ab74dece135e233aee4c0b87c0b23153eccfa82f';
+
+@ProviderFor(computeScores)
+final computeScoresProvider = ComputeScoresProvider._();
+
+final class ComputeScoresProvider extends $FunctionalProvider<ComputeScores?, ComputeScores?, ComputeScores?>
+    with $Provider<ComputeScores?> {
+  ComputeScoresProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'computeScoresProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$computeScoresHash();
+
+  @$internal
+  @override
+  $ProviderElement<ComputeScores?> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  ComputeScores? create(Ref ref) {
+    return computeScores(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ComputeScores? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ComputeScores?>(value),
+    );
+  }
+}
+
+String _$computeScoresHash() => r'e0a80db0ca456e32691a4b345f9beb2f88b123b3';
+
+@ProviderFor(getPublicSnapshot)
+final getPublicSnapshotProvider = GetPublicSnapshotProvider._();
+
+final class GetPublicSnapshotProvider
+    extends $FunctionalProvider<GetPublicSnapshot, GetPublicSnapshot, GetPublicSnapshot>
+    with $Provider<GetPublicSnapshot> {
+  GetPublicSnapshotProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'getPublicSnapshotProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$getPublicSnapshotHash();
+
+  @$internal
+  @override
+  $ProviderElement<GetPublicSnapshot> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GetPublicSnapshot create(Ref ref) {
+    return getPublicSnapshot(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GetPublicSnapshot value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GetPublicSnapshot>(value),
+    );
+  }
+}
+
+String _$getPublicSnapshotHash() => r'0b06f2407839d30ba7f057c601c830e5a51cedb1';
+
+/// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+/// (passos 22–23) pula a publicação nesse caso.
+
+@ProviderFor(publishPublicSnapshot)
+final publishPublicSnapshotProvider = PublishPublicSnapshotProvider._();
+
+/// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+/// (passos 22–23) pula a publicação nesse caso.
+
+final class PublishPublicSnapshotProvider
+    extends $FunctionalProvider<PublishPublicSnapshot?, PublishPublicSnapshot?, PublishPublicSnapshot?>
+    with $Provider<PublishPublicSnapshot?> {
+  /// `null` quando não há snapshot ou cálculo (fakes antigos); quem publica
+  /// (passos 22–23) pula a publicação nesse caso.
+  PublishPublicSnapshotProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'publishPublicSnapshotProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$publishPublicSnapshotHash();
+
+  @$internal
+  @override
+  $ProviderElement<PublishPublicSnapshot?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PublishPublicSnapshot? create(Ref ref) {
+    return publishPublicSnapshot(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PublishPublicSnapshot? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PublishPublicSnapshot?>(value),
+    );
+  }
+}
+
+String _$publishPublicSnapshotHash() => r'aa8ff0191dd5a6f349752e36480998714fce96e1';
+
+@ProviderFor(getMemberStatement)
+final getMemberStatementProvider = GetMemberStatementProvider._();
+
+final class GetMemberStatementProvider
+    extends $FunctionalProvider<GetMemberStatement, GetMemberStatement, GetMemberStatement>
+    with $Provider<GetMemberStatement> {
+  GetMemberStatementProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'getMemberStatementProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$getMemberStatementHash();
+
+  @$internal
+  @override
+  $ProviderElement<GetMemberStatement> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GetMemberStatement create(Ref ref) {
+    return getMemberStatement(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GetMemberStatement value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GetMemberStatement>(value),
+    );
+  }
+}
+
+String _$getMemberStatementHash() => r'b9ca854ea48b4f977eeaa4f567d0eef62aa88cd9';
+
 @ProviderFor(buildShareText)
 final buildShareTextProvider = BuildShareTextProvider._();
 
-final class BuildShareTextProvider
-    extends $FunctionalProvider<BuildShareText, BuildShareText, BuildShareText>
+final class BuildShareTextProvider extends $FunctionalProvider<BuildShareText, BuildShareText, BuildShareText>
     with $Provider<BuildShareText> {
   BuildShareTextProvider._()
     : super(
@@ -126,8 +402,7 @@ final class BuildShareTextProvider
 
   @$internal
   @override
-  $ProviderElement<BuildShareText> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<BuildShareText> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   BuildShareText create(Ref ref) {
@@ -148,8 +423,7 @@ String _$buildShareTextHash() => r'6879826b7f0ccf6e2d3f8ba17e84e5369f52641b';
 @ProviderFor(getClubRanking)
 final getClubRankingProvider = GetClubRankingProvider._();
 
-final class GetClubRankingProvider
-    extends $FunctionalProvider<GetClubRanking, GetClubRanking, GetClubRanking>
+final class GetClubRankingProvider extends $FunctionalProvider<GetClubRanking, GetClubRanking, GetClubRanking>
     with $Provider<GetClubRanking> {
   GetClubRankingProvider._()
     : super(
@@ -167,8 +441,7 @@ final class GetClubRankingProvider
 
   @$internal
   @override
-  $ProviderElement<GetClubRanking> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<GetClubRanking> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   GetClubRanking create(Ref ref) {
@@ -184,7 +457,7 @@ final class GetClubRankingProvider
   }
 }
 
-String _$getClubRankingHash() => r'a4c2923238cb30b00dde8f0226f3f32c3793ee4e';
+String _$getClubRankingHash() => r'b5e635f75d11c4d296765691c4f4c1f7d56e3f25';
 
 /// Ranking do clube logado.
 ///
@@ -211,8 +484,7 @@ final clubRankingProvider = ClubRankingFamily._();
 /// derruba a família inteira. O `close_year_page` invalida também o
 /// `yearStatusProvider`, que outras telas leem por conta própria.
 
-final class ClubRankingProvider
-    extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
+final class ClubRankingProvider extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
     with $FutureModifier<Ranking>, $FutureProvider<Ranking> {
   /// Ranking do clube logado.
   ///
@@ -247,8 +519,7 @@ final class ClubRankingProvider
 
   @$internal
   @override
-  $FutureProviderElement<Ranking> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Ranking> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Ranking> create(Ref ref) {
@@ -280,8 +551,7 @@ String _$clubRankingHash() => r'330dd902fbf33dd9d12cae83a648329e2372f750';
 /// derruba a família inteira. O `close_year_page` invalida também o
 /// `yearStatusProvider`, que outras telas leem por conta própria.
 
-final class ClubRankingFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
+final class ClubRankingFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
   ClubRankingFamily._()
     : super(
         retry: null,
@@ -316,8 +586,7 @@ final publicRankingProvider = PublicRankingFamily._();
 
 /// Ranking pelo endereço público, sem login.
 
-final class PublicRankingProvider
-    extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
+final class PublicRankingProvider extends $FunctionalProvider<AsyncValue<Ranking>, Ranking, FutureOr<Ranking>>
     with $FutureModifier<Ranking>, $FutureProvider<Ranking> {
   /// Ranking pelo endereço público, sem login.
   PublicRankingProvider._({
@@ -343,8 +612,7 @@ final class PublicRankingProvider
 
   @$internal
   @override
-  $FutureProviderElement<Ranking> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Ranking> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Ranking> create(Ref ref) {
@@ -367,8 +635,7 @@ String _$publicRankingHash() => r'57a4903a9f16140676af1a16eb01cb246eb1af4b';
 
 /// Ranking pelo endereço público, sem login.
 
-final class PublicRankingFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
+final class PublicRankingFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Ranking>, (String, LionsYear)> {
   PublicRankingFamily._()
     : super(
         retry: null,
@@ -396,13 +663,7 @@ final memberStatementProvider = MemberStatementFamily._();
 /// Extrato de qualquer associado — inclusive dirigentes e quem saiu do clube.
 /// Só com sessão.
 
-final class MemberStatementProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Statement>,
-          Statement,
-          FutureOr<Statement>
-        >
+final class MemberStatementProvider extends $FunctionalProvider<AsyncValue<Statement>, Statement, FutureOr<Statement>>
     with $FutureModifier<Statement>, $FutureProvider<Statement> {
   /// Extrato de qualquer associado — inclusive dirigentes e quem saiu do clube.
   /// Só com sessão.
@@ -429,8 +690,7 @@ final class MemberStatementProvider
 
   @$internal
   @override
-  $FutureProviderElement<Statement> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Statement> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Statement> create(Ref ref) {
@@ -449,7 +709,7 @@ final class MemberStatementProvider
   }
 }
 
-String _$memberStatementHash() => r'12b85cc8dabe6dc1c9ec7d32c7531e87172541a5';
+String _$memberStatementHash() => r'97c120f93904e5820303cc6bd01196803e034659';
 
 /// Extrato de qualquer associado — inclusive dirigentes e quem saiu do clube.
 /// Só com sessão.
@@ -483,12 +743,7 @@ final publicMemberStatementProvider = PublicMemberStatementFamily._();
 /// Extrato pelo endereço público — só de quem aparece no ranking daquele ano.
 
 final class PublicMemberStatementProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Statement>,
-          Statement,
-          FutureOr<Statement>
-        >
+    extends $FunctionalProvider<AsyncValue<Statement>, Statement, FutureOr<Statement>>
     with $FutureModifier<Statement>, $FutureProvider<Statement> {
   /// Extrato pelo endereço público — só de quem aparece no ranking daquele ano.
   PublicMemberStatementProvider._({
@@ -514,8 +769,7 @@ final class PublicMemberStatementProvider
 
   @$internal
   @override
-  $FutureProviderElement<Statement> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Statement> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Statement> create(Ref ref) {
@@ -534,17 +788,12 @@ final class PublicMemberStatementProvider
   }
 }
 
-String _$publicMemberStatementHash() =>
-    r'def5c4bdf85b76ece79daf913dd55e959082386d';
+String _$publicMemberStatementHash() => r'a83df0a0a3a1543eca4ba3f06f07d53e0fd328c6';
 
 /// Extrato pelo endereço público — só de quem aparece no ranking daquele ano.
 
 final class PublicMemberStatementFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<Statement>,
-          (String, LionsYear, String)
-        > {
+    with $FunctionalFamilyOverride<FutureOr<Statement>, (String, LionsYear, String)> {
   PublicMemberStatementFamily._()
     : super(
         retry: null,
@@ -573,12 +822,7 @@ final class PublicMemberStatementFamily extends $Family
 final clubPointsTableProvider = ClubPointsTableFamily._();
 
 final class ClubPointsTableProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PointsTable>,
-          PointsTable,
-          FutureOr<PointsTable>
-        >
+    extends $FunctionalProvider<AsyncValue<PointsTable>, PointsTable, FutureOr<PointsTable>>
     with $FutureModifier<PointsTable>, $FutureProvider<PointsTable> {
   ClubPointsTableProvider._({
     required ClubPointsTableFamily super.from,
@@ -626,8 +870,7 @@ final class ClubPointsTableProvider
 
 String _$clubPointsTableHash() => r'ffe5e3b5bc0402a30e6d55733db438c9a218fbf4';
 
-final class ClubPointsTableFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<PointsTable>, String> {
+final class ClubPointsTableFamily extends $Family with $FunctionalFamilyOverride<FutureOr<PointsTable>, String> {
   ClubPointsTableFamily._()
     : super(
         retry: null,
@@ -637,8 +880,7 @@ final class ClubPointsTableFamily extends $Family
         isAutoDispose: true,
       );
 
-  ClubPointsTableProvider call(String clubId) =>
-      ClubPointsTableProvider._(argument: clubId, from: this);
+  ClubPointsTableProvider call(String clubId) => ClubPointsTableProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'clubPointsTableProvider';
@@ -648,12 +890,7 @@ final class ClubPointsTableFamily extends $Family
 final publicPointsTableProvider = PublicPointsTableFamily._();
 
 final class PublicPointsTableProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PointsTable>,
-          PointsTable,
-          FutureOr<PointsTable>
-        >
+    extends $FunctionalProvider<AsyncValue<PointsTable>, PointsTable, FutureOr<PointsTable>>
     with $FutureModifier<PointsTable>, $FutureProvider<PointsTable> {
   PublicPointsTableProvider._({
     required PublicPointsTableFamily super.from,
@@ -699,10 +936,9 @@ final class PublicPointsTableProvider
   }
 }
 
-String _$publicPointsTableHash() => r'd0169990ee6784c35522ccf8c4410a2d79eba212';
+String _$publicPointsTableHash() => r'29e5de49b5cecf3fa93b72e2656f5cfe8edf6b08';
 
-final class PublicPointsTableFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<PointsTable>, String> {
+final class PublicPointsTableFamily extends $Family with $FunctionalFamilyOverride<FutureOr<PointsTable>, String> {
   PublicPointsTableFamily._()
     : super(
         retry: null,
@@ -712,8 +948,7 @@ final class PublicPointsTableFamily extends $Family
         isAutoDispose: true,
       );
 
-  PublicPointsTableProvider call(String slug) =>
-      PublicPointsTableProvider._(argument: slug, from: this);
+  PublicPointsTableProvider call(String slug) => PublicPointsTableProvider._(argument: slug, from: this);
 
   @override
   String toString() => r'publicPointsTableProvider';

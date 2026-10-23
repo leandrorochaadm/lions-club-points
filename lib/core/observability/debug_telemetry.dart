@@ -16,7 +16,7 @@ import 'package:lions_club_points/core/observability/telemetry.dart';
 /// class from the published bundle — there is no leak to guard against, the
 /// code simply does not get there.
 ///
-/// What it cannot see: Supabase calls, `AsyncValue` transitions, router
+/// What it cannot see: PocketBase calls, `AsyncValue` transitions, router
 /// redirects and provider lifecycles. Those are a different task.
 class DebugTelemetry extends BaseTelemetry {
   /// `dart:developer`'s `log()`, not `print`: `avoid_print` is on, and the

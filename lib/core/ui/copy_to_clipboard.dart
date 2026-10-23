@@ -11,7 +11,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 ///
 /// Navegador só deixa escrever na área de transferência sob *transient user
 /// activation*: uma janela de poucos segundos aberta por um gesto de verdade.
-/// **Um `await` de rede consome essa janela.** Quando a resposta do Supabase
+/// **Um `await` de rede consome essa janela.** Quando a resposta do servidor
 /// chega, o Chrome já não considera a ação iniciada pelo usuário e recusa com
 /// `PlatformException(copy_fail)`.
 ///

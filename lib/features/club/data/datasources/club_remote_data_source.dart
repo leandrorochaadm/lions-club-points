@@ -1,223 +1,131 @@
-import 'package:lions_club_points/core/data/remote_data_source.dart';
-import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/features/club/data/datasources/supabase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_registration_plan.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_acceptance_plan.dart';
+import 'package:lions_club_points/features/club/domain/entities/term.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-/// Acesso ao Supabase para clube, acessos e estado do ano.
-class ClubRemoteDataSource with RemoteDataSource {
-  const ClubRemoteDataSource(this._client);
+/// Chaves da linha de acesso que o repositório lê (formato legado mantido pela
+/// ponte). Existe só porque `accesses` devolve `Map`.
+abstract final class ClubAccessRow {
+  static const String id = 'id';
+  static const String clubId = 'club_id';
+  static const String role = 'role';
+  static const String memberId = 'member_id';
+  static const String authUserId = 'auth_user_id';
+  static const String member = 'member';
+  static const String firstName = 'first_name';
+  static const String lastName = 'last_name';
+}
 
-  final SupabaseClient _client;
-
-  String get _userId {
-    final id = _client.auth.currentUser?.id;
-    if (id == null) throw const AuthenticationException();
-    return id;
-  }
+/// Acesso ao servidor para clube, acessos e estado do ano.
+abstract interface class ClubRemoteDataSource {
+  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+  factory ClubRemoteDataSource(SupabaseClient client) = SupabaseClubRemoteDataSource;
 
   /// O que se sabe de um convite, sem sessão nenhuma.
-  ///
-  /// A única função do esquema alcançável por visitante anônimo além da leitura
-  /// pública — e por necessidade: quem abre o link recebido ainda não tem
-  /// conta.
-  Future<InvitePreviewModel> invitePreview(String code) => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>(
-      'invite_preview',
-      params: {'p_code': code},
-    );
-    return InvitePreviewModel.fromJson(row);
-  });
+  Future<InvitePreviewModel> invitePreview(String code);
 
   /// Se a conta da sessão tem convite de fundador pendente.
-  ///
-  /// **Devolve `bool`, e não um model.** A função responde `{"pending": true}`
-  /// — um booleano. Um DTO para transportá-lo custaria um arquivo e um
-  /// `.g.dart` versionado sem converter nada que este `as bool` não converta.
-  /// Mesmo caminho de `yearsWithActivity`, que devolve `List<int>`.
-  Future<bool> founderInvite() => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>('my_founder_invite');
-    return row['pending'] as bool;
-  });
+  Future<bool> founderInvite();
 
   /// Reivindica o convite para a conta da sessão.
-  ///
-  /// O cargo vai como texto porque no convite de parceiro ele é ignorado: quem
-  /// manda é o convite, e o banco decide. Mandar sempre evita um segundo
-  /// caminho de chamada para a diferença de um parâmetro.
   Future<void> acceptInvite({
     required String code,
     required String firstName,
     required String lastName,
     required String whatsApp,
     String? role,
-  }) => run(() async {
-    await _client.rpc<void>(
-      'accept_invite',
-      params: {
-        'p_code': code,
-        'p_first_name': firstName,
-        'p_last_name': lastName,
-        'p_whatsapp': whatsApp,
-        'p_role': role,
-      },
-    );
   });
 
-  /// Cadastra o clube, o associado que é o fundador e o acesso dele.
-  ///
-  /// Uma chamada só, à função `register_club`, e não três escritas seguidas.
-  /// O motivo não é economia de rede — é que as três precisam acontecer juntas
-  /// ou nenhuma:
-  ///
-  /// - feitas em separado, o `insert ... returning` do clube é recusado pela
-  ///   RLS: a política de leitura exige o vínculo de acesso, que só é criado no
-  ///   passo seguinte;
-  /// - e uma falha no meio deixaria um clube sem acesso, inalcançável por
-  ///   caminho nenhum e ocupando o CNPJ.
-  ///
-  /// **Sem parâmetro de pessoa.** Nome, cargo e WhatsApp do fundador vêm da
-  /// linha do convite que ele reivindicou, e o banco os lê de lá.
-  Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({
-    required ClubModel club,
-  }) => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>(
-      'register_club',
-      params: {
-        'p_name': club.name,
-        'p_city': club.city,
-        'p_state': club.state,
-        'p_division': club.division,
-        'p_district': club.district,
-        'p_cnpj': club.cnpj,
-        'p_address': club.address,
-        'p_slug': club.slug,
-      },
-    );
-    return (
-      club: ClubModel.fromJson(row['club']! as Map<String, dynamic>),
-      partnerInvite: PartnerInviteModel.fromJson(
-        row['partner_invite']! as Map<String, dynamic>,
-      ),
-    );
-  });
+  /// Convite pelo código, ou `null` se não existe ou o servidor não o mostra.
+  Future<ClubInviteModel?> inviteByCode(String code);
+
+  /// Convites reivindicados pela conta da sessão; sem sessão, lista vazia.
+  Future<List<ClubInviteModel>> myClaimedInvites();
+
+  /// Se a conta da sessão já é dirigente de algum clube.
+  Future<bool> hasAccess();
+
+  /// Envia o aceite num batch, na ordem fixa do plano.
+  Future<void> claimInvite(InviteAcceptancePlan plan);
+
+  /// Atualiza ou cria o mandato por (clube, ano, cargo).
+  Future<void> upsertTerm(Term term);
+
+  /// Contato (nome e WhatsApp) de quem aceitou o convite, ou `null` se não há.
+  Future<InviteContactModel?> inviteContact(String inviteRecordId);
+
+  /// Envia o cadastro do clube num batch único, na ordem fixa do plano.
+  Future<void> registerClub(ClubRegistrationPlan plan);
+
+  /// Cadastra o clube, o associado fundador e o acesso dele.
+  Future<({ClubModel club, PartnerInviteModel partnerInvite})> register({required ClubModel club});
 
   /// Clube da sessão, pelo vínculo do usuário — nunca pelo slug da URL.
-  Future<ClubModel> currentClub() => run(() async {
-    final row = await _client.from('club_access').select('club:club_id(*)').eq('auth_user_id', _userId).single();
-    return ClubModel.fromJson(row['club'] as Map<String, dynamic>);
-  });
+  Future<ClubModel> currentClub();
 
   /// Clube pelo endereço público. Slug inexistente e clube bloqueado dão a
   /// mesma resposta.
-  Future<ClubModel> bySlug(String slug) => run(() async {
-    final rows = await _client.rpc<List<dynamic>>(
-      'public_club',
-      params: {'p_slug': slug},
-    );
-    if (rows.isEmpty) throw const NotFoundException();
-    final row = rows.first as Map<String, dynamic>;
-    // A função pública devolve só o essencial: nome, id e slug.
-    return ClubModel(
-      id: row['id'] as String,
-      name: row['name'] as String,
-      city: '',
-      state: '',
-      division: '',
-      district: '',
-      cnpj: '',
-      address: '',
-      presidentName: '',
-      presidentWhatsapp: '',
-      secretaryName: '',
-      secretaryWhatsapp: '',
-      slug: row['slug'] as String,
-    );
-  });
+  Future<ClubModel> bySlug(String slug);
 
-  Future<List<int>> yearsWithActivity(String clubId) => run(() async {
-    final rows = await _client.rpc<List<dynamic>>(
-      'club_years',
-      params: {'p_club_id': clubId},
-    );
-    return rows.cast<Map<String, dynamic>>().map((row) => (row['lions_year'] as num).toInt()).toList();
-  });
+  /// Anos com atividade do clube, com repetidos e sem ordem.
+  Future<List<int>> yearsWithActivity(String clubId);
 
-  Future<List<int>> publicYearsWithActivity(String slug) => run(() async {
-    final rows = await _client.rpc<List<dynamic>>(
-      'public_years',
-      params: {'p_slug': slug},
-    );
-    return rows.cast<Map<String, dynamic>>().map((row) => (row['lions_year'] as num).toInt()).toList();
-  });
+  /// Anos com atividade da página pública.
+  Future<List<int>> publicYearsWithActivity(String slug);
 
-  Future<YearStatusModel?> yearStatus(String clubId, int year) => run(() async {
-    final row = await _client
-        .from('lions_year_status')
-        .select('closed_at, reopened_at')
-        .eq('club_id', clubId)
-        .eq('lions_year', year)
-        .maybeSingle();
-    return row == null ? null : YearStatusModel.fromJson(row);
-  });
+  /// Estado do ano, ou `null` se não há registro.
+  Future<YearStatusModel?> yearStatus(String clubId, int year);
 
-  Future<YearStatusModel?> publicYearStatus(String slug, int year) => run(() async {
-    final rows = await _client.rpc<List<dynamic>>(
-      'public_year_status',
-      params: {'p_slug': slug, 'p_year': year},
-    );
-    if (rows.isEmpty) return null;
-    return YearStatusModel.fromJson(rows.first as Map<String, dynamic>);
-  });
+  /// Estado do ano na página pública, ou `null`.
+  Future<YearStatusModel?> publicYearStatus(String slug, int year);
 
-  Future<void> closeYear(String clubId, int year) => run(() async {
-    await _client.from('lions_year_status').upsert({
-      'club_id': clubId,
-      'lions_year': year,
-      'closed_at': DateTime.now().toIso8601String(),
-      'closed_by': _userId,
-    });
-  });
+  /// Encerra o ano.
+  Future<void> closeYear(String clubId, int year);
 
-  Future<List<Map<String, dynamic>>> accesses(String clubId) => run(() async {
-    final rows = await _client
-        .from('club_access')
-        .select(
-          'id, club_id, role, member_id, auth_user_id, '
-          'member:member_id(first_name, last_name)',
-        )
-        .eq('club_id', clubId);
-    return rows;
-  });
+  /// Acessos do clube, como linhas de [ClubAccessRow].
+  Future<List<Map<String, dynamic>>> accesses(String clubId);
 
   /// Convite pendente do outro dirigente, ou `null`.
-  Future<PartnerInviteModel?> partnerInvite() => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>?>('club_partner_invite');
-    return row == null ? null : PartnerInviteModel.fromJson(row);
-  });
+  Future<PartnerInviteModel?> partnerInvite();
 
-  Future<PartnerInviteModel> issuePartnerInvite() => run(() async {
-    final row = await _client.rpc<Map<String, dynamic>>('issue_partner_invite');
-    return PartnerInviteModel.fromJson(row);
-  });
+  /// Emite o convite do outro dirigente.
+  Future<PartnerInviteModel> issuePartnerInvite();
 
-  Future<void> revokePartnerInvite() => run(() => _client.rpc<void>('revoke_partner_invite'));
+  /// Revoga o convite pendente do outro dirigente.
+  Future<void> revokePartnerInvite();
 
-  /// Devolve o acesso: a senha volta a ser o login — o WhatsApp da pessoa — e
-  /// a conta é remarcada como senha inicial. Devolve esse login.
-  ///
-  /// Sai por função no banco porque redefinir a senha de outra pessoa exige
-  /// privilégio que o aplicativo não tem.
-  Future<String> resetAccess(String role) => run(
-    () => _client.rpc<String>('reset_club_access', params: {'p_role': role}),
-  );
+  /// Devolve o acesso: a senha volta a ser o login. Devolve esse login.
+  Future<String> resetAccess(String role);
 
+  /// Passa o acesso para outro associado.
   Future<void> transferAccess({
     required String accessId,
     required String memberId,
     required String authUserId,
-  }) => run(() async {
-    await _client.from('club_access').update({'member_id': memberId, 'auth_user_id': authUserId}).eq('id', accessId);
   });
+
+  /// Convites de parceiro não reivindicados e não revogados do clube, vencidos
+  /// inclusos, do mais novo ao mais antigo.
+  Future<List<PartnerInviteModel>> pendingPartnerInvites(String clubId);
+
+  /// Grava o convite e revoga os registros de [revokeRecordIds] num batch.
+  Future<void> savePartnerInvite(
+    ClubInvite invite, {
+    required String createdBy,
+    List<String> revokeRecordIds = const [],
+  });
+
+  /// Revoga os convites em [at]. Lista vazia não faz pedido.
+  Future<void> revokeInvites(List<String> recordIds, DateTime at);
+
+  /// Login da conta: o texto do e-mail antes do `@`.
+  Future<String> loginOf(String userId);
+
+  /// A senha vira o [login] e a conta é remarcada como senha inicial.
+  Future<void> resetPassword({required String userId, required String login});
 }

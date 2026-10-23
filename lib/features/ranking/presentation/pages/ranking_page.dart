@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';

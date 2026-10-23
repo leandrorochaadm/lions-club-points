@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/config/url_strategy.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/demo/demo_repositories.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
@@ -16,9 +16,12 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/main.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:pocketbase/pocketbase.dart' show PocketBase;
 
-/// Entrypoint de **demonstração**: o app inteiro, sem Supabase.
+// Nenhum pedido chega a sair, porque todos os repositórios estão sobrescritos.
+const String _offlineUrl = 'http://demo.invalid';
+
+/// Entrypoint de **demonstração**: o app inteiro, sem servidor.
 ///
 /// ```bash
 /// fvm flutter run -d chrome -t lib/main_demo.dart
@@ -47,6 +50,7 @@ Future<void> main() async {
       // `Override` não faz parte da API pública do Riverpod 3 — não há como
       // nomeá-lo no retorno de um helper.
       overrides: [
+        pocketBaseProvider.overrideWithValue(PocketBase(_offlineUrl)),
         // Sessão fingida: o roteador só pergunta se há alguém logado.
         isSignedInProvider.overrideWith(
           (ref) => ref.watch(demoSignedInProvider),
@@ -71,6 +75,9 @@ Future<void> main() async {
         activityRepositoryProvider.overrideWithValue(
           DemoActivityRepository(store),
         ),
+        attendanceRepositoryProvider.overrideWithValue(
+          DemoAttendanceRepository(store),
+        ),
         globalCauseRepositoryProvider.overrideWithValue(
           const DemoGlobalCauseRepository(),
         ),
@@ -86,7 +93,7 @@ Future<void> main() async {
 
 /// `true` enquanto a demonstração estiver "logada".
 ///
-/// Substitui o `isSignedIn` de produção, que lê a sessão do Supabase Auth.
+/// Substitui o `isSignedIn` de produção, que lê a sessão do provedor de autenticação.
 ///
 /// **Começa em `true`, e é decisão.** O link do demo é aberto por quem não tem
 /// conta nem motivo para inventar uma: parar essa pessoa numa tela de entrada
@@ -123,33 +130,15 @@ class DemoAuthRepository implements AuthRepository {
   final void Function() onSignIn;
   final void Function() onSignOut;
 
-  /// Sessão forjada, e ela é **obrigatória**.
-  ///
-  /// Isto devolvia `null` sempre, com a explicação de que quem respondia por
-  /// "há alguém logado?" era o `demoSignedInProvider`, pelo override de
-  /// `isSignedIn`. Deixou de ser verdade quando o `redirect` do roteador passou
-  /// a ler `authRepositoryProvider.currentSession` diretamente
-  /// (`app_router.dart`) — e o demo não acompanhou: entrar não levava a lugar
-  /// nenhum, porque o roteador continuava vendo sessão nula e devolvia para a
-  /// tela de entrada.
-  ///
-  /// O conteúdo do token não importa: nada aqui fala com o Supabase. O que
-  /// importa é ser não-nulo enquanto [isSignedIn] responder `true`.
-  static final Session _session = Session(
-    accessToken: 'demo',
-    tokenType: 'bearer',
-    user: User(
-      id: 'user-secretario',
-      appMetadata: const {},
-      userMetadata: const {},
-      aud: 'authenticated',
-      createdAt: DateTime(2024, 7).toIso8601String(),
-      email: '69999990002@${AuthRepository.usernameDomain}',
-    ),
-  );
-
+  /// Sessão forjada, e ela é **obrigatória**: o `redirect` do roteador lê
+  /// `authRepositoryProvider.currentSession` diretamente, e o valor só precisa
+  /// ser não nulo enquanto [isSignedIn] responder `true`.
   @override
-  Session? get currentSession => isSignedIn() ? _session : null;
+  String? get currentSession => isSignedIn() ? 'demo' : null;
+
+  /// A área `/admin` do demo não depende disto até os passos 20–21.
+  @override
+  bool get isAdmin => false;
 
   @override
   String? get currentUserId => 'user-secretario';
@@ -168,10 +157,10 @@ class DemoAuthRepository implements AuthRepository {
   /// Era `Stream.empty()`, e é isto que o `_AuthRefresh` do roteador escuta
   /// para reavaliar o desvio sem recriar o `GoRouter`. Com a stream vazia,
   /// sair do sistema deixava a pessoa parada na tela em que estava.
-  final StreamController<AuthState> _changes = StreamController<AuthState>.broadcast();
+  final StreamController<void> _changes = StreamController<void>.broadcast();
 
   @override
-  Stream<AuthState> get changes => _changes.stream;
+  Stream<void> get changes => _changes.stream;
 
   @override
   Future<Result<void>> signInWithPassword({
@@ -204,7 +193,7 @@ class DemoAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> signOut() async {
     onSignOut();
-    _changes.add(const AuthState(AuthChangeEvent.signedOut, null));
+    _changes.add(null);
     return const Result<void>.success(null);
   }
 
@@ -213,6 +202,6 @@ class DemoAuthRepository implements AuthRepository {
   /// `false` e devolveria a pessoa para a tela de entrada.
   void _enter() {
     onSignIn();
-    _changes.add(AuthState(AuthChangeEvent.signedIn, _session));
+    _changes.add(null);
   }
 }

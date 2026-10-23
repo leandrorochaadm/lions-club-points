@@ -5,9 +5,8 @@
 # local sabia: análise, testes, cobertura mínima e código gerado em dia.
 #
 # Espelha o job "Análise, testes e cobertura" do `.github/workflows/ci.yml`.
-# Mexeu em um, mexa no outro. O que **não** é espelhado é o job de isolamento
-# (RLS): ele precisa de um Postgres de pé, e roda por `./tool/db_test.sh` —
-# vale rodar à mão quando `supabase/` mudar.
+# Mexeu em um, mexa no outro. O job de isolamento (API Rules) também é
+# espelhado, mas só quando `tool/pb.sh install` já rodou nesta máquina.
 #
 # Na direção contrária há um passo só daqui: a conferência dos números do
 # README, que **avisa e não barra**. Ela não sobe para o CI de propósito — um
@@ -53,43 +52,13 @@ conferir() {
   fi
 }
 
-# **A migration pendente vem antes de tudo**, porque é a única falha desta lista
-# que não aparece em teste nenhum. As outras o CI repetiria; esta o CI não vê —
-# nenhum workflow toca o banco, por decisão registrada no `deploy.yml`. O que se
-# publica contra um schema atrasado não quebra alto: dá `404` num `rpc/`, ou
-# devolve zero numa contagem que a RLS não alcança, e a tela fica plausível.
-#
-# Não cancela quando não há como consultar (sem `.env.local`, sem rede, banco
-# sem a `0019`): o `status` sai com 1 nesses casos também, e transformar isso em
-# push bloqueado tornaria o hook um estorvo em vez de uma guarda. O que ele
-# barra é a pendência **confirmada**.
-if [ -f .env.local ]; then
-  echo 'pre-push: conferindo as migrations...'
-  pendentes="$(./tool/db.sh status 2>&1)" || estado=$?
-  if [ "${estado:-0}" -ne 0 ] && printf '%s' "$pendentes" | grep -q 'PENDENTE'; then
-    printf '%s\n' "$pendentes" >&2
-    echo >&2
-    echo 'pre-push: o banco está atrás do repositório. Push cancelado.' >&2
-    exit 1
-  fi
-
-  # **O `status` é cego para migration editada no lugar.** Ele compara nomes de
-  # arquivo com a tabela `schema_migration`, e editar a `0001` — o que a
-  # refatoração de 2026-08-03 fez em sete arquivos — não muda nome nenhum: ele
-  # diria "em dia" com o schema novo **e** com o antigo. O `verify` afirma o
-  # schema (colunas, gatilhos, semente), e é o único que enxerga esse caso.
-  #
-  # `grep -q 'DIVERGENTE'` copia o padrão do `PENDENTE` de propósito: sem rede ou
-  # com banco velho o `verify` também sai com 1, e transformar isso em push
-  # bloqueado tornaria o hook um estorvo — a mesma razão escrita acima.
-  echo 'pre-push: conferindo o schema...'
-  divergencia="$(./tool/db.sh verify 2>&1)" || estado_v=$?
-  if [ "${estado_v:-0}" -ne 0 ] && printf '%s' "$divergencia" | grep -q 'DIVERGENTE'; then
-    printf '%s\n' "$divergencia" >&2
-    echo >&2
-    echo 'pre-push: o schema do banco divergiu do repositório. Push cancelado.' >&2
-    exit 1
-  fi
+# Espelha o job `isolamento` do CI. Pula sem o binário do PocketBase (ou sem
+# `uv`) para o hook não virar estorvo em máquina sem eles. O `pb_check.py` fica
+# só no CI: aqui o teste de permissões já sobe o próprio servidor descartável.
+if [ -x .pocketbase/pocketbase ] && command -v uv >/dev/null 2>&1; then
+  conferir 'testando as permissões do PocketBase' uv run tool/pb_permissions_test.py
+else
+  echo 'pre-push: PocketBase não instalado (tool/pb.sh install) — teste de permissões pulado.'
 fi
 
 conferir 'analisando' "${flutter_cmd[@]}" analyze

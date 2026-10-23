@@ -7,11 +7,11 @@
 <p>Substitui a apuração manual em atas de papel por um ranking público, auditável e sempre atualizado.</p>
 
 <a href="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Cobertura 92.1%" src="https://img.shields.io/badge/cobertura-92.1%25-brightgreen">
-<img alt="1046 testes" src="https://img.shields.io/badge/testes-1046%20passando-brightgreen">
+<img alt="Cobertura 94.1%" src="https://img.shields.io/badge/cobertura-94.1%25-brightgreen">
+<img alt="1775 testes" src="https://img.shields.io/badge/testes-1775%20passando-brightgreen">
 <img alt="Flutter 3.44.8" src="https://img.shields.io/badge/Flutter-3.44.8-02569B?logo=flutter&logoColor=white">
 <img alt="Dart 3.12.2" src="https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white">
-<img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white">
+<img alt="PocketBase" src="https://img.shields.io/badge/PocketBase-0.40.5%20%2B%20API%20Rules-B8DBE4?logo=pocketbase&logoColor=black">
 <img alt="PWA instalável" src="https://img.shields.io/badge/PWA-instal%C3%A1vel-5A0FC8">
 <img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
 
@@ -74,7 +74,7 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 |---|---|
 | Resultado só no fim do ano | Ranking atualizado a cada reunião |
 | Soma manual em planilha | Pontuação calculada e conferível |
-| Sem rastro de quem contou | Auditoria automática de todo lançamento |
+| Sem rastro de quem contou | Autor e data gravados em todo lançamento |
 | Planilha no computador de uma pessoa | Link público, aberto no celular de qualquer associado |
 | Um clube, um arquivo | Multi-clube, com dados isolados por clube |
 
@@ -104,7 +104,7 @@ O que roda em `/demo` é **o app de produção** — telas, providers, casos de 
 roteador são exatamente os mesmos arquivos. A única troca é nos repositórios, por
 implementações em memória. Essa troca é a demonstração mais direta da arquitetura
 descrita [mais abaixo](#3-regra-de-negócio-só-em-domain--restrição-estrutural-não-estilo):
-o backend inteiro saiu de cena — Supabase, Postgres, RLS, rede — e nenhuma tela, nenhum
+o backend inteiro saiu de cena — PocketBase, API Rules, rede — e nenhuma tela, nenhum
 caso de uso e nenhuma regra de negócio precisou ser tocada. Se houvesse regra em
 `presentation/` ou em `data/`, o demo não subiria.
 
@@ -116,8 +116,8 @@ Os outros dois endereços:
 | **Entrar no sistema** (conta real) | https://lions-pontos.tektonsoftwares.workers.dev |
 
 O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
-O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
-pública responde "não encontrado" para esses, e a garantia está no banco, não na tela.
+O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — eles não
+entram na cópia pública que o servidor entrega, e a garantia está na cópia, não na tela.
 
 ---
 
@@ -125,11 +125,11 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 
 | | |
 |---|---|
-| Testes automatizados | **1046**, em 77 arquivos |
-| Cobertura de linhas | **92,1%** (4.104 / 4.456) — o CI barra abaixo de 80% |
-| Código de produção | 169 arquivos Dart (fora o gerado) |
+| Testes automatizados | **1775**, em 182 arquivos |
+| Cobertura de linhas | **94,1%** (6.239 / 6.631) — o CI barra abaixo de 80% |
+| Código de produção | 224 arquivos Dart (fora o gerado) |
 | Telas | 16 |
-| Migrations versionadas | 19 |
+| Migrations versionadas | 2 |
 | Requisitos entregues | 18, do [documento de requisitos](requisitos-lions-ji-parana.md) |
 
 ---
@@ -148,7 +148,7 @@ navegação aleatória por `lib/`:
 | [`core/ui/submit_bar.dart`](lib/core/ui/submit_bar.dart) | Duplo toque, erro tipado e ano encerrado resolvidos uma vez, não por formulário |
 | [`ranking/domain/entities/ranking.dart`](lib/features/ranking/domain/entities/ranking.dart) | Regra de negócio como método de entidade: empate, posição compartilhada, quem concorre |
 | [`ranking/domain/usecases/get_club_ranking.dart`](lib/features/ranking/domain/usecases/get_club_ranking.dart) | Caso de uso que existe porque **compõe** — três leituras viram uma resposta de tela |
-| [`supabase/migrations/0005_rls.sql`](supabase/migrations/0005_rls.sql) | Onde o isolamento entre clubes de fato mora, e o que o CI testa contra um Postgres real |
+| [`pb_migrations/1792540800_init_schema.js`](pb_migrations/1792540800_init_schema.js) | Onde o isolamento entre clubes de fato mora (API Rules), e o que o CI prova com [`tool/pb_permissions_test.py`](tool/pb_permissions_test.py) contra um PocketBase real |
 
 E se preferir olhar teste em vez de código, [`test/features/ranking/domain/`](test/features/ranking/domain/)
 mostra a proposta inteira: regra de negócio verificada sem widget, sem `ProviderScope` e
@@ -159,10 +159,10 @@ sem banco.
 | Peça | Papel | Por quê |
 |---|---|---|
 | **Flutter Web (PWA)** | app inteiro | Uma base de código, instalável no celular sem loja de aplicativos — o secretário não vai baixar nada de uma store para marcar presença |
-| **Supabase (Postgres + Auth)** | backend | Substitui um backend próprio inteiro. Ver a decisão abaixo |
+| **PocketBase** | backend | Um binário só, com SQLite, login e API REST: guarda schema e autorização por clube; nenhuma regra de negócio. Ver a decisão abaixo |
 | **Riverpod 3** + `riverpod_generator` | estado e injeção | O grafo de providers **é** a injeção de dependência: sem service locator global, e todo teste sobrescreve com `overrideWith` |
 | **go_router** | rotas | URLs reais, sem `#`, porque o link público precisa ser colável no WhatsApp |
-| **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case do Postgres |
+| **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case dos campos do PocketBase |
 | **mocktail** | testes | Dublês sem geração de código |
 | **Cloudflare Workers** | hospedagem | Serve o build estático na borda; sem servidor de aplicação porque não há um |
 
@@ -180,7 +180,7 @@ lib/
     data/         base dos datasources
     domain/       ano leonístico
     error/        exceções, falhas, Result e as peças de fronteira
-    providers/    cliente do Supabase e relógio
+    providers/    cliente do PocketBase, sessão e relógio
     routing/      endereços e roteador
     theme/        o único arquivo que declara cor, raio e tamanho de fonte
     ui/           AsyncView, SubmitBar, estados, andaime de tela
@@ -193,12 +193,12 @@ lib/
     club/         cadastro, acessos, mandatos e encerramento do ano
     members/      associados
     ranking/      ranking, extrato, tabela de pontos, compartilhamento e planilha
-supabase/         esquema versionado, RLS, gatilhos e massa de dados
-tool/             scripts de build, hooks de Git e conferência de cobertura
+pb_migrations/    esquema versionado, API Rules, causas globais e ajustes do servidor
+tool/             scripts de build, hooks de Git, conferência de cobertura, servidor local e teste de permissões
 ```
 
 Cada feature tem `domain/` (entidades, contratos, casos de uso), `data/` (datasource
-Supabase, models, implementação) e `presentation/` (providers, páginas, widgets).
+PocketBase, models, implementação) e `presentation/` (providers, páginas, widgets).
 
 O caminho de uma leitura, da tela ao banco — e a volta, já convertida em entidades
 de domínio:
@@ -218,7 +218,7 @@ de domínio:
      │         │                              │      ↓
      │         │                              │  RemoteDataSource
      │         │                              │      ↓
-     └─── entidades de domínio ───────────────┴── Supabase (Postgres + RLS)
+     └─── entidades de domínio ───────────────┴── PocketBase (API Rules)
 ```
 
 As dependências apontam **só para a esquerda**: `domain/` não conhece `data/` nem
@@ -227,29 +227,37 @@ a implementa fica do outro lado, e é o Riverpod que amarra as duas pontas.
 
 ## Decisões técnicas e trade-offs
 
-### 1. Sem backend próprio — o cliente fala direto com o Postgres, sob RLS
+### 1. Sem backend próprio — o cliente fala direto com o PocketBase, sob API Rules
 
-**Decisão.** Não existe camada de servidor. O app chama o Supabase direto do
-navegador, e a autorização é **Row Level Security** no Postgres.
+**Decisão.** Não existe camada de servidor própria. O app chama o PocketBase direto do
+navegador; o servidor guarda só schema e autorização, e toda regra de negócio fica em
+`domain/`.
 
 **Por quê.** Um backend intermediário aqui seria, em quase toda rota, um repasse de
 CRUD — e mais uma superfície para manter, testar e publicar. Um clube de serviço não
-tem equipe de plantão.
+tem equipe de plantão. Regra em dois lugares (SQL e Dart) também era duas versões para
+manter em dia.
 
-**O trade-off, assumido.** A regra de autorização passa a viver em SQL, e escrevê-la
-errado expõe dados. Foi por isso que o isolamento entre clubes virou **job próprio no
-CI**, contra um Postgres de verdade — não confio em revisão de RLS a olho.
+**O trade-off, assumido.** Regra que só o `domain` garante (ano encerrado, teto de 20
+tipos, nomes não vazios e únicos, pontos ≥ 1, uma conta = um clube) pode ser burlada por
+quem chama a API sem o app, **mas só dentro do próprio clube**. O que cruza clubes fica
+na API Rule e é provado no CI, contra um PocketBase de verdade — não confio em revisão
+de regra a olho.
 
-### 2. O isolamento entre clubes é RLS, não `where club_id` no Dart
+### 2. O isolamento entre clubes é API Rule, não filtro no Dart
 
-O filtro por clube existe nas queries, mas ele é **conveniência de consulta**. A
-garantia é a política no Postgres. A diferença aparece no dia em que alguém esquece
-um filtro: com RLS, a consulta volta vazia; sem RLS, ela volta com os dados de outro
-clube.
+O filtro por clube existe nas consultas, mas ele é **conveniência**. A garantia é a regra
+`club.club_access_via_club.user ?= @request.auth.id`. Quem esquece o filtro recebe lista
+vazia, não os dados de outro clube.
 
-O visitante anônimo não enxerga tabela alguma — a leitura pública sai por **funções
-que exigem o slug**, e é o que mantém o endereço não-enumerável
-(`modelo-7k2m`, não `/clube/3`).
+O anônimo não lê coleção nenhuma, com duas exceções registradas: a cópia pública
+(`public_club`/`public_year`), que exige o `slug` na consulta e mantém o endereço
+não-enumerável (`modelo-7k2m`, não `/clube/3`); e o convite ainda não reivindicado, lido
+pelo código, com limite de 30 pedidos por minuto por IP e sem nome nem WhatsApp.
+
+O que o servidor confere além do login: clube bloqueado não escreve, só o administrador
+reabre ano, slug e bloqueio são imutáveis para o dirigente, convite só vale se não
+estiver revogado nem vencido, e toda relação aponta para o mesmo clube.
 
 ### 3. Regra de negócio só em `domain/` — restrição estrutural, não estilo
 
@@ -267,17 +275,17 @@ Consequência prática: um `if` num widget consultando cargo, ano encerrado ou p
 | Regra | Onde mora |
 |---|---|
 | Ano leonístico derivado da data (julho–junho) | `LionsYear.fromDate()` |
-| Presidente e secretário do ano fora do ranking | `domain`, via `Term` |
-| Empate compartilha posição (1º, 1º, 3º) | `domain` + `rank()` no banco |
-| Ano encerrado bloqueia escrita | `domain` + RLS |
-| Cancelar participação cancela os pontos junto | `domain` + gatilho no banco |
+| Presidente e secretário do ano fora do ranking | `ScoreCalculator`, via `Term` e acessos |
+| Empate compartilha posição (1º, 1º, 3º) | `Ranking.from` |
+| Ano encerrado bloqueia escrita | `WriteGuard` |
+| Clube bloqueado não escreve | `WriteGuard` + API Rule |
+| Cancelar participação cancela os pontos junto | `ScoreCalculator` (cancelada não soma) |
 | Valor do tipo não altera o já lançado | `domain` (ponto copiado no lançamento) |
-| Isolamento por clube | **banco (RLS)** |
+| Isolamento por clube | **servidor (API Rules)** |
 
-Parte das regras é garantida **também** no Postgres. A duplicação é intencional: o
-banco é o guardião, o `domain/` é a expressão em Dart. O que não se admite é uma regra
-existir só em `data/` — se um `.eq()` no datasource é a única coisa que a faz valer,
-ela está na camada errada.
+O servidor guarda só autorização; regra de negócio vive só no `domain/`. O que não se
+admite é uma regra existir só em `data/` — se um filtro no datasource é a única coisa
+que a faz valer, ela está na camada errada.
 
 ### 4. As cinco fronteiras têm um arquivo cada
 
@@ -286,7 +294,7 @@ do projeto tem **um** arquivo, e é lá que se mexe.
 
 | Fronteira | Entra | Sai | Onde |
 |---|---|---|---|
-| SDK → datasource | `PostgrestException` | Exceção tipada | `core/error/error_mapper.dart` |
+| SDK → datasource | `ClientException` | Exceção tipada | `core/error/error_mapper.dart` |
 | datasource → repositório | Exceção tipada | `Result<T>` | `core/error/guard.dart` |
 | repositório → notifier | `Result<T>` | `AsyncValue<T>` | `core/error/result_x.dart` |
 | notifier → tela (leitura) | `AsyncValue<T>` | Widget | `core/ui/async_view.dart` |
@@ -334,15 +342,18 @@ que junta pontuações e estado do ano). Leitura de repasse puro — `currentClu
 Isso não afrouxa a regra anterior: o que segue proibido, sem exceção, é o provider
 *decidir* ou *compor*.
 
-### 7. Migrations não são aplicadas pelo CI — e isso é decisão de segurança
+### 7. O CI aplica as migrations com uma chave que só sabe fazer isso
 
-Aplicar o esquema no workflow de deploy exigiria a senha do Postgres como segredo do
-repositório, o que daria **DDL em produção a qualquer workflow** — incluindo qualquer
-action de terceiro que venha a ser adicionada depois. O token da Cloudflare publica
-arquivos estáticos; aquela credencial apagaria tabelas.
+Um token de superusuário como segredo do repositório daria **poder total sobre os dados
+a qualquer workflow** — incluindo qualquer action de terceiro que venha a ser adicionada
+depois. Por isso o segredo não é um token, e sim uma chave SSH do usuário `pb-deploy`
+presa a um comando fixo na VPS: ela não abre shell, não escolhe outro app e só entrega a
+pasta `pb_migrations/`. Vazada, permite o que um push na `main` já permite.
 
-Quem guarda a ordem é o hook `pre-push`, que roda `db.sh status` e cancela o push com
-migration pendente.
+No servidor, o comando compara a pasta, faz cópia do banco, troca as migrations e
+reinicia; o PocketBase aplica as pendentes ao subir. Se o app não voltar saudável, a
+pasta antiga volta. O job `migrar` roda **antes** do `publicar`, então app novo nunca
+encontra schema velho.
 
 ### 8. O login é o WhatsApp, não um e-mail
 
@@ -350,13 +361,13 @@ Decisão de produto, não atalho de implementação: o secretário de um clube d
 vai decorar mais um usuário, e o número do próprio celular ele já sabe de cor. Muitos
 associados sequer usam e-mail com frequência — o WhatsApp é onde o clube já conversa.
 
-O campo tem máscara `(00) 00000-0000` para não deixar dúvida de formato. Por baixo, o
-Supabase Auth continua trabalhando com e-mail: `AuthRepository.emailFor` reduz o que foi
+O campo tem máscara `(00) 00000-0000` para não deixar dúvida de formato. Por baixo, a
+coleção de usuários do PocketBase exige e-mail: `AuthRepository.emailFor` reduz o que foi
 digitado a dígitos e monta um endereço técnico a partir deles, de modo que
 `(69) 99999-0000` e `69999990000` são a mesma conta. A conversão é **estática e existe
-num lugar só** — quem precisa do endereço fora da tela de entrada (o cadastro do clube,
-que cria a conta do secretário na mesma transação) chama a mesma função, em vez de
-remontar a regra.
+num lugar só**, e hoje só o `AuthRepository` a chama.
+
+O administrador da plataforma é superusuário do PocketBase e entra com e-mail de verdade.
 
 ### 9. Detalhes que só aparecem em produção
 
@@ -367,7 +378,7 @@ remontar a regra.
   hora padrão da Cloudflare — senão o associado vê o ranking da semana passada.
 - **Tela de abertura em `web/index.html`**, para encurtar a tela branca do primeiro
   carregamento em conexão móvel ruim.
-- **Chaves entram por `--dart-define`**, resolvidas em tempo de compilação. O
+- **O endereço do PocketBase entra por `--dart-define`**, resolvido em tempo de compilação. O
   `tool/run.sh` existe porque esquecer os defines não falha alto: o app sobe e só
   quebra no login, com um erro que parece problema de conta.
 
@@ -378,12 +389,12 @@ O que roda **antes** do código sair da máquina:
 | Momento | O quê |
 |---|---|
 | `pre-commit` | formata os `.dart` do commit e confere o código gerado |
-| `pre-push` | esquema do banco em dia, `analyze`, `test --coverage` e o piso de cobertura — ~54 s |
-| CI | os mesmos passos, mais o **teste de isolamento entre clubes contra um Postgres real** |
-| Deploy | só depois do CI passar; publicação concorrente é cancelada, vale a última |
+| `pre-push` | `analyze`, `test --coverage`, piso de cobertura e o teste de permissões do PocketBase, quando o binário está instalado |
+| CI | os mesmos passos, mais o **teste de isolamento entre clubes contra um PocketBase real** e a auditoria das API Rules |
+| Deploy | só depois do CI passar; migrations na VPS primeiro, app depois; publicação concorrente é cancelada, vale a última |
 
 Testes unitários e de widget são obrigatórios; golden test no ranking. Toda regra de
-negócio é testada **sem widget, sem `ProviderScope` e sem Supabase** — se testar uma
+negócio é testada **sem widget, sem `ProviderScope` e sem servidor** — se testar uma
 regra exigisse bombear um widget, a regra estaria na camada errada, e a resposta seria
 mover a regra, não adaptar o teste.
 
@@ -409,7 +420,7 @@ na tela.
 - o endereço IP.
 
 Não há gravação de sessão, não há captura automática de clique e não há cookie de
-propaganda. O que agrupa por clube é um identificador interno (uuid), não o nome.
+propaganda. O que agrupa por clube é um identificador interno (id do registro), não o nome.
 
 **Como sair:** abra qualquer endereço do sistema com `?no-metrics=1` — por exemplo,
 `https://lions-pontos.tektonsoftwares.workers.dev/?no-metrics=1`. A escolha fica gravada
@@ -424,16 +435,21 @@ Tudo por **fvm** — a versão do Flutter está fixada em `.fvmrc` (3.44.8). Nun
 ```bash
 fvm flutter pub get
 
-# Alvo principal: lê as chaves de .env.local e repassa como --dart-define.
+# PocketBase local em 127.0.0.1:8090, com as migrations do repositório.
+tool/pb.sh install
+tool/pb.sh serve
+
+# Alvo principal: lê o endereço do PocketBase de .env.local e repassa como --dart-define.
 ./tool/run.sh
 
-# Ou sem Supabase nenhum: o app inteiro com repositórios em memória.
+# Ou sem servidor nenhum: o app inteiro com repositórios em memória.
 # Telas, providers, casos de uso, tema e roteador são os de produção.
 ./tool/demo.sh   # o mesmo que está publicado em /demo
 
 fvm flutter analyze
 fvm flutter test
 fvm flutter test --coverage && fvm dart run tool/check_coverage.dart
+uv run tool/pb_permissions_test.py   # isolamento entre clubes, num PocketBase descartável
 
 # Geração de código (freezed + json_serializable + riverpod_generator).
 # Os arquivos gerados são versionados: clonar e rodar funciona sem gerar nada.
@@ -445,6 +461,41 @@ Uma vez por clone, ligue os hooks — o Git não os traz sozinho:
 ```bash
 git config core.hooksPath tool/hooks
 ```
+
+O passo a passo completo, o primeiro clube local e o ensaio da migração estão no
+[`SETUP.md`](SETUP.md).
+
+---
+
+## Colocar no ar
+
+### Endereços atuais
+
+| | |
+|---|---|
+| App (PWA) | https://lions-pontos.tektonsoftwares.workers.dev |
+| API (PocketBase 0.40.5) | https://lions-points-api.tektonsoftware.com.br |
+| Painel do PocketBase | https://lions-points-api.tektonsoftware.com.br/_/ |
+
+Na VPS, o serviço é `pocketbase-lions-points` (porta local 8091, atrás do Caddy), com
+dados em `/opt/pocketbase/lions-points`. A API só responde a páginas de duas origens
+(`--origins`): o app no `workers.dev` e `https://lions-points.tektonsoftware.com.br`,
+reservado para quando o app ganhar endereço próprio.
+
+### Publicar uma versão
+
+Push na `main`. Depois do CI passar, o `deploy.yml` envia `pb_migrations/` para a VPS
+e, só se ela voltar saudável, compila e publica o app na Cloudflare.
+
+### O que só o dono do projeto faz
+
+Roteiro completo no [`SETUP.md`](SETUP.md).
+
+- criar o superusuário e restringi-lo por IP (`pocketbase superuser ips`);
+- copiar os dados (`tool/migrate_postgres_to_pocketbase.py --apply`) e publicar as páginas públicas (`tool/publish_snapshots`);
+- cadastrar o secret `POCKETBASE_URL` no GitHub e publicar;
+- avisar os dirigentes que a senha virou o próprio login e que o app pede a troca;
+- confirmar a exceção da leitura anônima do convite.
 
 ---
 

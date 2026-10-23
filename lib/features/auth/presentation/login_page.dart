@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
@@ -142,12 +142,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       // **A máscara é o teto de dígitos, não enfeite.** Sem
                       // ela este era o único campo de WhatsApp do aplicativo
                       // que aceitava mais de onze dígitos: quem digitasse com
-                      // o `+55` montava outro endereço técnico, o Supabase
+                      // o `+55` montava outro endereço técnico, o servidor
                       // respondia `invalid_credentials`, e a tela dizia
                       // "Usuário ou senha incorretos" — mandando procurar
                       // defeito na senha. É a tela que menos perdoa esse erro,
                       // porque quem não entrou não tem como investigar.
-                      inputFormatters: [Masks.phone],
+                      // Com letra ou `@`, o texto passa sem máscara (entrada do
+                      // administrador).
+                      inputFormatters: [Masks.login],
                       autofillHints: const [AutofillHints.username],
                       validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                     ),

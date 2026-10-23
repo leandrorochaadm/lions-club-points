@@ -15,6 +15,10 @@ abstract final class Masks {
   /// O DDD faz parte do campo: a máscara já abre com os parênteses para deixar
   /// claro que ele é esperado, sem precisar de instrução em texto.
   static TextInputFormatter get phone => const _PhoneMask();
+
+  /// Campo de login: o do dirigente é o WhatsApp (máscara de telefone); o do
+  /// administrador é um e-mail. Com letra ou `@`, o texto passa como digitado.
+  static TextInputFormatter get login => const _LoginMask();
 }
 
 /// Aplica um padrão fixo onde `#` é dígito e o resto é separador literal.
@@ -52,6 +56,23 @@ class _PhoneMask extends TextInputFormatter {
       oldValue,
       newValue,
     );
+  }
+}
+
+/// Telefone enquanto só houver dígitos e separadores; texto livre com letra ou
+/// `@`.
+class _LoginMask extends TextInputFormatter {
+  const _LoginMask();
+
+  static final RegExp _freeText = RegExp(r'[A-Za-z@]');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (_freeText.hasMatch(newValue.text)) return newValue;
+    return const _PhoneMask().formatEditUpdate(oldValue, newValue);
   }
 }
 

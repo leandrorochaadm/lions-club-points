@@ -13,7 +13,7 @@ const List<String> excluded = [
   '.g.dart',
   '.freezed.dart',
   '/main.dart',
-  // Demonstração sem Supabase: existe para conferir telas, não é código de
+  // Demonstração sem servidor: existe para conferir telas, não é código de
   // produção e nenhum requisito depende dele.
   '/main_demo.dart',
   '/demo/',

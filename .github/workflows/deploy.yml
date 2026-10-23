@@ -22,25 +22,64 @@ env:
   # Mesma versão de `.fvmrc` e do CI.
   FLUTTER_VERSION: 3.44.8
 
-# **Este workflow não toca no banco, e é decisão.** Aplicar as migrations aqui
-# exigiria a senha do Postgres como segredo do repositório — o que daria DDL em
-# produção a qualquer workflow, inclusive a `action` de terceiro que se venha a
-# acrescentar. O `CLOUDFLARE_API_TOKEN` acima publica arquivos estáticos; aquela
-# credencial apagaria tabelas.
+# **As migrations vão para a VPS antes do app, e sem token de superusuário.** O
+# job `migrar` entra por SSH com o usuário `pb-deploy`, cuja chave está presa a
+# um comando fixo no servidor (`pb-deploy-migrations lions-points`): sem shell,
+# sem escolher outro app, sem tocar no banco a não ser pelo `migrate` do próprio
+# PocketBase. Quem vazar `VPS_SSH_KEY` consegue, no máximo, trocar a pasta de
+# migrations deste app — o que o `git push` na `main` já permite.
 #
-# Quem guarda a ordem é `tool/hooks/pre-push`, que roda `./tool/db.sh status` e
-# cancela o push com migration pendente. Cobre todos os pushes enquanto todos
-# saírem da mesma máquina — que é o caso hoje. Deixando de ser, este comentário
-# é o lugar de reabrir a conta.
+# O comando do servidor só reinicia se algo mudou; antes de trocar a pasta, faz
+# cópia do SQLite em `/opt/pocketbase/lions-points/backups`, e volta a pasta
+# antiga se o app não subir saudável. Por isso `publicar` espera `migrar`: app
+# novo nunca encontra schema velho.
 jobs:
-  publicar:
-    name: Compilar e publicar
+  migrar:
+    name: Aplicar as migrations na VPS
     runs-on: ubuntu-latest
-    # No gatilho `workflow_run` o CI pode ter falhado; aí não se publica. No
-    # `workflow_dispatch` não existe conclusão a conferir.
+    timeout-minutes: 10
+    # No gatilho `workflow_run` o CI pode ter falhado; aí nada vai para o ar. No
+    # `workflow_dispatch` não existe conclusão a conferir. `publicar` herda esta
+    # condição pelo `needs`: job pulado pula quem depende dele.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      # O mesmo commit que `publicar` compila — ver o comentário lá.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Enviar pb_migrations/
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_HOST: ${{ vars.VPS_SSH_HOST }}
+          VPS_SSH_USER: ${{ vars.VPS_SSH_USER }}
+          VPS_SSH_KNOWN_HOSTS: ${{ vars.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in VPS_SSH_KEY VPS_SSH_HOST VPS_SSH_USER VPS_SSH_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta ${name}"
+              exit 1
+            fi
+          done
+          key="$RUNNER_TEMP/deploy_key"
+          known_hosts="$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "$VPS_SSH_KEY" > "$key"
+          chmod 600 "$key"
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$known_hosts"
+          # O comando fixo da chave ignora o `deploy` e lê o tar da entrada.
+          tar -C pb_migrations -czf - . | ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts" \
+            "${VPS_SSH_USER}@${VPS_SSH_HOST}" deploy
+          rm -f "$key"
+
+  publicar:
+    name: Compilar e publicar
+    runs-on: ubuntu-latest
+    needs: migrar
 
     steps:
       # Publica **o commit que o CI aprovou**, não o topo da branch.
@@ -62,9 +101,9 @@ jobs:
       - run: flutter pub get
 
       - name: Compilar
-        # As chaves são públicas por natureza: quem protege os dados é a RLS no
-        # banco. Ainda assim entram por segredo, para não versionar o endereço
-        # do projeto.
+        # O endereço do PocketBase é público por natureza: quem protege os dados
+        # são as API Rules no servidor. Ainda assim entra por segredo, para não
+        # versionar o endereço.
         #
         # Versão e commit vão para a tela de entrada (`VersionLabel`) e
         # respondem "o que está no ar agora?" sem abrir o GitHub. A versão sai
@@ -82,8 +121,7 @@ jobs:
         # valor chega como variável, e `"$VAR"` é sempre um argumento só. É o
         # mesmo princípio de consulta parametrizada contra concatenar SQL.
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
           PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
@@ -98,8 +136,7 @@ jobs:
           # `--source-maps` é o que faz a pilha do Sentry ser legível. Sem ele
           # a issue chega como `main.dart.js:1:23456` — existe e não diz onde.
           flutter build web --release --source-maps \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=POCKETBASE_URL="$POCKETBASE_URL" \
             --dart-define=PUBLIC_HOST="$PUBLIC_HOST" \
             --dart-define=APP_VERSION="$versao" \
             --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)" \
@@ -111,8 +148,8 @@ jobs:
         # árvore de trabalho não é modificada e a ordem dos dois builds deixa de
         # importar para a chave.
         #
-        # A chave é de ingestão, pública por natureza — mesmo raciocínio da
-        # chave anônima do Supabase. Ela entra por segredo só para não versionar
+        # A chave é de ingestão, pública por natureza — mesmo raciocínio do
+        # endereço do PocketBase. Ela entra por segredo só para não versionar
         # o projeto do painel.
         #
         # Sem `POSTHOG_KEY` cadastrado, o marcador fica como está e nada
@@ -177,9 +214,8 @@ jobs:
         # `usePathUrlStrategy()` resolverem sob o prefixo; sem ele o demo
         # buscaria tudo na raiz e carregaria o aplicativo de produção.
         #
-        # Sem `SUPABASE_URL` e sem `SUPABASE_ANON_KEY` de propósito: a
-        # demonstração não fala com o banco, e não há por que embutir chave num
-        # bundle que não a usa.
+        # Sem `POCKETBASE_URL` de propósito: a demonstração não fala com o
+        # servidor.
         run: |
           versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
           flutter build web --release \

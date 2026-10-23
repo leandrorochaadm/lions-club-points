@@ -14,11 +14,10 @@ MemberModel _$MemberModelFromJson(Map<String, dynamic> json) => MemberModel(
   active: json['active'] as bool,
 );
 
-Map<String, dynamic> _$MemberModelToJson(MemberModel instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'club_id': instance.clubId,
-      'first_name': instance.firstName,
-      'last_name': instance.lastName,
-      'active': instance.active,
-    };
+Map<String, dynamic> _$MemberModelToJson(MemberModel instance) => <String, dynamic>{
+  'id': instance.id,
+  'club_id': instance.clubId,
+  'first_name': instance.firstName,
+  'last_name': instance.lastName,
+  'active': instance.active,
+};

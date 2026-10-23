@@ -1,7 +1,7 @@
 /// What may reach Sentry, as **pure functions** — so it can be tested.
 ///
 /// The policy is applied twice on purpose. At the source, `RemoteDataSource`
-/// only reports what `mapSupabaseError` classified as unexpected. Here is the
+/// only reports what `mapPocketBaseError` classified as unexpected. Here is the
 /// safety net: `SentryFlutter.init` also captures on its own — through
 /// `FlutterError.onError`, `PlatformDispatcher.instance.onError` and the guarded
 /// zone —, and every `Failure` thrown by `ResultX.unwrap()` that escapes an
@@ -10,9 +10,11 @@
 /// and the other half lands on the dashboard with nobody having asked for it.
 library;
 
+import 'package:lions_club_points/core/error/error_mapper.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/privacy.dart';
+import 'package:pocketbase/pocketbase.dart' show ClientException;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Decides whether [event] goes out, and scrubs what does.
@@ -23,10 +25,22 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 ///   defects, and a spike in them is a usability signal that belongs in the
 ///   funnel;
 /// - **`request.url` becomes the route pattern** — the real URL carries slug,
-///   year and member uuid;
-/// - **`request.headers` are wiped** — they carry the session token.
+///   year, the record id in the path (for an invite, the code itself) and the
+///   `filter` in the query;
+/// - **`request.headers` are wiped** — they carry the session token;
+/// - **a `ClientException` loses its text** — its `toString()` carries the URL
+///   and the response body, and Sentry uses it as the exception `value`; it
+///   becomes `ClientException(statusCode: <n>)`.
 SentryEvent? filterEvent(SentryEvent event, {required String screen}) {
   if (_isExpected(event.throwable)) return null;
+
+  final throwable = event.throwable;
+  if (throwable is ClientException) {
+    if (mapPocketBaseError(throwable) is! UnexpectedException) return null;
+    for (final exception in event.exceptions ?? const <SentryException>[]) {
+      exception.value = 'ClientException(statusCode: ${throwable.statusCode})';
+    }
+  }
 
   final request = event.request;
   if (request == null) return event;
@@ -41,6 +55,7 @@ SentryEvent? filterEvent(SentryEvent event, {required String screen}) {
     queryString: '',
     cookies: '',
     headers: const {},
+    // `data` is left out on purpose: it is the PocketBase write body.
   );
   return event;
 }
@@ -53,7 +68,8 @@ SentryEvent? filterEvent(SentryEvent event, {required String screen}) {
 /// automatic breadcrumb: on the web, what instruments `console`, `fetch`, `xhr`
 /// and clicks is the JavaScript SDK that `SentryFlutter.init` injects, and
 /// nothing documents that those crumbs pass through the Dart side. And the
-/// stakes are real — a Supabase URL carries `?id=eq.<uuid>`, and a click
+/// stakes are real — a PocketBase URL carries the record id — for an invite, the code itself —
+/// in the path, and the filter in the query, and a click
 /// breadcrumb carries the label of the widget touched, which on an attendance
 /// list **is the member's name**.
 Breadcrumb? filterBreadcrumb(Breadcrumb breadcrumb, {required String screen}) {

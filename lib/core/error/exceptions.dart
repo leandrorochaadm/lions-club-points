@@ -1,6 +1,6 @@
 /// Exceções tipadas do aplicativo.
 ///
-/// Nascem no `datasource`, ao traduzir um erro cru do SDK do Supabase, e morrem
+/// Nascem no `datasource`, ao traduzir um erro cru do SDK do servidor, e morrem
 /// no repositório, ao virarem [Failure] dentro de um `Result`. Nenhuma delas
 /// atravessa a fronteira do repositório.
 library;
@@ -24,11 +24,17 @@ class PermissionDeniedException extends AppException {
 }
 
 /// Escrita recusada porque o ano leonístico está encerrado.
+///
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// O PocketBase não levanta regra de negócio; o domain devolve o `Failure` antes da escrita.
 class YearClosedException extends AppException {
   const YearClosedException({super.cause});
 }
 
 /// O clube está bloqueado pelo administrador da plataforma.
+///
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// O PocketBase não levanta regra de negócio; o domain devolve o `Failure` antes da escrita.
 class ClubBlockedException extends AppException {
   const ClubBlockedException({super.cause});
 }
@@ -49,6 +55,9 @@ class DuplicateException extends AppException {
 /// mandar "confira os dados informados" faria o secretário revisar um formulário
 /// que não tem defeito. O que ele precisa saber é que há um teto, e que a saída
 /// é deixar de oferecer algum tipo antes de criar outro.
+///
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// O PocketBase não levanta regra de negócio; o domain devolve o `Failure` antes da escrita.
 class ActivityTypeLimitException extends AppException {
   const ActivityTypeLimitException({super.cause});
 }
@@ -78,15 +87,6 @@ class AccountTakenException extends AppException {
   const AccountTakenException({super.cause});
 }
 
-/// A conta que pediu o cadastro já está ligada a um clube.
-///
-/// Vem do código `P0004`, levantado pela `register_club`. Tem exceção própria
-/// porque a recusa não é falta de permissão: é o estado da conta, e a saída é
-/// entrar no clube que ela já tem.
-class AccountHasClubException extends AppException {
-  const AccountHasClubException({super.cause});
-}
-
 /// O convite não serve: inexistente, revogado, vencido, já usado, ou para um
 /// cargo que já foi ocupado no clube.
 ///
@@ -95,6 +95,9 @@ class AccountHasClubException extends AppException {
 /// a um estranho que aquele código existiu um dia. Quem distingue os estados
 /// aproveitáveis é `invite_preview`, antes de qualquer escrita — esta exceção
 /// é a recusa final, e nela a distinção não teria a quem servir.
+///
+/// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
+/// O PocketBase não levanta regra de negócio; o domain devolve o `Failure` antes da escrita.
 class InvalidInviteException extends AppException {
   const InvalidInviteException({super.cause});
 }

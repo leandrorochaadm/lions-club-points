@@ -53,6 +53,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
         final repository = ref.watch(activityTypeRepositoryProvider);
         final createType = ref.watch(createActivityTypeProvider);
         final restoreType = ref.watch(restoreActivityTypeProvider);
+        final updateType = ref.watch(updateActivityTypeProvider);
 
         void refresh() {
           ref
@@ -92,21 +93,24 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
           final result = await _askType(context, type: type);
           if (result == null || !context.mounted) return;
 
-          // Criar passa pelo usecase, porque criar tem decisão — o teto. Alterar
-          // não tem: renomear ou corrigir os pontos de um tipo que já é oferecido
-          // não consome vaga, e o gatilho do banco também não dispara aí.
+          // Criar passa pelo usecase por causa do teto. Alterar também passa por
+          // usecase, porque o nome único e a descrição são conferidos no domínio;
+          // só a criação consome vaga.
           final saved = type == null
               ? await createType(
                   clubId: club.id,
                   name: result.name,
                   description: result.description,
                   defaultPoints: result.points,
+                  club: club,
                 )
-              : await repository.update(
+              : await updateType(
+                  clubId: club.id,
                   id: type.id,
                   name: result.name,
                   description: result.description,
                   defaultPoints: result.points,
+                  club: club,
                 );
           // Só a criação é etapa: alterar um tipo que já existe não muda o
           // tamanho do catálogo, que é o que o número responde.
@@ -207,7 +211,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                                 onEdit: () => edit(type: visible[index]),
                                 onToggle: () => visible[index].isOffered
                                     ? run(repository.archive(visible[index].id))
-                                    : restore(restoreType(clubId: club.id, id: visible[index].id)),
+                                    : restore(restoreType(clubId: club.id, id: visible[index].id, club: club)),
                               ),
                               onEdit: () => edit(type: visible[index]),
                               // Desativar é repasse puro — libera vaga, não decide
@@ -215,7 +219,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                               // usecase, que confere o teto antes.
                               onArchive: () => run(repository.archive(visible[index].id)),
                               onRestore: () => restore(
-                                restoreType(clubId: club.id, id: visible[index].id),
+                                restoreType(clubId: club.id, id: visible[index].id, club: club),
                               ),
                             ),
                           ),
@@ -491,7 +495,7 @@ Future<({String name, String? description, int points})?> _askType(
                 key: ActivityTypesKeys.dialogDescription,
                 controller: description,
                 maxLines: 2,
-                maxLength: 128,
+                maxLength: ActivityType.maxDescriptionLength,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: '${S.typeDescription} ${S.optionalField}',

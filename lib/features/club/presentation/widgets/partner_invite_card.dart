@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
@@ -12,6 +12,7 @@ import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 
@@ -25,9 +26,9 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 /// Três estados, e cada um oferece a ação que resolve: pendente (copiar de novo
 /// ou cancelar), vencido (emitir outro) e nenhum (convidar).
 class PartnerInviteCard extends ConsumerWidget {
-  const PartnerInviteCard({required this.clubName, super.key});
+  const PartnerInviteCard({required this.club, super.key});
 
-  final String clubName;
+  final Club club;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,16 +40,16 @@ class PartnerInviteCard extends ConsumerWidget {
       // Enquanto carrega, um cartão vazio: um esqueleto de lista aqui empurraria
       // as duas seções de cargo para fora da tela a cada atualização.
       loading: const SizedBox.shrink(),
-      data: (invite) => _Card(invite: invite, clubName: clubName),
+      data: (invite) => _Card(invite: invite, club: club),
     );
   }
 }
 
 class _Card extends ConsumerWidget {
-  const _Card({required this.invite, required this.clubName});
+  const _Card({required this.invite, required this.club});
 
   final PartnerInvite? invite;
-  final String clubName;
+  final Club club;
 
   Future<void> _copy(BuildContext context, WidgetRef ref) async {
     final current = invite;
@@ -56,7 +57,7 @@ class _Card extends ConsumerWidget {
 
     final message = ref.read(buildInviteMessageProvider)(
       role: current.role,
-      clubName: clubName,
+      clubName: club.name,
       link: Routes.toInvite(AppConfig.publicHost, current.code),
       expiresAt: current.expiresAt,
     );
@@ -64,7 +65,7 @@ class _Card extends ConsumerWidget {
   }
 
   Future<void> _issue(BuildContext context, WidgetRef ref) async {
-    final result = await ref.read(clubAccessRepositoryProvider).issuePartnerInvite();
+    final result = await ref.read(manageAccessProvider).issuePartnerInvite(club);
     if (!context.mounted) return;
 
     switch (result) {
@@ -72,7 +73,7 @@ class _Card extends ConsumerWidget {
         // Primeira etapa do funil de ativação: o convite existe. **O código
         // nunca vai junto** — ele é credencial.
         ref.read(telemetryProvider).track(AppEvent.inviteGenerated);
-        // O convite anterior foi revogado no banco; sem invalidar, o cartão
+        // O convite anterior foi revogado no servidor; sem invalidar, o cartão
         // continuaria oferecendo um código que já não serve.
         ref.invalidate(partnerInviteProvider);
       case Failed(:final failure):
@@ -89,7 +90,7 @@ class _Card extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(clubAccessRepositoryProvider).revokePartnerInvite();
+    final result = await ref.read(manageAccessProvider).revokePartnerInvite(club);
     if (!context.mounted) return;
 
     switch (result) {

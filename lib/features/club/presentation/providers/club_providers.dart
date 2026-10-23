@@ -1,21 +1,29 @@
+import 'dart:math';
+import 'package:lions_club_points/core/data/legacy_unavailable.dart';
+import 'package:lions_club_points/core/data/record_id.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
+import 'package:lions_club_points/features/club/data/datasources/pocketbase_club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/domain/slug_generator.dart';
-import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
-import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
-import 'package:lions_club_points/features/club/domain/entities/invite_preview.dart';
-import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/build_access_message.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
+import 'package:lions_club_points/features/club/domain/usecases/close_year.dart';
+import 'package:lions_club_points/features/club/domain/usecases/get_founder_invite.dart';
+import 'package:lions_club_points/features/club/domain/usecases/get_invite_preview.dart';
+import 'package:lions_club_points/features/club/domain/usecases/manage_access.dart';
 import 'package:lions_club_points/features/club/domain/usecases/register_club.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'club_providers.g.dart';
@@ -25,30 +33,113 @@ part 'club_providers.g.dart';
 // qualquer nó com `overrideWith`.
 
 @Riverpod(keepAlive: true)
-ClubRemoteDataSource clubRemoteDataSource(Ref ref) => ClubRemoteDataSource(ref.watch(supabaseClientProvider));
+ClubRemoteDataSource clubRemoteDataSource(Ref ref) => PocketBaseClubRemoteDataSource(
+  // O cliente é resolvido no primeiro pedido: montar o grafo não pode exigir o servidor.
+  () => ref.read(pocketBaseProvider),
+  legacy: legacyUnavailable,
+);
 
 @Riverpod(keepAlive: true)
 ClubRepository clubRepository(Ref ref) => ClubRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
 
+/// O contrato novo de convite, ou `null` se o repositório ainda for o legado
+/// (os usecases caem no caminho antigo). Legado da migração.
+@Riverpod(keepAlive: true)
+InviteRepository? inviteRepository(Ref ref) {
+  final repository = ref.watch(clubRepositoryProvider);
+  return repository is InviteRepository ? repository as InviteRepository : null;
+}
+
 @Riverpod(keepAlive: true)
 ClubAccessRepository clubAccessRepository(Ref ref) => ClubAccessRepositoryImpl(ref.watch(clubRemoteDataSourceProvider));
+
+/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
+/// não o conhece (o `ManageAccess` cai no caminho legado). Legado da migração.
+@Riverpod(keepAlive: true)
+AccessManagementRepository? accessManagementRepository(Ref ref) {
+  final repository = ref.watch(clubAccessRepositoryProvider);
+  return repository is AccessManagementRepository ? repository as AccessManagementRepository : null;
+}
 
 @riverpod
 SlugGenerator slugGenerator(Ref ref) => SlugGenerator();
 
-/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
-/// convite, e não há conta a criar nem a desfazer.
+/// Não recebe mais nada de autenticação para criar conta: quem cadastra o clube
+/// já entrou pelo convite, e não há conta a criar nem a desfazer. O id da
+/// sessão só identifica o fundador.
 @riverpod
-RegisterClub registerClub(Ref ref) => RegisterClub(
-  ref.watch(clubRepositoryProvider),
-  ref.watch(slugGeneratorProvider),
-);
+RegisterClub registerClub(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final legacy = ref.watch(clubRepositoryProvider);
+  final slugs = ref.watch(slugGeneratorProvider);
+  if (invites == null) return RegisterClub(legacy, slugs);
+  final auth = ref.watch(authRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  return RegisterClub(
+    legacy,
+    slugs,
+    invites: invites,
+    currentUserId: () => auth.currentUserId,
+    now: () => now,
+    // O código do convite é a chave de leitura anônima dele.
+    random: Random.secure(),
+    newId: RecordId.generate,
+  );
+}
+
+/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
+/// autoriza.
+@riverpod
+ManageAccess manageAccess(Ref ref) {
+  final management = ref.watch(accessManagementRepositoryProvider);
+  final repository = ref.watch(clubAccessRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  if (management == null) return ManageAccess(repository, () => now, Random.secure());
+  final auth = ref.watch(authRepositoryProvider);
+  // O código do convite é a chave da leitura anônima dele.
+  return ManageAccess(
+    repository,
+    () => now,
+    Random.secure(),
+    management: management,
+    currentUserId: () => auth.currentUserId,
+    clubs: ref.watch(clubRepositoryProvider),
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+  );
+}
 
 @riverpod
-AcceptInvite acceptInvite(Ref ref) => AcceptInvite(
-  ref.watch(clubRepositoryProvider),
-  ref.watch(authRepositoryProvider).signUpWithPassword,
-);
+AcceptInvite acceptInvite(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final auth = ref.watch(authRepositoryProvider);
+  if (invites == null) return AcceptInvite(ref.watch(clubRepositoryProvider), auth.signUpWithPassword);
+  // O objeto `auth`, e não o `ref`, dentro da closure: o id muda depois do
+  // `signUp`, e o `ref` não vale depois que o provider é descartado.
+  final now = ref.watch(nowProvider);
+  return AcceptInvite(
+    ref.watch(clubRepositoryProvider),
+    auth.signUpWithPassword,
+    invites: invites,
+    currentUserId: () => auth.currentUserId,
+    now: () => now,
+    newId: RecordId.generate,
+    publisher: ref.watch(publicSnapshotPublisherProvider),
+  );
+}
+
+@riverpod
+GetInvitePreview getInvitePreview(Ref ref) {
+  final invites = ref.watch(inviteRepositoryProvider);
+  final legacy = ref.watch(clubRepositoryProvider);
+  if (invites == null) return GetInvitePreview(legacy);
+  final auth = ref.watch(authRepositoryProvider);
+  final now = ref.watch(nowProvider);
+  return GetInvitePreview(legacy, invites: invites, currentUserId: () => auth.currentUserId, now: () => now);
+}
+
+@riverpod
+GetFounderInvite getFounderInvite(Ref ref) =>
+    GetFounderInvite(ref.watch(clubRepositoryProvider), invites: ref.watch(inviteRepositoryProvider));
 
 @riverpod
 BuildInviteMessage buildInviteMessage(Ref ref) => const BuildInviteMessage();
@@ -57,7 +148,8 @@ BuildInviteMessage buildInviteMessage(Ref ref) => const BuildInviteMessage();
 BuildAccessMessage buildAccessMessage(Ref ref) => const BuildAccessMessage();
 
 @riverpod
-CloseYear closeYear(Ref ref) => CloseYear(ref.watch(clubRepositoryProvider));
+CloseYear closeYear(Ref ref) =>
+    CloseYear(ref.watch(clubRepositoryProvider), publisher: ref.watch(publicSnapshotPublisherProvider));
 
 // ── Leitura ──────────────────────────────────────────────────────────────────
 
@@ -126,8 +218,7 @@ Future<ClubAccess?> myClubAccess(Ref ref, String clubId) async {
 /// Família por código porque a tela recebe o código pelo endereço, e duas abas
 /// abertas em convites diferentes não podem compartilhar resposta.
 @riverpod
-Future<InvitePreview> invitePreview(Ref ref, String code) =>
-    ref.watch(clubRepositoryProvider).invitePreview(code).unwrap();
+Future<InvitePreview> invitePreview(Ref ref, String code) => ref.watch(getInvitePreviewProvider)(code).unwrap();
 
 /// Se a conta em sessão pode cadastrar clube.
 ///
@@ -141,8 +232,14 @@ Future<InvitePreview> invitePreview(Ref ref, String code) =>
 /// `invalidate` permitido é o `onRetry`, que só existe no ramo de erro — onde
 /// formulário nenhum chegou a ser montado.
 @riverpod
-Future<FounderInvite> founderInvite(Ref ref) => ref.watch(clubRepositoryProvider).founderInvite().unwrap();
+Future<FounderInvite> founderInvite(Ref ref) => ref.watch(getFounderInviteProvider)().unwrap();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
-@riverpod
+///
+/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
+/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
+/// dependem do convite.
+@Riverpod(retry: _noRetry)
 Future<PartnerInvite?> partnerInvite(Ref ref) => ref.watch(clubAccessRepositoryProvider).partnerInvite().unwrap();
+
+Duration? _noRetry(int retryCount, Object error) => null;

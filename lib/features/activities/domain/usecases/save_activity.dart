@@ -1,8 +1,13 @@
+import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
+import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
+import 'package:lions_club_points/features/club/domain/write_guard.dart';
 
 /// O que o formulário único envia num toque.
 ///
@@ -56,10 +61,25 @@ class ActivityDraft {
 /// A ordem não é escolha de estilo: a presença referencia a participação, e o id
 /// dela só existe depois da primeira gravação. Num caminho de criação, marcar
 /// antes é impossível.
+///
+/// Também trava a gravação em clube bloqueado e em ano encerrado (sem gatilhos
+/// no servidor, o domain é o guardião). Ao editar, o ano antigo também é
+/// conferido: isso fecha o furo do gatilho, que só via a data nova e deixava
+/// tirar uma participação de um ano encerrado. Sem [clubs] não há trava; só os
+/// testes antigos constroem assim, e o provider de produção sempre o passa.
+///
+/// Depois de gravar participação **e** presença, publica o snapshot público dos
+/// anos conferidos (o novo e, se a edição mudou de ano, o antigo). Presença que
+/// falhou não publica: o secretário reenvia, e o reenvio publica. A publicação
+/// nunca muda o resultado devolvido.
 class SaveActivity {
-  const SaveActivity(this._repository);
+  const SaveActivity(this._repository, {ClubRepository? clubs, PublicSnapshotPublisher? publisher})
+    : _clubs = clubs,
+      _publisher = publisher;
 
   final ActivityRepository _repository;
+  final ClubRepository? _clubs;
+  final PublicSnapshotPublisher? _publisher;
 
   /// Devolve o id da participação salva — o formulário precisa dele para navegar
   /// para a edição depois de criar.
@@ -72,6 +92,9 @@ class SaveActivity {
         ValidationFailure(S.pointsMustBePositive, field: 'points'),
       );
     }
+
+    final guard = await _checkWriteGuard(draft);
+    if (guard.refusal != null) return Result<String>.failure(guard.refusal!);
 
     final saved = draft.id == null
         ? await _repository.create(
@@ -95,11 +118,47 @@ class SaveActivity {
 
     return switch (saved) {
       Failed(:final failure) => Result<String>.failure(failure),
-      Success(:final value) => _saveAttendance(draft, value.id),
+      Success(:final value) => _saveAttendance(draft, value.id, guard),
     };
   }
 
-  Future<Result<String>> _saveAttendance(ActivityDraft draft, String id) async {
+  /// Falha que impede a gravação (ou `null` quando pode gravar), mais o clube e
+  /// os anos conferidos, que são os que serão publicados.
+  Future<_Guard> _checkWriteGuard(ActivityDraft draft) async {
+    final clubs = _clubs;
+    if (clubs == null) return const _Guard();
+
+    final clubResult = await clubs.currentClub();
+    if (clubResult case Failed(:final failure)) return _Guard(refusal: failure);
+    final club = (clubResult as Success<Club>).value;
+    final blocked = WriteGuard.check(club: club);
+    if (blocked != null) return _Guard(refusal: blocked);
+
+    final years = <LionsYear>[LionsYear.fromDate(draft.date)];
+    if (draft.id != null) {
+      final old = await _repository.byId(draft.id!);
+      switch (old) {
+        case Failed(:final failure):
+          return _Guard(refusal: failure);
+        case Success(:final value):
+          if (!years.contains(value.lionsYear)) years.add(value.lionsYear);
+      }
+    }
+
+    for (final year in years) {
+      final statusResult = await clubs.yearStatus(draft.clubId, year);
+      switch (statusResult) {
+        case Failed(:final failure):
+          return _Guard(refusal: failure);
+        case Success(:final value):
+          final closed = WriteGuard.check(club: club, status: value);
+          if (closed != null) return _Guard(refusal: YearClosed(year.label));
+      }
+    }
+    return _Guard(club: club, years: years);
+  }
+
+  Future<Result<String>> _saveAttendance(ActivityDraft draft, String id, _Guard guard) async {
     final attendance = await _repository.saveAttendance(
       clubId: draft.clubId,
       activityId: id,
@@ -112,8 +171,14 @@ class SaveActivity {
     // segundo envio altera em vez de criar outra participação.
     return switch (attendance) {
       Failed(:final failure) => Result<String>.failure(failure),
-      Success() => Result<String>.success(id),
+      Success() => await _publish(guard, id),
     };
+  }
+
+  Future<Result<String>> _publish(_Guard guard, String id) async {
+    final club = guard.club;
+    if (club != null) await PublicSnapshotRefresh.run(_publisher, club: club, years: guard.years);
+    return Result<String>.success(id);
   }
 
   /// Observação em branco vira nula — ausência, não string vazia.
@@ -121,4 +186,13 @@ class SaveActivity {
     final trimmed = note?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
+}
+
+/// Resultado da conferência: recusa, ou o clube e os anos a publicar.
+class _Guard {
+  const _Guard({this.refusal, this.club, this.years = const []});
+
+  final Failure? refusal;
+  final Club? club;
+  final List<LionsYear> years;
 }

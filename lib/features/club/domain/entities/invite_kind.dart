@@ -12,21 +12,29 @@
 enum InviteKind {
   /// "Esta pessoa pode fundar um clube." Emitido pelo administrador da
   /// plataforma, fora do aplicativo.
-  founder,
+  founder('founder'),
 
   /// "Esta pessoa é o outro dirigente deste clube." Emitido pelo próprio
   /// fundador ao terminar o cadastro.
-  partner;
+  partner('partner');
 
-  /// Valor gravado na coluna `club_invite.kind`.
-  String get value => name;
+  const InviteKind(this.apiValue);
 
-  static InviteKind fromValue(String? value) => InviteKind.values.firstWhere(
-    (kind) => kind.name == value,
-    // Convite desconhecido é tratado como `partner`: é o tipo que **não**
-    // deixa escolher cargo. Errar para o lado que pergunta menos evitaria, no
-    // pior caso, uma escolha inválida; errar para o outro deixaria a tela
-    // pedindo um cargo que o convite já define.
-    orElse: () => InviteKind.partner,
-  );
+  /// Valor gravado no campo `kind`. Escrito uma vez só, aqui.
+  final String apiValue;
+
+  /// Tipo assumido quando a resposta não traz `kind` (estados de recusa).
+  ///
+  /// É `partner` porque é o tipo que **não** deixa escolher cargo: errar para
+  /// esse lado evita a tela pedir um cargo que o convite já define.
+  static const InviteKind whenMissing = partner;
+
+  /// Converte o valor do servidor. Valor desconhecido é quebra de contrato e
+  /// lança [ArgumentError].
+  static InviteKind fromApi(String raw) {
+    for (final kind in values) {
+      if (kind.apiValue == raw) return kind;
+    }
+    throw ArgumentError.value(raw, 'raw', 'Unknown invite kind');
+  }
 }

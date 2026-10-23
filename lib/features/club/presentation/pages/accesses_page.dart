@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -44,15 +45,15 @@ class AccessesPage extends ConsumerWidget {
             data: (accesses) => ListView(
               children: [
                 // Só quando há cargo vago: com os dois ocupados não há convite
-                // a emitir, e o cartão só ofereceria um botão que o banco
+                // a emitir, e o cartão só ofereceria um botão que o servidor
                 // recusa.
-                if (accesses.length < ClubRole.values.length) PartnerInviteCard(clubName: club.name),
+                if (accesses.length < ClubRole.values.length) PartnerInviteCard(club: club),
                 for (final role in ClubRole.values)
                   _RoleSection(
                     role: role,
                     access: accesses.where((access) => access.role == role).firstOrNull,
                     members: members.value ?? const [],
-                    clubId: club.id,
+                    club: club,
                   ),
                 const Divider(),
                 const Footnote(S.accessFootnote),
@@ -70,13 +71,13 @@ class _RoleSection extends ConsumerWidget {
     required this.role,
     required this.access,
     required this.members,
-    required this.clubId,
+    required this.club,
   });
 
   final ClubRole role;
   final ClubAccess? access;
   final List<Member> members;
-  final String clubId;
+  final Club club;
 
   /// Devolve o acesso a quem perdeu a senha.
   ///
@@ -96,7 +97,7 @@ class _RoleSection extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(clubAccessRepositoryProvider).resetAccess(role);
+    final result = await ref.read(manageAccessProvider).resetAccess(club, role);
     if (!context.mounted) return;
 
     switch (result) {
@@ -108,7 +109,7 @@ class _RoleSection extends ConsumerWidget {
           context,
           ref,
           memberName: current.memberName,
-          clubName: ref.read(currentClubProvider).value?.name ?? '',
+          clubName: club.name,
           login: login,
         );
       case Failed(:final failure):
@@ -139,20 +140,14 @@ class _RoleSection extends ConsumerWidget {
       return;
     }
 
-    final result = await ref
-        .read(clubAccessRepositoryProvider)
-        .transfer(
-          accessId: current.id,
-          memberId: member.id,
-          authUserId: current.authUserId,
-        );
+    final result = await ref.read(manageAccessProvider).transfer(access: current, memberId: member.id);
     if (!context.mounted) return;
 
     switch (result) {
       case Success():
         ref.read(telemetryProvider).track(AppEvent.accessCreated);
         ref
-          ..invalidate(clubAccessesProvider(clubId))
+          ..invalidate(clubAccessesProvider(club.id))
           // O mandato mudou: quem saiu volta a concorrer, quem entrou sai.
           ..invalidate(clubRankingProvider);
       case Failed(:final failure):

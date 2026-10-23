@@ -102,7 +102,7 @@ class AdminInviteTile extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).revokeFounderInvite(invite.code);
+    final result = await ref.read(adminActionsProvider).revokeFounderInvite(invite.code);
     if (!context.mounted) return;
 
     switch (result) {

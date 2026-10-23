@@ -1,6 +1,6 @@
 {
-  // Hospedagem do PWA na Cloudflare. O backend continua sendo o Supabase,
-  // chamado direto do navegador sob RLS: o `main` abaixo **não** é backend —
+  // Hospedagem do PWA na Cloudflare. O backend é o PocketBase,
+  // chamado direto do navegador sob API Rules: o `main` abaixo **não** é backend —
   // são seis linhas que só escolhem qual `index.html` responde a um caminho
   // sem arquivo. Ver `worker/index.js`, que explica por que precisou existir.
   //

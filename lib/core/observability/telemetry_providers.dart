@@ -6,7 +6,7 @@ import 'package:lions_club_points/core/observability/funnel_timer.dart';
 import 'package:lions_club_points/core/observability/noop_telemetry.dart';
 import 'package:lions_club_points/core/observability/posthog_telemetry.dart';
 import 'package:lions_club_points/core/observability/sentry_telemetry.dart';
-import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/observability/telemetry.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
