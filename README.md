@@ -342,16 +342,18 @@ que junta pontuações e estado do ano). Leitura de repasse puro — `currentClu
 Isso não afrouxa a regra anterior: o que segue proibido, sem exceção, é o provider
 *decidir* ou *compor*.
 
-### 7. Migrations não são aplicadas pelo CI — e isso é decisão de segurança
+### 7. O CI aplica as migrations com uma chave que só sabe fazer isso
 
-Aplicar migration pelo workflow exigiria SSH na VPS ou um token de superusuário como
-segredo do repositório, o que daria **poder total sobre os dados a qualquer workflow** —
-incluindo qualquer action de terceiro que venha a ser adicionada depois. O token da
-Cloudflare publica arquivos estáticos; aquela credencial apagaria coleções.
+Um token de superusuário como segredo do repositório daria **poder total sobre os dados
+a qualquer workflow** — incluindo qualquer action de terceiro que venha a ser adicionada
+depois. Por isso o segredo não é um token, e sim uma chave SSH do usuário `pb-deploy`
+presa a um comando fixo na VPS: ela não abre shell, não escolhe outro app e só entrega a
+pasta `pb_migrations/`. Vazada, permite o que um push na `main` já permite.
 
-Migration nova vai à mão: copiar `pb_migrations/` para a VPS e reiniciar o serviço; o
-PocketBase aplica as pendentes ao subir. Isso acontece **antes** de publicar o app que
-depende dela. Não há guarda automática — nem o `pre-push` confere isso.
+No servidor, o comando compara a pasta, faz cópia do banco, troca as migrations e
+reinicia; o PocketBase aplica as pendentes ao subir. Se o app não voltar saudável, a
+pasta antiga volta. O job `migrar` roda **antes** do `publicar`, então app novo nunca
+encontra schema velho.
 
 ### 8. O login é o WhatsApp, não um e-mail
 
@@ -389,7 +391,7 @@ O que roda **antes** do código sair da máquina:
 | `pre-commit` | formata os `.dart` do commit e confere o código gerado |
 | `pre-push` | `analyze`, `test --coverage`, piso de cobertura e o teste de permissões do PocketBase, quando o binário está instalado |
 | CI | os mesmos passos, mais o **teste de isolamento entre clubes contra um PocketBase real** e a auditoria das API Rules |
-| Deploy | só depois do CI passar; publicação concorrente é cancelada, vale a última |
+| Deploy | só depois do CI passar; migrations na VPS primeiro, app depois; publicação concorrente é cancelada, vale a última |
 
 Testes unitários e de widget são obrigatórios; golden test no ranking. Toda regra de
 negócio é testada **sem widget, sem `ProviderScope` e sem servidor** — se testar uma
@@ -467,10 +469,29 @@ O passo a passo completo, o primeiro clube local e o ensaio da migração estão
 
 ## Colocar no ar
 
-Roteiro completo no [`SETUP.md`](SETUP.md). O que só o dono do projeto faz:
+### Endereços atuais
 
-- hospedar o PocketBase 0.40.5 (`--automigrate=false`, `--origins` com o endereço do app) e criar o superusuário;
-- restringir o superusuário por IP (`pocketbase superuser ips`);
+| | |
+|---|---|
+| App (PWA) | https://lions-pontos.tektonsoftwares.workers.dev |
+| API (PocketBase 0.40.5) | https://lions-points-api.tektonsoftware.com.br |
+| Painel do PocketBase | https://lions-points-api.tektonsoftware.com.br/_/ |
+
+Na VPS, o serviço é `pocketbase-lions-points` (porta local 8091, atrás do Caddy), com
+dados em `/opt/pocketbase/lions-points`. A API só responde a páginas de duas origens
+(`--origins`): o app no `workers.dev` e `https://lions-points.tektonsoftware.com.br`,
+reservado para quando o app ganhar endereço próprio.
+
+### Publicar uma versão
+
+Push na `main`. Depois do CI passar, o `deploy.yml` envia `pb_migrations/` para a VPS
+e, só se ela voltar saudável, compila e publica o app na Cloudflare.
+
+### O que só o dono do projeto faz
+
+Roteiro completo no [`SETUP.md`](SETUP.md).
+
+- criar o superusuário e restringi-lo por IP (`pocketbase superuser ips`);
 - copiar os dados (`tool/migrate_postgres_to_pocketbase.py --apply`) e publicar as páginas públicas (`tool/publish_snapshots`);
 - cadastrar o secret `POCKETBASE_URL` no GitHub e publicar;
 - avisar os dirigentes que a senha virou o próprio login e que o app pede a troca;

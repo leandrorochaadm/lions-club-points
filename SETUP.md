@@ -72,12 +72,15 @@ env PB_URL='…' PB_SUPERUSER_EMAIL='…' PB_SUPERUSER_PASSWORD='…' \
 
 ## 7. Colocar no ar
 
-1. VPS com PocketBase 0.40.5 conferido por checksum, `--automigrate=false`, `--origins` com o endereço do app, `pb_migrations/` copiado e HTTPS pelo Caddy.
-2. Criar o superusuário e restringir por IP (`pocketbase superuser ips`).
+1. ~~VPS com PocketBase 0.40.5 conferido por checksum, `--automigrate=false`, `pb_migrations/` copiado e HTTPS pelo Caddy.~~ Feito: `pocketbase-lions-points` em https://lions-points-api.tektonsoftware.com.br (porta local 8091), com `--origins` aceitando só `https://lions-pontos.tektonsoftwares.workers.dev` e `https://lions-points.tektonsoftware.com.br`.
+2. Criar o superusuário e restringir por IP (`pocketbase superuser ips`):
+   ```bash
+   read -rs PB_PASS && sudo -u pocketbase /opt/pocketbase/versions/0.40.5/pocketbase superuser upsert <email> "$PB_PASS" --dir=/opt/pocketbase/lions-points/pb_data; unset PB_PASS
+   ```
 3. Confirmar a exceção do convite anônimo.
 4. Ensaiar a cópia contra um PocketBase local e depois rodar o `--apply` em produção.
 5. Publicar os snapshots.
-6. Cadastrar `POCKETBASE_URL` no GitHub e apagar os secrets do backend anterior.
+6. Apagar os secrets do backend anterior (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). `POCKETBASE_URL`, `VPS_SSH_KEY` e as variáveis `VPS_SSH_*` já estão cadastrados.
 7. Push na `main` (o `deploy.yml` publica).
 8. Avisar os dirigentes pelo WhatsApp.
 
@@ -85,4 +88,4 @@ Ponto de não retorno: o `--apply` em produção seguido do deploy. Antes dele, 
 
 ## 8. Migration nova depois do lançamento
 
-Copie `pb_migrations/` para a VPS e reinicie o serviço **antes** do push do app que depende dela.
+Basta o push na `main`: o job `migrar` do `deploy.yml` envia `pb_migrations/` para a VPS antes de publicar o app. No servidor, o `pb-deploy-migrations` faz cópia do banco em `/opt/pocketbase/lions-points/backups`, troca a pasta e reinicia; se o app não voltar saudável, a pasta antiga volta e a publicação para.
