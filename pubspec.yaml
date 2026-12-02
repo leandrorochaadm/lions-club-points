@@ -57,6 +57,8 @@ dependencies:
   # Numa 8.x o `init` funciona, os erros chegam, e metade da métrica não existe
   # sem erro nenhum para avisar.
   sentry_flutter: ^9.0.0
+  tekton_core:
+    path: ../tekton_core
 
 dev_dependencies:
   flutter_test:

@@ -50,6 +50,12 @@ ProviderContainer _container(_FakeAuth auth) => ProviderContainer(
 );
 
 /// O texto que está no campo de WhatsApp, já com a máscara aplicada.
+/// What each `finishAutofillContext` call asked for (`false` = do not save).
+List<Object?> _autofillResets(WidgetTester tester) => tester.testTextInput.log
+    .where((call) => call.method == 'TextInput.finishAutofillContext')
+    .map((call) => call.arguments)
+    .toList();
+
 String _texto(WidgetTester tester) => tester.widget<TextFormField>(find.byKey(LoginKeys.username)).controller!.text;
 
 void main() {
@@ -265,6 +271,8 @@ void main() {
     await tester.tap(find.byKey(LoginKeys.togglePassword));
     await tester.pumpAndSettle();
     expect(campoSenha().obscureText, isTrue);
+    // No web, sem isso o Chrome trava o campo com a senha antiga.
+    expect(_autofillResets(tester), [false, false]);
   });
 
   testWidgets('a única porta é usuário e senha', (tester) async {
@@ -298,6 +306,8 @@ void main() {
     // Mascarado, porque é o que ficou na tela — e continuar lá é o ponto do
     // teste: a faixa de erro não pode levar o que foi digitado.
     expect(find.text('(69) 99999-0001'), findsOneWidget);
+    // Login que falhou limpa o preenchimento automático sem salvar a senha.
+    expect(_autofillResets(tester), [false]);
   });
 
   testWidgets('teclado "concluído" na senha também tenta entrar', (

@@ -11,10 +11,10 @@ import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
-import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, resetAutofillForm;
 
 /// Tela de entrada.
 ///
@@ -73,6 +73,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           );
     }
 
+    // Web: a failed sign-in leaves the browser's hidden autofill form behind,
+    // and Chrome keeps pushing the old password back into the field.
+    if (state.hasError) resetAutofillForm();
     if (mounted) setState(() => _submitting = state);
     return true;
   }
@@ -152,13 +155,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
                     ),
                     const SizedBox(height: AppTheme.space16),
-                    PasswordField(
+                    AppPasswordField(
                       key: LoginKeys.password,
                       toggleKey: LoginKeys.togglePassword,
                       controller: _password,
                       labelText: S.password,
-                      autofillHints: const [AutofillHints.password],
-                      onFieldSubmitted: (_) => _signIn(),
+                      onSubmitted: (_) => _signIn(),
                       validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
                     ),
                     const SizedBox(height: AppTheme.space24),
