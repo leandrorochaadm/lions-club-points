@@ -1037,9 +1037,11 @@ packages:
   tekton_core:
     dependency: "direct main"
     description:
-      path: "../tekton_core"
-      relative: true
-    source: path
+      path: "."
+      ref: main
+      resolved-ref: a7d024d16c1637ac4ad17863ad696b706b89671d
+      url: "https://github.com/leandrorochaadm/tekton_core.git"
+    source: git
     version: "0.6.0"
   term_glyph:
     dependency: transitive

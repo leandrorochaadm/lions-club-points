@@ -58,7 +58,9 @@ dependencies:
   # sem erro nenhum para avisar.
   sentry_flutter: ^9.0.0
   tekton_core:
-    path: ../tekton_core
+    git:
+      url: https://github.com/leandrorochaadm/tekton_core.git
+      ref: main
 
 dev_dependencies:
   flutter_test:
