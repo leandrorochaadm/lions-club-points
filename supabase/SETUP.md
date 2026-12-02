@@ -1,23 +1,102 @@
 # Configuração do projeto Supabase
 
-O que foi aplicado no projeto `uvkkiozjarqylauohpdp`, o que é configuração de
+O que foi aplicado no projeto `jmfnjfaagbdutrwmndxf` (`lions_points`, organização
+"Lions Ji-Paraná", região São Paulo — `sa-east-1`), o que é configuração de
 painel e não de migration, e o que descobrimos ao rodar o esquema contra um
 banco de verdade pela primeira vez.
+
+**Migração em 2026-12-02.** O banco veio do projeto anterior,
+`uvkkiozjarqylauohpdp`, por `pg_dump`/`psql`: schema `public`, dados e as contas
+de `auth.users`/`auth.identities` (as senhas continuam valendo). Contagem de
+linhas, políticas, funções, gatilhos e permissões conferidos iguais nos dois,
+depois de reaplicar o padrão global de permissões (primeiro item abaixo).
+Dois pontos ficam fora do dump e precisam ser refeitos a cada migração:
+
+- o padrão **global** de permissões de função (consulta nº 3 abaixo): o
+  `pg_dump --schema=public` não o leva. Foi reaplicado com as duas linhas
+  `alter default privileges` da `0010`; a `0010` inteira não roda mais, porque
+  cita a `delete_orphan_account`, removida pela `0015`;
+- a configuração de painel (seção "Configuração feita no painel").
+
+## Como repetir a migração
+
+Com a senha do banco de cada projeto num arquivo (`origem.pw`, `destino.pw`) e
+o host/usuário do **Session pooler** de cada um:
+
+```bash
+umask 077   # os arquivos do dump nascem com permissão 600
+
+# Origem
+export PGHOST=<pooler-origem> PGUSER=postgres.<ref-origem> PGDATABASE=postgres
+export PGPASSWORD="$(cat origem.pw)"
+pg_dump --schema=public --schema-only --no-owner --quote-all-identifiers -f schema.sql
+pg_dump --data-only --schema=public --quote-all-identifiers -f public_data.sql
+pg_dump --data-only --table=auth.users --table=auth.identities \
+  --quote-all-identifiers -f auth_data.sql
+sed -i.bak '/^CREATE SCHEMA "public";$/d' schema.sql && rm schema.sql.bak  # Mac e Linux
+
+# Destino (vazio), nesta ordem
+export PGHOST=<pooler-destino> PGUSER=postgres.<ref-destino>
+export PGPASSWORD="$(cat destino.pw)"
+psql -v ON_ERROR_STOP=1 --single-transaction \
+  -c "set session_replication_role = replica" -f auth_data.sql
+psql -v ON_ERROR_STOP=1 --single-transaction -f schema.sql
+psql -v ON_ERROR_STOP=1 --single-transaction \
+  -c "set session_replication_role = replica" -f public_data.sql
+psql -v ON_ERROR_STOP=1 \
+  -c "alter default privileges revoke execute on functions from public" \
+  -c "alter default privileges in schema public revoke execute on functions from anon"
+```
+
+Os cuidados que esses comandos já resolvem:
+
+- **`--table` anula o `--schema`.** No mesmo `pg_dump`, ele exporta só as
+  tabelas do `--table`. Por isso os dados de `auth` e de `public` saem em
+  arquivos separados.
+- **`CREATE SCHEMA "public"`** falha no destino, onde o schema já existe.
+- **Ordem: contas, schema, dados.** As chaves estrangeiras de `public` apontam
+  para `auth.users`, que precisa existir antes.
+- **`session_replication_role = replica`** desliga os gatilhos durante a carga.
+  Sem isso, os gatilhos de auditoria gravam o `audit_log` de novo, por cima do
+  que veio no dump.
+- **Arquivos do dump têm o hash das senhas.** O `umask 077` já os cria com
+  permissão 600; apagar depois de conferir.
+- **O Storage não entra.** O dump leva só o banco; hoje não há bucket nem
+  arquivo. Se passar a ter, copiar os arquivos à parte.
+
+Para conferir, rode esta contagem nos dois projetos (com as `PG*` de cada um) e
+compare com `diff`:
+
+```bash
+psql -At > contagem-<ref>.txt <<'SQL'
+select format('select %L, count(*) from %I.%I;', table_name, table_schema, table_name)
+  from information_schema.tables
+ where table_schema = 'public' and table_type = 'BASE TABLE' order by 1 \gexec
+select 'auth.users', count(*) from auth.users;
+select 'auth.identities', count(*) from auth.identities;
+SQL
+diff contagem-<ref-origem>.txt contagem-<ref-destino>.txt
+```
+
+Depois, rode as consultas de permissão da seção da `0010` no destino e refaça a
+configuração de painel.
 
 ## Estado
 
 | Item | Situação |
 |---|---|
-| Migrations `0001` a `0008` | aplicadas |
+| Migrations `0001` a `0019` | aplicadas (registradas em `schema_migration`) |
 | Migration `0010` (fecha `execute` a `anon`) | aplicada e verificada |
-| Massa de teste (`seed.sql`) | aplicada — dois clubes fictícios |
-| RLS | ativa nas 12 tabelas, 19 políticas |
-| Gatilhos | 22, todos verificados um a um |
-| Conta de teste | `secretario` / `teste123456`, presidente do Modelo |
-| Confirmação de e-mail | desligada |
-| Site URL e Redirect URLs | apontando para o `workers.dev` |
+| Clubes (2026-12-02) | o real, **Lions Clube Ji-Paraná**, mais dois de teste: **Modelo** (do `seed.sql`) e **Teste** (criado pela tela). O Vizinho já foi removido |
+| Limpeza dos clubes de teste | **pendente** — o `cleanup_seed.sql` remove só o Modelo; o Teste sai à parte |
+| RLS | ativa nas 13 tabelas, 20 políticas |
+| Funções em `public` | 40 |
+| Gatilhos | 19 (sem contar os internos de chave estrangeira) |
+| Conta de teste | presidente do Modelo (a senha não fica no repositório: o banco é de produção) |
+| Confirmação de e-mail | **pendente no projeto novo** — ainda ligada |
+| Site URL e Redirect URLs | **pendente no projeto novo** — ver "Configuração feita no painel" |
 | Provedor Google | **desligado** — ver `0015_drop_google_sso.sql` |
-| Segredos de publicação (GitHub) | os quatro, mais a variable `PUBLIC_HOST` |
+| Segredos de publicação (GitHub) | **pendente**: `SUPABASE_URL` e `SUPABASE_ANON_KEY` ainda são do projeto anterior |
 
 ## A `0010` e como reconferi-la
 
@@ -48,7 +127,7 @@ psql -tAc "select count(*) from pg_proc p join pg_namespace n on n.oid=p.proname
  where n.nspname='public' and has_function_privilege('anon',p.oid,'execute')
    and p.proname not in ('public_club','public_ranking','public_years',
        'public_points_table','public_year_status','public_statement',
-       'public_statement_header','lions_year');"
+       'public_statement_header','lions_year','invite_preview');"
 
 # 2. o padrão do schema não deve mais listar `anon=X/postgres`
 psql -tAc "select defaclrole::regrole::text, defaclacl::text from pg_default_acl d
@@ -75,7 +154,7 @@ nem membro de `supabase_admin`, então `alter default privileges for role
 supabase_admin` responde permissão negada. Quem alcança aquela linha é o próprio
 `supabase_admin` ou o suporte do Supabase.
 
-E o alcance real é nenhum: as **28** funções de `public` pertencem todas a
+E o alcance real é nenhum: as **40** funções de `public` pertencem todas a
 `postgres`, nenhuma a `supabase_admin`. Aquela linha existe e nunca produziu
 função neste schema.
 
@@ -94,7 +173,8 @@ Pela mesma razão, o caso `canario_do_teste` cobre só o caminho do `postgres`.
 
 ## Configuração feita no painel
 
-Três ajustes, todos aplicados. Nenhum deles mora no repositório: são
+Três ajustes, aplicados no projeto anterior e **a refazer no novo** (a migração
+não os leva; o Google já nasce desligado). Nenhum deles mora no repositório: são
 configuração do projeto Supabase, e nenhuma migration os alcança.
 
 **Authentication → Providers → Email → "Confirm email" desligado.** Sem isso,
@@ -312,8 +392,9 @@ encontrado".
 
 **A conexão direta não existe mais.** `db.<ref>.supabase.co` resolve só para
 IPv6 e recusou conexões daqui. Use o **Session pooler**, que é o que está em
-`.env.local.example`: `aws-0-sa-east-1.pooler.supabase.com`, usuário
-`postgres.uvkkiozjarqylauohpdp`.
+`.env.local.example`: `aws-1-sa-east-1.pooler.supabase.com`, usuário
+`postgres.jmfnjfaagbdutrwmndxf`. O número do host (`aws-0`, `aws-1`) muda de
+projeto para projeto: o certo é o que aparece em **Connect → Session pooler**.
 
 **Criar usuário direto em `auth.users` exige preencher as colunas de token.**
 `confirmation_token`, `recovery_token`, `email_change` e as demais precisam de
