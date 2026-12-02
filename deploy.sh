@@ -30,6 +30,6 @@ fi
 fvm flutter build web --release \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-  --dart-define=PUBLIC_HOST="${PUBLIC_HOST:-https://lions-pontos.tektonsoftwares.workers.dev}"
+  --dart-define=PUBLIC_HOST="${PUBLIC_HOST:-https://lionspontos.tektonsoftware.com.br}"
 
 exec npx --yes wrangler@4 deploy "$@"

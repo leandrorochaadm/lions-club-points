@@ -107,7 +107,8 @@ técnico, não uma caixa de correio.
 
 | Campo | Valor |
 |---|---|
-| Site URL | `https://lions-pontos.tektonsoftwares.workers.dev` |
+| Site URL | `https://lionspontos.tektonsoftware.com.br` |
+| Redirect URLs | `https://lionspontos.tektonsoftware.com.br/**` |
 | Redirect URLs | `https://lions-pontos.tektonsoftwares.workers.dev/**` |
 | Redirect URLs | `http://localhost:*/**` |
 
