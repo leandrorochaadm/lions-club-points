@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.0+30
+version: 1.2.1+30
 
 environment:
   sdk: ^3.11.5
@@ -123,7 +123,7 @@ flutter:
 # `main.dart.js:1:23456` — a issue existe e não diz onde.
 #
 # `release` e `dist` precisam ser **byte a byte** os mesmos que o SDK envia
-# (`lions_club_points@1.2.0+30` e o hash curto do commit). Diferindo em um
+# (`lions_club_points@1.2.1+30` e o hash curto do commit). Diferindo em um
 # caractere, o upload acontece, o painel não reclama, e a pilha continua
 # minificada — a pior forma de falhar, porque parece que funcionou.
 sentry:
