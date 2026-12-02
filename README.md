@@ -16,10 +16,10 @@
 <img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
 
 <h3>
-  <a href="https://lions-pontos.tektonsoftwares.workers.dev/demo">▶️ Entrar na demonstração, sem login</a>
+  <a href="https://lionspontos.tektonsoftware.com.br/demo">▶️ Entrar na demonstração, sem login</a>
 </h3>
 
-<p><a href="https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m">ou veja só o ranking público, como o associado o recebe no WhatsApp</a></p>
+<p><a href="https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m">ou veja só o ranking público, como o associado o recebe no WhatsApp</a></p>
 
 </div>
 
@@ -93,7 +93,7 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 
 ## 🔎 Experimente
 
-### ▶️ https://lions-pontos.tektonsoftwares.workers.dev/demo
+### ▶️ https://lionspontos.tektonsoftware.com.br/demo
 
 **O sistema inteiro, já autenticado, sem pedir senha.** Lance uma participação, marque
 presença em lote, veja o ranking mudar, abra o extrato de um associado, encerre o ano.
@@ -112,8 +112,8 @@ Os outros dois endereços:
 
 | | |
 |---|---|
-| **Ranking público** (sem login) | https://lions-pontos.tektonsoftwares.workers.dev/c/modelo-7k2m |
-| **Entrar no sistema** (conta real) | https://lions-pontos.tektonsoftwares.workers.dev |
+| **Ranking público** (sem login) | https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m |
+| **Entrar no sistema** (conta real) | https://lionspontos.tektonsoftware.com.br |
 
 O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
 O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
@@ -412,7 +412,7 @@ Não há gravação de sessão, não há captura automática de clique e não h�
 propaganda. O que agrupa por clube é um identificador interno (uuid), não o nome.
 
 **Como sair:** abra qualquer endereço do sistema com `?no-metrics=1` — por exemplo,
-`https://lions-pontos.tektonsoftwares.workers.dev/?no-metrics=1`. A escolha fica gravada
+`https://lionspontos.tektonsoftware.com.br/?no-metrics=1`. A escolha fica gravada
 neste navegador e, a partir dali, **nada é inicializado**: nem o Sentry, nem o PostHog.
 Não é um filtro no envio; as duas ferramentas simplesmente não começam.
 
