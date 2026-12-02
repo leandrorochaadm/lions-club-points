@@ -20,7 +20,12 @@ String? redirectFor({
   required Uri requested,
   required bool signedIn,
   required bool mustChangePassword,
+  bool isPlatformAdmin = false,
 }) {
+  // The platform admin has no club of their own: `/clube` would show the "no
+  // club" screen, and the admin area is not linked from anywhere.
+  final landing = isPlatformAdmin ? Routes.admin : Routes.club;
+
   final path = requested.path;
 
   // O que abre sem sessão: a entrada, o aceite do convite e todo o trecho
@@ -58,14 +63,15 @@ String? redirectFor({
 
   // Trocada a senha, ninguém fica preso na tela de troca.
   if (!mustChangePassword && path == Routes.newPassword) {
-    return signedIn ? Routes.club : Routes.home;
+    return signedIn ? landing : Routes.home;
   }
 
-  // Quem já entrou não fica na tela de entrada: vai direto ao ranking do próprio
-  // clube, nunca a uma tela intermediária de boas-vindas.
+  // Who is signed in does not stay on the sign-in screen: they go straight to
+  // their first screen — the club ranking, or the admin area for the platform
+  // admin — never to an in-between welcome screen.
   if (signedIn && path == Routes.home) {
     final destination = requested.queryParameters['destino'];
-    return destination == null ? Routes.club : Uri.decodeComponent(destination);
+    return destination == null ? landing : Uri.decodeComponent(destination);
   }
 
   return null;

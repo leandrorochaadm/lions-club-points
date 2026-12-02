@@ -43,6 +43,12 @@ class AuthRepository {
   /// motivo: acompanha a conta, sem tabela nossa e sem política de RLS nova.
   static const String officerNoticeFlag = 'aviso_dirigente_lido';
 
+  /// Key in the account's `app_metadata` that marks the platform admin.
+  ///
+  /// Written only by the database (`0020`, from `platform_admin`); the user
+  /// cannot change `app_metadata`.
+  static const String platformAdminClaim = 'platform_admin';
+
   final SupabaseClient _client;
 
   /// Sessão em andamento, ou `null`.
@@ -103,6 +109,14 @@ class AuthRepository {
   /// senha mudou, e assim a marcação acompanha a conta mesmo se o vínculo com
   /// o clube for refeito.
   bool get mustChangePassword => _client.auth.currentUser?.userMetadata?[initialPasswordFlag] == true;
+
+  /// `true` when the account administers the platform; `false` otherwise,
+  /// including when the flag is missing.
+  ///
+  /// Comes with the account at sign-in, so picking the landing screen needs no
+  /// extra request. It only picks the screen: every admin function is still
+  /// guarded by `is_platform_admin()` in the database.
+  bool get isPlatformAdmin => _client.auth.currentUser?.appMetadata[platformAdminClaim] == true;
 
   /// `true` depois que o dirigente confirmou o aviso do ranking.
   bool get sawOfficerNotice => _client.auth.currentUser?.userMetadata?[officerNoticeFlag] == true;

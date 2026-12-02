@@ -81,6 +81,7 @@ GoRouter appRouter(Ref ref) {
         // endereço é alcançável: é o que impede a senha fraca de virar
         // permanente.
         mustChangePassword: signedIn && auth.mustChangePassword,
+        isPlatformAdmin: signedIn && auth.isPlatformAdmin,
       );
     },
     routes: [

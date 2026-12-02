@@ -72,6 +72,9 @@ class _FakeAuth implements AuthRepository {
   bool get mustChangePassword => false;
 
   @override
+  bool get isPlatformAdmin => false;
+
+  @override
   bool get sawOfficerNotice => true;
 
   @override

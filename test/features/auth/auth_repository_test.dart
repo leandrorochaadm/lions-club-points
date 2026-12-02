@@ -56,6 +56,7 @@ class _FakeAuth {
 Map<String, dynamic> _session({
   String email = 'carlos@clube.invalid',
   Map<String, dynamic> metadata = const {},
+  Map<String, dynamic> appMetadata = const {},
 }) => {
   'access_token': 'token',
   'token_type': 'bearer',
@@ -65,7 +66,7 @@ Map<String, dynamic> _session({
     'id': 'u1',
     'aud': 'authenticated',
     'email': email,
-    'app_metadata': <String, dynamic>{},
+    'app_metadata': appMetadata,
     'user_metadata': metadata,
     'created_at': '2026-07-01T10:00:00.000Z',
   },
@@ -165,6 +166,45 @@ void main() {
       await repository.signInWithPassword(username: 'carlos', password: 'x');
 
       expect(repository.currentLogin, 'carlos');
+    });
+  });
+
+  group('platform admin', () {
+    test('the flag comes with the account at sign-in', () async {
+      final fake = _FakeAuth(
+        body: _session(appMetadata: {AuthRepository.platformAdminClaim: true}),
+      );
+      final repository = AuthRepository(fake.client);
+
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      expect(repository.isPlatformAdmin, isTrue);
+    });
+
+    test('without the flag, the account is not an admin', () async {
+      final fake = _FakeAuth(body: _session());
+      final repository = AuthRepository(fake.client);
+
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      expect(repository.isPlatformAdmin, isFalse);
+    });
+
+    test('the flag in user_metadata does not count', () async {
+      // `user_metadata` is writable by the user through `updateUser`; only
+      // `app_metadata` is written by the server.
+      final fake = _FakeAuth(
+        body: _session(metadata: {AuthRepository.platformAdminClaim: true}),
+      );
+      final repository = AuthRepository(fake.client);
+
+      await repository.signInWithPassword(username: 'carlos', password: 'x');
+
+      expect(repository.isPlatformAdmin, isFalse);
+    });
+
+    test('signed out is not an admin', () {
+      expect(AuthRepository(_FakeAuth().client).isPlatformAdmin, isFalse);
     });
   });
 

@@ -27,6 +27,9 @@ class _FakeAuth implements AuthRepository {
   @override
   bool get mustChangePassword => false;
 
+  @override
+  bool get isPlatformAdmin => false;
+
   /// Sessão nula: o redirecionamento nem é exercitado aqui — o que se mede é a
   /// forma da árvore de rotas, não quem pode alcançá-la.
   @override

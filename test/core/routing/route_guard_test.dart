@@ -12,10 +12,12 @@ String? go(
   String uri, {
   bool signedIn = false,
   bool mustChangePassword = false,
+  bool isPlatformAdmin = false,
 }) => redirectFor(
   requested: Uri.parse(uri),
   signedIn: signedIn,
   mustChangePassword: mustChangePassword,
+  isPlatformAdmin: isPlatformAdmin,
 );
 
 void main() {
@@ -213,6 +215,27 @@ void main() {
       ]) {
         naoRepete(uri, signedIn: true, trocar: true);
       }
+    });
+  });
+
+  group('platform admin', () {
+    // The admin has no club: `/clube` would show the "no club" screen, and the
+    // admin area is not linked from anywhere.
+    test('lands on the admin area after sign-in', () {
+      expect(go(Routes.home, signedIn: true, isPlatformAdmin: true), Routes.admin);
+    });
+
+    test('lands on the admin area after changing the initial password', () {
+      expect(go(Routes.newPassword, signedIn: true, isPlatformAdmin: true), Routes.admin);
+    });
+
+    test('a saved destination still wins', () {
+      final saved = '${Routes.home}?destino=${Uri.encodeComponent('/admin/clube/c1')}';
+      expect(go(saved, signedIn: true, isPlatformAdmin: true), '/admin/clube/c1');
+    });
+
+    test('the admin area does not redirect again', () {
+      expect(go(Routes.admin, signedIn: true, isPlatformAdmin: true), isNull);
     });
   });
 }

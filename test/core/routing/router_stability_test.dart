@@ -72,6 +72,12 @@ class _FakeAuth implements AuthRepository {
   @override
   bool get mustChangePassword => false;
 
+  /// Whether the account carries the platform admin flag.
+  bool isAdmin = false;
+
+  @override
+  bool get isPlatformAdmin => isAdmin;
+
   /// Abre a sessão e avisa, como o `signUp` do Supabase faz.
   void entrar() {
     _session = _sessao();
@@ -254,6 +260,18 @@ void main() {
       expect(_location(router), Routes.club);
       // …e é o **mesmo** roteador que reagiu.
       expect(identical(container.read(appRouterProvider), router), isTrue);
+    });
+
+    testWidgets('the platform admin lands on the admin area after sign-in', (tester) async {
+      final auth = _FakeAuth()..isAdmin = true;
+      final container = _container(auth);
+      await _pumpApp(tester, container);
+
+      final router = container.read(appRouterProvider);
+      auth.entrar();
+      await tester.pumpAndSettle();
+
+      expect(_location(router), Routes.admin);
     });
   });
 

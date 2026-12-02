@@ -196,6 +196,9 @@ class DemoAuthRepository implements AuthRepository {
   bool get mustChangePassword => false;
 
   @override
+  bool get isPlatformAdmin => false;
+
+  @override
   String? get currentLogin => '69999990002';
 
   @override
