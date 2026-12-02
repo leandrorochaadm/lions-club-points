@@ -129,7 +129,7 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 | Cobertura de linhas | **92,1%** (4.104 / 4.456) — o CI barra abaixo de 80% |
 | Código de produção | 169 arquivos Dart (fora o gerado) |
 | Telas | 16 |
-| Migrations versionadas | 19 |
+| Migrations versionadas | 20 |
 | Requisitos entregues | 18, do [documento de requisitos](requisitos-lions-ji-parana.md) |
 
 ---

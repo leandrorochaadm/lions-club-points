@@ -85,7 +85,8 @@ configuração de painel.
 
 | Item | Situação |
 |---|---|
-| Migrations `0001` a `0019` | aplicadas (registradas em `schema_migration`) |
+| Migrations `0001` a `0020` | aplicadas (registradas em `schema_migration`) |
+| Migration `0020` (marcação de administrador na conta) | aplicada e verificada em 2026-12-02: a conta do administrador está marcada e cai em `/admin` depois do login |
 | Migration `0010` (fecha `execute` a `anon`) | aplicada e verificada |
 | Clubes (2026-12-02) | o real, **Lions Clube Ji-Paraná**, mais dois de teste: **Modelo** (do `seed.sql`) e **Teste** (criado pela tela). O Vizinho já foi removido |
 | Limpeza dos clubes de teste | **pendente** — o `cleanup_seed.sql` remove só o Modelo; o Teste sai à parte |

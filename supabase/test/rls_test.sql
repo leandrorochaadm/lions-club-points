@@ -2299,6 +2299,70 @@ rollback to savepoint antes_da_elegibilidade;
 reset role;
 select set_config('request.jwt.claims', null, true);
 
+-- ============================================================================
+-- Group 11 — The platform admin flag travels with the account (0020)
+--
+-- The app reads `app_metadata.platform_admin` at sign-in to pick the landing
+-- screen. The copy must follow `platform_admin` both ways: an admin removed
+-- from the table who kept the flag would still land on the admin area.
+-- ============================================================================
+
+do $$
+declare
+  v_admin  uuid := current_setting('test.admin')::uuid;
+  v_user_a uuid := current_setting('test.user_a')::uuid;
+begin
+  -- The fixture's insert into `platform_admin` already went through the trigger.
+  if not exists (select 1 from auth.users
+                  where id = v_admin
+                    and raw_app_meta_data -> 'platform_admin' = 'true'::jsonb) then
+    raise exception 'FALHOU: o administrador ficou sem a marcação na conta.';
+  end if;
+
+  -- Positive control: a club officer never gets the flag.
+  if exists (select 1 from auth.users
+              where id = v_user_a
+                and raw_app_meta_data ? 'platform_admin') then
+    raise exception 'FALHOU: o presidente do clube A recebeu a marcação de administrador.';
+  end if;
+
+  -- Moving the role to another account moves the flag with it.
+  update platform_admin set user_id = v_user_a where user_id = v_admin;
+
+  if exists (select 1 from auth.users
+              where id = v_admin
+                and raw_app_meta_data ? 'platform_admin') then
+    raise exception
+      'FALHOU: a conta que passou o papel de administrador continua com a marcação.';
+  end if;
+  if not exists (select 1 from auth.users
+                  where id = v_user_a
+                    and raw_app_meta_data -> 'platform_admin' = 'true'::jsonb) then
+    raise exception
+      'FALHOU: a conta que recebeu o papel de administrador ficou sem a marcação.';
+  end if;
+
+  delete from platform_admin where user_id = v_user_a;
+
+  if exists (select 1 from auth.users
+              where id = v_user_a
+                and raw_app_meta_data ? 'platform_admin') then
+    raise exception
+      'FALHOU: quem deixou de ser administrador continua com a marcação na conta.';
+  end if;
+end;
+$$;
+
+-- The flag is server-only: a signed-in user cannot run the trigger function.
+do $$
+begin
+  if has_function_privilege('authenticated', 'sync_platform_admin_claim()', 'execute')
+     or has_function_privilege('anon', 'sync_platform_admin_claim()', 'execute') then
+    raise exception 'FALHOU: a função do gatilho da marcação de administrador está aberta.';
+  end if;
+end;
+$$;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
