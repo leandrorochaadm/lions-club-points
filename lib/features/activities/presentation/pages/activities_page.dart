@@ -15,7 +15,6 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
-import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
@@ -77,7 +76,7 @@ class ActivitiesPage extends ConsumerWidget {
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
                           itemBuilder: (context, index) => _ActivityRow(
-                            club: club,
+                            clubId: club.id,
                             activity: activities[index],
                           ),
                         ),
@@ -92,11 +91,11 @@ class ActivitiesPage extends ConsumerWidget {
 }
 
 class _ActivityRow extends ConsumerWidget {
-  const _ActivityRow({required this.club, required this.activity});
+  const _ActivityRow({required this.clubId, required this.activity});
 
   /// Necessário para ler os presentes na ficha: a busca é por clube, e a
   /// participação sozinha não diz de qual.
-  final Club club;
+  final String clubId;
   final Activity activity;
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
@@ -113,11 +112,7 @@ class _ActivityRow extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(cancelActivityProvider)(
-      activity.id,
-      club: club,
-      status: ref.read(yearStatusProvider(club.id, activity.lionsYear)).value,
-    );
+    final result = await ref.read(cancelActivityProvider)(activity.id);
     if (!context.mounted) return;
 
     switch (result) {
@@ -145,16 +140,13 @@ class _ActivityRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    // A leitura só mantém o estado do ano carregado para o cancelamento: o menu
-    // e a confirmação dão tempo de carregar, e a tela não muda de aparência.
-    ref.watch(yearStatusProvider(club.id, activity.lionsYear));
 
     return ListTile(
       // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo de 24 px, e a
       // observação aqui vem cortada em uma linha — a ficha é onde ela cabe.
       onTap: () => _showDetails(
         context,
-        clubId: club.id,
+        clubId: clubId,
         activity: activity,
         onEdit: () => context.go(Routes.toEditActivity(activity.id)),
         onCancel: () => _cancel(context, ref),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Roda o aplicativo em modo demonstração, **sem servidor nenhum**.
+# Roda o aplicativo em modo demonstração, **sem Supabase nenhum**.
 #
 #   ./tool/demo.sh                    # Chrome, dados em memória
 #   ./tool/demo.sh --release
@@ -11,7 +11,7 @@
 # senha, e nada é gravado: reiniciar devolve o estado inicial.
 #
 # **Por que não é o `tool/run.sh`.** Aquele script existe para injetar as chaves
-# do PocketBase por `--dart-define`; aqui não há endereço a injetar, e exigir um
+# do Supabase por `--dart-define`; aqui não há chave a injetar, e exigir um
 # `.env.local` preenchido só para ver as telas é a barreira que o demo remove.
 # Quem for mexer no aplicativo de verdade usa `./tool/run.sh`.
 #
@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 
 # Dito em voz alta porque a tela de entrada do demo é idêntica à de produção:
 # sem esta linha, um login que aceita qualquer senha parece defeito.
-echo '── Modo demonstração: dados em memória, sem servidor.'
+echo '── Modo demonstração: dados em memória, sem Supabase.'
 echo '── Entre com qualquer usuário e senha.'
 
 # Chrome por padrão, porque o alvo do projeto é web. Um `-d` nos argumentos

@@ -1,12 +1,8 @@
-import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/features/activities/domain/activity_type_rules.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
-import 'package:lions_club_points/features/club/domain/entities/club.dart';
-import 'package:lions_club_points/features/club/domain/public_snapshot_publisher.dart';
 
 /// Cria um tipo de participação, respeitando o teto de tipos oferecidos.
 ///
@@ -16,79 +12,62 @@ import 'package:lions_club_points/features/club/domain/public_snapshot_publisher
 /// escrita (contar os oferecidos) e uma recusa com falha de domínio, que é
 /// exatamente o critério do guia de convenções para o usecase existir.
 ///
-/// O domain é o único guardião do teto, do nome único e da descrição; o
-/// servidor não confere nenhum deles.
-///
-/// Gravou com sucesso e veio `club`, publica o snapshot do ano em andamento: a
-/// tabela de pontos fica em `public_club`, que toda publicação regrava.
+/// **O banco também garante o teto**, pelo gatilho `activity_type_limit`. A
+/// duplicação é intencional e tem divisão de trabalho: o gatilho garante mesmo
+/// que o app erre; aqui a recusa chega antes, sem viagem de rede, com a mesma
+/// mensagem que a tela sabe mostrar.
 class CreateActivityType {
-  const CreateActivityType(
-    this._repository, {
-    PublicSnapshotPublisher? publisher,
-    DateTime Function() now = DateTime.now,
-  }) : _publisher = publisher,
-       _now = now;
+  const CreateActivityType(this._repository);
 
   final ActivityTypeRepository _repository;
-  final PublicSnapshotPublisher? _publisher;
-  final DateTime Function() _now;
 
   Future<Result<ActivityType>> call({
     required String clubId,
     required String name,
     required int defaultPoints,
     String? description,
-    Club? club,
   }) async {
-    final invalid = ActivityTypeRules.checkInput(
-      name: name,
-      defaultPoints: defaultPoints,
-      description: description,
-    );
-    if (invalid != null) return Result<ActivityType>.failure(invalid);
+    // A pontuação é conferida **antes** da leitura: recusar por causa dela não
+    // depende de saber quantos tipos o clube tem, e ir ao banco para descobrir o
+    // que já se sabe é uma viagem de rede desperdiçada.
+    if (!ActivityType.isValidPoints(defaultPoints)) {
+      return Future.value(
+        const Result<ActivityType>.failure(
+          ValidationFailure(S.pointsMustBePositive, field: 'points'),
+        ),
+      );
+    }
 
     // Lista **todos**, e não só os oferecidos: o teto conta os oferecidos, e a
-    // contagem de quem sabe filtrar é do domínio (`countOffered`), e o nome
-    // único vale também para os arquivados.
+    // contagem de quem sabe filtrar é do domínio (`countOffered`). Pedir a lista
+    // já filtrada funcionaria hoje e quebraria no dia em que `onlyOffered`
+    // mudasse de padrão — e quebraria em silêncio, aceitando o 21º tipo.
     final existing = await _repository.list(clubId, onlyOffered: false);
 
     return switch (existing) {
       Failed(:final failure) => Result<ActivityType>.failure(failure),
-      Success(:final value) when ActivityTypeRules.isNameTaken(value, name) => const Result<ActivityType>.failure(
-        Duplicate(S.activityTypeNameTaken, field: ActivityTypeFields.name),
-      ),
-      Success(:final value) when !ActivityType.canOfferMore(value) => const Result<ActivityType>.failure(
-        ActivityTypeLimitReached(),
-      ),
-      Success() => _create(
-        club,
-        clubId: clubId,
-        name: name,
-        description: description,
-        defaultPoints: defaultPoints,
-      ),
+      Success(:final value) =>
+        ActivityType.canOfferMore(value)
+            ? _repository.create(
+                clubId: clubId,
+                name: name.trim(),
+                description: _cleaned(description),
+                defaultPoints: defaultPoints,
+              )
+            : Future.value(
+                const Result<ActivityType>.failure(ActivityTypeLimitReached()),
+              ),
     };
   }
 
-  Future<Result<ActivityType>> _create(
-    Club? club, {
-    required String clubId,
-    required String name,
-    required int defaultPoints,
-    String? description,
-  }) async {
-    final created = await _repository.create(
-      clubId: clubId,
-      name: name.trim(),
-      description: ActivityTypeRules.cleanDescription(description),
-      defaultPoints: defaultPoints,
-    );
-    if (created is Success<ActivityType>) await _publish(club);
-    return created;
-  }
-
-  Future<void> _publish(Club? club) async {
-    if (club == null) return;
-    await PublicSnapshotRefresh.run(_publisher, club: club, years: [LionsYear.fromDate(_now())]);
+  /// Descrição em branco vira nula.
+  ///
+  /// O campo é opcional, e um formulário que o deixa vazio manda `''` — que o
+  /// `check` do banco recusa, e que na tabela pública viraria uma linha de
+  /// descrição vazia abaixo do nome. Nulo é a ausência; string vazia é ausência
+  /// disfarçada de conteúdo.
+  static String? _cleaned(String? description) {
+    final trimmed = description?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
   }
 }

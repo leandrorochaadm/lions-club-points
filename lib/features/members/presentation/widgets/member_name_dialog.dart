@@ -5,7 +5,6 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
-import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -14,21 +13,22 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 Future<void> addMemberDialog(
   BuildContext context,
   WidgetRef ref,
-  Club club,
+  String clubId,
 ) async {
   final name = await _askName(context, title: S.add);
   if (name == null) return;
 
-  final result = await ref.read(manageMembersProvider).add(club, name.firstName, name.lastName);
+  final result = await ref
+      .read(memberRepositoryProvider)
+      .add(clubId: clubId, firstName: name.firstName, lastName: name.lastName);
   if (!context.mounted) return;
   _apply(context, ref, result);
 }
 
-/// Correção de nome.
+/// Correção de nome. A alteração fica registrada no histórico, por gatilho.
 Future<void> renameMemberDialog(
   BuildContext context,
   WidgetRef ref,
-  Club club,
   Member member,
 ) async {
   final name = await _askName(
@@ -38,7 +38,13 @@ Future<void> renameMemberDialog(
   );
   if (name == null) return;
 
-  final result = await ref.read(manageMembersProvider).rename(club, member, name.firstName, name.lastName);
+  final result = await ref
+      .read(memberRepositoryProvider)
+      .rename(
+        memberId: member.id,
+        firstName: name.firstName,
+        lastName: name.lastName,
+      );
   if (!context.mounted) return;
   _apply(context, ref, result);
 }

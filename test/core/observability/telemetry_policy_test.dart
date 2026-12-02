@@ -3,7 +3,6 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/sentry_policy.dart';
-import 'package:pocketbase/pocketbase.dart' show ClientException;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 void main() {
@@ -118,55 +117,6 @@ void main() {
 
       expect(filtered.message, 'screen changed');
       expect(filtered.data, {'screen': '/c/:slug/:ano'});
-    });
-  });
-
-  group('filterEvent — PocketBase', () {
-    const recordUrl = 'https://pb.lions.app/api/collections/club_invite/records/ab23cd';
-
-    test('request URL, query and body are scrubbed', () {
-      final event = SentryEvent(
-        throwable: const UnexpectedFailure(),
-        request: SentryRequest(
-          url: recordUrl,
-          queryString: "filter=club.slug%3D'modelo-7k2m'",
-          data: {'claimed_by': 'u1'},
-        ),
-      );
-
-      final filtered = filterEvent(event, screen: '/clube')!;
-
-      expect(filtered.request!.url, isNot(contains('ab23cd')));
-      expect(filtered.request!.url, endsWith('/clube'));
-      expect(filtered.request!.queryString, isEmpty);
-      expect(filtered.request!.data, isNull);
-    });
-
-    test('the ClientException text loses URL and body', () {
-      final error = ClientException(
-        url: Uri.parse("$recordUrl?filter=club.slug='modelo-7k2m'"),
-        statusCode: 500,
-        response: {'message': 'ab23cd modelo-7k2m'},
-      );
-      final event = SentryEvent(
-        throwable: error,
-        exceptions: [SentryException(type: 'ClientException', value: error.toString())],
-      );
-
-      final filtered = filterEvent(event, screen: '/clube')!;
-
-      for (final e in filtered.exceptions!) {
-        expect(e.value, isNot(contains('ab23cd')));
-        expect(e.value, isNot(contains('modelo-7k2m')));
-        expect(e.value, contains('500'));
-      }
-    });
-
-    test('an expected ClientException is dropped', () {
-      for (final status in [404, 429]) {
-        final event = SentryEvent(throwable: ClientException(statusCode: status));
-        expect(filterEvent(event, screen: '/clube'), isNull);
-      }
     });
   });
 }

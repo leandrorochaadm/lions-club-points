@@ -13,7 +13,12 @@ part of 'club_providers.dart';
 final clubRemoteDataSourceProvider = ClubRemoteDataSourceProvider._();
 
 final class ClubRemoteDataSourceProvider
-    extends $FunctionalProvider<ClubRemoteDataSource, ClubRemoteDataSource, ClubRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          ClubRemoteDataSource,
+          ClubRemoteDataSource,
+          ClubRemoteDataSource
+        >
     with $Provider<ClubRemoteDataSource> {
   ClubRemoteDataSourceProvider._()
     : super(
@@ -49,12 +54,14 @@ final class ClubRemoteDataSourceProvider
   }
 }
 
-String _$clubRemoteDataSourceHash() => r'09650d2cfe7fae8bdeda57cff3c89bcfc8810b50';
+String _$clubRemoteDataSourceHash() =>
+    r'64b910b5f2743f97a2d4e753acb0e92dccaabe86';
 
 @ProviderFor(clubRepository)
 final clubRepositoryProvider = ClubRepositoryProvider._();
 
-final class ClubRepositoryProvider extends $FunctionalProvider<ClubRepository, ClubRepository, ClubRepository>
+final class ClubRepositoryProvider
+    extends $FunctionalProvider<ClubRepository, ClubRepository, ClubRepository>
     with $Provider<ClubRepository> {
   ClubRepositoryProvider._()
     : super(
@@ -72,7 +79,8 @@ final class ClubRepositoryProvider extends $FunctionalProvider<ClubRepository, C
 
   @$internal
   @override
-  $ProviderElement<ClubRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<ClubRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   ClubRepository create(Ref ref) {
@@ -90,61 +98,16 @@ final class ClubRepositoryProvider extends $FunctionalProvider<ClubRepository, C
 
 String _$clubRepositoryHash() => r'41bebdb0f270e564062eaca46b22a874d93d9352';
 
-/// O contrato novo de convite, ou `null` se o repositório ainda for o legado
-/// (os usecases caem no caminho antigo). Legado da migração.
-
-@ProviderFor(inviteRepository)
-final inviteRepositoryProvider = InviteRepositoryProvider._();
-
-/// O contrato novo de convite, ou `null` se o repositório ainda for o legado
-/// (os usecases caem no caminho antigo). Legado da migração.
-
-final class InviteRepositoryProvider
-    extends $FunctionalProvider<InviteRepository?, InviteRepository?, InviteRepository?>
-    with $Provider<InviteRepository?> {
-  /// O contrato novo de convite, ou `null` se o repositório ainda for o legado
-  /// (os usecases caem no caminho antigo). Legado da migração.
-  InviteRepositoryProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'inviteRepositoryProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$inviteRepositoryHash();
-
-  @$internal
-  @override
-  $ProviderElement<InviteRepository?> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  InviteRepository? create(Ref ref) {
-    return inviteRepository(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(InviteRepository? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<InviteRepository?>(value),
-    );
-  }
-}
-
-String _$inviteRepositoryHash() => r'b1590a9ee125be9c34a31f70f6fbca7dbff4b063';
-
 @ProviderFor(clubAccessRepository)
 final clubAccessRepositoryProvider = ClubAccessRepositoryProvider._();
 
 final class ClubAccessRepositoryProvider
-    extends $FunctionalProvider<ClubAccessRepository, ClubAccessRepository, ClubAccessRepository>
+    extends
+        $FunctionalProvider<
+          ClubAccessRepository,
+          ClubAccessRepository,
+          ClubAccessRepository
+        >
     with $Provider<ClubAccessRepository> {
   ClubAccessRepositoryProvider._()
     : super(
@@ -180,62 +143,14 @@ final class ClubAccessRepositoryProvider
   }
 }
 
-String _$clubAccessRepositoryHash() => r'79a6aee21c3937020a5a26a79ba4e556985b0d98';
-
-/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
-/// não o conhece (o `ManageAccess` cai no caminho legado). Legado da migração.
-
-@ProviderFor(accessManagementRepository)
-final accessManagementRepositoryProvider = AccessManagementRepositoryProvider._();
-
-/// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
-/// não o conhece (o `ManageAccess` cai no caminho legado). Legado da migração.
-
-final class AccessManagementRepositoryProvider
-    extends $FunctionalProvider<AccessManagementRepository?, AccessManagementRepository?, AccessManagementRepository?>
-    with $Provider<AccessManagementRepository?> {
-  /// O contrato novo de gestão de acesso, ou `null` se o repositório sobrescrito
-  /// não o conhece (o `ManageAccess` cai no caminho legado). Legado da migração.
-  AccessManagementRepositoryProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'accessManagementRepositoryProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$accessManagementRepositoryHash();
-
-  @$internal
-  @override
-  $ProviderElement<AccessManagementRepository?> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  AccessManagementRepository? create(Ref ref) {
-    return accessManagementRepository(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AccessManagementRepository? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<AccessManagementRepository?>(value),
-    );
-  }
-}
-
-String _$accessManagementRepositoryHash() => r'9708d8cacb694a773b417155eba58f35a349a9ea';
+String _$clubAccessRepositoryHash() =>
+    r'79a6aee21c3937020a5a26a79ba4e556985b0d98';
 
 @ProviderFor(slugGenerator)
 final slugGeneratorProvider = SlugGeneratorProvider._();
 
-final class SlugGeneratorProvider extends $FunctionalProvider<SlugGenerator, SlugGenerator, SlugGenerator>
+final class SlugGeneratorProvider
+    extends $FunctionalProvider<SlugGenerator, SlugGenerator, SlugGenerator>
     with $Provider<SlugGenerator> {
   SlugGeneratorProvider._()
     : super(
@@ -253,7 +168,8 @@ final class SlugGeneratorProvider extends $FunctionalProvider<SlugGenerator, Slu
 
   @$internal
   @override
-  $ProviderElement<SlugGenerator> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<SlugGenerator> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   SlugGenerator create(Ref ref) {
@@ -271,22 +187,20 @@ final class SlugGeneratorProvider extends $FunctionalProvider<SlugGenerator, Slu
 
 String _$slugGeneratorHash() => r'd0018cf769269a40081f7b9cdfcb959864368895';
 
-/// Não recebe mais nada de autenticação para criar conta: quem cadastra o clube
-/// já entrou pelo convite, e não há conta a criar nem a desfazer. O id da
-/// sessão só identifica o fundador.
+/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+/// convite, e não há conta a criar nem a desfazer.
 
 @ProviderFor(registerClub)
 final registerClubProvider = RegisterClubProvider._();
 
-/// Não recebe mais nada de autenticação para criar conta: quem cadastra o clube
-/// já entrou pelo convite, e não há conta a criar nem a desfazer. O id da
-/// sessão só identifica o fundador.
+/// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+/// convite, e não há conta a criar nem a desfazer.
 
-final class RegisterClubProvider extends $FunctionalProvider<RegisterClub, RegisterClub, RegisterClub>
+final class RegisterClubProvider
+    extends $FunctionalProvider<RegisterClub, RegisterClub, RegisterClub>
     with $Provider<RegisterClub> {
-  /// Não recebe mais nada de autenticação para criar conta: quem cadastra o clube
-  /// já entrou pelo convite, e não há conta a criar nem a desfazer. O id da
-  /// sessão só identifica o fundador.
+  /// Não recebe mais nada de autenticação: quem cadastra o clube já entrou pelo
+  /// convite, e não há conta a criar nem a desfazer.
   RegisterClubProvider._()
     : super(
         from: null,
@@ -303,7 +217,8 @@ final class RegisterClubProvider extends $FunctionalProvider<RegisterClub, Regis
 
   @$internal
   @override
-  $ProviderElement<RegisterClub> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<RegisterClub> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   RegisterClub create(Ref ref) {
@@ -319,59 +234,13 @@ final class RegisterClubProvider extends $FunctionalProvider<RegisterClub, Regis
   }
 }
 
-String _$registerClubHash() => r'41efa8a10768d720f8d86a7436690928a5ec8e1f';
-
-/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
-/// autoriza.
-
-@ProviderFor(manageAccess)
-final manageAccessProvider = ManageAccessProvider._();
-
-/// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
-/// autoriza.
-
-final class ManageAccessProvider extends $FunctionalProvider<ManageAccess, ManageAccess, ManageAccess>
-    with $Provider<ManageAccess> {
-  /// Passa pelo caso de uso, que decide cargo, prazo e alvo; o servidor só
-  /// autoriza.
-  ManageAccessProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'manageAccessProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$manageAccessHash();
-
-  @$internal
-  @override
-  $ProviderElement<ManageAccess> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
-
-  @override
-  ManageAccess create(Ref ref) {
-    return manageAccess(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ManageAccess value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ManageAccess>(value),
-    );
-  }
-}
-
-String _$manageAccessHash() => r'6515d309071bd59c23779b1a03480a99719cb3c6';
+String _$registerClubHash() => r'5a632837bb12b7fda8091461776388c0298c95de';
 
 @ProviderFor(acceptInvite)
 final acceptInviteProvider = AcceptInviteProvider._();
 
-final class AcceptInviteProvider extends $FunctionalProvider<AcceptInvite, AcceptInvite, AcceptInvite>
+final class AcceptInviteProvider
+    extends $FunctionalProvider<AcceptInvite, AcceptInvite, AcceptInvite>
     with $Provider<AcceptInvite> {
   AcceptInviteProvider._()
     : super(
@@ -389,7 +258,8 @@ final class AcceptInviteProvider extends $FunctionalProvider<AcceptInvite, Accep
 
   @$internal
   @override
-  $ProviderElement<AcceptInvite> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<AcceptInvite> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   AcceptInvite create(Ref ref) {
@@ -405,91 +275,18 @@ final class AcceptInviteProvider extends $FunctionalProvider<AcceptInvite, Accep
   }
 }
 
-String _$acceptInviteHash() => r'9cc124cc114799a55d9ff74ee9f00d81c008240b';
-
-@ProviderFor(getInvitePreview)
-final getInvitePreviewProvider = GetInvitePreviewProvider._();
-
-final class GetInvitePreviewProvider extends $FunctionalProvider<GetInvitePreview, GetInvitePreview, GetInvitePreview>
-    with $Provider<GetInvitePreview> {
-  GetInvitePreviewProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'getInvitePreviewProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$getInvitePreviewHash();
-
-  @$internal
-  @override
-  $ProviderElement<GetInvitePreview> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
-
-  @override
-  GetInvitePreview create(Ref ref) {
-    return getInvitePreview(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GetInvitePreview value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GetInvitePreview>(value),
-    );
-  }
-}
-
-String _$getInvitePreviewHash() => r'c7de1f9806e41fc721e0a2e992dc542c1f54ae62';
-
-@ProviderFor(getFounderInvite)
-final getFounderInviteProvider = GetFounderInviteProvider._();
-
-final class GetFounderInviteProvider extends $FunctionalProvider<GetFounderInvite, GetFounderInvite, GetFounderInvite>
-    with $Provider<GetFounderInvite> {
-  GetFounderInviteProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'getFounderInviteProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$getFounderInviteHash();
-
-  @$internal
-  @override
-  $ProviderElement<GetFounderInvite> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
-
-  @override
-  GetFounderInvite create(Ref ref) {
-    return getFounderInvite(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GetFounderInvite value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GetFounderInvite>(value),
-    );
-  }
-}
-
-String _$getFounderInviteHash() => r'1a4cabae111694d2a523b6f56057cee165fa98df';
+String _$acceptInviteHash() => r'143bf7a12cbe0c8b5b552d6ce4d36b9bdd126c12';
 
 @ProviderFor(buildInviteMessage)
 final buildInviteMessageProvider = BuildInviteMessageProvider._();
 
 final class BuildInviteMessageProvider
-    extends $FunctionalProvider<BuildInviteMessage, BuildInviteMessage, BuildInviteMessage>
+    extends
+        $FunctionalProvider<
+          BuildInviteMessage,
+          BuildInviteMessage,
+          BuildInviteMessage
+        >
     with $Provider<BuildInviteMessage> {
   BuildInviteMessageProvider._()
     : super(
@@ -525,13 +322,19 @@ final class BuildInviteMessageProvider
   }
 }
 
-String _$buildInviteMessageHash() => r'7dc13e6f48b9cfdbe2248c82c91a10d4284a982c';
+String _$buildInviteMessageHash() =>
+    r'7dc13e6f48b9cfdbe2248c82c91a10d4284a982c';
 
 @ProviderFor(buildAccessMessage)
 final buildAccessMessageProvider = BuildAccessMessageProvider._();
 
 final class BuildAccessMessageProvider
-    extends $FunctionalProvider<BuildAccessMessage, BuildAccessMessage, BuildAccessMessage>
+    extends
+        $FunctionalProvider<
+          BuildAccessMessage,
+          BuildAccessMessage,
+          BuildAccessMessage
+        >
     with $Provider<BuildAccessMessage> {
   BuildAccessMessageProvider._()
     : super(
@@ -567,12 +370,15 @@ final class BuildAccessMessageProvider
   }
 }
 
-String _$buildAccessMessageHash() => r'8065fafeb8860281e3817057efee71eb72c4160c';
+String _$buildAccessMessageHash() =>
+    r'8065fafeb8860281e3817057efee71eb72c4160c';
 
 @ProviderFor(closeYear)
 final closeYearProvider = CloseYearProvider._();
 
-final class CloseYearProvider extends $FunctionalProvider<CloseYear, CloseYear, CloseYear> with $Provider<CloseYear> {
+final class CloseYearProvider
+    extends $FunctionalProvider<CloseYear, CloseYear, CloseYear>
+    with $Provider<CloseYear> {
   CloseYearProvider._()
     : super(
         from: null,
@@ -589,7 +395,8 @@ final class CloseYearProvider extends $FunctionalProvider<CloseYear, CloseYear, 
 
   @$internal
   @override
-  $ProviderElement<CloseYear> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<CloseYear> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   CloseYear create(Ref ref) {
@@ -605,7 +412,7 @@ final class CloseYearProvider extends $FunctionalProvider<CloseYear, CloseYear, 
   }
 }
 
-String _$closeYearHash() => r'feb4ecae666ef32455d875c4b64ebc60c68afcde';
+String _$closeYearHash() => r'5357565fd613ad0683d60952ab1ab90b2a5d6c31';
 
 /// Clube da sessão. Todo o trecho logado depende dele.
 
@@ -614,7 +421,8 @@ final currentClubProvider = CurrentClubProvider._();
 
 /// Clube da sessão. Todo o trecho logado depende dele.
 
-final class CurrentClubProvider extends $FunctionalProvider<AsyncValue<Club>, Club, FutureOr<Club>>
+final class CurrentClubProvider
+    extends $FunctionalProvider<AsyncValue<Club>, Club, FutureOr<Club>>
     with $FutureModifier<Club>, $FutureProvider<Club> {
   /// Clube da sessão. Todo o trecho logado depende dele.
   CurrentClubProvider._()
@@ -633,7 +441,8 @@ final class CurrentClubProvider extends $FunctionalProvider<AsyncValue<Club>, Cl
 
   @$internal
   @override
-  $FutureProviderElement<Club> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<Club> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<Club> create(Ref ref) {
@@ -650,7 +459,8 @@ final publicClubProvider = PublicClubFamily._();
 
 /// Clube pelo endereço público.
 
-final class PublicClubProvider extends $FunctionalProvider<AsyncValue<Club>, Club, FutureOr<Club>>
+final class PublicClubProvider
+    extends $FunctionalProvider<AsyncValue<Club>, Club, FutureOr<Club>>
     with $FutureModifier<Club>, $FutureProvider<Club> {
   /// Clube pelo endereço público.
   PublicClubProvider._({
@@ -676,7 +486,8 @@ final class PublicClubProvider extends $FunctionalProvider<AsyncValue<Club>, Clu
 
   @$internal
   @override
-  $FutureProviderElement<Club> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<Club> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<Club> create(Ref ref) {
@@ -699,7 +510,8 @@ String _$publicClubHash() => r'ff3695cc607554d981d6c8a550c35ae33f2f724a';
 
 /// Clube pelo endereço público.
 
-final class PublicClubFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Club>, String> {
+final class PublicClubFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Club>, String> {
   PublicClubFamily._()
     : super(
         retry: null,
@@ -711,7 +523,8 @@ final class PublicClubFamily extends $Family with $FunctionalFamilyOverride<Futu
 
   /// Clube pelo endereço público.
 
-  PublicClubProvider call(String slug) => PublicClubProvider._(argument: slug, from: this);
+  PublicClubProvider call(String slug) =>
+      PublicClubProvider._(argument: slug, from: this);
 
   @override
   String toString() => r'publicClubProvider';
@@ -724,7 +537,8 @@ final currentLionsYearProvider = CurrentLionsYearProvider._();
 
 /// Ano leonístico em andamento.
 
-final class CurrentLionsYearProvider extends $FunctionalProvider<LionsYear, LionsYear, LionsYear>
+final class CurrentLionsYearProvider
+    extends $FunctionalProvider<LionsYear, LionsYear, LionsYear>
     with $Provider<LionsYear> {
   /// Ano leonístico em andamento.
   CurrentLionsYearProvider._()
@@ -743,7 +557,8 @@ final class CurrentLionsYearProvider extends $FunctionalProvider<LionsYear, Lion
 
   @$internal
   @override
-  $ProviderElement<LionsYear> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<LionsYear> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   LionsYear create(Ref ref) {
@@ -769,7 +584,12 @@ final clubYearsProvider = ClubYearsFamily._();
 /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
 final class ClubYearsProvider
-    extends $FunctionalProvider<AsyncValue<List<LionsYear>>, List<LionsYear>, FutureOr<List<LionsYear>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LionsYear>>,
+          List<LionsYear>,
+          FutureOr<List<LionsYear>>
+        >
     with $FutureModifier<List<LionsYear>>, $FutureProvider<List<LionsYear>> {
   /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
   ClubYearsProvider._({
@@ -820,7 +640,8 @@ String _$clubYearsHash() => r'a7afe8ca99b64cf7c1d629c4c6ffe3ebfb862e45';
 
 /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
-final class ClubYearsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<LionsYear>>, String> {
+final class ClubYearsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<LionsYear>>, String> {
   ClubYearsFamily._()
     : super(
         retry: null,
@@ -832,7 +653,8 @@ final class ClubYearsFamily extends $Family with $FunctionalFamilyOverride<Futur
 
   /// Anos que o filtro do ranking oferece — só os que têm participação lançada.
 
-  ClubYearsProvider call(String clubId) => ClubYearsProvider._(argument: clubId, from: this);
+  ClubYearsProvider call(String clubId) =>
+      ClubYearsProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'clubYearsProvider';
@@ -842,7 +664,12 @@ final class ClubYearsFamily extends $Family with $FunctionalFamilyOverride<Futur
 final publicClubYearsProvider = PublicClubYearsFamily._();
 
 final class PublicClubYearsProvider
-    extends $FunctionalProvider<AsyncValue<List<LionsYear>>, List<LionsYear>, FutureOr<List<LionsYear>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LionsYear>>,
+          List<LionsYear>,
+          FutureOr<List<LionsYear>>
+        >
     with $FutureModifier<List<LionsYear>>, $FutureProvider<List<LionsYear>> {
   PublicClubYearsProvider._({
     required PublicClubYearsFamily super.from,
@@ -890,7 +717,8 @@ final class PublicClubYearsProvider
 
 String _$publicClubYearsHash() => r'848014e35b04b35eaebc67730cb675c53464a5f5';
 
-final class PublicClubYearsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<LionsYear>>, String> {
+final class PublicClubYearsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<LionsYear>>, String> {
   PublicClubYearsFamily._()
     : super(
         retry: null,
@@ -900,7 +728,8 @@ final class PublicClubYearsFamily extends $Family with $FunctionalFamilyOverride
         isAutoDispose: true,
       );
 
-  PublicClubYearsProvider call(String slug) => PublicClubYearsProvider._(argument: slug, from: this);
+  PublicClubYearsProvider call(String slug) =>
+      PublicClubYearsProvider._(argument: slug, from: this);
 
   @override
   String toString() => r'publicClubYearsProvider';
@@ -915,7 +744,13 @@ final yearStatusProvider = YearStatusFamily._();
 /// Estado do ano: é o que desabilita o envio antes do toque quando o ano
 /// está encerrado.
 
-final class YearStatusProvider extends $FunctionalProvider<AsyncValue<YearStatus>, YearStatus, FutureOr<YearStatus>>
+final class YearStatusProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<YearStatus>,
+          YearStatus,
+          FutureOr<YearStatus>
+        >
     with $FutureModifier<YearStatus>, $FutureProvider<YearStatus> {
   /// Estado do ano: é o que desabilita o envio antes do toque quando o ano
   /// está encerrado.
@@ -942,7 +777,8 @@ final class YearStatusProvider extends $FunctionalProvider<AsyncValue<YearStatus
 
   @$internal
   @override
-  $FutureProviderElement<YearStatus> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<YearStatus> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<YearStatus> create(Ref ref) {
@@ -966,7 +802,8 @@ String _$yearStatusHash() => r'145e6b0767d7909001b8f179808dcd4353d2c83c';
 /// Estado do ano: é o que desabilita o envio antes do toque quando o ano
 /// está encerrado.
 
-final class YearStatusFamily extends $Family with $FunctionalFamilyOverride<FutureOr<YearStatus>, (String, LionsYear)> {
+final class YearStatusFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<YearStatus>, (String, LionsYear)> {
   YearStatusFamily._()
     : super(
         retry: null,
@@ -979,7 +816,8 @@ final class YearStatusFamily extends $Family with $FunctionalFamilyOverride<Futu
   /// Estado do ano: é o que desabilita o envio antes do toque quando o ano
   /// está encerrado.
 
-  YearStatusProvider call(String clubId, LionsYear year) => YearStatusProvider._(argument: (clubId, year), from: this);
+  YearStatusProvider call(String clubId, LionsYear year) =>
+      YearStatusProvider._(argument: (clubId, year), from: this);
 
   @override
   String toString() => r'yearStatusProvider';
@@ -989,7 +827,12 @@ final class YearStatusFamily extends $Family with $FunctionalFamilyOverride<Futu
 final publicYearStatusProvider = PublicYearStatusFamily._();
 
 final class PublicYearStatusProvider
-    extends $FunctionalProvider<AsyncValue<YearStatus>, YearStatus, FutureOr<YearStatus>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<YearStatus>,
+          YearStatus,
+          FutureOr<YearStatus>
+        >
     with $FutureModifier<YearStatus>, $FutureProvider<YearStatus> {
   PublicYearStatusProvider._({
     required PublicYearStatusFamily super.from,
@@ -1014,7 +857,8 @@ final class PublicYearStatusProvider
 
   @$internal
   @override
-  $FutureProviderElement<YearStatus> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<YearStatus> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<YearStatus> create(Ref ref) {
@@ -1057,7 +901,12 @@ final class PublicYearStatusFamily extends $Family
 final clubAccessesProvider = ClubAccessesFamily._();
 
 final class ClubAccessesProvider
-    extends $FunctionalProvider<AsyncValue<List<ClubAccess>>, List<ClubAccess>, FutureOr<List<ClubAccess>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ClubAccess>>,
+          List<ClubAccess>,
+          FutureOr<List<ClubAccess>>
+        >
     with $FutureModifier<List<ClubAccess>>, $FutureProvider<List<ClubAccess>> {
   ClubAccessesProvider._({
     required ClubAccessesFamily super.from,
@@ -1105,7 +954,8 @@ final class ClubAccessesProvider
 
 String _$clubAccessesHash() => r'9324b66b0082a3dc0c3ce51ca821167cd0981742';
 
-final class ClubAccessesFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<ClubAccess>>, String> {
+final class ClubAccessesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<ClubAccess>>, String> {
   ClubAccessesFamily._()
     : super(
         retry: null,
@@ -1115,7 +965,8 @@ final class ClubAccessesFamily extends $Family with $FunctionalFamilyOverride<Fu
         isAutoDispose: true,
       );
 
-  ClubAccessesProvider call(String clubId) => ClubAccessesProvider._(argument: clubId, from: this);
+  ClubAccessesProvider call(String clubId) =>
+      ClubAccessesProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'clubAccessesProvider';
@@ -1147,7 +998,12 @@ final myClubAccessProvider = MyClubAccessFamily._();
 /// ele sem quebrar.
 
 final class MyClubAccessProvider
-    extends $FunctionalProvider<AsyncValue<ClubAccess?>, ClubAccess?, FutureOr<ClubAccess?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<ClubAccess?>,
+          ClubAccess?,
+          FutureOr<ClubAccess?>
+        >
     with $FutureModifier<ClubAccess?>, $FutureProvider<ClubAccess?> {
   /// O acesso de quem está usando o sistema agora — o próprio, entre os dois do
   /// clube.
@@ -1216,7 +1072,8 @@ String _$myClubAccessHash() => r'bd432ab53dd3935343d14d44cee8843cc91d9add';
 /// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
 /// ele sem quebrar.
 
-final class MyClubAccessFamily extends $Family with $FunctionalFamilyOverride<FutureOr<ClubAccess?>, String> {
+final class MyClubAccessFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ClubAccess?>, String> {
   MyClubAccessFamily._()
     : super(
         retry: null,
@@ -1237,7 +1094,8 @@ final class MyClubAccessFamily extends $Family with $FunctionalFamilyOverride<Fu
   /// instante entre a saída e o redirecionamento, e a tela precisa sobreviver a
   /// ele sem quebrar.
 
-  MyClubAccessProvider call(String clubId) => MyClubAccessProvider._(argument: clubId, from: this);
+  MyClubAccessProvider call(String clubId) =>
+      MyClubAccessProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'myClubAccessProvider';
@@ -1265,7 +1123,12 @@ final invitePreviewProvider = InvitePreviewFamily._();
 /// abertas em convites diferentes não podem compartilhar resposta.
 
 final class InvitePreviewProvider
-    extends $FunctionalProvider<AsyncValue<InvitePreview>, InvitePreview, FutureOr<InvitePreview>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<InvitePreview>,
+          InvitePreview,
+          FutureOr<InvitePreview>
+        >
     with $FutureModifier<InvitePreview>, $FutureProvider<InvitePreview> {
   /// Prévia do convite, por código.
   ///
@@ -1319,7 +1182,7 @@ final class InvitePreviewProvider
   }
 }
 
-String _$invitePreviewHash() => r'1d8cf11f0f659553c359ce81dbe196e856ffc9eb';
+String _$invitePreviewHash() => r'0e66244a1834925cf19768519a64e22f9f8707c5';
 
 /// Prévia do convite, por código.
 ///
@@ -1330,7 +1193,8 @@ String _$invitePreviewHash() => r'1d8cf11f0f659553c359ce81dbe196e856ffc9eb';
 /// Família por código porque a tela recebe o código pelo endereço, e duas abas
 /// abertas em convites diferentes não podem compartilhar resposta.
 
-final class InvitePreviewFamily extends $Family with $FunctionalFamilyOverride<FutureOr<InvitePreview>, String> {
+final class InvitePreviewFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<InvitePreview>, String> {
   InvitePreviewFamily._()
     : super(
         retry: null,
@@ -1349,7 +1213,8 @@ final class InvitePreviewFamily extends $Family with $FunctionalFamilyOverride<F
   /// Família por código porque a tela recebe o código pelo endereço, e duas abas
   /// abertas em convites diferentes não podem compartilhar resposta.
 
-  InvitePreviewProvider call(String code) => InvitePreviewProvider._(argument: code, from: this);
+  InvitePreviewProvider call(String code) =>
+      InvitePreviewProvider._(argument: code, from: this);
 
   @override
   String toString() => r'invitePreviewProvider';
@@ -1383,7 +1248,12 @@ final founderInviteProvider = FounderInviteProvider._();
 /// formulário nenhum chegou a ser montado.
 
 final class FounderInviteProvider
-    extends $FunctionalProvider<AsyncValue<FounderInvite>, FounderInvite, FutureOr<FounderInvite>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<FounderInvite>,
+          FounderInvite,
+          FutureOr<FounderInvite>
+        >
     with $FutureModifier<FounderInvite>, $FutureProvider<FounderInvite> {
   /// Se a conta em sessão pode cadastrar clube.
   ///
@@ -1422,36 +1292,29 @@ final class FounderInviteProvider
   }
 }
 
-String _$founderInviteHash() => r'd67279bc41b0fec7c2b72977f9b2c34700be5aab';
+String _$founderInviteHash() => r'195cc8e7a6b3676af281abb83e55036a1473686d';
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
-///
-/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
-/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
-/// dependem do convite.
 
 @ProviderFor(partnerInvite)
 final partnerInviteProvider = PartnerInviteProvider._();
 
 /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
-///
-/// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
-/// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
-/// dependem do convite.
 
 final class PartnerInviteProvider
-    extends $FunctionalProvider<AsyncValue<PartnerInvite?>, PartnerInvite?, FutureOr<PartnerInvite?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<PartnerInvite?>,
+          PartnerInvite?,
+          FutureOr<PartnerInvite?>
+        >
     with $FutureModifier<PartnerInvite?>, $FutureProvider<PartnerInvite?> {
   /// Convite pendente do outro dirigente. Repasse puro, como o anterior.
-  ///
-  /// Sem nova tentativa automática: o cartão já oferece "tentar de novo", e a
-  /// tentativa em segundo plano deixaria um temporizador vivo nas telas que não
-  /// dependem do convite.
   PartnerInviteProvider._()
     : super(
         from: null,
         argument: null,
-        retry: _noRetry,
+        retry: null,
         name: r'partnerInviteProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -1473,4 +1336,4 @@ final class PartnerInviteProvider
   }
 }
 
-String _$partnerInviteHash() => r'6f50701e6c1e7910dac4f1bd446b6f74e355d3b2';
+String _$partnerInviteHash() => r'86cdbdfd10cdfe2a9b0bb5a4278d66e2f6fb7d22';

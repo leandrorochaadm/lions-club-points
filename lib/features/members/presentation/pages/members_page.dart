@@ -33,9 +33,9 @@ class MembersPage extends ConsumerWidget {
             icon: const Icon(Icons.add),
             tooltip: S.add,
             onPressed: () async {
-              final club = ref.read(currentClubProvider).value;
-              if (club == null) return;
-              await addMemberDialog(context, ref, club);
+              final clubId = ref.read(currentClubProvider).value?.id;
+              if (clubId == null) return;
+              await addMemberDialog(context, ref, clubId);
             },
           ),
         ),
@@ -108,8 +108,6 @@ class _MembersList extends ConsumerWidget {
   }
 }
 
-enum _MemberAction { statement, rename, toggle }
-
 class _MemberRow extends ConsumerWidget {
   const _MemberRow({required this.member});
 
@@ -128,20 +126,18 @@ class _MemberRow extends ConsumerWidget {
         style: theme.textTheme.bodyLarge,
       ),
       onTap: () => context.go(Routes.toMemberStatement(member.id)),
-      trailing: PopupMenuButton<_MemberAction>(
+      trailing: PopupMenuButton<String>(
         key: MembersPageKeys.menu(member.id),
-        onSelected: (action) async {
-          switch (action) {
-            case _MemberAction.statement:
+        onSelected: (value) async {
+          switch (value) {
+            case 'statement':
               context.go(Routes.toMemberStatement(member.id));
-            case _MemberAction.rename:
-              final club = ref.read(currentClubProvider).value;
-              if (club == null) return;
-              await renameMemberDialog(context, ref, club, member);
-            case _MemberAction.toggle:
-              final club = ref.read(currentClubProvider).value;
-              if (club == null) return;
-              final result = await ref.read(manageMembersProvider).setActive(club, member, !member.active);
+            case 'rename':
+              await renameMemberDialog(context, ref, member);
+            case 'toggle':
+              final result = await ref
+                  .read(memberRepositoryProvider)
+                  .setActive(memberId: member.id, active: !member.active);
               if (!context.mounted) return;
               switch (result) {
                 case Success():
@@ -155,17 +151,17 @@ class _MemberRow extends ConsumerWidget {
         itemBuilder: (context) => [
           PopupMenuItem(
             key: MembersPageKeys.menuStatement(member.id),
-            value: _MemberAction.statement,
+            value: 'statement',
             child: const Text(S.viewStatement),
           ),
           PopupMenuItem(
             key: MembersPageKeys.menuRename(member.id),
-            value: _MemberAction.rename,
+            value: 'rename',
             child: const Text(S.editName),
           ),
           PopupMenuItem(
             key: MembersPageKeys.menuToggle(member.id),
-            value: _MemberAction.toggle,
+            value: 'toggle',
             child: Text(
               member.active ? S.markOutOfDispute : S.bringBackToDispute,
             ),

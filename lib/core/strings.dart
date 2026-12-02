@@ -453,12 +453,6 @@ abstract final class S {
   static const String activityTypesTitle = 'Tipos de participação';
   static const String newActivityType = 'Novo tipo de participação';
   static const String defaultPoints = 'Valor padrão';
-
-  /// Recusa de nome de tipo repetido no clube.
-  static const String activityTypeNameTaken = 'Já existe um tipo com este nome.';
-
-  /// Recusa de descrição de tipo acima do limite.
-  static const String typeDescriptionTooLong = 'A descrição pode ter no máximo 128 caracteres.';
   static const String activityTypesFootnote = 'Alterar o valor não muda as participações já lançadas.';
 
   /// Par de ações do tipo de participação: **ativar** e **desativar**.
@@ -696,6 +690,5 @@ abstract final class S {
   static const String invalidWhatsApp = 'Telefone inválido.';
   static const String invalidAreaCode = 'Informe o DDD.';
   static const String fullNameRequired = 'Informe nome e sobrenome.';
-  static const String memberNameTaken = 'Já existe um associado com este nome no clube.';
   static const String pointsMustBePositive = 'A pontuação precisa ser maior que zero.';
 }

@@ -10,7 +10,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
-import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
@@ -90,13 +90,13 @@ class AdminAccessSection extends ConsumerWidget {
                     // vezes, e emitir outro é a exceção.
                     if (pending != null)
                       OutlinedButton.icon(
-                        key: AdminKeys.copyPartnerButton(role.name),
+                        key: AdminKeys.copyPartnerButton(role.value),
                         onPressed: () => _copyInvite(context, pending),
                         icon: const Icon(Icons.copy),
                         label: const Text(S.copyInvite),
                       ),
                     OutlinedButton(
-                      key: AdminKeys.issuePartnerButton(role.name),
+                      key: AdminKeys.issuePartnerButton(role.value),
                       onPressed: () => _issueInvite(context, ref),
                       child: Text(_hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner),
                     ),
@@ -114,7 +114,7 @@ class AdminAccessSection extends ConsumerWidget {
       children: [
         SectionHeader(role.label.toUpperCase()),
         ListTile(
-          key: AdminKeys.accessTile(role.name),
+          key: AdminKeys.accessTile(role.value),
           contentPadding: const EdgeInsets.only(
             left: AppTheme.screenPadding,
             right: AppTheme.space4,
@@ -122,17 +122,17 @@ class AdminAccessSection extends ConsumerWidget {
           title: Text(access.memberName, style: theme.textTheme.bodyLarge),
           subtitle: access.identity == null ? null : Text(access.identity!, style: theme.textTheme.bodySmall),
           trailing: PopupMenuButton<String>(
-            key: AdminKeys.accessMenu(role.name),
+            key: AdminKeys.accessMenu(role.value),
             onSelected: (value) =>
                 value == 'restore' ? _restoreAccess(context, ref, access) : _revokeAccess(context, ref, access),
             itemBuilder: (context) => [
               PopupMenuItem(
-                key: AdminKeys.restoreAccessOption(role.name),
+                key: AdminKeys.restoreAccessOption(role.value),
                 value: 'restore',
                 child: const Text(S.restoreAccess),
               ),
               PopupMenuItem(
-                key: AdminKeys.revokeAccessOption(role.name),
+                key: AdminKeys.revokeAccessOption(role.value),
                 value: 'revoke',
                 child: const Text(S.revokeAccess),
               ),
@@ -180,14 +180,14 @@ class AdminAccessSection extends ConsumerWidget {
       if (!confirmed || !context.mounted) return;
     }
 
-    final result = await ref.read(adminActionsProvider).issuePartnerInvite(club: detail.club, role: role);
+    final result = await ref.read(adminRepositoryProvider).issuePartnerInvite(clubId: clubId, role: role);
     if (!context.mounted) return;
 
     switch (result) {
       case Success(value: final invite):
         const buildMessage = BuildInviteMessage();
         // **A invalidação vem antes da cópia, e a ordem é o conserto.** O
-        // convite já existe no servidor neste ponto; deixar a atualização da tela
+        // convite já existe no banco neste ponto; deixar a atualização da tela
         // depender do que acontece na área de transferência é o que fazia a
         // lista mentir quando o navegador recusava.
         ref.invalidate(adminClubDetailProvider(clubId));
@@ -223,7 +223,7 @@ class AdminAccessSection extends ConsumerWidget {
     if (!confirmed || !context.mounted) return;
 
     final result = await ref
-        .read(adminActionsProvider)
+        .read(adminRepositoryProvider)
         .restoreAccess(
           clubId: clubId,
           role: role,
@@ -254,7 +254,7 @@ class AdminAccessSection extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminActionsProvider).revokeAccess(clubId: clubId, role: role);
+    final result = await ref.read(adminRepositoryProvider).revokeAccess(clubId: clubId, role: role);
     if (!context.mounted) return;
 
     switch (result) {

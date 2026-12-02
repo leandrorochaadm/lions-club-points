@@ -20,7 +20,9 @@ ClubModel _$ClubModelFromJson(Map<String, dynamic> json) => ClubModel(
   secretaryName: json['secretary_name'] as String,
   secretaryWhatsapp: json['secretary_whatsapp'] as String,
   slug: json['slug'] as String,
-  blockedAt: json['blocked_at'] == null ? null : DateTime.parse(json['blocked_at'] as String),
+  blockedAt: json['blocked_at'] == null
+      ? null
+      : DateTime.parse(json['blocked_at'] as String),
 );
 
 Map<String, dynamic> _$ClubModelToJson(ClubModel instance) => <String, dynamic>{

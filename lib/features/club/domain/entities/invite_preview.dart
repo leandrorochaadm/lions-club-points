@@ -1,5 +1,4 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:lions_club_points/features/club/domain/entities/club_invite.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_kind.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
@@ -26,36 +25,6 @@ abstract class InvitePreview with _$InvitePreview {
   }) = _InvitePreview;
 
   const InvitePreview._();
-
-  /// Calcula o estado do convite a partir do convite cru, sem relógio: [now]
-  /// vem por parâmetro.
-  ///
-  /// Ordem: inexistente ou revogado → `unknown`; reivindicado → `claimedByMe`
-  /// (só se [currentUserId] for o dono) ou `claimed`; vencido → `expired`;
-  /// senão `valid`. Só `valid` e `claimedByMe` levam kind, cargo e clube. O
-  /// "cargo já ocupado" não é conferido: o anônimo não lê acessos.
-  factory InvitePreview.from(
-    ClubInvite? invite, {
-    required String? currentUserId,
-    required DateTime now,
-  }) {
-    InvitePreview refuse(InviteStatus status) => InvitePreview(status: status, kind: InviteKind.whenMissing);
-    InvitePreview accept(ClubInvite invite, InviteStatus status) => InvitePreview(
-      status: status,
-      kind: invite.kind,
-      role: invite.role,
-      clubId: invite.clubId,
-      clubName: invite.clubName,
-    );
-
-    if (invite == null || invite.isRevoked) return refuse(InviteStatus.unknown);
-    if (invite.isClaimed) {
-      final mine = currentUserId != null && invite.claimedBy == currentUserId;
-      return mine ? accept(invite, InviteStatus.claimedByMe) : refuse(InviteStatus.claimed);
-    }
-    if (invite.isExpired(now)) return refuse(InviteStatus.expired);
-    return accept(invite, InviteStatus.valid);
-  }
 
   /// `true` quando o formulário pode ser montado.
   ///

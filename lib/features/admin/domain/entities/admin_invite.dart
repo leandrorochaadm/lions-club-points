@@ -12,7 +12,7 @@ part 'admin_invite.freezed.dart';
 ///
 /// O estado é calculado aqui, e não trazido pronto do banco, porque é regra:
 /// "convite vencido" continuaria verdadeiro no papel, e um teste dele faz
-/// sentido sem widget e sem servidor.
+/// sentido sem widget e sem Supabase.
 @freezed
 abstract class AdminInvite with _$AdminInvite {
   const factory AdminInvite({

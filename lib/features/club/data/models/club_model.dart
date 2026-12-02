@@ -1,16 +1,15 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:lions_club_points/core/data/pb_date.dart';
-import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
-import 'package:pocketbase/pocketbase.dart' show RecordModel;
 
 part 'club_model.g.dart';
 
-/// Registro de `club`.
+/// Linha da tabela `club`.
 ///
-/// `fromJson`/`toJson` são o formato legado (legado da migração); `fromRecord` é a
-/// leitura do PocketBase.
+/// `fieldRename: snake` faz a ponte camelCase ↔ snake_case do Postgres. O
+/// gerador **não** protege contra nome de coluna errado — ele gera a partir da
+/// anotação escrita aqui. Essa proteção vem dos testes de leitura e escrita
+/// contra o esquema real.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class ClubModel {
   const ClubModel({
@@ -31,26 +30,6 @@ class ClubModel {
   });
 
   factory ClubModel.fromJson(Map<String, dynamic> json) => _$ClubModelFromJson(json);
-
-  factory ClubModel.fromRecord(RecordModel record) {
-    String text(String field) => record.get<String>(field, '');
-    return ClubModel(
-      id: record.id,
-      name: text(PbFields.name),
-      city: text(PbFields.city),
-      state: text(PbFields.state),
-      division: text(PbFields.division),
-      district: text(PbFields.district),
-      cnpj: text(PbFields.cnpj),
-      address: text(PbFields.address),
-      presidentName: text(PbFields.presidentName),
-      presidentWhatsapp: text(PbFields.presidentWhatsapp),
-      secretaryName: text(PbFields.secretaryName),
-      secretaryWhatsapp: text(PbFields.secretaryWhatsapp),
-      slug: text(PbFields.slug),
-      blockedAt: PbDate.parseInstant(text(PbFields.blockedAt)),
-    );
-  }
 
   /// Monta o corpo do cadastro. Sem `id`: quem gera é o banco.
   ///

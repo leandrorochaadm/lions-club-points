@@ -1,10 +1,8 @@
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/members/data/datasources/member_remote_data_source.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
-import 'package:lions_club_points/features/members/domain/member_names.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 
 class MemberRepositoryImpl implements MemberRepository {
@@ -13,8 +11,8 @@ class MemberRepositoryImpl implements MemberRepository {
   final MemberRemoteDataSource _remote;
 
   static Failure _duplicateName(String? field) => const Duplicate(
-    S.memberNameTaken,
-    field: MemberNames.field,
+    'Já existe um associado com este nome no clube.',
+    field: 'name',
   );
 
   @override

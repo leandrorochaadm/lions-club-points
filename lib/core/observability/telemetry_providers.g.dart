@@ -67,7 +67,7 @@ final class TelemetryProvider extends $FunctionalProvider<Telemetry, Telemetry, 
   }
 }
 
-String _$telemetryHash() => r'3527920b63f19a9a683fa1f92519808e81c3adbc';
+String _$telemetryHash() => r'b4df17a7d5db355f72c280707185bdf62a46130d';
 
 /// Stopwatch behind the `duration_ms` of the funnels.
 ///
@@ -130,8 +130,10 @@ String _$funnelTimerHash() => r'56d725ed9aa680ccf40d0ea4dc0d1e7b9736a0e5';
 /// at all* — the worst failure mode of this feature, because the dashboard
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-///
-/// In the demo it does nothing — see [identifiesPeople].
+/// **In the demo nobody is identified**, and that one line is what keeps funnel
+/// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
+/// opens already signed in, so every visitor would collapse into a single
+/// person with 100% retention.
 ///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
@@ -147,8 +149,10 @@ final telemetryIdentitySyncProvider = TelemetryIdentitySyncProvider._();
 /// at all* — the worst failure mode of this feature, because the dashboard
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-///
-/// In the demo it does nothing — see [identifiesPeople].
+/// **In the demo nobody is identified**, and that one line is what keeps funnel
+/// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
+/// opens already signed in, so every visitor would collapse into a single
+/// person with 100% retention.
 ///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
@@ -162,8 +166,10 @@ final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void
   /// at all* — the worst failure mode of this feature, because the dashboard
   /// keeps filling with anonymous events and looks healthy. Who watches it is
   /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-  ///
-  /// In the demo it does nothing — see [identifiesPeople].
+  /// **In the demo nobody is identified**, and that one line is what keeps funnel
+  /// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
+  /// opens already signed in, so every visitor would collapse into a single
+  /// person with 100% retention.
   ///
   /// Without `reset` on sign-out, the two accounts sharing the club's computer —
   /// the president's and the secretary's — collapse the same way.
@@ -199,4 +205,4 @@ final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void
   }
 }
 
-String _$telemetryIdentitySyncHash() => r'71ca7326d314466785749f3dab42f08b7db94531';
+String _$telemetryIdentitySyncHash() => r'0a4b00cdd2fab356135e4c721c70a3f0275d33c5';

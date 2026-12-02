@@ -10,7 +10,6 @@ import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
-import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -30,12 +29,12 @@ class CloseYearPage extends ConsumerStatefulWidget {
 class _CloseYearPageState extends ConsumerState<CloseYearPage> {
   AsyncValue<void> _submitting = const AsyncData(null);
 
-  Future<void> _close(Club club) async {
+  Future<void> _close(String clubId) async {
     final year = ref.read(currentLionsYearProvider);
 
     setState(() => _submitting = const AsyncLoading());
     final state = await AsyncValue.guard(() async {
-      await ref.read(closeYearProvider)(club.id, year, club: club).unwrap();
+      await ref.read(closeYearProvider)(clubId, year).unwrap();
       ref
         ..invalidate(yearStatusProvider)
         ..invalidate(clubRankingProvider);
@@ -99,7 +98,7 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
               );
               // Recusar a confirmação não é envio: devolve o botão ao usuário.
               if (!confirmed) return false;
-              await _close(club);
+              await _close(club.id);
               return true;
             },
             onSuccess: () {

@@ -84,11 +84,7 @@ const _scores = [
 ];
 
 void main() {
-  // TODO: re-enable. The golden differs by ~4.6% (1px text shifts) from this
-  // machine's rendering, even at commit 5ffc5b2 that last changed it. Regenerate
-  // it in the same environment as CI (`flutter test --update-goldens`), then
-  // remove `skip`.
-  testWidgets('ranking público em 360 px', skip: true, (tester) async {
+  testWidgets('ranking público em 360 px', (tester) async {
     await pumpApp(
       tester,
       const PublicRankingPage(slug: _slug, year: _year),

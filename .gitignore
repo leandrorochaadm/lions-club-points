@@ -53,15 +53,9 @@ temp/
 failures/
 
 
-# Ambiente local (endereço da API)
+# Ambiente local (chaves do Supabase)
 .env.local
 
 # Cloudflare (estado local do wrangler; `wrangler.jsonc` é versionado)
 .wrangler/
 node_modules/
-
-# PocketBase local (binário e dados, baixados pelo script `tool/pb.sh`)
-.pocketbase/
-
-# Mapa de ids da cópia de dados para o PocketBase (gerado pelo script de migração)
-migration_map.json

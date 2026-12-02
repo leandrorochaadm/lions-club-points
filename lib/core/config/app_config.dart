@@ -2,23 +2,19 @@
 ///
 /// ```bash
 /// fvm flutter run -d chrome \
-///   --dart-define=POCKETBASE_URL=http://127.0.0.1:8090 \
+///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
+///   --dart-define=SUPABASE_ANON_KEY=... \
 ///   --dart-define=PUBLIC_HOST=https://lions-pontos.tektonsoftwares.workers.dev
 /// ```
 ///
-/// O endereço do PocketBase é público por natureza — quem protege os dados são
-/// as API Rules no servidor.
+/// A chave anônima do Supabase é pública por natureza — quem protege os dados
+/// é a RLS no banco, não o segredo da chave.
 abstract final class AppConfig {
-  /// Legado da migração: nada em produção usa; fica enquanto testes antigos dependem disto.
-  static const String supabaseUrl = '';
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 
-  /// Endereço do servidor PocketBase, com esquema (`http://127.0.0.1:8090`
-  /// local, via `tool/pb.sh serve`).
-  ///
-  /// Sem `defaultValue`: vazio no `flutter test` e no demo, para nenhum teste
-  /// abrir rede. Não é segredo — quem protege os dados são as API Rules do
-  /// servidor.
-  static const String pocketBaseUrl = String.fromEnvironment('POCKETBASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+  );
 
   /// Host usado para montar o link divulgável do ranking.
   ///
@@ -30,8 +26,8 @@ abstract final class AppConfig {
     defaultValue: 'https://lions-pontos.tektonsoftwares.workers.dev',
   );
 
-  /// `true` quando o endereço do PocketBase foi informado.
-  static bool get isConfigured => pocketBaseUrl.isNotEmpty;
+  /// `true` quando as duas chaves do Supabase foram informadas.
+  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   /// Versão do `pubspec.yaml`, **com o número do build** — `1.0.0+1`.
   ///
@@ -63,8 +59,8 @@ abstract final class AppConfig {
   /// DSN do projeto no Sentry. Vazio fora do build de publicação — e é isso
   /// que mantém `flutter run`, `tool/run.sh` e `flutter test` sem rede.
   ///
-  /// **Não é segredo.** O DSN é público por natureza, como o endereço do
-  /// PocketBase: ele permite enviar evento, não ler nenhum.
+  /// **Não é segredo.** O DSN é público por natureza, como a chave anônima do
+  /// Supabase: ele permite enviar evento, não ler nenhum.
   static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
   /// Ambiente publicado — um dos valores de [AppEnvironments].

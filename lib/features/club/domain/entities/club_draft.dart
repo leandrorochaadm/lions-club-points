@@ -10,7 +10,6 @@ part 'club_draft.freezed.dart';
 /// para destacar o campo em que a pessoa vai corrigir.
 abstract final class ClubDraftFields {
   static const String state = 'state';
-  static const String cnpj = 'cnpj';
 }
 
 /// Dados informados no cadastro do clube, antes de o clube existir.

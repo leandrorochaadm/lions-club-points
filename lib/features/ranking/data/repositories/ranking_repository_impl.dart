@@ -2,19 +2,14 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
-import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
-import 'package:lions_club_points/features/club/domain/entities/term.dart';
-import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/data/datasources/ranking_remote_data_source.dart';
-import 'package:lions_club_points/features/ranking/data/models/public_snapshot_models.dart';
 import 'package:lions_club_points/features/ranking/data/models/ranking_models.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
-import 'package:lions_club_points/features/ranking/domain/entities/public_snapshot.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/domain/repositories/ranking_repository.dart';
 
-class RankingRepositoryImpl implements RankingRepository, RankingSourceRepository, PublicSnapshotRepository {
+class RankingRepositoryImpl implements RankingRepository {
   const RankingRepositoryImpl(this._remote);
 
   final RankingRemoteDataSource _remote;
@@ -24,28 +19,6 @@ class RankingRepositoryImpl implements RankingRepository, RankingSourceRepositor
     final rows = await _remote.scores(clubId, year.startYear);
     return rows.map((row) => row.toEntity()).toList();
   }, notFoundLabel: 'o ranking deste ano');
-
-  @override
-  Future<Result<List<Member>>> members(String clubId) => guard(() async {
-    final rows = await _remote.members(clubId);
-    return rows.map((row) => row.toEntity()).toList();
-  });
-
-  @override
-  Future<Result<Member>> member(String memberId) =>
-      guard(() async => (await _remote.member(memberId)).toEntity(), notFoundLabel: 'este associado');
-
-  @override
-  Future<Result<List<ClubAccess>>> accesses(String clubId) => guard(() async {
-    final rows = await _remote.accesses(clubId);
-    return rows.map((row) => row.toEntity()).toList();
-  });
-
-  @override
-  Future<Result<List<Term>>> terms(String clubId, LionsYear year) => guard(() async {
-    final rows = await _remote.terms(clubId, year.startYear);
-    return rows.map((row) => row.toEntity()).toList();
-  });
 
   @override
   Future<Result<List<MemberScore>>> publicScores(String slug, LionsYear year) => guard(() async {
@@ -106,26 +79,6 @@ class RankingRepositoryImpl implements RankingRepository, RankingSourceRepositor
   Future<Result<PointsTable>> publicPointsTable(String slug) => guard(
     () async => _toTable(await _remote.publicPointsTable(slug)),
     notFoundLabel: 'este clube',
-  );
-
-  @override
-  Future<Result<PublicClubSnapshot?>> publicClub(String slug) =>
-      guard(() async => (await _remote.publicClub(slug))?.toEntity(), notFoundLabel: 'este clube');
-
-  @override
-  Future<Result<PublicYearSnapshot?>> publicYear(String slug, LionsYear year) =>
-      guard(() async => (await _remote.publicYear(slug, year.startYear))?.toEntity(), notFoundLabel: 'este clube');
-
-  @override
-  Future<Result<bool>> hasPublicYear(String clubId, LionsYear year) =>
-      guard(() => _remote.hasPublicYear(clubId, year.startYear));
-
-  @override
-  Future<Result<void>> savePublicSnapshot(PublicClubSnapshot club, PublicYearSnapshot year) => guard(
-    () => _remote.savePublicSnapshot(
-      PublicClubSnapshotModel.fromEntity(club),
-      PublicYearSnapshotModel.fromEntity(year),
-    ),
   );
 
   /// Converte e entrega ao domínio. A **ordem alfabética** é aplicada em

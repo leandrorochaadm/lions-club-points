@@ -6,21 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/config/url_strategy.dart';
-import 'package:lions_club_points/core/data/pocketbase_client.dart';
 import 'package:lions_club_points/core/observability/privacy.dart';
 import 'package:lions_club_points/core/observability/privacy_storage.dart';
 import 'package:lions_club_points/core/observability/sentry_policy.dart';
 import 'package:lions_club_points/core/observability/sentry_telemetry.dart';
 import 'package:lions_club_points/core/observability/telemetry_hooks.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
-import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
-import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,29 +29,20 @@ Future<void> main() async {
   // Locale fixo pt_BR: datas e plurais não seguem a configuração do aparelho.
   await initializeDateFormatting(Fmt.locale);
 
-  // Criado antes da bifurcação do Sentry para valer com e sem ele.
-  final pocketBase = await PocketBaseClient.create(AppConfig.pocketBaseUrl);
-  final root = ProviderScope(
-    overrides: [
-      pocketBaseProvider.overrideWithValue(pocketBase),
-      // As portas (publicar e garantir) nascem nulas para os testes e o demo; é
-      // aqui que o app real passa a publicar o snapshot público.
-      publicSnapshotPublisherProvider.overrideWith((ref) => ref.watch(publishPublicSnapshotProvider)),
-      publicSnapshotEnsurerProvider.overrideWith((ref) => ref.watch(publishPublicSnapshotProvider)),
-    ],
-    child: const LionsClubPointsApp(),
+  // A chave publicável é pública por natureza: quem protege os dados é a RLS
+  // no banco, não o segredo da chave.
+  await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabaseAnonKey,
   );
 
   // Quem optou por sair não tem nada inicializado — nem o Sentry, nem o
   // posthog-js, que o `web/index.html` já decidiu antes daqui. Desligar pelo
   // `beforeSend` não bastaria: a sessão e os breadcrumbs já teriam começado.
-  // A sessão salva é conferida com o servidor antes da primeira tela.
-  await PocketBaseClient.refreshSession(pocketBase);
-
   final off = optedOut(stored: readOptOut(), url: Uri.base);
 
   if (off || !AppConfig.isSentryEnabled) {
-    runApp(root);
+    runApp(const ProviderScope(child: LionsClubPointsApp()));
     return;
   }
 
@@ -87,8 +75,7 @@ Future<void> main() async {
       options.sendDefaultPii = false;
 
       // Breadcrumb se desliga na fonte, e não no filtro: a URL de uma consulta
-      // ao PocketBase carrega o id do registro — num convite, o próprio código —
-      // e o filtro, e a migalha de clique carrega o
+      // ao Supabase carrega `?id=eq.<uuid>`, e a migalha de clique carrega o
       // rótulo do widget tocado — numa lista de presença, o nome do associado.
       // O `beforeBreadcrumb` pode não alcançar migalha automática, e na web
       // quem as gera é o SDK JavaScript injetado.
@@ -101,7 +88,7 @@ Future<void> main() async {
       options.beforeBreadcrumb = (breadcrumb, hint) =>
           breadcrumb == null ? null : filterBreadcrumb(breadcrumb, screen: currentScreen);
     },
-    appRunner: () => runApp(root),
+    appRunner: () => runApp(const ProviderScope(child: LionsClubPointsApp())),
   );
 }
 

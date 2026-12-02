@@ -1,8 +1,7 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
-import 'package:lions_club_points/core/providers/pocketbase_providers.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
-import 'package:lions_club_points/features/activities/data/datasources/pocketbase_activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -14,24 +13,15 @@ import 'package:lions_club_points/features/activities/domain/usecases/get_activi
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
-import 'package:lions_club_points/features/activities/domain/usecases/update_activity_type.dart';
-import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
-import 'package:lions_club_points/features/ranking/presentation/providers/public_snapshot_publisher_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'activity_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 ActivityRemoteDataSource activityRemoteDataSource(Ref ref) =>
-    // O cliente é resolvido no primeiro pedido: montar o grafo não pode exigir
-    // o servidor.
-    PocketBaseActivityRemoteDataSource(() => ref.read(pocketBaseProvider));
-
-@Riverpod(keepAlive: true)
-AttendanceRepository attendanceRepository(Ref ref) =>
-    AttendanceRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
+    ActivityRemoteDataSource(ref.watch(supabaseClientProvider));
 
 @Riverpod(keepAlive: true)
 ActivityTypeRepository activityTypeRepository(Ref ref) =>
@@ -45,41 +35,13 @@ GlobalCauseRepository globalCauseRepository(Ref ref) =>
     GlobalCauseRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
 
 @riverpod
-CreateActivityType createActivityType(Ref ref) {
-  final now = ref.watch(nowProvider);
-  return CreateActivityType(
-    ref.watch(activityTypeRepositoryProvider),
-    publisher: ref.watch(publicSnapshotPublisherProvider),
-    now: () => now,
-  );
-}
+CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(activityTypeRepositoryProvider));
 
 @riverpod
-RestoreActivityType restoreActivityType(Ref ref) {
-  final now = ref.watch(nowProvider);
-  return RestoreActivityType(
-    ref.watch(activityTypeRepositoryProvider),
-    publisher: ref.watch(publicSnapshotPublisherProvider),
-    now: () => now,
-  );
-}
+RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
 
 @riverpod
-SaveActivity saveActivity(Ref ref) => SaveActivity(
-  ref.watch(activityRepositoryProvider),
-  clubs: ref.watch(clubRepositoryProvider),
-  publisher: ref.watch(publicSnapshotPublisherProvider),
-);
-
-@riverpod
-UpdateActivityType updateActivityType(Ref ref) {
-  final now = ref.watch(nowProvider);
-  return UpdateActivityType(
-    ref.watch(activityTypeRepositoryProvider),
-    publisher: ref.watch(publicSnapshotPublisherProvider),
-    now: () => now,
-  );
-}
+SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));
 
 @riverpod
 StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
@@ -88,10 +50,7 @@ StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
 );
 
 @riverpod
-CancelActivity cancelActivity(Ref ref) => CancelActivity(
-  ref.watch(activityRepositoryProvider),
-  publisher: ref.watch(publicSnapshotPublisherProvider),
-);
+CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));
 
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 @riverpod

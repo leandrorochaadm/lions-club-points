@@ -13,7 +13,12 @@ part of 'member_providers.dart';
 final memberRemoteDataSourceProvider = MemberRemoteDataSourceProvider._();
 
 final class MemberRemoteDataSourceProvider
-    extends $FunctionalProvider<MemberRemoteDataSource, MemberRemoteDataSource, MemberRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          MemberRemoteDataSource,
+          MemberRemoteDataSource,
+          MemberRemoteDataSource
+        >
     with $Provider<MemberRemoteDataSource> {
   MemberRemoteDataSourceProvider._()
     : super(
@@ -49,12 +54,19 @@ final class MemberRemoteDataSourceProvider
   }
 }
 
-String _$memberRemoteDataSourceHash() => r'719b4a15edf84ae2e7bd738ac73fad12afce71c3';
+String _$memberRemoteDataSourceHash() =>
+    r'a2a3144dfcf0a0e6aa438c0581e828b22f3b83ed';
 
 @ProviderFor(memberRepository)
 final memberRepositoryProvider = MemberRepositoryProvider._();
 
-final class MemberRepositoryProvider extends $FunctionalProvider<MemberRepository, MemberRepository, MemberRepository>
+final class MemberRepositoryProvider
+    extends
+        $FunctionalProvider<
+          MemberRepository,
+          MemberRepository,
+          MemberRepository
+        >
     with $Provider<MemberRepository> {
   MemberRepositoryProvider._()
     : super(
@@ -72,7 +84,8 @@ final class MemberRepositoryProvider extends $FunctionalProvider<MemberRepositor
 
   @$internal
   @override
-  $ProviderElement<MemberRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<MemberRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   MemberRepository create(Ref ref) {
@@ -90,49 +103,12 @@ final class MemberRepositoryProvider extends $FunctionalProvider<MemberRepositor
 
 String _$memberRepositoryHash() => r'f2f750cdc07fcdc7ba07b8cafedc15422419b75f';
 
-@ProviderFor(manageMembers)
-final manageMembersProvider = ManageMembersProvider._();
-
-final class ManageMembersProvider extends $FunctionalProvider<ManageMembers, ManageMembers, ManageMembers>
-    with $Provider<ManageMembers> {
-  ManageMembersProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'manageMembersProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$manageMembersHash();
-
-  @$internal
-  @override
-  $ProviderElement<ManageMembers> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
-
-  @override
-  ManageMembers create(Ref ref) {
-    return manageMembers(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ManageMembers value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ManageMembers>(value),
-    );
-  }
-}
-
-String _$manageMembersHash() => r'436f8dadd8ac19e4f3717f18191737a51bfd75b1';
-
 @ProviderFor(parseMemberList)
 final parseMemberListProvider = ParseMemberListProvider._();
 
-final class ParseMemberListProvider extends $FunctionalProvider<ParseMemberList, ParseMemberList, ParseMemberList>
+final class ParseMemberListProvider
+    extends
+        $FunctionalProvider<ParseMemberList, ParseMemberList, ParseMemberList>
     with $Provider<ParseMemberList> {
   ParseMemberListProvider._()
     : super(
@@ -150,7 +126,8 @@ final class ParseMemberListProvider extends $FunctionalProvider<ParseMemberList,
 
   @$internal
   @override
-  $ProviderElement<ParseMemberList> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<ParseMemberList> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   ParseMemberList create(Ref ref) {
@@ -176,7 +153,12 @@ final clubMembersProvider = ClubMembersFamily._();
 /// Todos os associados do clube, ativos e fora da disputa.
 
 final class ClubMembersProvider
-    extends $FunctionalProvider<AsyncValue<List<Member>>, List<Member>, FutureOr<List<Member>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Member>>,
+          List<Member>,
+          FutureOr<List<Member>>
+        >
     with $FutureModifier<List<Member>>, $FutureProvider<List<Member>> {
   /// Todos os associados do clube, ativos e fora da disputa.
   ClubMembersProvider._({
@@ -227,7 +209,8 @@ String _$clubMembersHash() => r'831863c91e136583d592eaea801c1d1516673ef3';
 
 /// Todos os associados do clube, ativos e fora da disputa.
 
-final class ClubMembersFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<Member>>, String> {
+final class ClubMembersFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Member>>, String> {
   ClubMembersFamily._()
     : super(
         retry: null,
@@ -239,7 +222,8 @@ final class ClubMembersFamily extends $Family with $FunctionalFamilyOverride<Fut
 
   /// Todos os associados do clube, ativos e fora da disputa.
 
-  ClubMembersProvider call(String clubId) => ClubMembersProvider._(argument: clubId, from: this);
+  ClubMembersProvider call(String clubId) =>
+      ClubMembersProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'clubMembersProvider';
@@ -255,7 +239,12 @@ final activeMembersProvider = ActiveMembersFamily._();
 /// participação.
 
 final class ActiveMembersProvider
-    extends $FunctionalProvider<AsyncValue<List<Member>>, List<Member>, FutureOr<List<Member>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Member>>,
+          List<Member>,
+          FutureOr<List<Member>>
+        >
     with $FutureModifier<List<Member>>, $FutureProvider<List<Member>> {
   /// Só quem está na disputa — a lista usada para marcar presença e para lançar
   /// participação.
@@ -308,7 +297,8 @@ String _$activeMembersHash() => r'513bbfbce1c01d21372b0a7d7397218870dad869';
 /// Só quem está na disputa — a lista usada para marcar presença e para lançar
 /// participação.
 
-final class ActiveMembersFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<Member>>, String> {
+final class ActiveMembersFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Member>>, String> {
   ActiveMembersFamily._()
     : super(
         retry: null,
@@ -321,7 +311,8 @@ final class ActiveMembersFamily extends $Family with $FunctionalFamilyOverride<F
   /// Só quem está na disputa — a lista usada para marcar presença e para lançar
   /// participação.
 
-  ActiveMembersProvider call(String clubId) => ActiveMembersProvider._(argument: clubId, from: this);
+  ActiveMembersProvider call(String clubId) =>
+      ActiveMembersProvider._(argument: clubId, from: this);
 
   @override
   String toString() => r'activeMembersProvider';

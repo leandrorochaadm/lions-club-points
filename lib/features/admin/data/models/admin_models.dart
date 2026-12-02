@@ -1,6 +1,4 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:lions_club_points/core/data/pb_date.dart';
-import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
@@ -8,19 +6,14 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_invite.da
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/models/invite_models.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
-import 'package:lions_club_points/features/club/domain/invite_code.dart';
 import 'package:lions_club_points/features/members/data/models/member_model.dart';
-import 'package:pocketbase/pocketbase.dart' show RecordModel;
 
 part 'admin_models.g.dart';
 
 /// Um clube na listagem do administrador.
 ///
-/// Não reusa `ClubModel`: a consulta traz quatro campos e uma contagem, e não
-/// o registro inteiro. Reusar exigiria pedir treze campos que a lista não mostra.
-///
-/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
-/// PocketBase.
+/// Não reusa `ClubModel`: a consulta traz quatro colunas e uma contagem, e não
+/// a linha inteira. Reusar exigiria pedir treze colunas que a lista não mostra.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AdminClubModel {
   const AdminClubModel({
@@ -32,14 +25,6 @@ class AdminClubModel {
   });
 
   factory AdminClubModel.fromJson(Map<String, dynamic> json) => _$AdminClubModelFromJson(json);
-
-  factory AdminClubModel.fromRecord(RecordModel record, {required int memberCount}) => AdminClubModel(
-    id: record.id,
-    name: record.get<String>(PbFields.name),
-    state: record.get<String>(PbFields.state),
-    memberCount: memberCount,
-    blockedAt: PbDate.parseInstant(record.get<String>(PbFields.blockedAt)),
-  );
 
   final String id;
   final String name;
@@ -56,10 +41,8 @@ class AdminClubModel {
   );
 }
 
-/// Um registro de `club_invite` do tipo `founder`, com o contato e o clube.
-///
-/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
-/// PocketBase.
+/// Uma linha de `club_invite` do tipo `founder`, como `list_founder_invites` a
+/// devolve.
 ///
 /// Os campos vêm crus, sem estado calculado: quem decide se o convite está
 /// pendente, vencido, aceito ou fundou é `AdminInvite.statusAt`, no domínio.
@@ -79,28 +62,6 @@ class AdminInviteModel {
   });
 
   factory AdminInviteModel.fromJson(Map<String, dynamic> json) => _$AdminInviteModelFromJson(json);
-
-  factory AdminInviteModel.fromRecord(RecordModel invite, {RecordModel? contact, RecordModel? club}) {
-    String? text(RecordModel? record, String field) {
-      final value = record?.get<String>(field, '') ?? '';
-      return value.isEmpty ? null : value;
-    }
-
-    DateTime? instant(String field) => PbDate.parseInstant(invite.get<String>(field, ''));
-
-    return AdminInviteModel(
-      code: InviteCode.fromRecordId(invite.id),
-      note: text(invite, PbFields.note),
-      createdAt: instant(PbFields.created),
-      expiresAt: instant(PbFields.expiresAt),
-      revokedAt: instant(PbFields.revokedAt),
-      claimedAt: instant(PbFields.claimedAt),
-      clubId: club?.id,
-      clubName: text(club, PbFields.name),
-      firstName: text(contact, PbFields.firstName),
-      lastName: text(contact, PbFields.lastName),
-    );
-  }
 
   final String code;
   final String? note;
@@ -133,10 +94,7 @@ class AdminInviteModel {
   }
 }
 
-/// Quem ocupa um cargo, no detalhe do clube.
-///
-/// `fromJson` é o formato legado (legado da migração); `fromRecord` é a leitura do
-/// PocketBase.
+/// Quem ocupa um cargo, dentro de `admin_club_detail`.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AdminAccessModel {
   const AdminAccessModel({
@@ -149,30 +107,16 @@ class AdminAccessModel {
 
   factory AdminAccessModel.fromJson(Map<String, dynamic> json) => _$AdminAccessModelFromJson(json);
 
-  factory AdminAccessModel.fromRecord(RecordModel record) {
-    const memberPath = '${PbExpand.prefix}.${PbFields.member}';
-    String text(String path) => record.get<String>(path, '');
-    final email = text('${PbExpand.prefix}.${PbFields.user}.${PbFields.email}');
-    final at = email.indexOf('@');
-    return AdminAccessModel(
-      role: record.get<String>(PbFields.role),
-      memberId: record.get<String>(PbFields.member),
-      memberName: '${text('$memberPath.${PbFields.firstName}')} ${text('$memberPath.${PbFields.lastName}')}',
-      authUserId: record.get<String>(PbFields.user),
-      identity: email.isEmpty ? null : (at < 0 ? email : email.substring(0, at)),
-    );
-  }
-
   final String role;
   final String memberId;
   final String memberName;
   final String authUserId;
 
-  /// Nome de usuário, sem o domínio.
+  /// Nome de usuário, sem o domínio — o banco já o recorta com `split_part`.
   final String? identity;
 
   AdminAccess toEntity() => AdminAccess(
-    role: ClubRole.fromApi(role),
+    role: ClubRole.fromValue(role),
     memberId: memberId,
     memberName: memberName,
     authUserId: authUserId,
@@ -180,9 +124,9 @@ class AdminAccessModel {
   );
 }
 
-/// Tudo o que o detalhe de um clube mostra.
+/// Resposta de `admin_club_detail`.
 ///
-/// **`club` e `members` chegam como registros inteiros**, e por isso reusam
+/// **`club` e `members` chegam como linhas inteiras**, e por isso reusam
 /// `ClubModel` e `MemberModel`: os dois exigem todos os campos, e uma seleção
 /// parcial quebraria a conversão com um erro de tipo — que, por não ser erro do
 /// Postgres, escaparia da tradução do `error_mapper` e chegaria à tela como

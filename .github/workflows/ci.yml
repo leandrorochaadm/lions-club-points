@@ -70,36 +70,39 @@ jobs:
           path: coverage/lcov.info
 
   isolamento:
-    name: Isolamento entre clubes (API Rules)
+    name: Isolamento entre clubes (RLS)
     runs-on: ubuntu-latest
-    # Um servidor que não sobe não pode prender o runner (o teste espera até
-    # 63 s por `429`).
-    timeout-minutes: 15
 
     # Roda em paralelo com o job do Flutter: são garantias independentes, e
     # encadeá-los só adiaria o resultado de uma pela outra.
-    #
-    # O teste de permissões prova que ninguém acessa dado de outro clube.
-    # `tool/pb_check.py` é cópia do auditor da skill `pocketbase-db`. Os dois
-    # scripts sobem o próprio PocketBase descartável, em `127.0.0.1`, que morre
-    # com o runner: não há servidor nem segredo para configurar aqui.
+    services:
+      postgres:
+        # Postgres comum, **não** a imagem do Supabase: o que as migrations
+        # pressupõem do Supabase (papéis, `auth.users`, `auth.uid()`) é criado
+        # por `supabase/test/0000_shim.sql`. Sai mais leve, e mantém explícito
+        # no repositório de que ambiente o esquema depende.
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        # Sem isto o job começa antes de o banco aceitar conexão e falha no
+        # primeiro `psql`, com erro que não tem nada a ver com a RLS.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
-      # Instala o `uv`, que roda os dois scripts (dependências inline, PEP 723).
-      - uses: astral-sh/setup-uv@v6
-
-      - name: Baixar o PocketBase
-        run: tool/pb.sh install
-
-      - name: Rodar os casos de permissão
-        run: uv run tool/pb_permissions_test.py
-
-      # Sai com código diferente de zero só quando há FAIL; WARN não reprova.
-      - name: Auditar as regras
-        run: >-
-          uv run tool/pb_check.py --bin .pocketbase/pocketbase
-          --tenant club --membership club_access.user
+      # O runner traz o cliente do Postgres, mas de versão anterior à imagem.
+      # `psql` mais antigo que o servidor funciona para o que este teste faz;
+      # fixar a versão só acrescentaria um passo de instalação.
+      - name: Aplicar esquema e rodar os casos de RLS
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: ./tool/db_test.sh
 
 # O PWA **não** é compilado aqui. Ele já é compilado no workflow `Publicar`,
 # com os `--dart-define` de verdade, e é aquele build que vai para o ar —

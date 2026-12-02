@@ -39,19 +39,14 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2
-  # Legado da migração: só a quarentena de lib/ usada por testes antigos; nada em produção chama.
   supabase_flutter: ^2.16.0
-  # SDK Dart do PocketBase (servidor 0.40.5); as numerações do SDK e do servidor são independentes.
-  pocketbase: ^0.25.2
-  # Guarda a sessão do PocketBase no navegador.
-  shared_preferences: ^2.5.5
   go_router: ^17.3.0
   # Fixo, sem `^`: o `flutter_localizations` do SDK 3.44.8 prende `intl` em
   # 0.20.2. Pedir ^0.20.3 aqui torna a resolução impossível — e sem
   # `flutter_localizations` o seletor de data não fala português.
   intl: 0.20.2
   freezed_annotation: ^3.1.0
-  json_annotation: ^4.12.0
+  json_annotation: ^4.11.0
   riverpod_annotation: 4.0.3
   web: ^1.1.1
   flutter_localizations:

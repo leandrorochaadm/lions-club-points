@@ -1,15 +1,11 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:lions_club_points/core/data/pb_date.dart';
-import 'package:lions_club_points/core/data/pb_schema.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
-import 'package:pocketbase/pocketbase.dart' show RecordModel;
 
 part 'ranking_models.g.dart';
 
-/// Linha devolvida por `club_ranking` / `public_ranking`. Formato das funções
-/// do formato antigo, mantido para o legado.
+/// Linha devolvida por `club_ranking` / `public_ranking`.
 ///
 /// A função do banco também calcula `position` com `rank()`. O app **não a
 /// lê**: a posição exibida é decidida por `Ranking.from`, no domínio. A coluna
@@ -53,8 +49,7 @@ class MemberScoreModel {
   );
 }
 
-/// Linha devolvida por `member_statement` / `public_statement`. Formato das
-/// funções do formato antigo, mantido para o legado.
+/// Linha devolvida por `member_statement` / `public_statement`.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class StatementEntryModel {
   const StatementEntryModel({
@@ -86,8 +81,7 @@ class StatementEntryModel {
   );
 }
 
-/// Linha devolvida por `public_points_table` (legado) ou lida de
-/// `activity_type` no PocketBase (`fromRecord`).
+/// Linha devolvida por `public_points_table`.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class PointsTableRowModel {
   const PointsTableRowModel({
@@ -97,15 +91,6 @@ class PointsTableRowModel {
   });
 
   factory PointsTableRowModel.fromJson(Map<String, dynamic> json) => _$PointsTableRowModelFromJson(json);
-
-  factory PointsTableRowModel.fromRecord(RecordModel record) {
-    final description = record.get<String>(PbFields.description, '');
-    return PointsTableRowModel(
-      name: record.get<String>(PbFields.name),
-      description: description.isEmpty ? null : description,
-      points: record.get<int>(PbFields.defaultPoints),
-    );
-  }
 
   final String name;
   final String? description;
@@ -126,11 +111,6 @@ class YearStatusModel {
   const YearStatusModel({this.closedAt, this.reopenedAt});
 
   factory YearStatusModel.fromJson(Map<String, dynamic> json) => _$YearStatusModelFromJson(json);
-
-  factory YearStatusModel.fromRecord(RecordModel record) => YearStatusModel(
-    closedAt: PbDate.parseInstant(record.get<String>(PbFields.closedAt, '')),
-    reopenedAt: PbDate.parseInstant(record.get<String>(PbFields.reopenedAt, '')),
-  );
 
   final DateTime? closedAt;
   final DateTime? reopenedAt;

@@ -15,7 +15,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 /// Mora fora do provider do roteador de propósito: presa lá dentro, testá-la
 /// exigiria montar a árvore de widgets e sobrescrever os providers de **toda**
 /// tela de destino — e o que se quer afirmar é só o endereço resolvido. Aqui a
-/// regra é uma função pura, e o teste dela não tem widget nem servidor.
+/// regra é uma função pura, e o teste dela não tem widget nem Supabase.
 String? redirectFor({
   required Uri requested,
   required bool signedIn,

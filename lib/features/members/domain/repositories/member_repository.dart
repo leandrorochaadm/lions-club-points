@@ -12,19 +12,13 @@ abstract interface class MemberRepository {
     required String lastName,
   });
 
-  /// Cadastra os nomes que ainda não existem no clube (`MemberNames.notTaken`)
-  /// e devolve só os criados.
-  ///
-  /// Nome já cadastrado é ignorado, nunca vira falha: o secretário cola a lista
-  /// do clube, e parte dela pode já existir. A operação é atômica: ou todos os
-  /// novos entram, ou nenhum.
+  /// Cadastra vários de uma vez — o primeiro uso do sistema, com a lista
+  /// colada do documento do clube.
   Future<Result<List<Member>>> addMany({
     required String clubId,
     required List<({String firstName, String lastName})> names,
   });
 
-  /// Corrige o nome. O servidor não confere duplicidade; quem confere é
-  /// `ManageMembers`.
   Future<Result<Member>> rename({
     required String memberId,
     required String firstName,

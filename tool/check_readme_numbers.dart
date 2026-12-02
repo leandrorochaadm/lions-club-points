@@ -147,7 +147,7 @@ void main(List<String> args) {
   compare(
     'migrations',
     RegExp(r'Migrations versionadas \| (\d+) \|'),
-    '${_count('pb_migrations', (p) => p.endsWith('.js'))}',
+    '${_count('supabase/migrations', (p) => p.endsWith('.sql'))}',
   );
 
   // ── Caminhos ─────────────────────────────────────────────────────────────
