@@ -72,7 +72,7 @@ env PB_URL='…' PB_SUPERUSER_EMAIL='…' PB_SUPERUSER_PASSWORD='…' \
 
 ## 7. Colocar no ar
 
-1. ~~VPS com PocketBase 0.40.5 conferido por checksum, `--automigrate=false`, `pb_migrations/` copiado e HTTPS pelo Caddy.~~ Feito: `pocketbase-lions-points` em https://lions-points-api.tektonsoftware.com.br (porta local 8091), com `--origins` aceitando só `https://lionspontos.tektonsoftware.com.br` e `https://lions-pontos.tektonsoftwares.workers.dev`.
+1. ~~VPS com PocketBase 0.40.5 conferido por checksum, `--automigrate=false`, `pb_migrations/` copiado e HTTPS pelo Caddy.~~ Feito: `pocketbase-lions-points` em https://lions-points-api.tektonsoftware.com.br (porta local 8091), com `--origins` aceitando só `https://lions-pontos.tektonsoftwares.workers.dev` e `https://lions-points.tektonsoftware.com.br`.
 2. Criar o superusuário e restringir por IP (`pocketbase superuser ips`):
    ```bash
    read -rs PB_PASS && sudo -u pocketbase /opt/pocketbase/versions/0.40.5/pocketbase superuser upsert <email> "$PB_PASS" --dir=/opt/pocketbase/lions-points/pb_data; unset PB_PASS

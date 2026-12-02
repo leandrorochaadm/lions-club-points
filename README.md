@@ -473,17 +473,14 @@ O passo a passo completo, o primeiro clube local e o ensaio da migração estão
 
 | | |
 |---|---|
-| App (PWA) | https://lionspontos.tektonsoftware.com.br |
-| App (endereço da Cloudflare) | https://lions-pontos.tektonsoftwares.workers.dev |
+| App (PWA) | https://lions-pontos.tektonsoftwares.workers.dev |
 | API (PocketBase 0.40.5) | https://lions-points-api.tektonsoftware.com.br |
 | Painel do PocketBase | https://lions-points-api.tektonsoftware.com.br/_/ |
 
-O `lionspontos.tektonsoftware.com.br` é um Custom Domain do Worker `lions-pontos`, ligado
-pelo painel da Cloudflare (não está no `wrangler.jsonc`).
-
 Na VPS, o serviço é `pocketbase-lions-points` (porta local 8091, atrás do Caddy), com
 dados em `/opt/pocketbase/lions-points`. A API só responde a páginas de duas origens
-(`--origins`): `https://lionspontos.tektonsoftware.com.br` e o app no `workers.dev`.
+(`--origins`): o app no `workers.dev` e `https://lions-points.tektonsoftware.com.br`,
+reservado para quando o app ganhar endereço próprio.
 
 ### Publicar uma versão
 
