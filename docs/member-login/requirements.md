@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.0 | Data: 03/12/2026
+Versão: 1.1 | Data: 03/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -94,6 +94,26 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
   - Exemplo: o Pedro não colocou o aplicativo na tela inicial → o link abre no navegador,
     na mesma enquete.
 
+**Histórias:** H1, H8
+
+### 1.6 Horário dos prazos
+
+**Histórias:** H2, H4, H8
+
+- **R73** — Todo prazo e todo horário seguem o horário da cidade do clube: o dia começa às
+  0h00 e termina às 23h59 nesse horário. Vale para a presença que abre no dia do evento
+  (R19), os 30 dias para marcar (R20, R21), o prazo da enquete (R63, R64) e o aviso das 9h
+  (R39). Ji-Paraná fica em Rondônia, com 1 hora a menos que Brasília.
+  - Exemplo: jantar em 20/12, "Responda até 19/12" → às 23h59 de 19/12 no horário de
+    Rondônia (0h59 de 20/12 em Brasília) a resposta é aceita; às 0h00 de 20/12 em Rondônia,
+    a enquete já está encerrada.
+  - Exemplo: reunião em 05/08 → às 23h59 de 04/08 no horário do clube o João ainda não
+    consegue marcar presença; às 0h00 de 05/08, consegue.
+  - Exemplo: reunião em 05/08 → às 23h59 de 04/09 no horário do clube o João ainda
+    marca; às 0h00 de 05/09, a reunião já saiu da lista.
+  - Exemplo: há presenças pendentes → o aviso da manhã chega às 9h00 de Rondônia (10h00
+    em Brasília).
+
 ---
 
 ## PARTE 2 — COMO CADA TELA FUNCIONA
@@ -114,6 +134,14 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
   enquete (ver R61).
   - Exemplo: no dia seguinte ao cadastro aprovado, o João digita o WhatsApp dele e a
     senha → entra e vê os eventos para marcar presença.
+- **R72** — A diretoria também entra com o WhatsApp e a senha. Quem da diretoria entra hoje
+  com nome de usuário recebe um link de acesso (R15), gerado por outro membro da
+  diretoria ou pelo administrador da plataforma, e cadastra o WhatsApp; depois disso, o
+  nome de usuário deixa de valer.
+  - Exemplo: o secretário entra hoje como "secretario.jp" → recebe o link do presidente,
+    informa o WhatsApp e uma senha, e passa a entrar com o WhatsApp.
+  - Exemplo: depois de cadastrar o WhatsApp, o secretário tenta entrar com
+    "secretario.jp" → vê "WhatsApp ou senha não conferem".
 - **R02** — Se o cadastro ainda aguarda aprovação, então o aplicativo deve avisar que o
   cadastro aguarda a aprovação da diretoria, e não deve deixar entrar.
   - Exemplo: o João termina o cadastro à noite e tenta entrar na manhã seguinte, antes da
@@ -161,7 +189,8 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 **Como funciona:**
 
 - **R05** — Quando a pessoa informar um CEP, o aplicativo deve preencher o estado e a
-  cidade desse CEP. Qualquer CEP da cidade serve, porque o CEP só indica a cidade.
+  cidade desse CEP. Qualquer CEP da cidade serve, porque o CEP só indica a cidade. A busca
+  do CEP e as listas de estados e cidades vêm de serviços públicos (ver ADR-002).
   - Exemplo: o João informa o CEP → o aplicativo preenche "Rondônia" e "Ji-Paraná".
   - Exemplo: o João informa o CEP da casa dele, e o Pedro, o CEP do clube; os dois ficam
     em Ji-Paraná → os dois veem a mesma lista de clubes de Ji-Paraná.
@@ -186,16 +215,24 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 - **R11** — Se já existir no clube escolhido um associado com o mesmo nome e sobrenome,
   então o aplicativo deve avisar que esse nome já existe no clube, pedir outro sobrenome
   e orientar a falar com a diretoria, porque o cadastro pode já ter sido feito por ela.
+  Na comparação, maiúsculas, acentos e espaços a mais não contam.
   - Exemplo: já existe "Maria Souza" no clube; outra Maria se cadastra como "Maria Souza"
     → o aplicativo pede outro sobrenome, por exemplo "Maria Souza Lima".
   - Exemplo: o João Silva, já cadastrado pela diretoria e com 120 pontos, tenta se
     cadastrar como "João Silva" → vê que o nome já existe e que deve falar com a
     diretoria (ver R16).
+  - Exemplo: o João Silva já existe no clube; alguém se cadastra como "joao  silva" → o
+    aplicativo trata como o mesmo nome e mostra o aviso.
 - **R12** — Se o WhatsApp informado já estiver em outro cadastro, então o aplicativo deve
   avisar que o número já está em uso e orientar a usar outro número ou falar com a
-  diretoria. Cada WhatsApp fica em um cadastro só.
+  diretoria. Cada WhatsApp fica em um cadastro só. O número de um cadastro recusado fica
+  livre; o de um cadastro aguardando aprovação, não.
   - Exemplo: a Maria, esposa do João, tenta se cadastrar com o mesmo WhatsApp dele → vê
     que o número já está em uso e se cadastra com o número do filho.
+  - Exemplo: o Carlos foi recusado no clube A → faz o cadastro no clube B com o mesmo
+    WhatsApp, e o aplicativo aceita.
+  - Exemplo: o pedido do Carlos no clube A ainda aguarda aprovação → ele tenta outro
+    pedido no clube B com o mesmo WhatsApp e vê que o número já está em uso.
 - **R13** — Quando a pessoa concluir o cadastro, o aplicativo deve deixá-lo aguardando a
   aprovação da diretoria do clube escolhido, e não deve deixar entrar antes disso (ver
   R02).
@@ -612,8 +649,8 @@ decisão.
     aprovar" → toca e cai em Aprovações pendentes.
 - **R39** — Quando houver aprovações pendentes, o aplicativo deve mandar à diretoria um
   aviso só no celular, agrupando presenças e cadastros, 1 hora depois do último pedido.
-  Se ainda houver pendências, o aviso sai de novo todos os dias às 9h (horário de
-  Brasília), até não restar nenhuma.
+  Se ainda houver pendências, o aviso sai de novo todos os dias às 9h, no horário do
+  clube (R73), até não restar nenhuma.
   - Exemplo: a última presença da reunião é marcada às 21h30 → às 22h30 a diretoria
     recebe "25 presenças para aprovar", e não 25 avisos.
   - Exemplo: na mesma noite chegam 2 pedidos de cadastro e 25 presenças → um aviso só:
@@ -706,16 +743,19 @@ criar o acesso, trocar a senha ou trocar o número.
   - Exemplo: o João Silva liga dizendo que o aplicativo avisou que o nome dele já existe
     → a diretoria gera o link do João e envia para ele.
 - **R48** — O link só pode ser usado uma vez e vale por 24 horas (ver R17).
-  - Exemplo: a diretoria gera o link às 10h de 03/12 → ele vale até as 10h de 04/12, se
-    não for usado antes.
+  - Exemplo: a diretoria gera o link às 10h00 de 03/12 → às 9h59 de 04/12 ele ainda
+    funciona; às 10h00 de 04/12 já venceu.
 - **R49** — O aplicativo deve deixar a diretoria cancelar um link que ainda não foi usado.
   - Exemplo: a diretoria manda o link do João por engano no grupo do clube; percebe na
     hora → cancela o link e manda outro só para o João.
 - **R50** — O aplicativo deve mostrar quem usou cada link: o dia e o WhatsApp informado. Se
   não foi o associado, a diretoria tira o acesso dessa pessoa e manda um link novo ao
-  associado.
+  associado. Tirar o acesso apaga o WhatsApp e a senha e desfaz as presenças pendentes
+  marcadas com ele; as aprovadas continuam (como em R33).
   - Exemplo: o link do João foi usado às 9h de 03/12 com um WhatsApp que não é o dele →
     a diretoria tira esse acesso e manda um link novo ao João, que cria a própria senha.
+  - Exemplo: quem usou o link do João marcou 2 presenças, ainda pendentes → ao tirar o
+    acesso, as 2 são desfeitas; a presença de 05/08, já aprovada, continua.
 
 **O que acontece quando a pessoa toca em cada coisa:**
 
@@ -751,7 +791,7 @@ se ele tem enquete.
 - **R56** — Se já existir outro evento do mesmo tipo em algum dos dias, então o aplicativo
   deve avisar "Já existe um evento desse tipo neste dia" e só salvar se a diretoria
   confirmar. Vale no cadastro, na alteração da data ou do tipo e no atalho Nova reunião
-  (R60).
+  (R60). Evento cancelado não conta.
   - Exemplo: alguém da diretoria cadastra a "Reunião ordinária" de 05/08 às 21h; às 21h05
     outra pessoa da diretoria toca em "Nova reunião" e escolhe "Reunião ordinária" → vê o
     aviso e desiste.
@@ -761,6 +801,8 @@ se ele tem enquete.
     "Campanha" em 21/12 → vê o aviso, porque um dos dias já tem evento do mesmo tipo.
   - Exemplo: a diretoria muda a data da "Reunião ordinária" de 04/08 para 05/08, e já
     existe outra "Reunião ordinária" em 05/08 → vê o mesmo aviso e só salva se confirmar.
+  - Exemplo: a "Reunião ordinária" de 05/08 foi cancelada → a diretoria cadastra outra
+    "Reunião ordinária" em 05/08 sem ver o aviso.
 - **R57** — Quando a diretoria cancelar o evento, o aplicativo deve mostrar todas as
   presenças dele, pendentes ou aprovadas, como "cancelada", sem contar pontos, e tirar o
   evento da lista de eventos (R53) e das Aprovações pendentes (R54).
@@ -777,6 +819,20 @@ se ele tem enquete.
   apagar as respostas e recomeçar a enquete, com o prazo da data nova.
   - Exemplo: o jantar de 20/12 tem 30 respostas e muda para 27/12 → as 30 respostas são
     apagadas, a enquete mostra "Responda até 26/12", e cada um responde de novo.
+- **R74** — Quando a diretoria tocar em "Cancelar evento", o aplicativo deve pedir
+  confirmação, porque o cancelamento não pode ser desfeito. Cancelou por engano: a
+  diretoria cadastra o evento de novo, e os associados marcam a presença outra vez.
+  - Exemplo: a diretoria toca em "Cancelar evento" na reunião de 12/08 → vê "O
+    cancelamento não pode ser desfeito. Cancelar o evento?" e confirma.
+  - Exemplo: a diretoria cancelou a reunião de 12/08 por engano → não há como reativar;
+    ela cadastra a reunião de 12/08 de novo.
+- **R75** — Se o evento já tiver alguma presença, pendente, aprovada ou recusada, então o
+  aplicativo não deve deixar mudar a data de início nem a de fim, e deve orientar a
+  cancelar e cadastrar de novo.
+  - Exemplo: a reunião de 05/08 tem 20 presenças; a diretoria tenta mudar para 06/08 → vê
+    "Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo."
+  - Exemplo: a reunião de 05/08 ainda não tem nenhuma presença → a diretoria muda para
+    06/08 e salva.
 
 ---
 
@@ -950,6 +1006,8 @@ reunião".
 | Enquete, resposta enviada | "Resposta enviada. Você pode mudar até 19/12." |
 | Nova reunião, cadastrada | "Reunião de hoje cadastrada" |
 | Evento repetido | "Já existe um evento desse tipo neste dia" |
+| Cancelar evento, confirmação | "O cancelamento não pode ser desfeito. Cancelar o evento?" |
+| Mudar data com presenças | "Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo." |
 | Resultado da enquete, todos responderam | "Todos responderam." |
 | Número da tela inicial | "25 presenças e 2 cadastros para aprovar" |
 | Aviso no celular | "25 presenças e 2 cadastros para aprovar" |
@@ -1005,6 +1063,15 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | Aprovações pendentes | Tela da diretoria com as presenças e os cadastros esperando decisão. |
 | Minhas presenças | Tela do associado com todas as presenças dele e a situação de cada uma. |
 | Link de acesso | Link que a diretoria gera para o associado criar a senha; vale uma vez e por 24 horas. |
+| Associado | Membro de um clube, em um clube só. Pode ter sido cadastrado pela diretoria (só com o nome) ou ter feito o próprio cadastro. |
+| Clube | O Lions Clube de uma cidade. Tem os associados, a diretoria, os eventos e o ranking dele. |
+| Acesso | O WhatsApp e a senha com que a pessoa entra no aplicativo. Só quem cria o acesso informa o WhatsApp. |
+| Pedido de cadastro | Cadastro feito pelo próprio associado. Fica "aguardando aprovação" até a diretoria decidir: "aprovado" ou "recusado". |
+| Situação do link | "Ativo" (ainda pode ser usado), "usado", "vencido" (passaram 24 horas) ou "cancelado" pela diretoria. |
+| Tipo de evento | Reunião ordinária, campanha e os outros tipos que o clube já usa. Define os pontos do evento. |
+| Pontos | O valor do evento, vindo do tipo. Cada presença aprovada soma esses pontos no ranking. |
+| Pessoas que leva junto | Quantas pessoas o associado leva ao evento além dele, na enquete. Número inteiro, 0 ou mais. |
+| Horário do clube | O horário da cidade do clube, usado em todos os prazos (R73). |
 
 ---
 
@@ -1015,6 +1082,16 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | 1 | Tamanho mínimo da senha (e se precisa ter número ou letra) | Leandro | ✅ Respondida em 03/12/2026: pelo menos 8 caracteres, sem outra exigência |
 | 2 | Ordem dos grupos em Aprovações pendentes: evento mais antigo ou mais recente primeiro? | Leandro | ✅ Respondida em 03/12/2026: do mais antigo para o mais recente |
 | 3 | Enquete: existe um limite de pessoas que cada associado pode levar junto? | Leandro | ✅ Respondida em 03/12/2026: sem limite, 0 ou mais |
+| 4 | Como a diretoria entra depois do login do associado? | Leandro | ✅ Respondida em 03/12/2026: com WhatsApp e senha (R72) |
+| 5 | Em que horário viram os dias dos prazos? | Leandro | ✅ Respondida em 03/12/2026: no horário da cidade do clube (R73) |
+| 6 | Nome repetido: maiúsculas, acentos e espaços contam? | Leandro | ✅ Respondida em 03/12/2026: não contam (R11) |
+| 7 | WhatsApp de cadastro recusado ou aguardando continua em uso? | Leandro | ✅ Respondida em 03/12/2026: recusado libera, aguardando não (R12) |
+| 8 | O link ainda vale no minuto exato das 24 horas? | Leandro | ✅ Respondida em 03/12/2026: não, vale até 1 minuto antes (R48) |
+| 9 | Tirar acesso desfaz as presenças pendentes? | Leandro | ✅ Respondida em 03/12/2026: sim (R50) |
+| 10 | Evento cancelado conta no aviso de evento repetido? | Leandro | ✅ Respondida em 03/12/2026: não (R56) |
+| 11 | O cancelamento de evento pode ser desfeito? | Leandro | ✅ Respondida em 03/12/2026: não, com confirmação antes (R74) |
+| 12 | Mudar a data de evento que já tem presenças? | Leandro | ✅ Respondida em 03/12/2026: não pode (R75) |
+| 13 | De onde vêm o CEP e as listas de estados e cidades? | Leandro | ✅ Respondida em 03/12/2026: ViaCEP e IBGE (ADR-002) |
 
 ---
 
@@ -1025,9 +1102,16 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.0 |
+| Versão aprovada | 1.1 |
 | Data da aprovação | 03/12/2026 |
 | Aprovado por | Leandro |
+
+Histórico de versões:
+
+- 1.0 (03/12/2026) — primeira versão aprovada.
+- 1.1 (03/12/2026) — respostas das pendências 4 a 13: login da diretoria por WhatsApp
+  (R72), horário do clube nos prazos (R73), cancelamento sem volta (R74), data travada com
+  presenças (R75), ajustes em R11, R12, R39, R48, R50 e R56, glossário completo e ADR-002.
 
 ---
 
@@ -1039,5 +1123,5 @@ basta registrar a versão e a data da aprovação.
 - [x] Campos e conteúdo listados
 - [x] Pendências da Parte 7 respondidas
 - [x] Desenhos das 7 telas principais (Parte 4)
-- [x] Decisões com alternativa real registradas em `docs/adr/` (ADR-001)
+- [x] Decisões com alternativa real registradas em `docs/adr/` (ADR-001 e ADR-002)
 - [x] Aprovação registrada (Parte 8)

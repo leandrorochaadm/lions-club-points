@@ -620,3 +620,8 @@ Nenhum ponto em aberto. Resolvidos:
 - 03/12/2026 — H7 e H8 levadas aos requisitos (R52 a R71) e aos wireframes (7 telas); termos
   trocados por "diretoria"; link da enquete sem login passa por Entrar e volta (H8, R13);
   links abrem no aplicativo instalado no Android; acompanhantes sem limite (H8, R14) — 🟥 abertos: 0
+- 03/12/2026 — Lacunas para a spec, requisitos na versão 1.1: diretoria entra com WhatsApp
+  (R72), prazos no horário do clube (R73), nome repetido ignora maiúsculas, acentos e
+  espaços, WhatsApp de recusado fica livre, link vence no minuto exato das 24 h, tirar
+  acesso desfaz pendentes, cancelado não conta como repetido, cancelamento sem volta
+  (R74), data travada com presenças (R75), ViaCEP e IBGE (ADR-002) — 🟥 abertos: 0
