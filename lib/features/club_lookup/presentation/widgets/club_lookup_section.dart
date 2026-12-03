@@ -3,20 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:lions_club_points/features/club_lookup/domain/entities/city_club.dart';
 import 'package:lions_club_points/features/club_lookup/domain/usecases/validate_club_choice.dart';
 import 'package:lions_club_points/features/club_lookup/presentation/club_choice_error_label.dart';
+import 'package:lions_club_points/features/club_lookup/presentation/providers/club_lookup_providers.dart';
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 import 'package:lions_club_points/features/location/domain/entities/zip_code.dart';
 import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show AppTextField, StaggeredEntrance, ThemeContext;
 
-/// Club part of the membership request: the zip code finds the state and city.
+/// Club part of the membership request: the zip code finds the state and city, whose clubs are listed.
 class ClubLookupSection extends ConsumerStatefulWidget {
-  const ClubLookupSection({this.onCityChanged, super.key});
+  const ClubLookupSection({this.onCityChanged, this.onClubChanged, super.key});
 
   final ValueChanged<City?>? onCityChanged;
+  final ValueChanged<CityClub?>? onClubChanged;
 
   @override
   ConsumerState<ClubLookupSection> createState() => _ClubLookupSectionState();
@@ -28,7 +33,9 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
 
   final _zipCodeController = _ZipCodeController();
   final _cityFieldKey = GlobalKey<FormFieldState<City>>();
+  final _clubFieldKey = GlobalKey<FormFieldState<CityClub>>();
   City? _city;
+  CityClub? _club;
   bool _searching = false;
   Failure? _zipCodeFailure;
   // The person left the zip code field or submitted it, so its warning may show.
@@ -48,13 +55,17 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
     // Any answer still on the way belongs to the previous zip code.
     _lookupId++;
     final hadCity = _city != null;
+    // REQ-008: a new city starts without a club.
+    final hadClub = _club != null;
     setState(() {
       _city = null;
+      _club = null;
       _searching = false;
       _zipCodeFailure = null;
       _zipCodeDone = false;
     });
     if (hadCity) widget.onCityChanged?.call(null);
+    if (hadClub) widget.onClubChanged?.call(null);
     if (digits.length == ZipCode.digitCount) _findCity(digits);
   }
 
@@ -87,8 +98,16 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
     widget.onCityChanged?.call(city);
   }
 
+  // REQ-008: a single club is chosen; choosing another replaces it.
+  void _onClubChosen(CityClub club) {
+    setState(() => _club = club);
+    widget.onClubChanged?.call(club);
+    if (_clubFieldKey.currentState?.hasError ?? false) _clubFieldKey.currentState!.validate();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final city = _city;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.space16,
@@ -145,7 +164,66 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
             ],
           ),
         ),
+        if (city != null)
+          StaggeredEntrance(
+            index: 3,
+            enabled: true,
+            child: AsyncView<List<CityClub>>(
+              value: ref.watch(cityClubsProvider(city.ibgeCode)),
+              onRetry: () => ref.invalidate(cityClubsProvider(city.ibgeCode)),
+              loading: const ListSkeleton(rows: 2, shrinkWrap: true),
+              data: _buildClubs,
+            ),
+          ),
       ],
+    );
+  }
+
+  // REQ-008: the clubs of the city, in the order given by the domain.
+  Widget _buildClubs(List<CityClub> clubs) {
+    return KeyedSubtree(
+      key: MembershipRequestKeys.clubs,
+      child: FormField<CityClub>(
+        key: _clubFieldKey,
+        validator: (_) => _validateClubChoice(city: _city, cityClubs: clubs, club: _club)?.label,
+        builder: (field) {
+          final theme = Theme.of(field.context);
+          final errorText = field.errorText;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppTheme.space8,
+            children: [
+              Text(S.yourClub, style: theme.textTheme.titleSmall),
+              RadioGroup<String>(
+                groupValue: _club?.id,
+                onChanged: (id) => _onClubChosen(clubs.firstWhere((club) => club.id == id)),
+                child: Column(
+                  children: [
+                    for (final (index, club) in clubs.indexed)
+                      StaggeredEntrance(
+                        index: index,
+                        enabled: true,
+                        child: RadioListTile<String>(
+                          key: MembershipRequestKeys.club(club.id),
+                          value: club.id,
+                          title: Text(club.name),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              AnimatedSize(
+                duration: field.context.duration((motion) => motion.medium),
+                curve: field.context.motion.enter,
+                alignment: Alignment.topLeft,
+                child: errorText == null
+                    ? const SizedBox.shrink()
+                    : Text(errorText, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

@@ -137,9 +137,12 @@ class ErrorView extends StatelessWidget {
 /// travada. As larguras variam por linha porque oito pares idênticos leem como
 /// imagem congelada, e não como lista sendo preenchida.
 class ListSkeleton extends StatelessWidget {
-  const ListSkeleton({this.rows = 8, super.key});
+  const ListSkeleton({this.rows = 8, this.shrinkWrap = false, super.key});
 
   final int rows;
+
+  /// Takes only the height of its rows, to sit inside a scrolling page.
+  final bool shrinkWrap;
 
   /// Fração da largura útil de cada barra, ciclada pelo índice da linha.
   static const List<(double, double)> _widths = [
@@ -155,6 +158,8 @@ class ListSkeleton extends StatelessWidget {
     return Shimmer(
       child: ListView.separated(
         key: StateViewsKeys.listSkeleton,
+        shrinkWrap: shrinkWrap,
+        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
         itemCount: rows,
         separatorBuilder: (_, _) => const Divider(),

@@ -10,5 +10,11 @@ void main() {
       expect(ClubChoiceError.cityMissing.label, S.chooseStateAndCity);
       expect(ClubChoiceError.cityMissing.label, 'Escolha o estado e a cidade.');
     });
+
+    // REQ-008: a missing club is warned with "Escolha o seu clube."
+    test('should label clubMissing with the club warning', () {
+      expect(ClubChoiceError.clubMissing.label, S.chooseClub);
+      expect(ClubChoiceError.clubMissing.label, 'Escolha o seu clube.');
+    });
   });
 }

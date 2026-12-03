@@ -2,4 +2,7 @@
 enum ClubChoiceError {
   // REQ-006
   cityMissing,
+
+  // REQ-008
+  clubMissing,
 }

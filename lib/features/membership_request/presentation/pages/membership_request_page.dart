@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
+import 'package:lions_club_points/features/club_lookup/domain/entities/city_club.dart';
 import 'package:lions_club_points/features/club_lookup/presentation/widgets/club_lookup_section.dart';
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 
@@ -21,6 +22,10 @@ class _MembershipRequestPageState extends State<MembershipRequestPage> {
   // ignore: unused_field
   City? _city;
 
+  /// Chosen club, used to send the membership request.
+  // ignore: unused_field
+  CityClub? _club;
+
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
@@ -33,7 +38,12 @@ class _MembershipRequestPageState extends State<MembershipRequestPage> {
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [ClubLookupSection(onCityChanged: (city) => setState(() => _city = city))],
+              children: [
+                ClubLookupSection(
+                  onCityChanged: (city) => setState(() => _city = city),
+                  onClubChanged: (club) => setState(() => _club = club),
+                ),
+              ],
             ),
           ),
         ),

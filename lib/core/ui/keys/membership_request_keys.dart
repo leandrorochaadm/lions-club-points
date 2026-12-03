@@ -12,4 +12,6 @@ abstract final class MembershipRequestKeys {
   static const Key zipCode = Key('membership-request-zip-code');
   static const Key state = Key('membership-request-state');
   static const Key city = Key('membership-request-city');
+  static const Key clubs = Key('membership-request-clubs');
+  static Key club(String id) => Key('membership-request-club-$id');
 }

@@ -259,6 +259,8 @@ abstract final class S {
   static const String zipCodeHint = '00000-000';
   static const String searchingCity = 'Buscando...';
   static const String chooseStateAndCity = 'Escolha o estado e a cidade.';
+  static const String yourClub = 'Seu clube';
+  static const String chooseClub = 'Escolha o seu clube.';
 
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';
