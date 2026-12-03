@@ -2603,6 +2603,21 @@ begin
 end;
 $$;
 
+-- REQ-011: the REQ-010 blocks below resubmit the same name; their requests leave 'pending' so the duplicate name rule does not apply
+update membership_request set status = 'rejected', decided_at = now() where full_name = 'João Silva';
+
+create function test_reject_new_request() returns trigger
+language plpgsql
+as $$
+begin
+  update membership_request set status = 'rejected', decided_at = now() where id = new.id;
+  return null;
+end;
+$$;
+
+create trigger test_reject_new_request after insert on membership_request
+  for each row execute function test_reject_new_request();
+
 -- REQ-010: password "abcdefghi" with 9 characters and password "12345678", only digits: 1 request sent each
 -- senha de 9 e só números aceitas
 do $$
@@ -2631,6 +2646,9 @@ begin
   end loop;
 end;
 $$;
+
+drop trigger test_reject_new_request on membership_request;
+drop function test_reject_new_request();
 
 -- REQ-010: "João Silva", (69) 99999-0001, password "abcdefg" with 7 characters: 0 requests
 -- senha de 7 recusada
@@ -2804,6 +2822,170 @@ $$;
 
 reset role;
 rollback to savepoint antes_do_pedido_de_cadastro;
+
+-- ============================================================================
+-- Duplicate member name (0023)
+--
+-- Two clubs of its own, so the names of the seed do not interfere. Rows are
+-- counted as the owner; the helper switches to `anon` only for the call.
+-- ============================================================================
+
+savepoint antes_do_nome_repetido;
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+begin
+  insert into club (
+    name, city, state, division, district, cnpj, address,
+    president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
+  ) values (
+    'Nome A', 'Cidade Exemplo', 'RO', 'A', 'LD-4',
+    '77888999000101', 'Rua Um, 1',
+    'Rosa Dias', '69999990011', 'Caio Nunes', '69999990012',
+    'nome-a-1a2b'
+  ) returning id into v_club_a;
+
+  insert into club (
+    name, city, state, division, district, cnpj, address,
+    president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
+  ) values (
+    'Nome B', 'Vila Exemplo', 'RO', 'A', 'LD-4',
+    '77888999000202', 'Rua Dois, 2',
+    'Lia Moura', '69999990013', 'Davi Rocha', '69999990014',
+    'nome-b-3c4d'
+  ) returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name, active) values
+    (v_club_a, 'Maria', 'Souza', true),
+    (v_club_a, 'João', 'Silva', true),
+    (v_club_a, 'Paulo', 'Lima', false);
+
+  perform set_config('test.name_club_a', v_club_a::text, true);
+  perform set_config('test.name_club_b', v_club_b::text, true);
+end;
+$$;
+
+-- Sends one request as `anon` and checks the answer and how many rows it created.
+create function test_name_request(
+  p_case text, p_club_id uuid, p_name text, p_outcome text, p_created int
+) returns void
+language plpgsql
+as $$
+declare
+  v_before  int;
+  v_outcome text;
+  n         int;
+begin
+  select count(*) into v_before from membership_request;
+
+  set local role anon;
+  v_outcome := submit_membership_request(p_club_id, p_name, '69999990001', 'abcdefgh');
+  reset role;
+
+  if v_outcome is distinct from p_outcome then
+    raise exception 'FALHOU: % devolveu %, e não %.', p_case, v_outcome, p_outcome;
+  end if;
+
+  select count(*) into n from membership_request;
+  if n <> v_before + p_created then
+    raise exception 'FALHOU: % criou % pedidos, e não %.', p_case, n - v_before, p_created;
+  end if;
+end;
+$$;
+
+-- REQ-011: "Maria Souza" active in the Club, a new person asks for "Maria Souza": 0 requests, 1 duplicate name notice
+-- nome igual a associado ativo
+do $$
+begin
+  perform test_name_request('nome igual a associado ativo', current_setting('test.name_club_a')::uuid, 'Maria Souza', 'duplicate_name', 0);
+end;
+$$;
+
+-- REQ-011: "Maria Souza" active in the Club, a new person asks for "Maria Souza Lima": 1 request sent
+-- nome com palavra a mais
+do $$
+begin
+  perform test_name_request('nome com palavra a mais', current_setting('test.name_club_a')::uuid, 'Maria Souza Lima', 'submitted', 1);
+end;
+$$;
+
+-- REQ-011: "João Silva" with 120 points, registered by the board, someone asks for "João Silva": 0 requests, 1 notice
+-- nome igual a associado da Diretoria
+do $$
+begin
+  perform test_name_request('nome igual a associado da Diretoria', current_setting('test.name_club_a')::uuid, 'João Silva', 'duplicate_name', 0);
+end;
+$$;
+
+-- REQ-011: "João Silva" in the Club, someone asks for "joao  silva": 0 requests, 1 notice
+-- sem acento e com espaço a mais
+do $$
+begin
+  perform test_name_request('sem acento e com espaço a mais', current_setting('test.name_club_a')::uuid, 'joao  silva', 'duplicate_name', 0);
+end;
+$$;
+
+-- REQ-011: "Paulo Lima" left the Club, someone asks for "Paulo Lima": 0 requests, 1 notice
+-- associado que saiu
+do $$
+begin
+  perform test_name_request('associado que saiu', current_setting('test.name_club_a')::uuid, 'Paulo Lima', 'duplicate_name', 0);
+end;
+$$;
+
+-- REQ-011: request of "Ana Costa" rejected, another person asks for "Ana Costa": 1 request sent
+-- pedido recusado não conta
+insert into membership_request (club_id, full_name, whatsapp, password_hash, status, decided_at)
+values (current_setting('test.name_club_a')::uuid, 'Ana Costa', '69999990009', 'x', 'rejected', now());
+
+do $$
+begin
+  perform test_name_request('pedido recusado não conta', current_setting('test.name_club_a')::uuid, 'Ana Costa', 'submitted', 1);
+end;
+$$;
+
+-- REQ-011: request of "Ana Costa" waiting, another person asks for "Ana Costa" in the same Club: 0 requests, 1 notice
+-- pedido aguardando conta
+do $$
+begin
+  perform test_name_request('pedido aguardando conta', current_setting('test.name_club_a')::uuid, 'Ana Costa', 'duplicate_name', 0);
+end;
+$$;
+
+-- REQ-011: "Maria Souza" in Club A, a person asks for "Maria Souza" in Club B: 1 request sent
+-- mesmo nome em outro clube
+do $$
+begin
+  perform test_name_request('mesmo nome em outro clube', current_setting('test.name_club_b')::uuid, 'Maria Souza', 'submitted', 1);
+end;
+$$;
+
+-- REQ-011: an approved request with the same name and no member does not count: 1 request sent
+-- pedido aprovado não conta
+insert into membership_request (club_id, full_name, whatsapp, password_hash, status, decided_at)
+values (current_setting('test.name_club_a')::uuid, 'Rita Alves', '69999990009', 'x', 'approved', now());
+
+do $$
+begin
+  perform test_name_request('pedido aprovado não conta', current_setting('test.name_club_a')::uuid, 'Rita Alves', 'submitted', 1);
+end;
+$$;
+
+-- REQ-011: the helper that builds the comparable name is closed to the app roles
+-- função auxiliar fechada
+do $$
+begin
+  if has_function_privilege('anon', 'comparable_name(text)', 'execute')
+     or has_function_privilege('authenticated', 'comparable_name(text)', 'execute') then
+    raise exception 'FALHOU: a função `comparable_name` está aberta.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_do_nome_repetido;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;

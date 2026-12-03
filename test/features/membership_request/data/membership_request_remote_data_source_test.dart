@@ -81,5 +81,15 @@ void main() {
 
       await expectLater(_submit(fake), throwsA(isA<AppException>()));
     });
+
+    // REQ-011: "Maria Souza" active in the Club, a new person asks for "Maria Souza": the answer is duplicate_name
+    test('should read duplicate_name as duplicateName', () async {
+      final fake = _FakeSupabase(answer: 'duplicate_name');
+
+      final outcome = await _submit(fake);
+
+      expect(fake.calls, hasLength(1));
+      expect(outcome, MembershipRequestOutcome.duplicateName);
+    });
   });
 }

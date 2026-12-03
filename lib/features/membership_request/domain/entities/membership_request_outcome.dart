@@ -1,6 +1,8 @@
 /// Answer of the database to a submitted membership request.
 enum MembershipRequestOutcome {
-  submitted('submitted');
+  submitted('submitted'),
+  // REQ-011
+  duplicateName('duplicate_name');
 
   const MembershipRequestOutcome(this.apiValue);
 

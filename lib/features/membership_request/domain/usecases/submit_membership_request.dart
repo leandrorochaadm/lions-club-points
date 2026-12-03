@@ -48,6 +48,10 @@ class SubmitMembershipRequest {
 
     return switch (result) {
       Success(value: MembershipRequestOutcome.submitted) => const Result.success(null),
+      // REQ-011
+      Success(value: MembershipRequestOutcome.duplicateName) => const Result.success(
+        MembershipRequestError.duplicateName,
+      ),
       Failed(:final failure) => Result.failure(failure),
     };
   }

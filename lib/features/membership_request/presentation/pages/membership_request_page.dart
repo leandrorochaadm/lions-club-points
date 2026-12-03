@@ -15,6 +15,7 @@ import 'package:lions_club_points/features/club_lookup/presentation/widgets/club
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request_error.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_error_label.dart';
+import 'package:lions_club_points/features/membership_request/presentation/membership_request_fields.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, resetAutofillForm;
 
@@ -43,6 +44,9 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
+  /// Warning of the database about the name field.
+  String? _fullNameError;
+
   @override
   void dispose() {
     _fullName.dispose();
@@ -55,11 +59,26 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
   Future<bool> _submit() async {
     // The keyboard action does not go through the lock of the `SubmitBar`.
     if (_submitting.isLoading) return false;
+    // REQ-011: the notice of the last answer is cleared before sending again. A
+    // forced error keeps the form invalid until the field is rebuilt. The state
+    // goes to loading along with it, so the bar does not read the old error as
+    // the answer of this tap.
+    if (_fullNameError != null) {
+      setState(() {
+        _fullNameError = null;
+        _submitting = const AsyncLoading();
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return false;
+    }
     // No short circuit: every warning shows at once.
     final isClubFormValid = _formKey.currentState?.validate() ?? false;
     final isDetailsFormValid = _detailsFormKey.currentState?.validate() ?? false;
     final club = _club;
-    if (!isClubFormValid || !isDetailsFormValid || club == null) return false;
+    if (!isClubFormValid || !isDetailsFormValid || club == null) {
+      if (_submitting.isLoading) setState(() => _submitting = const AsyncData(null));
+      return false;
+    }
     setState(() => _submitting = const AsyncLoading());
 
     final state = await AsyncValue.guard(() async {
@@ -73,13 +92,28 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
           )
           .unwrap();
       // A request that was not sent must never look like a success.
-      if (error != null) throw ValidationFailure(error.label);
+      if (error == null) return;
+      // REQ-011: the duplicate name is pointed at its field; the others go to the banner.
+      final field = switch (error) {
+        MembershipRequestError.duplicateName => MembershipRequestFields.fullName,
+        MembershipRequestError.fullNameMissing ||
+        MembershipRequestError.passwordTooShort ||
+        MembershipRequestError.passwordMismatch => null,
+      };
+      throw ValidationFailure(error.label, field: field);
     });
 
     // Web: a failed submit leaves the browser's hidden autofill form behind,
     // and Chrome keeps pushing the old password back into the field.
     if (state.hasError) resetAutofillForm();
     if (mounted) setState(() => _submitting = state);
+    return true;
+  }
+
+  // REQ-011
+  bool _showFieldError(FieldFailure failure) {
+    if (failure.field != MembershipRequestFields.fullName) return false;
+    setState(() => _fullNameError = failure.message);
     return true;
   }
 
@@ -100,6 +134,7 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
         label: S.sendMembershipRequest,
         state: _submitting,
         onSubmit: _submit,
+        onFieldError: _showFieldError,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.screenPadding),
@@ -139,6 +174,11 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.name],
         validator: Validators.fullName,
+        forceErrorText: _fullNameError,
+        onChanged: (_) {
+          // REQ-011
+          if (_fullNameError != null) setState(() => _fullNameError = null);
+        },
       ),
       TextFormField(
         key: MembershipRequestKeys.whatsApp,

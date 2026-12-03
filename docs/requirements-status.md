@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 2 |
+| feito | 3 |
 | em parte | 6 |
-| planejado | 20 |
+| planejado | 19 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -99,7 +99,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-003 | Pedido de cadastro recusado | planejado | member_access/13 | — |
 | REQ-004 | WhatsApp ou senha não conferem | planejado | member_access/11 | — |
 | REQ-010 | Dados do Pedido de cadastro | feito | member_access/01 ✅, member_access/02 ✅ | — |
-| REQ-011 | Nome repetido no Clube | planejado | member_access/03 | — |
+| REQ-011 | Nome repetido no Clube | feito | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | planejado | member_access/06 | — |
 | REQ-013 | Pedido de cadastro aguarda a Diretoria | planejado | member_access/07 | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
 | REQ-014 | Novo pedido depois da recusa | planejado | member_access/08 | — |

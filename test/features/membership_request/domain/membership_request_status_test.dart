@@ -36,5 +36,11 @@ void main() {
     test('should throw a FormatException for an unknown outcome', () {
       expect(() => MembershipRequestOutcome.fromApi('whatever'), throwsFormatException);
     });
+
+    // REQ-011: the answer "duplicate_name" means the name is already taken in the Club
+    test('should convert duplicate_name from and to the database value', () {
+      expect(MembershipRequestOutcome.fromApi('duplicate_name'), MembershipRequestOutcome.duplicateName);
+      expect(MembershipRequestOutcome.duplicateName.apiValue, 'duplicate_name');
+    });
   });
 }

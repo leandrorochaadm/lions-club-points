@@ -265,6 +265,9 @@ abstract final class S {
   static const String memberPasswordTooShort = 'A senha precisa ter pelo menos 8 caracteres.';
   static const String memberPasswordsDoNotMatch = 'As senhas não são iguais.';
   static const String sendMembershipRequest = 'Enviar cadastro';
+  static const String duplicateMemberName =
+      'Já existe um associado com este nome no clube. Use outro sobrenome ou fale com a diretoria: talvez ela '
+      'já tenha feito o seu cadastro.';
 
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';

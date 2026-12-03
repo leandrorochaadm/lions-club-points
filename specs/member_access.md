@@ -96,7 +96,7 @@ Cenários:
 ## REQ-011 Nome repetido no Clube [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar cadastro, R11 (H1).
-Implementado: não
+Implementado: sim (passo member_access/03, impressão 99de03886717)
 
 Se já existir no Clube escolhido um Associado ou um Pedido de cadastro com o mesmo Nome comparável, então o sistema
 deve avisar "Já existe um associado com este nome no clube. Use outro sobrenome ou fale com a diretoria: talvez ela

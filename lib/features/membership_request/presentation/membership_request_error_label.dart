@@ -6,5 +6,6 @@ extension MembershipRequestErrorLabel on MembershipRequestError {
     MembershipRequestError.fullNameMissing => S.needsFullName,
     MembershipRequestError.passwordTooShort => S.memberPasswordTooShort,
     MembershipRequestError.passwordMismatch => S.memberPasswordsDoNotMatch,
+    MembershipRequestError.duplicateName => S.duplicateMemberName,
   };
 }

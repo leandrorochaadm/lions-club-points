@@ -25,6 +25,24 @@ abstract class Member with _$Member {
 
   String get fullName => '$firstName $lastName';
 
+  /// Name used to find a repeated one.
+  String get comparableName => comparableNameOf(fullName);
+
+  /// Accented letters of Portuguese and, at the same position, the plain ones.
+  /// Duplicated on purpose in `comparable_name` (SQL): keep both tables equal.
+  static const String accentedLetters = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäéèêëíìîïóòôõöúùûüçñ';
+  static const String plainLetters = 'AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn';
+
+  /// [name] without accents, case or extra spaces.
+  static String comparableNameOf(String name) {
+    // REQ-011
+    final plain = name.split('').map((letter) {
+      final index = accentedLetters.indexOf(letter);
+      return index < 0 ? letter : plainLetters[index];
+    }).join();
+    return plain.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
+  }
+
   /// Quem saiu do clube fica fora do ranking, mas continua com extrato
   /// acessível pela lista de associados.
   bool get isOutOfDispute => !active;

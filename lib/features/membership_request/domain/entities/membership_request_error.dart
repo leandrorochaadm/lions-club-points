@@ -6,4 +6,6 @@ enum MembershipRequestError {
   passwordTooShort,
   // REQ-010
   passwordMismatch,
+  // REQ-011
+  duplicateName,
 }
