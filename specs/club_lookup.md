@@ -58,7 +58,7 @@ Cenários:
 ## REQ-009 Cidade sem Clube [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar cadastro, R09 (H1).
-Implementado: não
+Implementado: sim (passo club_lookup/06, impressão 63ee3823b1b2)
 
 Se a Cidade escolhida não tiver nenhum Clube no aplicativo, então o sistema deve avisar "Ainda não há clube desta
 cidade no aplicativo.".

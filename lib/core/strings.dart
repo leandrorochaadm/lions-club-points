@@ -261,6 +261,7 @@ abstract final class S {
   static const String chooseStateAndCity = 'Escolha o estado e a cidade.';
   static const String yourClub = 'Seu clube';
   static const String chooseClub = 'Escolha o seu clube.';
+  static const String noClubInCity = 'Ainda não há clube desta cidade no aplicativo.';
 
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';

@@ -194,24 +194,35 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
             spacing: AppTheme.space8,
             children: [
               Text(S.yourClub, style: theme.textTheme.titleSmall),
-              RadioGroup<String>(
-                groupValue: _club?.id,
-                onChanged: (id) => _onClubChosen(clubs.firstWhere((club) => club.id == id)),
-                child: Column(
-                  children: [
-                    for (final (index, club) in clubs.indexed)
-                      StaggeredEntrance(
-                        index: index,
-                        enabled: true,
-                        child: RadioListTile<String>(
-                          key: MembershipRequestKeys.club(club.id),
-                          value: club.id,
-                          title: Text(club.name),
+              // REQ-009: a city without any club in the app is warned in place of the options.
+              if (clubs.isEmpty)
+                const StaggeredEntrance(
+                  index: 0,
+                  enabled: true,
+                  child: KeyedSubtree(
+                    key: MembershipRequestKeys.noClubInCity,
+                    child: EmptyView(icon: Icons.location_city_outlined, title: S.noClubInCity),
+                  ),
+                )
+              else
+                RadioGroup<String>(
+                  groupValue: _club?.id,
+                  onChanged: (id) => _onClubChosen(clubs.firstWhere((club) => club.id == id)),
+                  child: Column(
+                    children: [
+                      for (final (index, club) in clubs.indexed)
+                        StaggeredEntrance(
+                          index: index,
+                          enabled: true,
+                          child: RadioListTile<String>(
+                            key: MembershipRequestKeys.club(club.id),
+                            value: club.id,
+                            title: Text(club.name),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               AnimatedSize(
                 duration: field.context.duration((motion) => motion.medium),
                 curve: field.context.motion.enter,

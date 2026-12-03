@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 0 |
+| feito | 1 |
 | em parte | 6 |
-| planejado | 1 |
+| planejado | 0 |
 | esperando | 0 |
 | sem plano | 70 |
 
@@ -87,7 +87,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-006 | Estado e Cidade nas listas | em parte | club_lookup/02 ✅ | `member_access`: botão "Enviar cadastro" e o Pedido de cadastro, para o cenário "envia sem escolher a Cidade: 0 pedidos" |
 | REQ-007 | CEP não encontrado | em parte | club_lookup/03 ✅ | `zip_code_api`: as 2 listas de Estado e Cidade do IBGE (REQ-103/REQ-104, rascunho) para escolher "Rondônia" e "Ji-Paraná" depois do aviso (o aviso fica no passo 03) |
 | REQ-008 | Clubes da Cidade | em parte | club_lookup/04 ✅, club_lookup/05 ✅ | `member_access`: botão "Enviar cadastro" e o Pedido de cadastro, para o cenário "envia sem escolher o Clube: 0 pedidos" (o aviso fica no passo 05) |
-| REQ-009 | Cidade sem Clube | planejado | club_lookup/06 | — |
+| REQ-009 | Cidade sem Clube | feito | club_lookup/06 ✅ | — |
 
 ## member_access
 
