@@ -6,9 +6,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---:|
 | feito | 1 |
 | em parte | 6 |
-| planejado | 0 |
+| planejado | 21 |
 | esperando | 0 |
-| sem plano | 70 |
+| sem plano | 49 |
 
 ## activities
 
@@ -93,27 +93,27 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-001 | Entrar com WhatsApp e senha | sem plano | — | — |
-| REQ-072 | Diretoria entra com WhatsApp | sem plano | — | — |
-| REQ-002 | Pedido de cadastro aguardando aprovação | sem plano | — | — |
-| REQ-003 | Pedido de cadastro recusado | sem plano | — | — |
-| REQ-004 | WhatsApp ou senha não conferem | sem plano | — | — |
-| REQ-010 | Dados do Pedido de cadastro | sem plano | — | — |
-| REQ-011 | Nome repetido no Clube | sem plano | — | — |
-| REQ-012 | Um Acesso por WhatsApp | sem plano | — | — |
-| REQ-013 | Pedido de cadastro aguarda a Diretoria | sem plano | — | — |
-| REQ-014 | Novo pedido depois da recusa | sem plano | — | — |
-| REQ-037 | Diretoria decide o Pedido de cadastro | sem plano | — | — |
-| REQ-015 | Criar o Acesso pelo Link de acesso | sem plano | — | — |
-| REQ-016 | Senha esquecida e troca de número | sem plano | — | — |
-| REQ-017 | Link de acesso que não vale mais | sem plano | — | — |
-| REQ-047 | Gerar Link de acesso | sem plano | — | — |
-| REQ-048 | Validade do Link de acesso | sem plano | — | — |
-| REQ-049 | Cancelar Link de acesso | sem plano | — | — |
-| REQ-050 | Ver quem usou o link e tirar o Acesso | sem plano | — | — |
-| REQ-033 | Apagar o próprio Acesso | sem plano | — | — |
-| REQ-041 | Quem vê o WhatsApp do Associado | sem plano | — | — |
-| REQ-071 | Links abrem no aplicativo instalado | sem plano | — | — |
+| REQ-001 | Entrar com WhatsApp e senha | planejado | member_access/09, member_access/10 | `activity_poll`: tela da Enquete (`ActivityPoll`, REQ-061) para o cenário "chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete" |
+| REQ-072 | Diretoria entra com WhatsApp | planejado | member_access/24 | — |
+| REQ-002 | Pedido de cadastro aguardando aprovação | planejado | member_access/12 | — |
+| REQ-003 | Pedido de cadastro recusado | planejado | member_access/13 | — |
+| REQ-004 | WhatsApp ou senha não conferem | planejado | member_access/11 | — |
+| REQ-010 | Dados do Pedido de cadastro | planejado | member_access/01, member_access/02 | — |
+| REQ-011 | Nome repetido no Clube | planejado | member_access/03 | — |
+| REQ-012 | Um Acesso por WhatsApp | planejado | member_access/06 | — |
+| REQ-013 | Pedido de cadastro aguarda a Diretoria | planejado | member_access/07 | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
+| REQ-014 | Novo pedido depois da recusa | planejado | member_access/08 | — |
+| REQ-037 | Diretoria decide o Pedido de cadastro | planejado | member_access/04, member_access/05 | — |
+| REQ-015 | Criar o Acesso pelo Link de acesso | planejado | member_access/16, member_access/17 | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |
+| REQ-016 | Senha esquecida e troca de número | planejado | member_access/21 | — |
+| REQ-017 | Link de acesso que não vale mais | planejado | member_access/20 | — |
+| REQ-047 | Gerar Link de acesso | planejado | member_access/14, member_access/15 | — |
+| REQ-048 | Validade do Link de acesso | planejado | member_access/18 | — |
+| REQ-049 | Cancelar Link de acesso | planejado | member_access/19 | — |
+| REQ-050 | Ver quem usou o link e tirar o Acesso | planejado | member_access/22 | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022) e o autor da Presença marcada pelo Associado para desfazer as Presenças pendentes do Acesso tirado ("2 pendentes → 0, a aprovada de 05/08 continua") |
+| REQ-033 | Apagar o próprio Acesso | planejado | member_access/23 | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso ("1 Presença pendente → 0 pendentes") |
+| REQ-041 | Quem vê o WhatsApp do Associado | planejado | member_access/25 | — |
+| REQ-071 | Links abrem no aplicativo instalado | planejado | member_access/26 | `activity_poll`: link da Enquete (REQ-070) e a tela da Enquete (REQ-061) para os três cenários do jantar de 20/12 |
 
 ## zip_code_api
 
