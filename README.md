@@ -130,7 +130,7 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 | Código de produção | 169 arquivos Dart (fora o gerado) |
 | Telas | 16 |
 | Migrations versionadas | 20 |
-| Requisitos entregues | 18, do [documento de requisitos](requisitos-lions-ji-parana.md) |
+| Requisitos entregues | 18, do [documento de requisitos](docs/requirements-lions-ji-parana.md) |
 
 ---
 

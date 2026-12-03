@@ -1,0 +1,1043 @@
+# Requisitos — Lions Pontos: login do associado
+
+Versão: 1.0 | Data: 03/12/2026
+Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
+Quem aprova: Leandro — dono do produto
+
+Complementa `docs/requirements-lions-ji-parana.md` e vem da entrevista em
+`docs/member-login/interview.md`. Esta é a versão indicada no topo. Depois de aprovada,
+qualquer mudança vira uma nova versão.
+
+**Para que serve:** o associado passa a lançar a própria presença, para a diretoria não
+lançar tudo sozinha e nenhuma presença ficar esquecida. A diretoria só confere e aprova.
+Antes do evento, a diretoria também pergunta quem vai, e assim o evento já fica cadastrado
+antes de acontecer.
+
+**Diretoria** é o presidente e o secretário do clube.
+
+---
+
+## PARTE 1 — O CAMINHO ENTRE AS TELAS
+
+### 1.1 Por onde a pessoa passa
+
+1. **Entrar** → WhatsApp e senha
+   - Cadastro aprovado → associado vai para **Eventos para marcar presença**; a diretoria
+     vai para a tela inicial de hoje, que ganha o atalho **Nova reunião**
+   - Cadastro aguardando aprovação ou recusado → aviso, e a pessoa continua em Entrar
+   - "Criar cadastro" → **Criar cadastro**
+2. **Criar cadastro** → cidade, clube, nome, WhatsApp e senha
+   - Concluído → aviso de que o cadastro aguarda a aprovação da diretoria → Entrar
+3. **Link de acesso recebido da diretoria** → **Criar senha pelo link**
+   - Salvo → Eventos para marcar presença
+4. **Link da enquete recebido da diretoria** → **Responder enquete**
+   - Quem ainda não entrou passa por Entrar e volta direto para a enquete
+5. **Eventos para marcar presença** (associado)
+   - Evento com enquete → **Responder enquete**
+   - Menu → **Minhas presenças** e **Meu acesso**
+6. **Aprovações pendentes** (diretoria), aberta pelo número na tela inicial ou pelo aviso
+   no celular
+7. **Nova reunião**, **Lista de presença do evento**, **Link de acesso** e **Cadastro de
+   evento** (diretoria), a partir das telas de hoje
+   - Cadastro de evento com enquete → **Resultado da enquete**
+
+### 1.2 Desenho do caminho
+
+```mermaid
+flowchart TD
+    A[Entrar] --> B{Cadastro aprovado?}
+    B -->|Sim, associado| C[Eventos para marcar presença]
+    B -->|Sim, diretoria| D[Tela inicial de hoje]
+    B -->|Aguardando ou recusado| A
+    A --> E[Criar cadastro]
+    E --> F[Aguardando aprovação]
+    F --> A
+    G[Link de acesso da diretoria] --> H[Criar senha pelo link]
+    H --> C
+    P[Link da enquete] --> Q{Já entrou?}
+    Q -->|Sim| R[Responder enquete]
+    Q -->|Não| A
+    C --> R
+    C --> I[Minhas presenças]
+    C --> J[Meu acesso]
+    D --> S[Nova reunião]
+    D --> K[Aprovações pendentes]
+    D --> L[Lista de presença do evento]
+    D --> M[Link de acesso]
+    D --> N[Cadastro de evento]
+    N --> T[Resultado da enquete]
+```
+
+### 1.3 Telas que só abrem para quem já entrou
+
+- Eventos para marcar presença, Responder enquete, Minhas presenças e Meu acesso
+- Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro
+  de evento e Resultado da enquete
+
+O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje.
+
+### 1.4 Tipos de usuário e o que cada um enxerga
+
+| Tipo de usuário | Telas que abre | Telas que não abre |
+|---|---|---|
+| Quem ainda não entrou | Entrar, Criar cadastro, Criar senha pelo link, ranking e extrato pelo link do clube | Todas as outras |
+| Associado | Eventos para marcar presença, Responder enquete, Minhas presenças, Meu acesso, ranking e extrato | Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro de evento, Resultado da enquete |
+| Diretoria | Todas as de hoje, mais Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro de evento e Resultado da enquete | — |
+
+### 1.5 Links que a diretoria envia
+
+- **R71** — No Android, com o aplicativo na tela inicial, o link da enquete e o link de
+  acesso devem abrir direto no aplicativo. Sem o aplicativo na tela inicial, e sempre no
+  iPhone, os links abrem no navegador.
+  - Exemplo: o João tem o aplicativo na tela inicial do Android e toca no link do jantar
+    no grupo do WhatsApp → cai na enquete dentro do aplicativo.
+  - Exemplo: o Pedro não colocou o aplicativo na tela inicial → o link abre no navegador,
+    na mesma enquete.
+
+---
+
+## PARTE 2 — COMO CADA TELA FUNCIONA
+
+### Tela: Entrar
+
+**Para que serve:** a pessoa entra no aplicativo com o WhatsApp e a senha.
+
+**Quem abre esta tela:** todos.
+
+**Histórias:** H1
+
+**Como funciona:**
+
+- **R01** — Quando a pessoa informar o WhatsApp e a senha de um cadastro aprovado, o
+  aplicativo deve abrir a tela dela: Eventos para marcar presença, para o associado; a
+  tela inicial de hoje, para a diretoria. Se ela chegou por um link da enquete, abre a
+  enquete (ver R61).
+  - Exemplo: no dia seguinte ao cadastro aprovado, o João digita o WhatsApp dele e a
+    senha → entra e vê os eventos para marcar presença.
+- **R02** — Se o cadastro ainda aguarda aprovação, então o aplicativo deve avisar que o
+  cadastro aguarda a aprovação da diretoria, e não deve deixar entrar.
+  - Exemplo: o João termina o cadastro à noite e tenta entrar na manhã seguinte, antes da
+    aprovação → vê o aviso de que o cadastro aguarda a aprovação da diretoria.
+- **R03** — Se o cadastro foi recusado, então o aplicativo deve avisar que o cadastro foi
+  recusado e pedir que a pessoa fale com a diretoria, e não deve deixar entrar.
+  - Exemplo: depois da recusa, o Carlos tenta entrar com o WhatsApp e a senha → vê o
+    aviso de que o cadastro foi recusado e de que deve falar com a diretoria.
+- **R04** — Se o WhatsApp ou a senha não conferirem, então o aplicativo deve avisar e
+  lembrar que, para criar outra senha, a pessoa fala com a diretoria (ver R16).
+  - Exemplo: um mês depois, o João não lembra a senha → vê o aviso e liga para a
+    diretoria, que gera um novo link.
+
+**O que o sistema confere:**
+
+| Informação | O que precisa estar certo | O que aparece quando está errado |
+|---|---|---|
+| WhatsApp | Preenchido, com DDD | "Informe o seu WhatsApp com DDD." |
+| Senha | Preenchida | "Informe a sua senha." |
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto confere: o botão "Entrar" mostra que está carregando e não aceita outro toque.
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível entrar agora. Tente de novo."
+- Quando dá tudo certo: ver R01.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Entrar" | O aplicativo confere o WhatsApp e a senha (R01 a R04) |
+| "Criar cadastro" | Abre Criar cadastro |
+
+---
+
+### Tela: Criar cadastro
+
+**Para que serve:** quem é novo no aplicativo pede para entrar num clube.
+
+**Quem abre esta tela:** quem ainda não entrou.
+
+**Histórias:** H1
+
+**Como funciona:**
+
+- **R05** — Quando a pessoa informar um CEP, o aplicativo deve preencher o estado e a
+  cidade desse CEP. Qualquer CEP da cidade serve, porque o CEP só indica a cidade.
+  - Exemplo: o João informa o CEP → o aplicativo preenche "Rondônia" e "Ji-Paraná".
+  - Exemplo: o João informa o CEP da casa dele, e o Pedro, o CEP do clube; os dois ficam
+    em Ji-Paraná → os dois veem a mesma lista de clubes de Ji-Paraná.
+- **R06** — O aplicativo deve deixar a pessoa escolher o estado e a cidade em listas, sem
+  informar o CEP.
+  - Exemplo: o João não sabe o CEP → escolhe "Rondônia" e depois "Ji-Paraná" nas listas.
+- **R07** — Se o CEP não for encontrado, então o aplicativo deve avisar "CEP não
+  encontrado" e deixar a pessoa escolher o estado e a cidade nas listas.
+  - Exemplo: o João digita o CEP com um número trocado → vê "CEP não encontrado" e
+    escolhe "Rondônia" e "Ji-Paraná" nas listas.
+- **R08** — Quando o estado e a cidade estiverem escolhidos, o aplicativo deve mostrar
+  todos os clubes dessa cidade, em ordem alfabética, e deixar escolher um só.
+  - Exemplo: o João vê os clubes de Ji-Paraná em ordem alfabética → escolhe o Lions
+    Clube de Ji-Paraná.
+- **R09** — Se a cidade escolhida não tiver nenhum clube no aplicativo, então o aplicativo
+  deve avisar que ainda não há clube dessa cidade.
+  - Exemplo: a Ana escolhe "Rondônia" e "Presidente Médici", e nenhum clube de lá usa o
+    aplicativo → vê o aviso.
+- **R10** — O aplicativo deve pedir nome e sobrenome, WhatsApp, senha e a senha de novo,
+  para confirmar.
+  - Exemplo: o João informa "João Silva", o WhatsApp dele, a senha e repete a senha.
+- **R11** — Se já existir no clube escolhido um associado com o mesmo nome e sobrenome,
+  então o aplicativo deve avisar que esse nome já existe no clube, pedir outro sobrenome
+  e orientar a falar com a diretoria, porque o cadastro pode já ter sido feito por ela.
+  - Exemplo: já existe "Maria Souza" no clube; outra Maria se cadastra como "Maria Souza"
+    → o aplicativo pede outro sobrenome, por exemplo "Maria Souza Lima".
+  - Exemplo: o João Silva, já cadastrado pela diretoria e com 120 pontos, tenta se
+    cadastrar como "João Silva" → vê que o nome já existe e que deve falar com a
+    diretoria (ver R16).
+- **R12** — Se o WhatsApp informado já estiver em outro cadastro, então o aplicativo deve
+  avisar que o número já está em uso e orientar a usar outro número ou falar com a
+  diretoria. Cada WhatsApp fica em um cadastro só.
+  - Exemplo: a Maria, esposa do João, tenta se cadastrar com o mesmo WhatsApp dele → vê
+    que o número já está em uso e se cadastra com o número do filho.
+- **R13** — Quando a pessoa concluir o cadastro, o aplicativo deve deixá-lo aguardando a
+  aprovação da diretoria do clube escolhido, e não deve deixar entrar antes disso (ver
+  R02).
+  - Exemplo: o João termina o cadastro no Lions Clube de Ji-Paraná; a diretoria aprova
+    → só então o João consegue entrar e marcar presença.
+- **R14** — Quem teve o cadastro recusado pode pedir o cadastro de novo, em outro clube
+  ou no mesmo.
+  - Exemplo: o Carlos, recusado porque escolheu o clube errado → faz o cadastro no clube
+    certo.
+  - Exemplo: três meses depois, o Carlos vira associado do Lions Clube de Ji-Paraná → faz
+    o cadastro de novo nesse clube, e a diretoria aprova.
+
+**O que o sistema confere:**
+
+| Informação | O que precisa estar certo | O que aparece quando está errado |
+|---|---|---|
+| CEP | Opcional; quando informado, precisa existir | "CEP não encontrado. Escolha o estado e a cidade." |
+| Estado e cidade | Escolhidos | "Escolha o estado e a cidade." |
+| Clube | Um clube escolhido | "Escolha o seu clube." |
+| Nome e sobrenome | Preenchidos; não podem repetir outro associado do clube | Ver R11 |
+| WhatsApp | Preenchido, com DDD; não pode estar em outro cadastro | Ver R12 |
+| Senha | Pelo menos 8 caracteres, de qualquer tipo | "A senha precisa ter pelo menos 8 caracteres." |
+| Senha de novo | Igual à senha | "As senhas não são iguais." |
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto procura o CEP: o campo da cidade mostra que está carregando.
+- Quando a cidade não tem clube: ver R09.
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível enviar o cadastro. Tente de novo."
+- Quando dá tudo certo: "Cadastro enviado. Agora é só esperar a diretoria do seu clube
+  aprovar." → volta para Entrar.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Enviar cadastro" | O aplicativo confere tudo (R10 a R12) e deixa o cadastro aguardando aprovação (R13) |
+| "Voltar" | Volta para Entrar, sem guardar nada |
+
+---
+
+### Tela: Criar senha pelo link
+
+**Para que serve:** o associado que a diretoria já tinha cadastrado cria o acesso dele;
+o mesmo caminho serve para senha esquecida e troca de número.
+
+**Quem abre esta tela:** quem recebeu um link de acesso da diretoria.
+
+**Histórias:** H1
+
+**Como funciona:**
+
+- **R15** — Quando o associado abrir o link de acesso, o aplicativo deve pedir o WhatsApp,
+  a senha e a senha de novo. Ao salvar, o associado já entra ligado ao clube e ao
+  cadastro que já existia, com os pontos dele, sem nova aprovação. No Android, o link abre
+  direto no aplicativo quando ele está na tela inicial (ver R71).
+  - Exemplo: a diretoria gera o link do João Silva e envia para ele; o João abre, cria
+    a senha, informa o WhatsApp e salva → ao entrar, vê os 120 pontos dele.
+- **R16** — O mesmo link serve para quem esqueceu a senha e para quem trocou de número de
+  WhatsApp: ao abrir, o associado informa o número e cria uma senha nova.
+  - Exemplo: um mês depois, o João não lembra a senha; liga para a diretoria, que gera
+    um novo link → o João abre, cria outra senha e entra.
+  - Exemplo: o João troca de número; pede o link à diretoria → abre, informa o número
+    novo e uma senha, e passa a entrar com o número novo.
+- **R17** — Se o link já foi usado, venceu (mais de 24 horas) ou foi cancelado, então o
+  aplicativo deve avisar que o link não vale mais e orientar a pedir outro à diretoria.
+  - Exemplo: a diretoria gera o link do João às 10h de 03/12; o João abre às 15h e cria
+    a senha → se abrir o mesmo link de novo, ele já não funciona.
+  - Exemplo: o João só abre o link às 11h de 04/12 (25 horas depois) → o link já venceu,
+    e ele pede outro à diretoria.
+
+O WhatsApp informado segue a mesma regra do cadastro (ver R12).
+
+**O que o sistema confere:**
+
+| Informação | O que precisa estar certo | O que aparece quando está errado |
+|---|---|---|
+| WhatsApp | Preenchido, com DDD; não pode estar em outro cadastro | Ver R12 |
+| Senha | Pelo menos 8 caracteres, de qualquer tipo | "A senha precisa ter pelo menos 8 caracteres." |
+| Senha de novo | Igual à senha | "As senhas não são iguais." |
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto confere o link: a tela mostra que está carregando.
+- Quando o link não vale mais: ver R17.
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando dá tudo certo: vai para Eventos para marcar presença.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Salvar" | O aplicativo guarda o WhatsApp e a senha, e o associado entra (R15) |
+
+---
+
+### Tela: Eventos para marcar presença
+
+**Para que serve:** o associado marca a própria presença nos eventos do clube e responde
+as enquetes.
+
+**Quem abre esta tela:** associado.
+
+**Histórias:** H2, H3, H5, H6, H7, H8
+
+**Como funciona:**
+
+- **R18** — O aplicativo deve mostrar ao associado os eventos que a diretoria cadastrou no
+  clube dele, sem que ninguém precise liberar. O associado não cria evento nem altera
+  nada dele: só marca a própria presença.
+  - Exemplo: a diretoria cadastra "Reunião de 5 de agosto" → ela já aparece para o João
+    marcar presença.
+- **R19** — Enquanto não chegar o dia do evento, o aplicativo não deve deixar o associado
+  marcar presença nele.
+  - Exemplo: em 02/12 a diretoria cadastra a "Campanha do agasalho" de 20/12 → o João só
+    consegue marcar presença nela a partir de 20/12.
+- **R20** — Quando passarem 30 dias do último dia do evento, o aplicativo deve tirar o
+  evento da lista do associado. Depois disso, só a diretoria lança a presença dele (ver
+  R43).
+  - Exemplo: reunião em 05/08 → o último dia para marcar é 04/09; em 05/09 ela já não
+    aparece.
+  - Exemplo: o João lembra em 20/10 (76 dias depois) → não consegue mais marcar, avisa a
+    diretoria, e a diretoria lança a presença dele.
+- **R21** — Onde o evento durar mais de um dia, o aplicativo deve deixar o associado marcar
+  uma presença para cada dia em que esteve. Cada dia vale os pontos do evento, abre para
+  marcar na própria data, e todos fecham juntos, 30 dias depois do último dia.
+  - Exemplo: campanha de 20 a 22/12; o João foi nos três dias → marca três presenças, e
+    cada uma soma os pontos da campanha.
+  - Exemplo: em 20/12 o João só consegue marcar o dia 20 → o dia 21 abre em 21/12.
+  - Exemplo: o último dia para marcar qualquer dia da campanha é 21/01 → em 22/01 a
+    campanha já não aparece.
+- **R22** — Quando o associado marcar presença, o aplicativo deve deixá-la pendente, sem
+  contar pontos, até a diretoria aprovar.
+  - Exemplo: o João escolhe a reunião de 05/08 e marca a presença → ela fica pendente.
+- **R23** — Enquanto a presença estiver pendente, o aplicativo deve deixar o associado
+  desfazê-la. Depois de aprovada, não. Desfeita, ele pode marcar de novo dentro do prazo.
+  - Exemplo: o João marca por engano a reunião de 12/08, em que não esteve → ele mesmo
+    desfaz.
+  - Exemplo: a diretoria já aprovou a presença do João em 12/08 → o João não consegue
+    mais desfazer.
+  - Exemplo: o João desfaz a presença de 12/08 e, no dia seguinte, lembra que esteve lá
+    → marca de novo, e ela volta a ficar pendente.
+- **R24** — Se já existir uma presença do associado naquele dia do evento, lançada por ele
+  ou pela diretoria, então o aplicativo não deve deixar marcar outra.
+  - Exemplo: a diretoria já lançou a presença do João na reunião de 05/08 → o João não
+    consegue marcar de novo.
+  - Exemplo: na campanha de 20 a 22/12, a diretoria lançou o João no dia 20 → o João
+    ainda pode marcar os dias 21 e 22, mas não o 20.
+- **R25** — Se a presença do associado naquele dia foi recusada, então o aplicativo não deve
+  deixar marcar de novo, mesmo dentro dos 30 dias, e deve orientar a falar com a
+  diretoria.
+  - Exemplo: presença do João em 05/08 recusada em 10/08; em 12/08 ele tenta marcar de
+    novo → não consegue e fala com a diretoria.
+- **R26** — O aplicativo deve mostrar, em cada evento, a situação da presença do associado:
+  pendente, aprovada ou recusada.
+  - Exemplo: o João quer saber se a presença da reunião de 05/08 foi aprovada → vê
+    "aprovada" no próprio evento.
+- **R52** — Onde o evento tiver enquete, o aplicativo deve mostrá-lo na lista desde o
+  cadastro, antes do dia dele, para o associado responder (ver R61). A presença continua
+  abrindo só no dia do evento (R19).
+  - Exemplo: a diretoria cadastra em 01/12 o jantar de 20/12 com enquete → o João vê o
+    jantar na lista em 02/12, com "Responda até 19/12", e responde "Vou, levo 2".
+- **R53** — Se a diretoria cancelar o evento, então o aplicativo deve tirá-lo da lista. O
+  evento com enquete é a exceção: fica na lista até a data dele, marcado como "Cancelado"
+  (ver R66).
+  - Exemplo: a diretoria cancela a reunião de 12/08 → ela sai da lista do João.
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto carrega: a lista mostra que está carregando.
+- Quando não há nada para mostrar: "Nenhum evento aberto para marcar presença agora."
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível carregar os eventos. Tente de novo."
+- Quando dá tudo certo ao marcar: o evento passa a mostrar "pendente".
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Marcar presença" | A presença fica pendente (R22) |
+| "Desfazer" | A presença pendente é desfeita (R23) |
+| "Responder", no evento com enquete | Abre Responder enquete (R52) |
+| "Minhas presenças" | Abre Minhas presenças |
+| "Meu acesso" | Abre Meu acesso |
+
+---
+
+### Tela: Responder enquete
+
+**Para que serve:** o associado avisa antes do evento se vai e com quantas pessoas, para a
+diretoria encomendar a quantidade certa.
+
+**Quem abre esta tela:** associado.
+
+**Histórias:** H8
+
+**Como funciona:**
+
+- **R61** — O aplicativo deve abrir a enquete pelo link que a diretoria enviou ou pelo
+  evento na lista (R52). Quem ainda não entrou passa por Entrar e, depois de entrar, cai
+  direto na enquete. No Android, o link abre direto no aplicativo quando ele está na tela
+  inicial (ver R71).
+  - Exemplo: o João abre o link do jantar no grupo, entra com o WhatsApp e a senha → já
+    vê a enquete do jantar de 20/12.
+  - Exemplo: o João não viu o link no grupo → abre o aplicativo, vê o jantar na lista de
+    eventos e responde ali.
+- **R62** — O aplicativo deve oferecer só as respostas "Vou" e "Não vou". Com "Vou", deve
+  pedir quantas pessoas o associado leva junto.
+  - Exemplo: o João responde "Vou" e diz que leva 2 pessoas → na soma, são 3 pessoas.
+- **R63** — O aplicativo deve deixar responder e mudar a resposta até 1 dia antes do
+  evento, e mostrar esse prazo em destaque. Passado o prazo, não aceita resposta.
+  - Exemplo: o João responde "Vou, levo 2" na segunda e, na quinta, muda para "Não vou".
+  - Exemplo: jantar em 20/12 → a tela mostra "Responda até 19/12"; em 20/12 a enquete
+    mostra "Enquete encerrada" e já não aceita resposta.
+- **R64** — Onde o evento durar mais de um dia, o aplicativo deve pedir "Vou" ou "Não vou"
+  para cada dia, com o prazo de cada dia em 1 dia antes dele, e um só número de
+  acompanhantes para o evento inteiro.
+  - Exemplo: campanha de 20 a 22/12 → o João marca "Vou" no dia 21, "Não vou" nos dias 20
+    e 22, e informa que leva 2 pessoas.
+  - Exemplo: a resposta do dia 20 fecha em 19/12; a do dia 22 o João ainda muda até 21/12.
+- **R65** — Responder "Vou" não deve contar como presença. No dia do evento, o associado
+  marca a presença como em qualquer evento (R22).
+  - Exemplo: o João respondeu "Vou" e foi ao jantar de 20/12 → em 20/12 ele marca a
+    presença, que fica pendente até a diretoria aprovar.
+  - Exemplo: o Pedro respondeu "Vou", mas não foi → não marca presença e não ganha pontos.
+- **R66** — Se a diretoria cancelar o evento, então o aplicativo deve mostrar a enquete
+  como "Cancelado" até a data do evento, sem aceitar resposta, e não deve mandar aviso no
+  celular (ver R32).
+  - Exemplo: o João respondeu "Vou" para o jantar de 20/12; a diretoria cancela o jantar
+    em 15/12 → em 16/12 o João abre o aplicativo e vê "Jantar de confraternização —
+    Cancelado".
+  - Exemplo: em 21/12, o jantar cancelado já não aparece na lista de eventos.
+
+**O que o sistema confere:**
+
+| Informação | O que precisa estar certo | O que aparece quando está errado |
+|---|---|---|
+| Resposta | "Vou" ou "Não vou", em cada dia | "Escolha se você vai." |
+| Pessoas que leva junto | Número inteiro, 0 ou mais, sem limite, quando houver "Vou" | "Informe quantas pessoas você leva. Se for sozinho, deixe 0." |
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto carrega: a tela mostra que está carregando.
+- Quando o prazo passou: "Enquete encerrada."
+- Quando o evento foi cancelado: "Este evento foi cancelado."
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível enviar a sua resposta. Tente de novo."
+- Quando dá tudo certo: "Resposta enviada. Você pode mudar até 19/12."
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Vou" / "Não vou" | Marca a resposta daquele dia (R62, R64) |
+| "Enviar resposta" | Guarda a resposta; pode ser mudada até o prazo (R63) |
+
+---
+
+### Tela: Minhas presenças
+
+**Para que serve:** o associado confere todas as presenças dele e a situação de cada uma.
+
+**Quem abre esta tela:** associado.
+
+**Histórias:** H3, H7
+
+**Como funciona:**
+
+- **R27** — O aplicativo deve mostrar todas as presenças do associado, as que ele marcou e
+  as que a diretoria lançou, de todos os anos, da mais recente para a mais antiga, 20 por
+  vez.
+  - Exemplo: o João tem 45 presenças → a tela mostra as 20 mais recentes; ele pede as
+    próximas 20, e depois as últimas 5.
+  - Exemplo: a presença que a diretoria lançou para o João em 20/10 → aparece na lista
+    dele, como "aprovada".
+  - Exemplo: em 20/10 o João não vê mais a reunião de 05/08 na lista de eventos → vê
+    "Reunião de 5 de agosto — aprovada" em Minhas presenças.
+- **R28** — O aplicativo deve oferecer um filtro pela situação: Todas, Pendentes, Aprovadas,
+  Recusadas e Canceladas.
+  - Exemplo: o João escolhe "Pendentes" → vê só as 2 presenças que esperam aprovação.
+  - Exemplo: o João escolhe "Canceladas" → vê a reunião de 12/08, que a diretoria cancelou.
+- **R29** — O aplicativo deve mostrar, em cada presença, o nome do evento, a data, a
+  situação e os pontos. Na pendente, na recusada e na cancelada, os pontos aparecem em
+  cinza, porque ainda não contam ou não contam mais.
+  - Exemplo: "Reunião de 5 de agosto — 05/08 — aprovada — 10 pontos".
+  - Exemplo: "Campanha de 9 de agosto — 09/08 — recusada — 10 pontos", em cinza.
+  - Exemplo: "Reunião de 12 de agosto — 12/08 — cancelada — 10 pontos", em cinza.
+- **R30** — O aplicativo deve deixar o associado desfazer uma presença pendente também
+  nesta tela (ver R23).
+  - Exemplo: o João abre Minhas presenças, filtra "Pendentes" → desfaz a presença de 12/08.
+- **R31** — Só o próprio associado deve ver as presenças pendentes, recusadas e canceladas
+  dele. O ranking e o extrato, abertos pelo link do clube, mostram só as aprovadas.
+  - Exemplo: a presença do João em 05/08 está pendente → ela aparece em Minhas presenças,
+    mas não no extrato aberto do João.
+- **R32** — O aplicativo não deve mandar aviso no celular ao associado quando a presença
+  for aprovada, recusada ou cancelada: ele fica sabendo ao abrir o aplicativo.
+  - Exemplo: a diretoria recusa a presença do João em 05/08 → o João só descobre ao abrir
+    Minhas presenças e ver "recusada".
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto carrega: a lista mostra que está carregando.
+- Quando não há nada para mostrar: "Você ainda não tem presenças."
+- Quando o filtro não encontra nada: "Nenhuma presença nesta situação."
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível carregar as suas presenças. Tente
+  de novo."
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| Filtro (Todas, Pendentes, Aprovadas, Recusadas, Canceladas) | A lista mostra só as daquela situação (R28) |
+| "Ver mais" | Mostra as próximas 20 (R27) |
+| "Desfazer", na pendente | A presença é desfeita (R30) |
+
+---
+
+### Tela: Meu acesso
+
+**Para que serve:** o associado apaga o próprio acesso, quando quiser.
+
+**Quem abre esta tela:** associado.
+
+**Histórias:** H1
+
+**Como funciona:**
+
+- **R33** — Quando o associado pedir para apagar o próprio acesso e confirmar, o aplicativo
+  deve apagar o WhatsApp e a senha dele e desfazer as presenças pendentes. O nome e as
+  presenças aprovadas continuam no ranking do clube, como antes do login existir.
+  - Exemplo: o João toca em "Apagar meu acesso" e confirma → o WhatsApp dele some do
+    aplicativo, e os 120 pontos dele continuam no ranking.
+  - Exemplo: meses depois, o João quer voltar; como o nome dele já existe no clube → pede
+    à diretoria um link (R15) e cria o acesso de novo.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Apagar meu acesso" | Pede confirmação: "Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking." |
+| "Apagar", na confirmação | Apaga o acesso (R33) e volta para Entrar |
+| "Sair" | Sai do aplicativo e volta para Entrar |
+
+---
+
+### Tela: Nova reunião (atalho da tela inicial)
+
+**Para que serve:** no fim do evento, a diretoria cadastra o evento com um toque, e cada
+associado marca a própria presença.
+
+**Quem abre esta tela:** diretoria.
+
+**Histórias:** H7
+
+**Como funciona:**
+
+- **R60** — Quando a diretoria tocar em "Nova reunião" e escolher o tipo, o aplicativo deve
+  cadastrar o evento com a data de hoje, mostrar "Reunião de hoje cadastrada" e deixar a
+  diretoria na tela em que estava, sem ir para a lista de presença. Quem marca a presença
+  é cada associado; quem não entra no aplicativo tem a presença lançada depois pela
+  diretoria (R42).
+  - Exemplo: a diretoria toca em "Nova reunião", escolhe "Reunião ordinária" → vê
+    "Reunião de hoje cadastrada" e continua na tela inicial; os associados marcam a
+    própria presença naquela noite.
+  - Exemplo: o Antônio não tem celular → a diretoria abre a lista de presença da reunião
+    de 05/08 no dia seguinte e lança a presença dele.
+
+O aviso de evento repetido (R56) também vale neste atalho.
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto cadastra: o botão mostra que está carregando e não aceita outro toque.
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível cadastrar a reunião. Tente de novo."
+- Quando dá tudo certo: "Reunião de hoje cadastrada".
+
+---
+
+### Tela: Aprovações pendentes
+
+**Para que serve:** a diretoria aprova ou recusa as presenças e os cadastros que esperam
+decisão.
+
+**Quem abre esta tela:** diretoria.
+
+**Histórias:** H4, H5, H1, H7
+
+**Como funciona:**
+
+- **R34** — O aplicativo deve mostrar numa lista única as presenças pendentes do clube,
+  separadas por evento, do evento mais antigo para o mais recente, e os pedidos de cadastro.
+  - Exemplo: há 25 pendentes da reunião de 05/08 e 8 da campanha de 09/08 → a diretoria
+    vê primeiro "Reunião de 5 de agosto (25)" e depois "Campanha de 9 de agosto (8)".
+- **R35** — O aplicativo deve deixar aprovar várias presenças pendentes de uma vez.
+  - Exemplo: 25 associados marcaram presença na reunião de 05/08 → a diretoria aprova as
+    25 de uma vez, em vez de uma por uma.
+- **R36** — Quando a diretoria recusar uma presença, o aplicativo deve deixar de contar os
+  pontos dela e mostrá-la ao associado como "recusada".
+  - Exemplo: a diretoria confere a ata e as fotos, vê que o João não esteve em 05/08 e
+    recusa → o João vê "recusada", e ela não soma pontos.
+- **R37** — O aplicativo deve mostrar, em cada pedido de cadastro, o nome, o clube e o
+  WhatsApp informado, e deixar aprovar ou recusar. O WhatsApp serve para a diretoria
+  falar com a pessoa antes de decidir.
+  - Exemplo: chega o pedido de "Carlos Pereira", que ninguém no clube conhece → a
+    diretoria fala com ele pelo WhatsApp do pedido.
+  - Exemplo: o Carlos escolheu o clube errado → a diretoria recusa.
+  - Exemplo: o Carlos só estava curioso → a diretoria o convida para conhecer o clube,
+    fora do aplicativo, e recusa o pedido, para não ficar fila de espera.
+- **R38** — O aplicativo deve mostrar à diretoria, ao abrir, o número de aprovações
+  pendentes, separando presenças e cadastros. Tocar no número abre esta tela.
+  - Exemplo: a diretoria abre o aplicativo e vê "25 presenças e 2 cadastros para
+    aprovar" → toca e cai em Aprovações pendentes.
+- **R39** — Quando houver aprovações pendentes, o aplicativo deve mandar à diretoria um
+  aviso só no celular, agrupando presenças e cadastros, 1 hora depois do último pedido.
+  Se ainda houver pendências, o aviso sai de novo todos os dias às 9h (horário de
+  Brasília), até não restar nenhuma.
+  - Exemplo: a última presença da reunião é marcada às 21h30 → às 22h30 a diretoria
+    recebe "25 presenças para aprovar", e não 25 avisos.
+  - Exemplo: na mesma noite chegam 2 pedidos de cadastro e 25 presenças → um aviso só:
+    "25 presenças e 2 cadastros para aprovar".
+  - Exemplo: ela aprova 20 e deixa 5 → no dia seguinte, às 9h, recebe "5 presenças para
+    aprovar", e o aviso se repete a cada dia às 9h até ela resolver as 5.
+  - Exemplo: ela aprova as 25 antes da manhã seguinte → não recebe aviso de manhã.
+- **R40** — Quando alguém da diretoria entrar pela primeira vez num iPhone, o aplicativo
+  deve mostrar um passo a passo curto para colocar o aplicativo na tela inicial, porque só
+  assim o aviso no celular chega. O número no aplicativo (R38) funciona sempre.
+  - Exemplo: alguém da diretoria entra pela primeira vez pelo iPhone, vê o passo a passo
+    e coloca o aplicativo na tela inicial → passa a receber "25 presenças para aprovar".
+- **R41** — O WhatsApp do associado só deve aparecer para ele mesmo e para a diretoria do
+  clube dele. Nunca no ranking nem no extrato aberto.
+  - Exemplo: a Maria, associada do mesmo clube, abre o ranking e o extrato do João → não
+    vê o WhatsApp dele; a diretoria vê.
+- **R54** — Se a diretoria cancelar um evento, então o aplicativo deve tirar daqui as
+  presenças pendentes dele (ver R57).
+  - Exemplo: a reunião de 12/08 tem 5 presenças pendentes; a diretoria cancela → as 5
+    saem de Aprovações pendentes, e o número diminui.
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto carrega: a lista mostra que está carregando.
+- Quando não há nada para mostrar: "Nenhuma aprovação pendente."
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível carregar as aprovações. Tente de
+  novo."
+- Quando dá tudo certo ao aprovar ou recusar: o item sai da lista, e o número diminui.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Aprovar todas", no grupo do evento | Aprova as presenças pendentes daquele evento (R35) |
+| "Aprovar", numa presença | Aprova só aquela presença |
+| "Recusar", numa presença | Recusa a presença (R36) |
+| "Aprovar", num cadastro | O associado passa a conseguir entrar (R13) |
+| "Recusar", num cadastro | O cadastro é recusado (R03, R14) |
+
+---
+
+### Tela: Lista de presença do evento (já existe, muda)
+
+**Para que serve:** a diretoria lança a presença dos associados num evento, como hoje.
+
+**Quem abre esta tela:** diretoria.
+
+**Histórias:** H6, H5
+
+**Como funciona:**
+
+- **R42** — A diretoria continua lançando presenças de todos os associados do clube, e o
+  que ela lança conta direto no ranking, sem passar por aprovação.
+  - Exemplo: em 20/10 a diretoria lança a presença do João na reunião de 05/08 → ela já
+    entra no ranking, sem ficar pendente.
+- **R43** — O aplicativo deve deixar a diretoria lançar a presença mesmo depois dos 30 dias
+  em que o associado podia marcar (ver R20).
+  - Exemplo: em 20/10 o João avisa a diretoria que esteve na reunião de 05/08 → a
+    diretoria lança a presença dele.
+- **R44** — O aplicativo deve mostrar como "pendente" a presença que o associado marcou e
+  ainda espera aprovação, e deixar aprovar ou recusar ali mesmo.
+  - Exemplo: a diretoria abre a lista da reunião de 05/08 e vê "João Silva — pendente"
+    → aprova ali, e a presença passa a contar no ranking.
+- **R45** — Se o associado já tiver presença naquele dia do evento, pendente ou aprovada,
+  então o aplicativo não deve deixar lançar outra. Cada associado tem no máximo uma
+  presença por dia do evento.
+  - Exemplo: o João marcou presença na reunião de 05/08 e ela está pendente → a
+    diretoria não consegue lançar outra presença para o João.
+- **R46** — O aplicativo deve mostrar como "recusada" a presença recusada e deixar a
+  diretoria mudá-la para aprovada, se a recusa foi um engano.
+  - Exemplo: o João mostra à diretoria que aparece na foto do evento de 05/08 → a
+    diretoria muda de "recusada" para "aprovada", e ela passa a contar no ranking.
+
+---
+
+### Tela: Link de acesso
+
+**Para que serve:** a diretoria gera o link para o associado que ela já tinha cadastrado
+criar o acesso, trocar a senha ou trocar o número.
+
+**Quem abre esta tela:** diretoria, a partir do cadastro do associado.
+
+**Histórias:** H1
+
+**Como funciona:**
+
+- **R47** — Quando a diretoria pedir o link de um associado do clube, o aplicativo deve
+  gerar um link de acesso para a diretoria enviar a ele.
+  - Exemplo: o João Silva liga dizendo que o aplicativo avisou que o nome dele já existe
+    → a diretoria gera o link do João e envia para ele.
+- **R48** — O link só pode ser usado uma vez e vale por 24 horas (ver R17).
+  - Exemplo: a diretoria gera o link às 10h de 03/12 → ele vale até as 10h de 04/12, se
+    não for usado antes.
+- **R49** — O aplicativo deve deixar a diretoria cancelar um link que ainda não foi usado.
+  - Exemplo: a diretoria manda o link do João por engano no grupo do clube; percebe na
+    hora → cancela o link e manda outro só para o João.
+- **R50** — O aplicativo deve mostrar quem usou cada link: o dia e o WhatsApp informado. Se
+  não foi o associado, a diretoria tira o acesso dessa pessoa e manda um link novo ao
+  associado.
+  - Exemplo: o link do João foi usado às 9h de 03/12 com um WhatsApp que não é o dele →
+    a diretoria tira esse acesso e manda um link novo ao João, que cria a própria senha.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Gerar link de acesso" | Gera o link (R47) e oferece copiar ou enviar |
+| "Cancelar link" | O link para de funcionar (R49) |
+| "Tirar acesso" | O WhatsApp e a senha usados com o link são apagados, e quem entrou com eles sai (R50) |
+
+---
+
+### Tela: Cadastro de evento (já existe, muda)
+
+**Para que serve:** a diretoria cadastra, altera e cancela o evento, como hoje, e escolhe
+se ele tem enquete.
+
+**Quem abre esta tela:** diretoria.
+
+**Histórias:** H2, H7, H8
+
+**Como funciona:**
+
+- **R51** — O aplicativo deve pedir a data de início e a data de fim do evento. No evento
+  de um dia só, as duas são iguais.
+  - Exemplo: a diretoria cadastra a campanha de 20 a 22/12 → os associados marcam uma
+    presença por dia (ver R21).
+  - Exemplo: a diretoria cadastra a reunião de 05/08, com início e fim em 05/08 → o
+    evento funciona como hoje.
+- **R55** — O aplicativo deve pedir tipo, nome, pontos (vindos do tipo), causa global, "O
+  que aconteceu?", data de início e data de fim. O evento não tem horário.
+  - Exemplo: a diretoria cadastra "Campanha do agasalho", do tipo "Campanha", com os
+    pontos do tipo, de 20 a 22/12.
+- **R56** — Se já existir outro evento do mesmo tipo em algum dos dias, então o aplicativo
+  deve avisar "Já existe um evento desse tipo neste dia" e só salvar se a diretoria
+  confirmar. Vale no cadastro, na alteração da data ou do tipo e no atalho Nova reunião
+  (R60).
+  - Exemplo: alguém da diretoria cadastra a "Reunião ordinária" de 05/08 às 21h; às 21h05
+    outra pessoa da diretoria toca em "Nova reunião" e escolhe "Reunião ordinária" → vê o
+    aviso e desiste.
+  - Exemplo: o clube faz duas reuniões do mesmo tipo no mesmo dia → a diretoria vê o
+    aviso, confirma, e a segunda reunião é cadastrada.
+  - Exemplo: a diretoria cadastra a "Campanha" de 20 a 22/12, mas já existe uma
+    "Campanha" em 21/12 → vê o aviso, porque um dos dias já tem evento do mesmo tipo.
+  - Exemplo: a diretoria muda a data da "Reunião ordinária" de 04/08 para 05/08, e já
+    existe outra "Reunião ordinária" em 05/08 → vê o mesmo aviso e só salva se confirmar.
+- **R57** — Quando a diretoria cancelar o evento, o aplicativo deve mostrar todas as
+  presenças dele, pendentes ou aprovadas, como "cancelada", sem contar pontos, e tirar o
+  evento da lista de eventos (R53) e das Aprovações pendentes (R54).
+  - Exemplo: a reunião de 12/08 tem 20 presenças aprovadas e 5 pendentes; a diretoria
+    cancela → as 25 aparecem como "cancelada" em Minhas presenças de cada associado, com
+    os pontos em cinza.
+- **R58** — O aplicativo deve deixar a diretoria escolher, no cadastro, se o evento tem
+  enquete. Evento sem essa escolha não tem enquete. Com enquete, ao salvar, abre o
+  Resultado da enquete, com o link para enviar (R70).
+  - Exemplo: a diretoria precisa saber quantos pratos encomendar → cadastra o jantar de
+    confraternização de 20/12 com enquete e manda o link no grupo.
+  - Exemplo: a reunião ordinária é cadastrada sem enquete → ninguém recebe pergunta.
+- **R59** — Se a diretoria mudar a data de um evento com enquete, então o aplicativo deve
+  apagar as respostas e recomeçar a enquete, com o prazo da data nova.
+  - Exemplo: o jantar de 20/12 tem 30 respostas e muda para 27/12 → as 30 respostas são
+    apagadas, a enquete mostra "Responda até 26/12", e cada um responde de novo.
+
+---
+
+### Tela: Resultado da enquete
+
+**Para que serve:** a diretoria vê quantas pessoas vão ao evento, confirma com quem ainda
+não respondeu e envia o link da enquete.
+
+**Quem abre esta tela:** diretoria, a partir do cadastro do evento com enquete.
+
+**Histórias:** H8
+
+**Como funciona:**
+
+- **R67** — O aplicativo deve mostrar o total de pessoas do evento inteiro (quem vai, mais
+  as pessoas que cada um leva) e, em cada dia, a lista de quem vai e de quem não vai, sem
+  quantidade por dia.
+  - Exemplo: no jantar de 20/12, o João vai e leva 2 pessoas → entram 3 no total.
+  - Exemplo: na campanha de 20 a 22/12, o João leva 2 pessoas e marca "Vou" nos dias 21 e
+    22 → no total entram 3 pessoas; nos dias 21 e 22 aparece "João Silva — vai", e no dia
+    20, "João Silva — não vai".
+- **R68** — O aplicativo deve mostrar todos os associados do clube que ainda não
+  responderam, com o nome e os botões "Ligar" e "WhatsApp", que abrem a ligação ou a
+  conversa no WhatsApp. Quem não tem acesso aparece só com o nome, sem os botões.
+  - Exemplo: em 19/12 a diretoria abre a enquete do jantar, vê quem ainda não respondeu e
+    toca em "WhatsApp" ao lado do nome do Carlos para confirmar com ele.
+  - Exemplo: o Antônio não tem celular → aparece na lista só com o nome.
+- **R69** — O aplicativo deve deixar a diretoria marcar a resposta de qualquer associado,
+  ao lado do nome: "Vou", com quantas pessoas leva, ou "Não vou". A diretoria também
+  responde por si, e a resposta entra no total.
+  - Exemplo: o Antônio vai ao jantar → a diretoria marca "Vou" para ele ali mesmo.
+  - Exemplo: a diretoria liga para o Carlos, que diz que não vai → ela marca "Não vou"
+    para ele.
+  - Exemplo: o presidente responde "Vou" e leva 1 pessoa → entram 2 pessoas no total.
+- **R70** — O aplicativo deve deixar a diretoria copiar ou enviar o link da enquete.
+  - Exemplo: a diretoria toca em "Enviar link" e escolhe o grupo do clube no WhatsApp.
+
+**O que a pessoa vê em cada situação:**
+
+- Enquanto carrega: a tela mostra que está carregando.
+- Quando todos responderam: a lista "Sem resposta" mostra "Todos responderam."
+- Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
+- Quando as informações não voltam: "Não foi possível carregar a enquete. Tente de novo."
+- Quando dá tudo certo ao marcar uma resposta: o nome sai de "Sem resposta" e o total
+  muda.
+
+**O que acontece quando a pessoa toca em cada coisa:**
+
+| A pessoa toca em | O que acontece |
+|---|---|
+| "Ligar" | Abre a ligação para o WhatsApp do associado (R68) |
+| "WhatsApp" | Abre a conversa com o associado no WhatsApp (R68) |
+| "Vou" / "Não vou", ao lado do nome | Guarda a resposta daquele associado (R69) |
+| "Copiar link" / "Enviar link" | Copia ou compartilha o link da enquete (R70) |
+
+---
+
+## PARTE 3 — O QUE APARECE EM CADA TELA
+
+### O que a pessoa preenche em: Entrar
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | WhatsApp | Digitando | Sim | (00) 00000-0000 | |
+| 2 | Senha | Digitando | Sim | | com o olho para mostrar ou esconder |
+
+### O que a pessoa preenche em: Criar cadastro
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | CEP | Digitando | Não | 00000-000 | só para achar a cidade; não fica guardado |
+| 2 | Estado | Escolhendo na lista | Sim | | preenchido pelo CEP, quando houver |
+| 3 | Cidade | Escolhendo na lista | Sim | | preenchida pelo CEP, quando houver |
+| 4 | Clube | Escolhendo na lista | Sim | um só | clubes da cidade, em ordem alfabética |
+| 5 | Nome e sobrenome | Digitando | Sim | | não pode repetir no clube (R11) |
+| 6 | WhatsApp | Digitando | Sim | (00) 00000-0000 | um cadastro por número (R12) |
+| 7 | Senha | Digitando | Sim | pelo menos 8 caracteres | |
+| 8 | Senha de novo | Digitando | Sim | igual à senha | |
+
+### O que a pessoa preenche em: Criar senha pelo link
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | WhatsApp | Digitando | Sim | (00) 00000-0000 | um cadastro por número (R12) |
+| 2 | Senha | Digitando | Sim | pelo menos 8 caracteres | |
+| 3 | Senha de novo | Digitando | Sim | igual à senha | |
+
+### O que a pessoa preenche em: Responder enquete
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | Vou / Não vou | Escolhendo, um por dia do evento | Sim | | prazo de cada dia: 1 dia antes dele (R63, R64) |
+| 2 | Pessoas que leva junto | Digitando | Sim, com algum "Vou" | número inteiro, 0 ou mais, sem limite | um número só para o evento inteiro (R64) |
+
+### O que a pessoa preenche em: Nova reunião
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | Tipo | Escolhendo na lista | Sim | | a data é a de hoje (R60) |
+
+### O que a pessoa preenche em: Cadastro de evento
+
+| Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
+|---|---|---|---|---|---|
+| 1 | Tipo | Escolhendo na lista | Sim | | traz os pontos |
+| 2 | Nome | Digitando | Sim | | |
+| 3 | Pontos | Vindos do tipo | Sim | | |
+| 4 | Causa global | Escolhendo na lista | Como hoje | | |
+| 5 | O que aconteceu? | Digitando | Como hoje | | |
+| 6 | Data de início | Escolhendo no calendário | Sim | dd/mm/aaaa | sem horário (R55) |
+| 7 | Data de fim | Escolhendo no calendário | Sim | igual ou depois do início | igual ao início no evento de um dia (R51) |
+| 8 | Tem enquete? | Marcando | Não | sim ou não | (R58) |
+
+### Lista de: Minhas presenças
+
+- O que aparece de cada item, nesta ordem: nome do evento, data, situação e pontos.
+- Como vem ordenado quando a tela abre: da mais recente para a mais antiga.
+- O que a pessoa pode usar para reduzir a lista: filtro Todas, Pendentes, Aprovadas,
+  Recusadas, Canceladas.
+- Quantidade por vez: 20 itens, e carrega mais ao tocar em "Ver mais".
+- O que acontece ao tocar em um item: na pendente, aparece "Desfazer".
+
+### Lista de: Aprovações pendentes
+
+- O que aparece de cada item, nesta ordem: grupos por evento ("Reunião de 5 de agosto
+  (25)"), com o nome de cada associado; depois, os pedidos de cadastro, com nome, clube e
+  WhatsApp.
+- Como vem ordenado quando a tela abre: do evento mais antigo para o mais recente; os
+  pedidos de cadastro também, do mais antigo para o mais recente.
+- Quantidade por vez: todas.
+- O que acontece ao tocar em um item: aparecem "Aprovar" e "Recusar".
+
+### Lista de: Resultado da enquete
+
+- O que aparece no topo: total de pessoas do evento inteiro e o prazo da enquete.
+- Em cada dia: quem vai e quem não vai, só com o nome.
+- "Sem resposta": nome de cada associado, com "Ligar" e "WhatsApp" para quem tem acesso, e
+  "Vou" / "Não vou" ao lado de cada nome.
+- Como vem ordenado: em ordem alfabética.
+- Quantidade por vez: todos.
+
+### Menu
+
+Associado:
+
+1. Eventos para marcar presença
+2. Minhas presenças
+3. Meu acesso
+
+Diretoria: o menu de hoje, mais Aprovações pendentes. A tela inicial ganha o atalho "Nova
+reunião".
+
+### Textos que aparecem escritos na tela
+
+| Onde | Texto |
+|---|---|
+| Entrar, cadastro aguardando | "Seu cadastro ainda está aguardando a aprovação da diretoria." |
+| Entrar, cadastro recusado | "Seu cadastro foi recusado. Fale com a diretoria do seu clube." |
+| Entrar, dados não conferem | "WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria." |
+| Criar cadastro, CEP | "CEP não encontrado. Escolha o estado e a cidade." |
+| Criar cadastro, cidade sem clube | "Ainda não há clube desta cidade no aplicativo." |
+| Criar cadastro, nome repetido | "Já existe um associado com este nome no clube. Use outro sobrenome ou fale com a diretoria: talvez ela já tenha feito o seu cadastro." |
+| Criar cadastro, WhatsApp em uso | "Este WhatsApp já está em uso. Use outro número ou fale com a diretoria." |
+| Senha curta | "A senha precisa ter pelo menos 8 caracteres." |
+| Criar cadastro, enviado | "Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar." |
+| Link que não vale mais | "Este link não vale mais. Peça um novo à diretoria." |
+| Evento, presença recusada | "Sua presença foi recusada. Fale com a diretoria." |
+| Evento com enquete, prazo | "Responda até 19/12" |
+| Enquete fora do prazo | "Enquete encerrada." |
+| Evento cancelado | "Cancelado" |
+| Enquete, resposta enviada | "Resposta enviada. Você pode mudar até 19/12." |
+| Nova reunião, cadastrada | "Reunião de hoje cadastrada" |
+| Evento repetido | "Já existe um evento desse tipo neste dia" |
+| Resultado da enquete, todos responderam | "Todos responderam." |
+| Número da tela inicial | "25 presenças e 2 cadastros para aprovar" |
+| Aviso no celular | "25 presenças e 2 cadastros para aprovar" |
+| Minhas presenças vazia | "Você ainda não tem presenças." |
+| Aprovações vazia | "Nenhuma aprovação pendente." |
+
+---
+
+## PARTE 4 — DESENHO DAS TELAS PRINCIPAIS
+
+São desenhos simples das telas principais, em texto e sem acabamento visual de
+propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
+
+- Telas desenhadas: [1] Criar cadastro [2] Eventos para marcar presença [3] Minhas
+  presenças [4] Aprovações pendentes [5] Link de acesso [6] Responder enquete
+  [7] Resultado da enquete
+- Desenhos em texto das 7 telas principais em `docs/member-login/wireframes.md`.
+  São 7, e não 5, porque a enquete (H8) entrou com duas telas novas (decisão de
+  03/12/2026).
+- Sem versão navegável: decisão de 03/12/2026, porque o dono do produto também
+  desenvolve e os desenhos em texto bastam.
+
+---
+
+## PARTE 5 — FORA DO ESCOPO
+
+- Convite para o clube de uma cidade que ainda não usa o aplicativo — fica para o futuro.
+- Código de confirmação enviado pelo WhatsApp.
+- Aviso no celular ao associado quando a presença dele é aprovada, recusada ou cancelada,
+  ou quando o evento com enquete é cancelado.
+- O associado trocar o próprio número de WhatsApp ou a senha sem a diretoria.
+- O associado criar evento.
+- Um mesmo associado em mais de um clube.
+- O associado alterar ou apagar presença já aprovada, mexer na presença de outro
+  associado ou aprovar presenças.
+- A resposta "Talvez" na enquete: ficam só "Vou" e "Não vou".
+
+---
+
+## PARTE 6 — AS PALAVRAS DO SEU NEGÓCIO
+
+| Termo | O que significa |
+|---|---|
+| Diretoria | O presidente e o secretário do clube. Aprovam presenças e cadastros, cadastram eventos, abrem enquetes e geram o link de acesso. |
+| Evento | O mesmo que reunião: reunião, campanha ou atividade que a diretoria cadastra; pode durar mais de um dia. |
+| Presença | O registro de que o associado esteve num dia do evento; vale os pontos do evento. |
+| Pendente | Presença marcada pelo associado que ainda espera a diretoria. Não conta pontos. |
+| Aprovada | Presença conferida pela diretoria, ou lançada por ela. Conta no ranking. |
+| Recusada | Presença que a diretoria viu que não aconteceu. Não conta pontos. |
+| Cancelada | Presença de um evento que a diretoria cancelou. Não conta pontos. |
+| Nova reunião | Atalho da diretoria: escolhe o tipo e cadastra o evento com a data de hoje. |
+| Enquete | Pergunta que a diretoria liga ao evento, no cadastro, para saber antes quem vai ("Vou" ou "Não vou") e com quantas pessoas. Não conta presença. |
+| Aprovações pendentes | Tela da diretoria com as presenças e os cadastros esperando decisão. |
+| Minhas presenças | Tela do associado com todas as presenças dele e a situação de cada uma. |
+| Link de acesso | Link que a diretoria gera para o associado criar a senha; vale uma vez e por 24 horas. |
+
+---
+
+## PARTE 7 — PENDÊNCIAS
+
+| # | Pendência | Responsável | Prazo |
+|---|---|---|---|
+| 1 | Tamanho mínimo da senha (e se precisa ter número ou letra) | Leandro | ✅ Respondida em 03/12/2026: pelo menos 8 caracteres, sem outra exigência |
+| 2 | Ordem dos grupos em Aprovações pendentes: evento mais antigo ou mais recente primeiro? | Leandro | ✅ Respondida em 03/12/2026: do mais antigo para o mais recente |
+| 3 | Enquete: existe um limite de pessoas que cada associado pode levar junto? | Leandro | ✅ Respondida em 03/12/2026: sem limite, 0 ou mais |
+
+---
+
+## PARTE 8 — APROVAÇÃO
+
+O dono do produto também é quem desenvolve, então não há termo assinado nem contrato:
+basta registrar a versão e a data da aprovação.
+
+| Campo | Conteúdo |
+|---|---|
+| Versão aprovada | 1.0 |
+| Data da aprovação | 03/12/2026 |
+| Aprovado por | Leandro |
+
+---
+
+## Checklist antes da primeira linha de código
+
+- [x] Caminho entre as telas escrito
+- [x] Regras escritas tela a tela, cada uma com pelo menos um exemplo
+- [x] Cada exemplo de erro do caderno virou uma regra "Se ..., então ..."
+- [x] Campos e conteúdo listados
+- [x] Pendências da Parte 7 respondidas
+- [x] Desenhos das 7 telas principais (Parte 4)
+- [x] Decisões com alternativa real registradas em `docs/adr/` (ADR-001)
+- [x] Aprovação registrada (Parte 8)

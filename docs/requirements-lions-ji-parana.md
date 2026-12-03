@@ -240,7 +240,7 @@ O clube decidiu entregar tudo de uma vez, sem fatiar em etapas.
 
 ### Futuro
 
-1. Login individual do associado.
+1. Login individual do associado. _Em andamento: ver `docs/member-login/requirements.md`._
 2. Aviso automático (e-mail ou WhatsApp) sobre atividades e pontuação.
 3. Relatório de prestação de contas no formato do distrito Lions.
 
