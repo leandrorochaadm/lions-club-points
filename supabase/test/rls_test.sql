@@ -2895,6 +2895,19 @@ begin
 end;
 $$;
 
+-- REQ-012: the REQ-011 blocks below resubmit the same WhatsApp; each new request gets a number of its own so the WhatsApp rule does not apply
+create function test_free_name_whatsapp() returns trigger
+language plpgsql
+as $$
+begin
+  new.whatsapp := '6880000' || lpad((select count(*) from membership_request)::text, 4, '0');
+  return new;
+end;
+$$;
+
+create trigger test_free_name_whatsapp before insert on membership_request
+  for each row execute function test_free_name_whatsapp();
+
 -- REQ-011: "Maria Souza" active in the Club, a new person asks for "Maria Souza": 0 requests, 1 duplicate name notice
 -- nome igual a associado ativo
 do $$
@@ -2983,6 +2996,9 @@ begin
   end if;
 end;
 $$;
+
+drop trigger test_free_name_whatsapp on membership_request;
+drop function test_free_name_whatsapp();
 
 reset role;
 rollback to savepoint antes_do_nome_repetido;
@@ -3637,6 +3653,280 @@ rollback to savepoint caso_da_decisao;
 reset role;
 select set_config('request.jwt.claims', null, true);
 rollback to savepoint antes_da_decisao_do_pedido;
+
+-- ============================================================================
+-- WhatsApp in use (0025)
+-- ============================================================================
+
+savepoint antes_do_whatsapp_em_uso;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the requests below exist inside this group.
+delete from membership_request;
+
+-- Sends one request as `anon` and checks the answer and how many rows it created.
+create function test_whatsapp_request(
+  p_case text, p_club_id uuid, p_name text, p_whatsapp text, p_outcome text, p_created int
+) returns void
+language plpgsql
+as $$
+declare
+  v_before  int;
+  v_outcome text;
+  n         int;
+begin
+  select count(*) into v_before from membership_request;
+
+  set local role anon;
+  v_outcome := submit_membership_request(p_club_id, p_name, p_whatsapp, 'abcdefgh');
+  reset role;
+
+  if v_outcome is distinct from p_outcome then
+    raise exception 'FALHOU: % devolveu %, e não %.', p_case, v_outcome, p_outcome;
+  end if;
+
+  select count(*) into n from membership_request;
+  if n <> v_before + p_created then
+    raise exception 'FALHOU: % criou % pedidos, e não %.', p_case, n - v_before, p_created;
+  end if;
+end;
+$$;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: Maria asks to sign up with (69) 99999-0001, which belongs to João's access: 0 requests, 1 number in use notice
+-- número do Acesso do João
+do $$
+declare
+  v_id     uuid;
+  v_member uuid;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash)
+  values (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+          extensions.crypt('abcdefgh', extensions.gen_salt('bf')))
+  returning id into v_id;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  perform approve_membership_request(v_id);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  select member_id into v_member from member_access where whatsapp = '69999990001';
+  if v_member is null then
+    raise exception 'FALHOU: o acesso do João não foi criado.';
+  end if;
+  perform set_config('test.joao_member', v_member::text, true);
+end;
+$$;
+
+do $$
+begin
+  perform test_whatsapp_request('número do Acesso do João', current_setting('test.club_a')::uuid, 'Maria Souza', '69999990001', 'whatsapp_in_use', 0);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: Maria asks to sign up with (69) 99999-0005, her son's, which is not in use: 1 request sent
+-- número livre
+do $$
+begin
+  perform test_whatsapp_request('número livre', current_setting('test.club_a')::uuid, 'Maria Souza', '69999990005', 'submitted', 1);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: Carlos, rejected in Club A, asks to sign up in Club B with (69) 99999-0004: 1 request sent
+-- recusado pede em outro clube
+insert into membership_request (club_id, full_name, whatsapp, password_hash)
+values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'x');
+
+do $$
+declare
+  v_id uuid;
+begin
+  select id into v_id from membership_request where full_name = 'Carlos Pereira';
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  perform reject_membership_request(v_id);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+end;
+$$;
+
+do $$
+begin
+  perform test_whatsapp_request('recusado pede em outro clube', current_setting('test.club_b')::uuid, 'Carlos Pereira', '69999990004', 'submitted', 1);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: Carlos's request waiting in Club A, new request in Club B with (69) 99999-0004: 0 requests, 1 notice
+-- aguardando em outro clube
+insert into membership_request (club_id, full_name, whatsapp, password_hash)
+values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'x');
+
+do $$
+begin
+  perform test_whatsapp_request('aguardando em outro clube', current_setting('test.club_b')::uuid, 'Carlos Pereira', '69999990004', 'whatsapp_in_use', 0);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: João forgot the password and uses the access link with his own (69) 99999-0001: 1 access saved
+-- o próprio número não conta
+do $$
+declare
+  v_id     uuid;
+  v_member uuid;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash)
+  values (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+          extensions.crypt('abcdefgh', extensions.gen_salt('bf')))
+  returning id into v_id;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  perform approve_membership_request(v_id);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  select member_id into v_member from member_access where whatsapp = '69999990001';
+  if v_member is null then
+    raise exception 'FALHOU: o acesso do João não foi criado.';
+  end if;
+  perform set_config('test.joao_member', v_member::text, true);
+end;
+$$;
+
+do $$
+declare
+  v_joao uuid := current_setting('test.joao_member')::uuid;
+begin
+  if whatsapp_in_use('69999990001', v_joao) is distinct from false then
+    raise exception 'FALHOU: o próprio número do João contou como em uso.';
+  end if;
+  if whatsapp_in_use('69999990001') is distinct from true then
+    raise exception 'FALHOU: sem exceção, o número do João deveria estar em uso.';
+  end if;
+  if whatsapp_in_use('69999990001', current_setting('test.revoked_member')::uuid) is distinct from true then
+    raise exception 'FALHOU: a exceção de outro associado liberou o número do João.';
+  end if;
+  if (select count(*) from member_access where member_id = v_joao) <> 1 then
+    raise exception 'FALHOU: o João deveria ter 1 acesso.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: the number of a board account is in use, except for the board member's own access
+-- número da Diretoria
+do $$
+declare
+  v_user uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values (v_user, '69999990008@clube.invalid');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (current_setting('test.club_b')::uuid, 'president',
+          current_setting('test.revoked_member')::uuid, v_user);
+end;
+$$;
+
+do $$
+begin
+  perform test_whatsapp_request('número da Diretoria', current_setting('test.club_a')::uuid, 'Maria Souza', '69999990008', 'whatsapp_in_use', 0);
+end;
+$$;
+
+do $$
+begin
+  if whatsapp_in_use('69999990008', current_setting('test.revoked_member')::uuid) is distinct from false then
+    raise exception 'FALHOU: o próprio número da Diretoria contou como em uso.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: a number sent with a mask, (69) 99999-0004, matches the waiting request
+-- número com máscara
+insert into membership_request (club_id, full_name, whatsapp, password_hash)
+values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'x');
+
+do $$
+begin
+  if whatsapp_in_use('(69) 99999-0004') is distinct from true then
+    raise exception 'FALHOU: o número com máscara não foi reconhecido.';
+  end if;
+end;
+$$;
+
+do $$
+begin
+  perform test_whatsapp_request('número com máscara', current_setting('test.club_b')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'whatsapp_in_use', 0);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-012: repeated name and number in use in the same request: the name notice wins
+-- nome vence o número
+insert into membership_request (club_id, full_name, whatsapp, password_hash)
+values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'x');
+
+do $$
+begin
+  perform test_whatsapp_request('nome vence o número', current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'duplicate_name', 0);
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+-- REQ-012: `whatsapp_in_use` is closed to the app roles; sending the request stays open to `anon`
+-- função fechada
+do $$
+begin
+  if has_function_privilege('anon', 'whatsapp_in_use(text, uuid)', 'execute')
+     or has_function_privilege('authenticated', 'whatsapp_in_use(text, uuid)', 'execute') then
+    raise exception 'FALHOU: a função `whatsapp_in_use` está aberta.';
+  end if;
+  if not has_function_privilege('anon', 'submit_membership_request(uuid, text, text, text)', 'execute') then
+    raise exception 'FALHOU: quem não entrou não pode enviar o pedido de cadastro.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_do_whatsapp_em_uso;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
