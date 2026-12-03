@@ -60,6 +60,7 @@ abstract final class RegisterClubKeys {
 abstract final class ClubMenuKeys {
   static const Key activitiesItem = Key('club-menu-activities-item');
   static const Key membersItem = Key('club-menu-members-item');
+  static const Key pendingApprovalsItem = Key('club-menu-pending-approvals-item');
   static const Key activityTypesItem = Key('club-menu-activity-types-item');
   static const Key accessesItem = Key('club-menu-accesses-item');
   static const Key closeYearItem = Key('club-menu-close-year-item');

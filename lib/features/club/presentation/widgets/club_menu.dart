@@ -43,6 +43,12 @@ class ClubMenu extends ConsumerWidget {
                     label: S.membersTitle,
                     route: Routes.members,
                   ),
+                  const _Item(
+                    key: ClubMenuKeys.pendingApprovalsItem,
+                    icon: Icons.how_to_reg_outlined,
+                    label: S.pendingApprovalsTitle,
+                    route: Routes.pendingApprovals,
+                  ),
                   const Divider(),
                   const _Item(
                     key: ClubMenuKeys.activityTypesItem,

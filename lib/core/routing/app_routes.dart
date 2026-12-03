@@ -70,6 +70,7 @@ abstract final class Routes {
   static const String pointsTable = '/clube/tabela-de-pontos';
   static const String accesses = '/clube/acessos';
   static const String closeYear = '/clube/encerrar-ano';
+  static const String pendingApprovals = '/clube/aprovacoes';
 
   // ── Administração da plataforma ──────────────────────────────────────────
   static const String admin = '/admin';
@@ -165,6 +166,7 @@ abstract final class Routes {
     pointsTable,
     accesses,
     closeYear,
+    pendingApprovals,
     adminClub,
   ];
 

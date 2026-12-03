@@ -26,6 +26,7 @@ import 'package:lions_club_points/features/club/presentation/pages/register_club
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
 import 'package:lions_club_points/features/membership_request/presentation/pages/membership_request_page.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/points_table_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
@@ -210,6 +211,10 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.closeYear),
             builder: (context, state) => const CloseYearPage(),
+          ),
+          GoRoute(
+            path: Routes.relativeTo(Routes.club, Routes.pendingApprovals),
+            builder: (context, state) => const PendingApprovalsPage(),
           ),
         ],
       ),

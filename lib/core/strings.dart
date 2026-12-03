@@ -269,6 +269,15 @@ abstract final class S {
       'Já existe um associado com este nome no clube. Use outro sobrenome ou fale com a diretoria: talvez ela '
       'já tenha feito o seu cadastro.';
 
+  // ── Tela — Aprovações pendentes ──────────────────────────────────────────
+  static const String pendingApprovalsTitle = 'Aprovações pendentes';
+  static const String membershipRequestsSection = 'Cadastros';
+  static const String noPendingApprovals = 'Nenhuma aprovação pendente.';
+  static const String approve = 'Aprovar';
+  static const String reject = 'Recusar';
+  static String whatsAppOf(String phone) => 'WhatsApp: $phone';
+  static const String membershipRequestAlreadyDecided = 'Este pedido já foi decidido. A lista foi atualizada.';
+
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';
   static const String inviteCodeLabel = 'Convite';

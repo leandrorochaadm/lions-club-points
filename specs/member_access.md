@@ -161,7 +161,7 @@ Cenários:
 ## REQ-037 Diretoria decide o Pedido de cadastro [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R37 (H1).
-Implementado: não
+Implementado: sim (passo member_access/05, impressão d7220700c4db)
 
 O sistema deve mostrar à Diretoria, em cada Pedido de cadastro do Clube dela, o nome, o Clube e o WhatsApp
 informado, e deixar aprovar ou recusar.

@@ -65,6 +65,7 @@ const Map<String, String> _telasInternas = {
   '/clube/tabela-de-pontos': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
+  '/clube/aprovacoes': '/clube',
 
   // Administração da plataforma — a lista de clubes é a raiz.
   '/admin/clube/c1': '/admin',
