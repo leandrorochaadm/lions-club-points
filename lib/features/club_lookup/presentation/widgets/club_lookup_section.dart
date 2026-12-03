@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
@@ -29,6 +30,9 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
   final _cityFieldKey = GlobalKey<FormFieldState<City>>();
   City? _city;
   bool _searching = false;
+  Failure? _zipCodeFailure;
+  // The person left the zip code field or submitted it, so its warning may show.
+  bool _zipCodeDone = false;
   int _lookupId = 0;
 
   @override
@@ -47,15 +51,25 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
     setState(() {
       _city = null;
       _searching = false;
+      _zipCodeFailure = null;
+      _zipCodeDone = false;
     });
     if (hadCity) widget.onCityChanged?.call(null);
     if (digits.length == ZipCode.digitCount) _findCity(digits);
   }
 
+  void _onZipCodeDone() {
+    setState(() => _zipCodeDone = true);
+    final digits = _zipCodeController.text.replaceAll(_nonDigits, '');
+    final incomplete = digits.isNotEmpty && digits.length < ZipCode.digitCount;
+    // The use case answers an incomplete zip code without any lookup.
+    if (incomplete && _zipCodeFailure == null) _findCity(digits);
+  }
+
   // REQ-005: a found zip code fills the state and city, showing that it is loading meanwhile.
   Future<void> _findCity(String digits) async {
     final lookupId = ++_lookupId;
-    setState(() => _searching = true);
+    setState(() => _searching = digits.length == ZipCode.digitCount);
     final result = await ref.read(findCityByZipCodeProvider)(digits);
     if (!mounted || lookupId != _lookupId) return;
 
@@ -64,6 +78,8 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
     setState(() {
       _city = city;
       _searching = false;
+      // REQ-007: a zip code that is not found is warned in its own field.
+      _zipCodeFailure = result.failureOrNull;
     });
     if (city == null) return;
     // A warning already on screen goes away once the city arrives.
@@ -80,14 +96,26 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
         StaggeredEntrance(
           index: 0,
           enabled: true,
-          child: AppTextField(
-            key: MembershipRequestKeys.zipCode,
-            controller: _zipCodeController,
-            // `hintText` of AppTextField would also replace the label.
-            decoration: const InputDecoration(labelText: S.zipCode, hintText: S.zipCodeHint),
-            keyboardType: TextInputType.number,
-            inputFormatters: [Masks.zipCode],
-            onChanged: _onZipCodeChanged,
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (hasFocus) {
+              if (!hasFocus) _onZipCodeDone();
+            },
+            child: AppTextField(
+              key: MembershipRequestKeys.zipCode,
+              controller: _zipCodeController,
+              // `hintText` of AppTextField would also replace the label.
+              decoration: InputDecoration(
+                labelText: S.zipCode,
+                hintText: S.zipCodeHint,
+                errorText: _zipCodeDone ? _zipCodeFailure?.message : null,
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [Masks.zipCode],
+              onChanged: _onZipCodeChanged,
+              onSubmitted: (_) => _onZipCodeDone(),
+            ),
           ),
         ),
         FormField<City>(

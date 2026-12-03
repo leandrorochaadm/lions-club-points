@@ -22,6 +22,8 @@ const _presidenteMedici = City(ibgeCode: '1100254', name: 'Presidente Médici', 
 
 const _joaoHomeZipCode = '76900000';
 const _pedroClubZipCode = '76907000';
+const _mistypedZipCode = '76900001';
+const _incompleteZipCode = '7690000';
 
 class _FakeZipCodeRepository implements ZipCodeRepository {
   _FakeZipCodeRepository([this.cities = const {_joaoHomeZipCode: _jiParana, _pedroClubZipCode: _jiParana}]);
@@ -94,6 +96,21 @@ void _expectEmptyStateAndCity(WidgetTester tester) {
   expect(_textOf(tester, MembershipRequestKeys.city), isEmpty);
   expect(find.text(S.searchingCity), findsNothing);
 }
+
+Future<void> _leaveField(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _submitField(WidgetTester tester) async {
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+}
+
+Finder _zipCodeNotFoundWarning() => find.descendant(
+  of: find.byKey(MembershipRequestKeys.zipCode),
+  matching: find.text(const ZipCodeNotFound().message),
+);
 
 void main() {
   group('ClubLookupSection', () {
@@ -235,6 +252,200 @@ void main() {
 
       expect(_textOf(tester, MembershipRequestKeys.state), 'RO');
       expect(_textOf(tester, MembershipRequestKeys.city), 'Ji-Paraná');
+    });
+
+    // REQ-007: João types the zip code with a swapped digit, which does not exist, and submits: zip code not found
+    // warning, state and city empty
+    testWidgets('should warn zip code not found when a zip code that does not exist is submitted', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+
+      await _typeZipCode(tester, _mistypedZipCode);
+      await _submitField(tester);
+
+      expect(repository.calls, const [ZipCode(digits: _mistypedZipCode)]);
+      expect(received.whereType<City>(), isEmpty);
+      expect(const ZipCodeNotFound().message, 'CEP não encontrado. Escolha o estado e a cidade.');
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: João leaves the field with a zip code that does not exist: zip code not found warning
+    testWidgets('should warn zip code not found when leaving the field with a zip code that does not exist', (
+      tester,
+    ) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+
+      await _typeZipCode(tester, _mistypedZipCode);
+      await _leaveField(tester);
+
+      expect(repository.calls, const [ZipCode(digits: _mistypedZipCode)]);
+      expect(received.whereType<City>(), isEmpty);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: João leaves the field while the lookup is still running: the warning shows when not found arrives
+    testWidgets('should warn when the not found answer arrives after leaving the field', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final answer = repository.hold(_mistypedZipCode);
+      await _pumpSection(tester, repository, []);
+
+      await tester.enterText(_editableIn(MembershipRequestKeys.zipCode), _mistypedZipCode);
+      await _pumpWhileSearching(tester);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _pumpWhileSearching(tester);
+
+      expect(_zipCodeNotFoundWarning(), findsNothing);
+
+      answer.complete(const Result<City>.failure(ZipCodeNotFound()));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, hasLength(1));
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: João submits a zip code with 7 digits: zip code not found warning without any lookup
+    testWidgets('should warn zip code not found without lookup when an incomplete zip code is submitted', (
+      tester,
+    ) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+
+      await _typeZipCode(tester, _incompleteZipCode);
+      await _submitField(tester);
+
+      expect(repository.calls, isEmpty);
+      expect(received.whereType<City>(), isEmpty);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: João leaves the field with a zip code with 7 digits: zip code not found warning without any lookup
+    testWidgets('should warn zip code not found without lookup when leaving the field with an incomplete zip code', (
+      tester,
+    ) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+
+      await _typeZipCode(tester, _incompleteZipCode);
+      await _leaveField(tester);
+
+      expect(repository.calls, isEmpty);
+      expect(received.whereType<City>(), isEmpty);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: after the warning, João corrects the zip code: the warning goes away, state "RO" and city "Ji-Paraná"
+    testWidgets('should clear the warning and fill the city when the zip code is corrected', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+      await _typeZipCode(tester, _mistypedZipCode);
+      await _submitField(tester);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+
+      await tester.showKeyboard(_editableIn(MembershipRequestKeys.zipCode));
+      await _typeZipCode(tester, _joaoHomeZipCode);
+
+      expect(repository.calls, const [ZipCode(digits: _mistypedZipCode), ZipCode(digits: _joaoHomeZipCode)]);
+      expect(_zipCodeNotFoundWarning(), findsNothing);
+      expect(_textOf(tester, MembershipRequestKeys.state), 'RO');
+      expect(_textOf(tester, MembershipRequestKeys.city), 'Ji-Paraná');
+      expect(received, const [_jiParana]);
+    });
+
+    // REQ-007: after a found city, João submits a zip code that does not exist: the city is cleared and warned
+    testWidgets('should clear the previous city when the new zip code is not found', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+      await _typeZipCode(tester, _joaoHomeZipCode);
+
+      await _typeZipCode(tester, _mistypedZipCode);
+      await _submitField(tester);
+
+      expect(received, const [_jiParana, null]);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: leaving the field with an empty zip code does not warn
+    testWidgets('should not warn when leaving the field with an empty zip code', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      await _pumpSection(tester, repository, []);
+
+      await tester.showKeyboard(_editableIn(MembershipRequestKeys.zipCode));
+      await tester.pumpAndSettle();
+      await _leaveField(tester);
+
+      expect(repository.calls, isEmpty);
+      expect(_zipCodeNotFoundWarning(), findsNothing);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: leaving or submitting the field with a found zip code does not look it up again nor warn
+    testWidgets('should not look up again when leaving the field with a found zip code', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+      await _typeZipCode(tester, _joaoHomeZipCode);
+
+      await _leaveField(tester);
+      await tester.showKeyboard(_editableIn(MembershipRequestKeys.zipCode));
+      await _submitField(tester);
+
+      expect(repository.calls, hasLength(1));
+      expect(received, const [_jiParana]);
+      expect(_textOf(tester, MembershipRequestKeys.city), 'Ji-Paraná');
+      expect(_zipCodeNotFoundWarning(), findsNothing);
+    });
+
+    // REQ-007: João leaves the field with an incomplete zip code and then submits it: a single warning
+    testWidgets('should show a single warning when an incomplete zip code is submitted twice', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      await _pumpSection(tester, repository, []);
+      await _typeZipCode(tester, _incompleteZipCode);
+
+      await _leaveField(tester);
+      await tester.showKeyboard(_editableIn(MembershipRequestKeys.zipCode));
+      await _submitField(tester);
+
+      expect(repository.calls, isEmpty);
+      expect(_zipCodeNotFoundWarning(), findsOneWidget);
+      _expectEmptyStateAndCity(tester);
+    });
+
+    // REQ-007: an older not found answer that arrives after the newest city is discarded, without warning
+    testWidgets('should ignore an older not found answer that arrives after the newest city', (tester) async {
+      final repository = _FakeZipCodeRepository();
+      final older = repository.hold(_mistypedZipCode);
+      final newer = repository.hold(_joaoHomeZipCode);
+      final received = <Object?>[];
+      await _pumpSection(tester, repository, received);
+
+      await tester.enterText(_editableIn(MembershipRequestKeys.zipCode), _mistypedZipCode);
+      await _pumpWhileSearching(tester);
+      await tester.enterText(_editableIn(MembershipRequestKeys.zipCode), _joaoHomeZipCode);
+      await _pumpWhileSearching(tester);
+
+      newer.complete(const Result<City>.success(_jiParana));
+      await tester.pumpAndSettle();
+      older.complete(const Result<City>.failure(ZipCodeNotFound()));
+      await tester.pumpAndSettle();
+      await _leaveField(tester);
+
+      expect(repository.calls, hasLength(2));
+      expect(received, const [_jiParana]);
+      expect(_textOf(tester, MembershipRequestKeys.city), 'Ji-Paraná');
+      expect(_zipCodeNotFoundWarning(), findsNothing);
     });
   });
 }
