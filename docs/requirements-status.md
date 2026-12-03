@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 6 |
-| em parte | 7 |
-| planejado | 15 |
+| em parte | 8 |
+| planejado | 14 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -93,7 +93,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-001 | Entrar com WhatsApp e senha | planejado | member_access/09, member_access/10 | `activity_poll`: tela da Enquete (`ActivityPoll`, REQ-061) para o cenário "chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete" |
+| REQ-001 | Entrar com WhatsApp e senha | em parte | member_access/09 ✅, member_access/10 | `activity_poll`: tela da Enquete (`ActivityPoll`, REQ-061) para o cenário "chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete" |
 | REQ-072 | Diretoria entra com WhatsApp | planejado | member_access/24 | — |
 | REQ-002 | Pedido de cadastro aguardando aprovação | planejado | member_access/12 | — |
 | REQ-003 | Pedido de cadastro recusado | planejado | member_access/13 | — |

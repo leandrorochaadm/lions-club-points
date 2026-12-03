@@ -4288,6 +4288,268 @@ rollback to savepoint caso_do_novo_pedido;
 reset role;
 rollback to savepoint antes_do_novo_pedido_apos_recusa;
 
+-- ============================================================================
+-- Member sign-in (0026)
+-- ============================================================================
+
+savepoint antes_do_acesso_do_associado;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the request below exists inside this group.
+delete from membership_request;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: João, an approved Member: approving the request marks the account as a member
+-- aprovar dá a marca de Associado
+do $$
+declare
+  v_id uuid;
+  v_meta jsonb;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash)
+  values (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+          extensions.crypt('abcdefgh', extensions.gen_salt('bf')))
+  returning id into v_id;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  perform approve_membership_request(v_id);
+  reset role;
+
+  select raw_app_meta_data into v_meta from auth.users where email = '69999990001@clube.invalid';
+  if v_meta->>'member' is distinct from 'true' then
+    raise exception 'FALHOU: a conta aprovada nasceu sem a marca de Associado: %.', v_meta;
+  end if;
+  if v_meta->>'provider' is distinct from 'email' then
+    raise exception 'FALHOU: a marca apagou as outras chaves da conta: %.', v_meta;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+-- "João Silva" with access in Club A and "Bruno Melo" with access in Club B.
+do $$
+declare
+  v_hash   text := extensions.crypt('abcdefgh', extensions.gen_salt('bf'));
+  v_member uuid;
+  v_user   uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva', true)
+  returning id into v_member;
+  v_user := create_member_login('69999990001@clube.invalid', v_hash);
+  perform set_config('test.access_joao_member', v_member::text, true);
+  perform set_config('test.access_joao_user', v_user::text, true);
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (current_setting('test.club_a')::uuid, v_member, v_user, '69999990001');
+
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_b')::uuid, 'Bruno', 'Melo', true)
+  returning id into v_member;
+  v_user := create_member_login('69999990007@clube.invalid', v_hash);
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (current_setting('test.club_b')::uuid, v_member, v_user, '69999990007');
+end;
+$$;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: the member mark leaves with the access, and the other keys of the account stay
+-- marca some com o acesso
+do $$
+declare
+  v_user uuid := current_setting('test.access_joao_user')::uuid;
+  v_meta jsonb;
+begin
+  select raw_app_meta_data into v_meta from auth.users where id = v_user;
+  if v_meta->>'member' is distinct from 'true' then
+    raise exception 'FALHOU: criar o acesso não deu a marca de Associado: %.', v_meta;
+  end if;
+
+  delete from member_access where auth_user_id = v_user;
+
+  select raw_app_meta_data into v_meta from auth.users where id = v_user;
+  if v_meta ? 'member' then
+    raise exception 'FALHOU: a marca ficou na conta sem acesso: %.', v_meta;
+  end if;
+  if v_meta->>'provider' is distinct from 'email' or not v_meta ? 'providers' then
+    raise exception 'FALHOU: apagar o acesso levou outras chaves da conta: %.', v_meta;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: the member mark follows the account of the access
+-- marca acompanha a conta
+do $$
+declare
+  v_old uuid := current_setting('test.access_joao_user')::uuid;
+  v_new uuid;
+begin
+  v_new := create_member_login('69999990008@clube.invalid', extensions.crypt('abcdefgh', extensions.gen_salt('bf')));
+
+  update member_access set auth_user_id = v_new where auth_user_id = v_old;
+
+  if (select raw_app_meta_data ? 'member' from auth.users where id = v_old) then
+    raise exception 'FALHOU: a conta antiga continuou com a marca de Associado.';
+  end if;
+  if (select raw_app_meta_data->>'member' from auth.users where id = v_new) is distinct from 'true' then
+    raise exception 'FALHOU: a conta nova não ganhou a marca de Associado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: deleting the account removes the access and the mark trigger does not fail
+-- apagar a conta não quebra o gatilho
+do $$
+declare
+  v_user uuid := current_setting('test.access_joao_user')::uuid;
+begin
+  delete from auth.users where id = v_user;
+
+  if exists (select 1 from member_access where auth_user_id = v_user) then
+    raise exception 'FALHOU: o acesso sobrou depois de apagar a conta.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: João reads his own access with member, name, Club, slug and WhatsApp
+-- leitura do próprio acesso
+do $$
+declare
+  v_club uuid := current_setting('test.club_a')::uuid;
+  v_club_name text;
+  v_slug text;
+  n int;
+  r record;
+begin
+  select name, slug into v_club_name, v_slug from club where id = v_club;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.access_joao_user'))::text, true);
+  set local role authenticated;
+  select count(*) into n from my_member_access();
+  select * into r from my_member_access();
+  reset role;
+
+  if n <> 1 then
+    raise exception 'FALHOU: o associado lê % acesso(s) próprios, e não 1.', n;
+  end if;
+  if r.club_id is distinct from v_club
+     or r.club_name is distinct from v_club_name
+     or r.club_slug is distinct from v_slug
+     or r.member_id is distinct from current_setting('test.access_joao_member')::uuid
+     or r.member_name is distinct from 'João Silva'
+     or r.whatsapp is distinct from '69999990001'
+     or r.id is null
+     or r.created_at is null then
+    raise exception 'FALHOU: o próprio acesso veio errado: %.', r;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: the Member of Club A does not read the access of the Member of Club B
+-- Associado A não lê o B
+do $$
+declare
+  n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.access_joao_user'))::text, true);
+  set local role authenticated;
+  select count(*) into n from my_member_access()
+   where club_id = current_setting('test.club_b')::uuid or member_name = 'Bruno Melo';
+  if n <> 0 then
+    raise exception 'FALHOU: o associado A leu o acesso do associado B pela função.';
+  end if;
+
+  select count(*) into n from member_access where auth_user_id <> current_setting('test.access_joao_user')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o associado A leu % acesso(s) de outros direto na tabela.', n;
+  end if;
+  select count(*) into n from member_access;
+  if n <> 1 then
+    raise exception 'FALHOU: o associado A lê % acesso(s) na tabela, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: a board account has no member access: reading it gives 0 rows
+-- Diretoria sem acesso de associado
+do $$
+declare
+  n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into n from my_member_access();
+  if n <> 0 then
+    raise exception 'FALHOU: a Diretoria recebeu % acesso(s) de associado, e não 0.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+savepoint caso_do_acesso;
+
+-- REQ-001: anonymous cannot read a member access, and the app roles cannot run the mark trigger function
+-- anônimo não lê
+do $$
+begin
+  if has_function_privilege('anon', 'sync_member_claim()', 'execute')
+     or has_function_privilege('authenticated', 'sync_member_claim()', 'execute') then
+    raise exception 'FALHOU: a função `sync_member_claim` está aberta.';
+  end if;
+  if not has_function_privilege('authenticated', 'my_member_access()', 'execute') then
+    raise exception 'FALHOU: `my_member_access` está fechada a quem entrou.';
+  end if;
+
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform count(*) from my_member_access();
+    raise exception 'FALHOU: anônimo executou `my_member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso;
+
+reset role;
+rollback to savepoint antes_do_acesso_do_associado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

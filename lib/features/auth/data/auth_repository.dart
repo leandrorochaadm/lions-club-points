@@ -49,6 +49,12 @@ class AuthRepository {
   /// cannot change `app_metadata`.
   static const String platformAdminClaim = 'platform_admin';
 
+  /// Key in the account's `app_metadata` that marks a member.
+  ///
+  /// Written only by the database (`0026`, from `member_access`); mirrored there
+  /// by `c_member_claim`.
+  static const String memberClaim = 'member';
+
   final SupabaseClient _client;
 
   /// Sessão em andamento, ou `null`.
@@ -117,6 +123,14 @@ class AuthRepository {
   /// extra request. It only picks the screen: every admin function is still
   /// guarded by `is_platform_admin()` in the database.
   bool get isPlatformAdmin => _client.auth.currentUser?.appMetadata[platformAdminClaim] == true;
+
+  // REQ-001
+  /// `true` when the account belongs to a member; `false` otherwise, including
+  /// when signed out.
+  ///
+  /// It only picks the screen: reading the data is still guarded by RLS and
+  /// `my_member_access()` in the database.
+  bool get isMember => _client.auth.currentUser?.appMetadata[memberClaim] == true;
 
   /// `true` depois que o dirigente confirmou o aviso do ranking.
   bool get sawOfficerNotice => _client.auth.currentUser?.userMetadata?[officerNoticeFlag] == true;

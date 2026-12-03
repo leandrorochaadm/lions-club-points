@@ -4,7 +4,7 @@ import 'package:lions_club_points/features/member_access/domain/entities/member_
 
 part 'member_access_model.g.dart';
 
-/// A `member_access` row. The account id is never read.
+/// A `member_access` row, or a `my_member_access()` row. The account id is never read.
 @JsonSerializable(createToJson: false)
 class MemberAccessModel extends Equatable {
   const MemberAccessModel({
@@ -13,6 +13,9 @@ class MemberAccessModel extends Equatable {
     required this.memberId,
     required this.whatsApp,
     required this.createdAt,
+    this.clubName,
+    this.clubSlug,
+    this.memberName,
   });
 
   factory MemberAccessModel.fromJson(Map<String, dynamic> json) => _$MemberAccessModelFromJson(json);
@@ -31,9 +34,26 @@ class MemberAccessModel extends Equatable {
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
 
-  @override
-  List<Object?> get props => [id, clubId, memberId, whatsApp, createdAt];
+  @JsonKey(name: 'club_name')
+  final String? clubName;
 
-  MemberAccess toEntity() =>
-      MemberAccess(id: id, clubId: clubId, memberId: memberId, whatsApp: whatsApp, createdAt: createdAt);
+  @JsonKey(name: 'club_slug')
+  final String? clubSlug;
+
+  @JsonKey(name: 'member_name')
+  final String? memberName;
+
+  @override
+  List<Object?> get props => [id, clubId, memberId, whatsApp, createdAt, clubName, clubSlug, memberName];
+
+  MemberAccess toEntity() => MemberAccess(
+    id: id,
+    clubId: clubId,
+    memberId: memberId,
+    whatsApp: whatsApp,
+    createdAt: createdAt,
+    clubName: clubName,
+    clubSlug: clubSlug,
+    memberName: memberName,
+  );
 }

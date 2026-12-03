@@ -11,5 +11,8 @@ abstract class MemberAccess with _$MemberAccess {
     required String memberId,
     required String whatsApp,
     required DateTime createdAt,
+    String? clubName,
+    String? clubSlug,
+    String? memberName,
   }) = _MemberAccess;
 }

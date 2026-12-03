@@ -12,4 +12,7 @@ MemberAccessModel _$MemberAccessModelFromJson(Map<String, dynamic> json) => Memb
   memberId: json['member_id'] as String,
   whatsApp: json['whatsapp'] as String,
   createdAt: DateTime.parse(json['created_at'] as String),
+  clubName: json['club_name'] as String?,
+  clubSlug: json['club_slug'] as String?,
+  memberName: json['member_name'] as String?,
 );
