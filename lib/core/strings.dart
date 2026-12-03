@@ -262,6 +262,8 @@ abstract final class S {
   static const String yourClub = 'Seu clube';
   static const String chooseClub = 'Escolha o seu clube.';
   static const String noClubInCity = 'Ainda não há clube desta cidade no aplicativo.';
+  static const String memberPasswordTooShort = 'A senha precisa ter pelo menos 8 caracteres.';
+  static const String memberPasswordsDoNotMatch = 'As senhas não são iguais.';
 
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';

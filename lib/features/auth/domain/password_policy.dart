@@ -23,6 +23,17 @@ abstract final class PasswordPolicy {
   /// Mínimo aceito pelo provedor de autenticação, e o piso do que faz sentido.
   static const int minLength = 6;
 
+  /// Minimum length of the member access password.
+  // REQ-010. Duplicated on purpose in `c_min_password_length`, in
+  // `submit_membership_request` (SQL).
+  static const int memberMinLength = 8;
+
+  // REQ-010: counts characters, as `char_length` does in the database.
+  static bool isLongEnough(String password) => password.runes.length >= memberMinLength;
+
+  // REQ-010: exact comparison, no trimming.
+  static bool confirms(String password, String confirmation) => password == confirmation;
+
   /// Devolve a mensagem do problema, ou `null` quando a senha serve.
   ///
   /// [login] é o WhatsApp com que a pessoa entra — é contra ele que a senha é

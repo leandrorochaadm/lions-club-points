@@ -513,6 +513,10 @@ begin
        -- up has not signed in yet. It returns only `id` and `name`, one city at
        -- a time, and requires the city IBGE code.
        'clubs_in_city',
+       -- Membership request (0022): `anon` needs it because whoever asks to
+       -- sign up has not signed in yet. It only writes one `pending` request,
+       -- returns only the outcome and reads nothing back.
+       'submit_membership_request',
        -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
        -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
        -- código por vez, nunca lista, e o código tem seis caracteres num
@@ -2551,6 +2555,255 @@ $$;
 
 reset role;
 rollback to savepoint antes_da_cidade_do_clube;
+
+-- ============================================================================
+-- Membership request (0022)
+--
+-- Whoever asks to sign up has not signed in: the function is open to `anon`, and
+-- the table is closed to everybody. Rows are counted as the owner, because no
+-- app role can read them; each block switches to `anon` only for the call.
+-- ============================================================================
+
+savepoint antes_do_pedido_de_cadastro;
+
+-- REQ-010: "João Silva", (69) 99999-0001, password "abcdefgh" with 8 characters: 1 request sent
+-- envio válido cria 1 pedido pendente
+do $$
+declare
+  v_club_a  uuid := current_setting('test.club_a')::uuid;
+  v_before  int;
+  v_outcome text;
+  n         int;
+begin
+  select count(*) into v_before from membership_request;
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'João Silva', '69999990001', 'abcdefgh');
+  reset role;
+
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o envio válido devolveu %, e não submitted.', v_outcome;
+  end if;
+
+  select count(*) into n from membership_request;
+  if n <> v_before + 1 then
+    raise exception 'FALHOU: o envio válido criou % pedidos, e não 1.', n - v_before;
+  end if;
+
+  select count(*) into n
+    from membership_request
+   where club_id = v_club_a
+     and full_name = 'João Silva'
+     and whatsapp = '69999990001'
+     and status = 'pending'
+     and decided_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o pedido não ficou pendente no clube escolhido.';
+  end if;
+end;
+$$;
+
+-- REQ-010: password "abcdefghi" with 9 characters and password "12345678", only digits: 1 request sent each
+-- senha de 9 e só números aceitas
+do $$
+declare
+  v_club_a   uuid := current_setting('test.club_a')::uuid;
+  v_password text;
+  v_before   int;
+  v_outcome  text;
+  n          int;
+begin
+  foreach v_password in array array['abcdefghi', '12345678'] loop
+    select count(*) into v_before from membership_request;
+
+    set local role anon;
+    v_outcome := submit_membership_request(v_club_a, 'João Silva', '69999990001', v_password);
+    reset role;
+
+    if v_outcome is distinct from 'submitted' then
+      raise exception 'FALHOU: a senha % devolveu %, e não submitted.', v_password, v_outcome;
+    end if;
+
+    select count(*) into n from membership_request;
+    if n <> v_before + 1 then
+      raise exception 'FALHOU: a senha % criou % pedidos, e não 1.', v_password, n - v_before;
+    end if;
+  end loop;
+end;
+$$;
+
+-- REQ-010: "João Silva", (69) 99999-0001, password "abcdefg" with 7 characters: 0 requests
+-- senha de 7 recusada
+do $$
+declare
+  v_before int;
+  n        int;
+begin
+  select count(*) into v_before from membership_request;
+
+  begin
+    set local role anon;
+    perform submit_membership_request(current_setting('test.club_a')::uuid, 'João Silva', '69999990001', 'abcdefg');
+    raise exception 'FALHOU: o banco aceitou uma senha com 7 caracteres.';
+  exception when check_violation then null;
+  end;
+  reset role;
+
+  select count(*) into n from membership_request;
+  if n <> v_before then
+    raise exception 'FALHOU: a senha curta deixou pedido gravado.';
+  end if;
+end;
+$$;
+
+-- REQ-010: name "João" without a surname: 0 requests
+-- nome sem sobrenome recusado
+do $$
+declare
+  v_before int;
+  n        int;
+begin
+  select count(*) into v_before from membership_request;
+
+  begin
+    set local role anon;
+    perform submit_membership_request(current_setting('test.club_a')::uuid, 'João', '69999990001', 'abcdefgh');
+    raise exception 'FALHOU: o banco aceitou um nome sem sobrenome.';
+  exception when check_violation then null;
+  end;
+  reset role;
+
+  select count(*) into n from membership_request;
+  if n <> v_before then
+    raise exception 'FALHOU: o nome sem sobrenome deixou pedido gravado.';
+  end if;
+end;
+$$;
+
+-- REQ-010: the password is never stored as text, only as a hash
+-- senha guardada só como hash
+do $$
+declare n int;
+begin
+  select count(*) into n from membership_request;
+  if n = 0 then
+    raise exception 'FALHOU: não há pedido para conferir o hash da senha.';
+  end if;
+
+  select count(*) into n
+    from membership_request
+   where full_name = 'João Silva'
+     and password_hash <> 'abcdefgh'
+     and password_hash = extensions.crypt('abcdefgh', password_hash);
+  if n <> 1 then
+    raise exception 'FALHOU: a senha não foi guardada só como hash.';
+  end if;
+
+  select count(*) into n
+    from membership_request
+   where password_hash in ('abcdefgh', 'abcdefghi', '12345678');
+  if n <> 0 then
+    raise exception 'FALHOU: há senha gravada em texto.';
+  end if;
+end;
+$$;
+
+-- REQ-010: a request for a Club that does not exist: 0 requests
+-- clube inexistente recusado
+do $$
+declare
+  v_before int;
+  n        int;
+begin
+  select count(*) into v_before from membership_request;
+
+  begin
+    set local role anon;
+    perform submit_membership_request(gen_random_uuid(), 'João Silva', '69999990001', 'abcdefgh');
+    raise exception 'FALHOU: o banco aceitou um pedido para um clube que não existe.';
+  exception when foreign_key_violation then null;
+  end;
+  reset role;
+
+  select count(*) into n from membership_request;
+  if n <> v_before then
+    raise exception 'FALHOU: o clube inexistente deixou pedido gravado.';
+  end if;
+end;
+$$;
+
+set local role anon;
+
+-- REQ-010: without signing in nobody reads or writes the membership requests directly
+-- anônimo não toca a tabela
+do $$
+begin
+  begin
+    perform 1 from membership_request;
+    raise exception 'FALHOU: o anônimo leu a tabela de pedidos.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    insert into membership_request (club_id, full_name, whatsapp, password_hash)
+    values (current_setting('test.club_a')::uuid, 'Ana Costa', '69999990005', 'x');
+    raise exception 'FALHOU: o anônimo inseriu direto na tabela de pedidos.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    update membership_request set full_name = 'Ana Costa';
+    raise exception 'FALHOU: o anônimo alterou a tabela de pedidos.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    delete from membership_request;
+    raise exception 'FALHOU: o anônimo apagou da tabela de pedidos.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.user_a'))::text,
+  true
+);
+set local role authenticated;
+
+-- REQ-010: even the president of the chosen Club does not read the table directly
+-- logado não lê a tabela direto
+do $$
+begin
+  begin
+    perform 1 from membership_request;
+    raise exception 'FALHOU: o presidente leu a tabela de pedidos direto.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- REQ-010: whoever asks to sign up, signed in or not, can send the request
+-- função aberta a anônimo e logado
+do $$
+begin
+  if not has_function_privilege('anon', 'submit_membership_request(uuid, text, text, text)', 'execute') then
+    raise exception 'FALHOU: quem não entrou não pode enviar o pedido de cadastro.';
+  end if;
+
+  if not has_function_privilege('authenticated', 'submit_membership_request(uuid, text, text, text)', 'execute') then
+    raise exception 'FALHOU: quem entrou não pode enviar o pedido de cadastro.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_do_pedido_de_cadastro;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
