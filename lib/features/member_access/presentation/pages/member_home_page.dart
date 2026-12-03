@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/ui/app_scaffold.dart';
+import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/sign_out.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/widgets/statement_view.dart';
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+
+/// Home screen of the signed-in member: their own statement of the current year.
+// REQ-001
+class MemberHomePage extends ConsumerWidget {
+  const MemberHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(myMemberAccessProvider);
+
+    return AppScaffold(
+      key: MemberHomeKeys.page,
+      title: access.value?.clubName ?? '',
+      showBack: false,
+      actions: const [SignOutButton()],
+      body: AsyncView(
+        value: access,
+        onRetry: () => ref.invalidate(myMemberAccessProvider),
+        data: (access) {
+          final slug = access?.clubSlug;
+          if (access == null || slug == null) {
+            return const EmptyView(
+              key: MemberHomeKeys.noAccess,
+              icon: Icons.person_off_outlined,
+              title: S.memberHomeNoAccessTitle,
+              hint: S.memberHomeNoAccessHint,
+            );
+          }
+          return _MemberStatement(slug: slug, memberId: access.memberId);
+        },
+      ),
+    );
+  }
+}
+
+class _MemberStatement extends ConsumerWidget {
+  const _MemberStatement({required this.slug, required this.memberId});
+
+  final String slug;
+  final String memberId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = publicMemberStatementProvider(slug, LionsYear.fromDate(ref.watch(nowProvider)), memberId);
+
+    return AsyncView(
+      value: ref.watch(provider),
+      onRetry: () => ref.invalidate(provider),
+      data: (statement) => StaggeredEntrance(index: 0, enabled: true, child: StatementView(statement: statement)),
+    );
+  }
+}

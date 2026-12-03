@@ -253,6 +253,10 @@ abstract final class S {
 
   static const String invalidState = 'UF inválida.';
 
+  // ── Tela — Início do associado ───────────────────────────────────────────
+  static const String memberHomeNoAccessTitle = 'Acesso não encontrado';
+  static const String memberHomeNoAccessHint = 'Fale com a diretoria do seu clube.';
+
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';
   static const String membershipRequestSent = 'Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar.';

@@ -20,6 +20,7 @@ export 'keys/admin_keys.dart';
 export 'keys/auth_keys.dart';
 export 'keys/club_keys.dart';
 export 'keys/core_keys.dart';
+export 'keys/member_access_keys.dart';
 export 'keys/member_keys.dart';
 export 'keys/membership_request_keys.dart';
 export 'keys/pending_approvals_keys.dart';

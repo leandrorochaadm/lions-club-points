@@ -111,6 +111,11 @@ void main() {
       expect(Routes.parentOf(Routes.admin), isNull);
     });
 
+    // REQ-001: the member home is a root screen, with no back arrow
+    test('a tela inicial do associado é fim de linha', () {
+      expect(Routes.parentOf(Routes.memberHome), isNull);
+    });
+
     test('segmento intermediário que não é tela é pulado', () {
       // `/clube/participacoes/a1` não existe: voltar de "editar" vai para a lista.
       expect(

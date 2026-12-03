@@ -21,10 +21,18 @@ String? redirectFor({
   required bool signedIn,
   required bool mustChangePassword,
   bool isPlatformAdmin = false,
+  bool isMember = false,
 }) {
   // The platform admin has no club of their own: `/clube` would show the "no
   // club" screen, and the admin area is not linked from anywhere.
-  final landing = isPlatformAdmin ? Routes.admin : Routes.club;
+  // REQ-001: each account lands on its own first screen. The platform admin flag
+  // wins over the member one.
+  final actsAsMember = isMember && !isPlatformAdmin;
+  final landing = isPlatformAdmin
+      ? Routes.admin
+      : actsAsMember
+      ? Routes.memberHome
+      : Routes.club;
 
   final path = requested.path;
 
@@ -67,6 +75,13 @@ String? redirectFor({
     return signedIn ? landing : Routes.home;
   }
 
+  // REQ-001: the board and admin areas are closed to the member, and the member
+  // home is closed to everyone else.
+  if (signedIn && actsAsMember && (_isUnder(path, Routes.club) || _isUnder(path, Routes.admin))) {
+    return Routes.memberHome;
+  }
+  if (signedIn && !actsAsMember && path == Routes.memberHome) return landing;
+
   // Who is signed in does not stay on the sign-in screen: they go straight to
   // their first screen — the club ranking, or the admin area for the platform
   // admin — never to an in-between welcome screen.
@@ -77,3 +92,5 @@ String? redirectFor({
 
   return null;
 }
+
+bool _isUnder(String path, String area) => path == area || path.startsWith('$area/');

@@ -45,6 +45,9 @@ abstract final class Routes {
   /// alcançada antes de qualquer dado do clube ser carregado.
   static const String newPassword = '/nova-senha';
 
+  /// Home screen of the signed-in member. A root: there is nowhere to go back to.
+  static const String memberHome = '/associado';
+
   static const String club = '/clube';
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
@@ -136,6 +139,7 @@ abstract final class Routes {
     '/',
     club,
     admin,
+    memberHome,
     newPassword,
     invite,
     membershipRequest,

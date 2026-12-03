@@ -78,6 +78,9 @@ class _FakeAuth implements AuthRepository {
   @override
   bool get isPlatformAdmin => isAdmin;
 
+  @override
+  bool get isMember => false;
+
   /// Abre a sessão e avisa, como o `signUp` do Supabase faz.
   void entrar() {
     _session = _sessao();

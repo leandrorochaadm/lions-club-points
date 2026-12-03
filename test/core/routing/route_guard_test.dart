@@ -243,4 +243,77 @@ void main() {
       expect(go(Routes.admin, signedIn: true, isPlatformAdmin: true), isNull);
     });
   });
+
+  group('member', () {
+    String? asMember(String uri, {bool signedIn = true, bool isPlatformAdmin = false}) => redirectFor(
+      requested: Uri.parse(uri),
+      signedIn: signedIn,
+      mustChangePassword: false,
+      isPlatformAdmin: isPlatformAdmin,
+      isMember: true,
+    );
+
+    String saved(String destination) => '${Routes.home}?destino=${Uri.encodeComponent(destination)}';
+
+    // REQ-001: João, an approved member, signs in with (69) 99999-0001 and the right password and lands on the member home
+    test('member lands on the member home after sign-in', () {
+      expect(asMember(Routes.home), Routes.memberHome);
+    });
+
+    // REQ-001: the president signs in with (69) 99999-0002 and lands on today's home screen
+    test('officer still lands on the club', () {
+      expect(go(Routes.home, signedIn: true), Routes.club);
+    });
+
+    // REQ-001: a member who arrived through a saved address goes back to it
+    test('a saved destination still wins for a member', () {
+      expect(asMember(saved('/c/ji-parana/2026-2027')), '/c/ji-parana/2026-2027');
+    });
+
+    // REQ-001: a saved destination forbidden to the member ends on the member home, without a loop
+    test('a club destination sends the member home without loop', () {
+      final first = asMember(saved('/clube/acessos'));
+      expect(first, '/clube/acessos');
+      expect(asMember(first!), Routes.memberHome);
+      expect(asMember(Routes.memberHome), isNull);
+    });
+
+    // REQ-001: a member cannot open the board or the platform admin areas
+    test('member cannot open club or admin areas', () {
+      for (final uri in [Routes.club, '/clube/acessos', Routes.admin, '/admin/clube/c1']) {
+        expect(asMember(uri), Routes.memberHome, reason: uri);
+      }
+    });
+
+    // REQ-001: a member opens their own home screen
+    test('member home does not redirect again', () {
+      expect(asMember(Routes.memberHome), isNull);
+    });
+
+    // REQ-001: a board officer asking for the member home goes to the club
+    test('officer opening member home goes to the club', () {
+      expect(go(Routes.memberHome, signedIn: true), Routes.club);
+    });
+
+    // REQ-001: without a session the member home asks for sign-in
+    test('member home needs a session', () {
+      expect(go(Routes.memberHome), '/?destino=%2Fassociado');
+    });
+
+    // REQ-001: an account with both flags is treated as platform admin
+    test('platform admin wins over the member flag', () {
+      expect(asMember(Routes.home, isPlatformAdmin: true), Routes.admin);
+      expect(asMember(Routes.admin, isPlatformAdmin: true), isNull);
+    });
+
+    // REQ-001: a member with the password already changed leaves the new password screen for the member home
+    test('member leaving new password goes home', () {
+      expect(asMember(Routes.newPassword), Routes.memberHome);
+    });
+
+    // REQ-001: a signed-in member still opens the public ranking link
+    test('member still opens the public ranking', () {
+      expect(asMember('/c/ji-parana/2026-2027'), isNull);
+    });
+  });
 }
