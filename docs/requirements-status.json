@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "requirements": {
+    "REQ-101": {
+      "module": "zip_code_api",
+      "steps": [
+        {
+          "step": "zip_code_api/01",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "club_lookup",
+        "reason": "tela Criar cadastro com o campo de CEP que mostra o aviso de CEP não encontrado quando o CEP não tem 8 dígitos (a consulta e a falha `ZipCodeNotFound` ficam no passo 01)",
+        "folder": "zip_code_api"
+      }
+    },
+    "REQ-102": {
+      "module": "zip_code_api",
+      "steps": [
+        {
+          "step": "zip_code_api/02",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "club_lookup",
+        "reason": "tela Criar cadastro com o aviso de CEP não encontrado (REQ-007) e as 2 listas de Estado e Cidade para escolher (a falha `ZipCodeNotFound` fica no passo 02)",
+        "folder": "zip_code_api"
+      }
+    }
+  }
+}
