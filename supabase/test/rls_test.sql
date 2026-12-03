@@ -2987,6 +2987,657 @@ $$;
 reset role;
 rollback to savepoint antes_do_nome_repetido;
 
+-- ============================================================================
+-- Membership decision (0024)
+-- ============================================================================
+
+savepoint antes_da_decisao_do_pedido;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Group 7 revoked the president of club B for good; this group needs that board back.
+insert into club_access (club_id, role, member_id, auth_user_id)
+values (
+  current_setting('test.club_b')::uuid,
+  'president',
+  current_setting('test.revoked_member')::uuid,
+  current_setting('test.user_b')::uuid
+);
+
+-- Only the requests below exist inside this group.
+delete from membership_request;
+
+do $$
+declare
+  v_a    uuid := current_setting('test.club_a')::uuid;
+  v_b    uuid := current_setting('test.club_b')::uuid;
+  v_hash text := extensions.crypt('abcdefgh', extensions.gen_salt('bf'));
+  v_id   uuid;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, created_at)
+  values (v_a, 'Carlos Pereira', '69999990004', v_hash, now() - interval '3 hours')
+  returning id into v_id;
+  perform set_config('test.req_carlos', v_id::text, true);
+
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, created_at)
+  values (v_a, 'João Silva', '69999990001', v_hash, now() - interval '2 hours')
+  returning id into v_id;
+  perform set_config('test.req_joao', v_id::text, true);
+
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, created_at)
+  values (v_a, 'Rita Alves Lima', '69999990006', v_hash, now() - interval '1 hour')
+  returning id into v_id;
+  perform set_config('test.req_rita', v_id::text, true);
+
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, created_at)
+  values (v_b, 'Bruno Melo', '69999990007', v_hash, now())
+  returning id into v_id;
+  perform set_config('test.req_bruno', v_id::text, true);
+end;
+$$;
+
+-- Opens the session of one app role; `reset role` goes back to the owner.
+create function test_decision_session(p_user text) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user)::text, true);
+end;
+$$;
+
+-- Everything an approval creates, counted as the owner.
+create function test_decision_totals() returns text
+language sql as $$
+  select format('member=%s users=%s identities=%s access=%s',
+    (select count(*) from member), (select count(*) from auth.users),
+    (select count(*) from auth.identities), (select count(*) from member_access));
+$$;
+
+-- An approval refused with `p_state` creates nothing and keeps the request waiting.
+create function test_refused_approval(p_case text, p_user text, p_request uuid, p_state text) returns void
+language plpgsql as $$
+declare
+  v_before text := test_decision_totals();
+  v_status text;
+begin
+  perform test_decision_session(p_user);
+  begin
+    set local role authenticated;
+    perform approve_membership_request(p_request);
+    raise exception 'FALHOU: % aprovou o pedido.', p_case;
+  exception
+    when others then
+      if sqlstate <> p_state then raise; end if;
+  end;
+  reset role;
+
+  if test_decision_totals() <> v_before then
+    raise exception 'FALHOU: % criou registros: % -> %.', p_case, v_before, test_decision_totals();
+  end if;
+  select status::text into v_status from membership_request where id = p_request;
+  if v_status <> 'pending' then
+    raise exception 'FALHOU: % deixou o pedido %.', p_case, v_status;
+  end if;
+end;
+$$;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: request of "Carlos Pereira", (69) 99999-0004: the board sees 1 request with name, Club and WhatsApp
+-- Diretoria vê o pedido com nome, clube e WhatsApp
+do $$
+declare
+  n int;
+  r record;
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  select count(*) into n from club_membership_requests() where full_name = 'Carlos Pereira';
+  if n <> 1 then
+    raise exception 'FALHOU: a Diretoria vê % pedidos de Carlos.', n;
+  end if;
+
+  select * into r from club_membership_requests() where full_name = 'Carlos Pereira';
+  reset role;
+
+  if r.id <> current_setting('test.req_carlos')::uuid
+     or r.club_id <> current_setting('test.club_a')::uuid
+     or r.whatsapp <> '69999990004'
+     or r.club_name is distinct from (select name from club where id = current_setting('test.club_a')::uuid)
+     or r.status::text <> 'pending'
+     or r.decided_at is not null then
+    raise exception 'FALHOU: linha errada na lista: %.', r;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: Carlos chose the wrong club and the board rejects: request rejected, 0 members created
+-- recusa não cria associado
+do $$
+declare
+  v_before text;
+  v_outcome text;
+begin
+  v_before := test_decision_totals();
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  v_outcome := reject_membership_request(current_setting('test.req_carlos')::uuid);
+  reset role;
+
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a recusa devolveu %.', v_outcome;
+  end if;
+  if test_decision_totals() <> v_before then
+    raise exception 'FALHOU: a recusa criou registros: % -> %.', v_before, test_decision_totals();
+  end if;
+  if not exists (select 1 from membership_request
+                  where id = current_setting('test.req_carlos')::uuid and status = 'rejected' and decided_at is not null) then
+    raise exception 'FALHOU: o pedido não ficou recusado com data.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: the board approves the request of "João Silva": 1 member created
+-- aprovar cria o associado, a conta e o acesso
+do $$
+declare
+  v_members int;
+  v_users int;
+  v_identities int;
+  v_accesses int;
+  v_member uuid;
+  v_outcome text;
+  u record;
+begin
+  select count(*) into v_members from member;
+  select count(*) into v_users from auth.users;
+  select count(*) into v_identities from auth.identities;
+  select count(*) into v_accesses from member_access;
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  v_outcome := approve_membership_request(current_setting('test.req_joao')::uuid);
+  reset role;
+
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a aprovação devolveu %.', v_outcome;
+  end if;
+
+  if (select count(*) from member) <> v_members + 1
+     or (select count(*) from auth.users) <> v_users + 1
+     or (select count(*) from auth.identities) <> v_identities + 1
+     or (select count(*) from member_access) <> v_accesses + 1 then
+    raise exception 'FALHOU: a aprovação não criou exatamente um de cada: %.', test_decision_totals();
+  end if;
+
+  select id into v_member from member
+   where club_id = current_setting('test.club_a')::uuid
+     and first_name = 'João' and last_name = 'Silva' and active;
+  if v_member is null then
+    raise exception 'FALHOU: o associado João Silva não nasceu ativo no clube A.';
+  end if;
+
+  select * into u from auth.users where email = '69999990001@clube.invalid';
+  if u.id is null then
+    raise exception 'FALHOU: a conta de entrada não foi criada.';
+  end if;
+  if u.encrypted_password is distinct from
+       (select password_hash from membership_request where id = current_setting('test.req_joao')::uuid)
+     or extensions.crypt('abcdefgh', u.encrypted_password) is distinct from u.encrypted_password then
+    raise exception 'FALHOU: a conta não entra com a senha do pedido.';
+  end if;
+  if coalesce(u.raw_user_meta_data, '{}'::jsonb) ? 'senha_inicial' then
+    raise exception 'FALHOU: a conta nasceu marcada com senha inicial.';
+  end if;
+  if (select count(*) from auth.identities where user_id = u.id) <> 1 then
+    raise exception 'FALHOU: a conta nasceu sem identidade.';
+  end if;
+
+  if not exists (select 1 from member_access
+                  where club_id = current_setting('test.club_a')::uuid and member_id = v_member
+                    and auth_user_id = u.id and whatsapp = '69999990001') then
+    raise exception 'FALHOU: o acesso do associado está errado.';
+  end if;
+  if not exists (select 1 from membership_request
+                  where id = current_setting('test.req_joao')::uuid and status = 'approved' and decided_at is not null) then
+    raise exception 'FALHOU: o pedido não ficou aprovado com data.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: a name with more than two words, "Rita Alves Lima", is split on the first space
+-- sobrenome com duas palavras
+do $$
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_rita')::uuid);
+  reset role;
+
+  if not exists (select 1 from member
+                  where club_id = current_setting('test.club_a')::uuid
+                    and first_name = 'Rita' and last_name = 'Alves Lima') then
+    raise exception 'FALHOU: o nome com três palavras foi dividido errado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: after every request of the Club is decided, the board list has 0 rows
+-- lista só os aguardando
+do $$
+declare
+  n int;
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  select count(*) into n from club_membership_requests();
+  if n <> 3 then
+    raise exception 'FALHOU: a lista começou com % pedidos, e não 3.', n;
+  end if;
+
+  perform approve_membership_request(current_setting('test.req_joao')::uuid);
+  perform approve_membership_request(current_setting('test.req_rita')::uuid);
+  perform reject_membership_request(current_setting('test.req_carlos')::uuid);
+
+  select count(*) into n from club_membership_requests();
+  if n <> 0 then
+    raise exception 'FALHOU: a lista ainda tem % pedidos decididos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: pending requests come from the oldest to the newest
+-- mais antigo primeiro
+do $$
+declare
+  v_names text[];
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  select array_agg(t.full_name order by t.position) into v_names
+    from club_membership_requests() with ordinality
+      as t(id, club_id, club_name, full_name, whatsapp, status, created_at, decided_at, position);
+
+  if v_names is distinct from array['Carlos Pereira', 'João Silva', 'Rita Alves Lima'] then
+    raise exception 'FALHOU: ordem da lista: %.', v_names;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: approving the same request twice creates nothing the second time
+-- aprovar duas vezes
+do $$
+declare
+  v_before text;
+  v_outcome text;
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_joao')::uuid);
+  reset role;
+  v_before := test_decision_totals();
+
+  set local role authenticated;
+  v_outcome := approve_membership_request(current_setting('test.req_joao')::uuid);
+  reset role;
+
+  if v_outcome is distinct from 'already_decided' then
+    raise exception 'FALHOU: a segunda aprovação devolveu %.', v_outcome;
+  end if;
+  if test_decision_totals() <> v_before then
+    raise exception 'FALHOU: a segunda aprovação criou registros: % -> %.', v_before, test_decision_totals();
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: rejecting an approved request answers already_decided and keeps it approved
+-- recusar pedido já decidido
+do $$
+declare
+  v_outcome text;
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_joao')::uuid);
+  v_outcome := reject_membership_request(current_setting('test.req_joao')::uuid);
+  reset role;
+
+  if v_outcome is distinct from 'already_decided' then
+    raise exception 'FALHOU: recusar pedido aprovado devolveu %.', v_outcome;
+  end if;
+  if (select status::text from membership_request where id = current_setting('test.req_joao')::uuid) <> 'approved' then
+    raise exception 'FALHOU: o pedido aprovado mudou de situação.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: the board of Club B neither lists nor decides a request of Club A
+-- Clube B não lista nem decide pedido do A
+do $$
+declare
+  v_names text[];
+begin
+  perform test_decision_session(current_setting('test.user_b'));
+  set local role authenticated;
+  select array_agg(full_name) into v_names from club_membership_requests();
+  reset role;
+  if v_names is distinct from array['Bruno Melo'] then
+    raise exception 'FALHOU: a Diretoria B vê %.', v_names;
+  end if;
+
+  perform test_refused_approval('a Diretoria B', current_setting('test.user_b'), current_setting('test.req_carlos')::uuid, '42501');
+
+  perform test_decision_session(current_setting('test.user_b'));
+  begin
+    set local role authenticated;
+    perform reject_membership_request(current_setting('test.req_carlos')::uuid);
+    raise exception 'FALHOU: a Diretoria B recusou o pedido do clube A.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  if (select status::text from membership_request where id = current_setting('test.req_carlos')::uuid) <> 'pending' then
+    raise exception 'FALHOU: o pedido do clube A mudou de situação.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: the platform administrator without club access sees nothing and decides nothing
+-- administrador não decide pedido
+do $$
+declare
+  n int;
+begin
+  perform test_decision_session(current_setting('test.admin'));
+  set local role authenticated;
+  select count(*) into n from club_membership_requests();
+  reset role;
+  if n <> 0 then
+    raise exception 'FALHOU: o administrador vê % pedidos.', n;
+  end if;
+
+  perform test_refused_approval('o administrador', current_setting('test.admin'), current_setting('test.req_carlos')::uuid, '42501');
+
+  perform test_decision_session(current_setting('test.admin'));
+  begin
+    set local role authenticated;
+    perform reject_membership_request(current_setting('test.req_carlos')::uuid);
+    raise exception 'FALHOU: o administrador recusou o pedido do clube A.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  if (select status::text from membership_request where id = current_setting('test.req_carlos')::uuid) <> 'pending' then
+    raise exception 'FALHOU: o pedido do clube A mudou de situação.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: anonymous can neither run the decision functions nor read member_access
+-- anônimo nada
+do $$
+declare
+  f text;
+begin
+  foreach f in array array[
+    'club_membership_requests()', 'approve_membership_request(uuid)',
+    'reject_membership_request(uuid)', 'create_member_login(text, text)'
+  ] loop
+    if has_function_privilege('anon', f, 'execute') then
+      raise exception 'FALHOU: `%` está aberta a anônimo.', f;
+    end if;
+    if f <> 'create_member_login(text, text)' and not has_function_privilege('authenticated', f, 'execute') then
+      raise exception 'FALHOU: `%` está fechada a quem entrou.', f;
+    end if;
+  end loop;
+
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform count(*) from member_access;
+    raise exception 'FALHOU: anônimo leu `member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: create_member_login is closed to authenticated users
+-- criar conta fechado
+do $$
+begin
+  if has_function_privilege('authenticated', 'create_member_login(text, text)', 'execute') then
+    raise exception 'FALHOU: `create_member_login` está aberta a quem entrou.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: member_access is read by the Club board and by its owner only
+-- acesso lido pela Diretoria e pelo dono
+do $$
+declare
+  n int;
+  v_joao uuid;
+  v_whatsapp text;
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_joao')::uuid);
+  reset role;
+
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  select count(*) into n from member_access;
+  reset role;
+  if n <> 1 then
+    raise exception 'FALHOU: a Diretoria A lê % acesso(s), e não 1.', n;
+  end if;
+
+  perform test_decision_session(current_setting('test.user_b'));
+  set local role authenticated;
+  select count(*) into n from member_access;
+  reset role;
+  if n <> 0 then
+    raise exception 'FALHOU: a Diretoria B lê % acesso(s), e não 0.', n;
+  end if;
+
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_rita')::uuid);
+  reset role;
+  select auth_user_id into v_joao from member_access where whatsapp = '69999990001';
+
+  perform test_decision_session(v_joao::text);
+  set local role authenticated;
+  select count(*), min(whatsapp) into n, v_whatsapp from member_access;
+  reset role;
+  if n <> 1 or v_whatsapp <> '69999990001' then
+    raise exception 'FALHOU: o associado lê % acesso(s), e não só o próprio.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: nobody writes member_access directly
+-- ninguém escreve o acesso direto
+do $$
+begin
+  perform test_decision_session(current_setting('test.user_a'));
+  set local role authenticated;
+  perform approve_membership_request(current_setting('test.req_joao')::uuid);
+
+  begin
+    insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+    select club_id, member_id, auth_user_id, whatsapp from member_access;
+    raise exception 'FALHOU: a Diretoria fez insert direto em `member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  begin
+    update member_access set whatsapp = '69988880001';
+    raise exception 'FALHOU: a Diretoria fez update do whatsapp direto em `member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  begin
+    update member_access set club_id = current_setting('test.club_b')::uuid;
+    raise exception 'FALHOU: a Diretoria fez update do clube direto em `member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  begin
+    delete from member_access;
+    raise exception 'FALHOU: a Diretoria fez delete direto em `member_access`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: an access only points to a member of the same Club
+-- acesso só com associado do mesmo clube
+do $$
+declare
+  v_member uuid;
+  v_user uuid := gen_random_uuid();
+begin
+  select id into v_member from member
+   where club_id = current_setting('test.club_a')::uuid and first_name = 'Maria' and last_name = 'Silva';
+  insert into auth.users (id, email) values (v_user, 'acesso.cruzado@exemplo.test');
+
+  begin
+    insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+    values (current_setting('test.club_b')::uuid, v_member, v_user, '69999990008');
+    raise exception 'FALHOU: o acesso do clube B apontou para associado do clube A.';
+  exception
+    when foreign_key_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: a blocked Club approves nothing
+-- clube bloqueado não aprova
+do $$
+begin
+  update club set blocked_at = now() where id = current_setting('test.club_a')::uuid;
+  perform test_refused_approval('o clube bloqueado', current_setting('test.user_a'), current_setting('test.req_joao')::uuid, 'P0003');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: a WhatsApp that already has an account is not approved
+-- número com conta não aprova
+do $$
+begin
+  insert into auth.users (id, email) values (gen_random_uuid(), '69999990006@clube.invalid');
+  perform test_refused_approval('o número com conta', current_setting('test.user_a'), current_setting('test.req_rita')::uuid, 'P0005');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+savepoint caso_da_decisao;
+
+-- REQ-037: a member with the same exact name created after the request blocks the approval
+-- associado com o mesmo nome criado depois
+do $$
+begin
+  insert into member (club_id, first_name, last_name)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva');
+  perform test_refused_approval('o nome repetido', current_setting('test.user_a'), current_setting('test.req_joao')::uuid, '23505');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_decisao;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint antes_da_decisao_do_pedido;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

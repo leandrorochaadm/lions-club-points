@@ -95,6 +95,19 @@ create table if not exists auth.users (
   is_anonymous                boolean not null default false
 );
 
+-- Only the columns the schema writes, as in the hosted project.
+create table if not exists auth.identities (
+  id              uuid primary key default gen_random_uuid(),
+  provider_id     text not null,
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  identity_data   jsonb not null,
+  provider        text not null,
+  last_sign_in_at timestamptz,
+  created_at      timestamptz,
+  updated_at      timestamptz,
+  unique (provider_id, provider)
+);
+
 -- Identidade da sessão.
 --
 -- No Supabase, o PostgREST põe as reivindicações do JWT em
