@@ -76,7 +76,7 @@ Cenários:
 ## REQ-010 Dados do Pedido de cadastro [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar cadastro, R10 (H1).
-Implementado: não
+Implementado: sim (passo member_access/02, impressão 10cd42e007d4)
 
 O sistema deve pedir nome e sobrenome, WhatsApp com DDD, senha e a senha de novo. A senha precisa ter pelo menos 8
 caracteres, de qualquer tipo, sem outra exigência. Se a senha tiver menos de 8 caracteres, então o sistema deve

@@ -1,53 +1,180 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
+import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:lions_club_points/core/utils/validators.dart';
+import 'package:lions_club_points/features/auth/domain/password_policy.dart';
 import 'package:lions_club_points/features/club_lookup/domain/entities/city_club.dart';
 import 'package:lions_club_points/features/club_lookup/presentation/widgets/club_lookup_section.dart';
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
+import 'package:lions_club_points/features/membership_request/domain/entities/membership_request_error.dart';
+import 'package:lions_club_points/features/membership_request/presentation/membership_request_error_label.dart';
+import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, resetAutofillForm;
 
 /// "Criar cadastro" screen. Public: whoever opens it has no account yet.
-class MembershipRequestPage extends StatefulWidget {
+class MembershipRequestPage extends ConsumerStatefulWidget {
   const MembershipRequestPage({super.key});
 
   @override
-  State<MembershipRequestPage> createState() => _MembershipRequestPageState();
+  ConsumerState<MembershipRequestPage> createState() => _MembershipRequestPageState();
 }
 
-class _MembershipRequestPageState extends State<MembershipRequestPage> {
+class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
   final _formKey = GlobalKey<FormState>();
+  final _detailsFormKey = GlobalKey<FormState>();
+  final _fullName = TextEditingController();
+  final _whatsApp = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordConfirmation = TextEditingController();
 
   /// Chosen city, used by the next parts of the form.
   // ignore: unused_field
   City? _city;
 
   /// Chosen club, used to send the membership request.
-  // ignore: unused_field
   CityClub? _club;
+
+  AsyncValue<void> _submitting = const AsyncData(null);
+
+  @override
+  void dispose() {
+    _fullName.dispose();
+    _whatsApp.dispose();
+    _password.dispose();
+    _passwordConfirmation.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _submit() async {
+    // The keyboard action does not go through the lock of the `SubmitBar`.
+    if (_submitting.isLoading) return false;
+    // No short circuit: every warning shows at once.
+    final isClubFormValid = _formKey.currentState?.validate() ?? false;
+    final isDetailsFormValid = _detailsFormKey.currentState?.validate() ?? false;
+    final club = _club;
+    if (!isClubFormValid || !isDetailsFormValid || club == null) return false;
+    setState(() => _submitting = const AsyncLoading());
+
+    final state = await AsyncValue.guard(() async {
+      final error = await ref
+          .read(submitMembershipRequestProvider)(
+            clubId: club.id,
+            fullName: _fullName.text,
+            whatsApp: _whatsApp.text,
+            password: _password.text,
+            passwordConfirmation: _passwordConfirmation.text,
+          )
+          .unwrap();
+      // A request that was not sent must never look like a success.
+      if (error != null) throw ValidationFailure(error.label);
+    });
+
+    // Web: a failed submit leaves the browser's hidden autofill form behind,
+    // and Chrome keeps pushing the old password back into the field.
+    if (state.hasError) resetAutofillForm();
+    if (mounted) setState(() => _submitting = state);
+    return true;
+  }
+
+  // REQ-010
+  String? _validatePassword(String? value) =>
+      PasswordPolicy.isLongEnough(value ?? '') ? null : MembershipRequestError.passwordTooShort.label;
+
+  // REQ-010
+  String? _validatePasswordConfirmation(String? value) =>
+      PasswordPolicy.confirms(_password.text, value ?? '') ? null : MembershipRequestError.passwordMismatch.label;
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
       title: S.membershipRequestTitle,
+      bottomBar: SubmitBar(
+        key: MembershipRequestKeys.submitBar,
+        label: S.sendMembershipRequest,
+        state: _submitting,
+        onSubmit: _submit,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.screenPadding),
-        child: KeyedSubtree(
-          key: MembershipRequestKeys.form,
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClubLookupSection(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppTheme.space16,
+          children: [
+            KeyedSubtree(
+              key: MembershipRequestKeys.form,
+              child: Form(
+                key: _formKey,
+                child: ClubLookupSection(
                   onCityChanged: (city) => setState(() => _city = city),
                   onClubChanged: (club) => setState(() => _club = club),
                 ),
-              ],
+              ),
             ),
-          ),
+            KeyedSubtree(
+              key: MembershipRequestKeys.details,
+              child: AutofillGroup(
+                child: Form(key: _detailsFormKey, child: _buildDetails()),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDetails() {
+    final fields = <Widget>[
+      TextFormField(
+        key: MembershipRequestKeys.fullName,
+        controller: _fullName,
+        decoration: const InputDecoration(labelText: S.name, hintText: S.fullNameHint),
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+        validator: Validators.fullName,
+      ),
+      TextFormField(
+        key: MembershipRequestKeys.whatsApp,
+        controller: _whatsApp,
+        decoration: const InputDecoration(labelText: S.whatsApp, hintText: S.whatsAppHint),
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.next,
+        inputFormatters: [Masks.phone],
+        autofillHints: const [AutofillHints.username],
+        validator: Validators.whatsApp,
+      ),
+      AppPasswordField(
+        key: MembershipRequestKeys.password,
+        toggleKey: MembershipRequestKeys.togglePassword,
+        controller: _password,
+        labelText: S.password,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.newPassword],
+        validator: _validatePassword,
+      ),
+      AppPasswordField(
+        key: MembershipRequestKeys.passwordConfirmation,
+        toggleKey: MembershipRequestKeys.togglePasswordConfirmation,
+        controller: _passwordConfirmation,
+        labelText: S.confirmPassword,
+        autofillHints: const [AutofillHints.newPassword],
+        onSubmitted: (_) => _submit(),
+        validator: _validatePasswordConfirmation,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppTheme.space16,
+      children: [
+        for (final (index, field) in fields.indexed) StaggeredEntrance(index: index, enabled: true, child: field),
+      ],
     );
   }
 }

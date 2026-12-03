@@ -15,4 +15,12 @@ abstract final class MembershipRequestKeys {
   static const Key clubs = Key('membership-request-clubs');
   static const Key noClubInCity = Key('membership-request-no-club-in-city');
   static Key club(String id) => Key('membership-request-club-$id');
+  static const Key details = Key('membership-request-details');
+  static const Key fullName = Key('membership-request-full-name');
+  static const Key whatsApp = Key('membership-request-whatsapp');
+  static const Key password = Key('membership-request-password');
+  static const Key togglePassword = Key('membership-request-toggle-password');
+  static const Key passwordConfirmation = Key('membership-request-password-confirmation');
+  static const Key togglePasswordConfirmation = Key('membership-request-toggle-password-confirmation');
+  static const Key submitBar = Key('membership-request-submit-bar');
 }
