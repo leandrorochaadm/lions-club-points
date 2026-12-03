@@ -1,6 +1,76 @@
 {
   "version": 1,
   "requirements": {
+    "REQ-005": {
+      "module": "club_lookup",
+      "steps": [
+        {
+          "step": "club_lookup/01",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "member_access",
+        "reason": "envio do Pedido de cadastro (`MembershipRequest`, REQ-010/REQ-013) para o cenário \"pedido enviado depois de informar o CEP: 0 CEPs guardados\"",
+        "folder": "club_lookup"
+      }
+    },
+    "REQ-006": {
+      "module": "club_lookup",
+      "steps": [
+        {
+          "step": "club_lookup/02",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "member_access",
+        "reason": "botão \"Enviar cadastro\" e o Pedido de cadastro, para o cenário \"envia sem escolher a Cidade: 0 pedidos\"",
+        "folder": "club_lookup"
+      }
+    },
+    "REQ-007": {
+      "module": "club_lookup",
+      "steps": [
+        {
+          "step": "club_lookup/03",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "zip_code_api",
+        "reason": "as 2 listas de Estado e Cidade do IBGE (REQ-103/REQ-104, rascunho) para escolher \"Rondônia\" e \"Ji-Paraná\" depois do aviso (o aviso fica no passo 03)",
+        "folder": "club_lookup"
+      }
+    },
+    "REQ-008": {
+      "module": "club_lookup",
+      "steps": [
+        {
+          "step": "club_lookup/04",
+          "done_at": null
+        },
+        {
+          "step": "club_lookup/05",
+          "done_at": null
+        }
+      ],
+      "waiting": {
+        "on": "member_access",
+        "reason": "botão \"Enviar cadastro\" e o Pedido de cadastro, para o cenário \"envia sem escolher o Clube: 0 pedidos\" (o aviso fica no passo 05)",
+        "folder": "club_lookup"
+      }
+    },
+    "REQ-009": {
+      "module": "club_lookup",
+      "steps": [
+        {
+          "step": "club_lookup/06",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-101": {
       "module": "zip_code_api",
       "steps": [
