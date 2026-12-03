@@ -4,6 +4,8 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:lions_club_points/features/club_lookup/domain/usecases/validate_club_choice.dart';
+import 'package:lions_club_points/features/club_lookup/presentation/club_choice_error_label.dart';
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 import 'package:lions_club_points/features/location/domain/entities/zip_code.dart';
 import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
@@ -21,8 +23,10 @@ class ClubLookupSection extends ConsumerStatefulWidget {
 
 class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
   static final RegExp _nonDigits = RegExp('[^0-9]');
+  static const _validateClubChoice = ValidateClubChoice();
 
   final _zipCodeController = _ZipCodeController();
+  final _cityFieldKey = GlobalKey<FormFieldState<City>>();
   City? _city;
   bool _searching = false;
   int _lookupId = 0;
@@ -61,7 +65,10 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
       _city = city;
       _searching = false;
     });
-    if (city != null) widget.onCityChanged?.call(city);
+    if (city == null) return;
+    // A warning already on screen goes away once the city arrives.
+    if (_cityFieldKey.currentState?.hasError ?? false) _cityFieldKey.currentState!.validate();
+    widget.onCityChanged?.call(city);
   }
 
   @override
@@ -83,15 +90,32 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
             onChanged: _onZipCodeChanged,
           ),
         ),
-        StaggeredEntrance(
-          index: 1,
-          enabled: true,
-          child: _FilledField(key: MembershipRequestKeys.state, label: S.state, value: _city?.stateCode),
-        ),
-        StaggeredEntrance(
-          index: 2,
-          enabled: true,
-          child: _FilledField(key: MembershipRequestKeys.city, label: S.city, value: _city?.name, loading: _searching),
+        FormField<City>(
+          key: _cityFieldKey,
+          // REQ-006: the domain decides; the field only shows the warning.
+          validator: (_) => _validateClubChoice(city: _city)?.label,
+          builder: (field) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppTheme.space16,
+            children: [
+              StaggeredEntrance(
+                index: 1,
+                enabled: true,
+                child: _FilledField(key: MembershipRequestKeys.state, label: S.state, value: _city?.stateCode),
+              ),
+              StaggeredEntrance(
+                index: 2,
+                enabled: true,
+                child: _FilledField(
+                  key: MembershipRequestKeys.city,
+                  label: S.city,
+                  value: _city?.name,
+                  loading: _searching,
+                  errorText: field.errorText,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -112,7 +136,7 @@ class _ZipCodeController extends TextEditingController {
 
 /// Read-only field filled by the lookup, with a transition when its content changes.
 class _FilledField extends StatelessWidget {
-  const _FilledField({required this.label, required this.value, this.loading = false, super.key});
+  const _FilledField({required this.label, required this.value, this.loading = false, this.errorText, super.key});
 
   static const double _progressSize = 16;
   static const double _progressStroke = 2;
@@ -122,6 +146,7 @@ class _FilledField extends StatelessWidget {
   final String label;
   final String? value;
   final bool loading;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +162,7 @@ class _FilledField extends StatelessWidget {
         showClearButton: false,
         decoration: InputDecoration(
           labelText: label,
+          errorText: errorText,
           hintText: loading ? S.searchingCity : null,
           suffixIcon: loading
               ? const Center(
