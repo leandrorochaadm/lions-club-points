@@ -62,6 +62,7 @@ dependencies:
       url: https://github.com/leandrorochaadm/tekton_core.git
       ref: main
   http: ^1.6.0
+  equatable: ^3.0.0
 
 dev_dependencies:
   flutter_test:

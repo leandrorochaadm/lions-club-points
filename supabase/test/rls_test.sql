@@ -509,6 +509,10 @@ begin
        'public_year_status', 'public_statement', 'public_statement_header',
        -- Cálculo de data, sem acesso a dado.
        'lions_year',
+       -- City club lookup (0021): `anon` needs it because whoever asks to sign
+       -- up has not signed in yet. It returns only `id` and `name`, one city at
+       -- a time, and requires the city IBGE code.
+       'clubs_in_city',
        -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
        -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
        -- código por vez, nunca lista, e o código tem seis caracteres num
@@ -2362,6 +2366,191 @@ begin
   end if;
 end;
 $$;
+
+-- ============================================================================
+-- Group 12 — Clubs of a city (0021)
+--
+-- Public exception: whoever is signing up has no session yet, so `anon` reaches
+-- `clubs_in_city`, and only it. The city of a club is written by the platform
+-- admin alone; otherwise an officer could list their club in any city.
+-- ============================================================================
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+savepoint antes_da_cidade_do_clube;
+
+-- Group 11 leaves no platform admin behind; the savepoint undoes this insert.
+insert into platform_admin (user_id) values (current_setting('test.admin')::uuid);
+
+update club set city_ibge_code = '1100122' where id = current_setting('test.club_a')::uuid;
+update club set city_ibge_code = '1100205' where id = current_setting('test.club_b')::uuid;
+
+set local role anon;
+
+-- REQ-008: an anonymous visitor asking for Ji-Paraná (1100122) gets only its club, with id and name
+do $$
+declare
+  n    int;
+  v_id uuid;
+begin
+  select count(*) into n from clubs_in_city('1100122');
+  if n <> 1 then
+    raise exception 'FALHOU: a cidade 1100122 devolveu % clubes ao anônimo, e não 1.', n;
+  end if;
+
+  select c.id into v_id from clubs_in_city('1100122') c;
+  if v_id is distinct from current_setting('test.club_a')::uuid then
+    raise exception 'FALHOU: a cidade 1100122 devolveu um clube que não é o A.';
+  end if;
+
+  if pg_get_function_result('clubs_in_city(text)'::regprocedure) <> 'TABLE(id uuid, name text)' then
+    raise exception 'FALHOU: `clubs_in_city` devolve mais do que `id` e `name`.';
+  end if;
+end;
+$$;
+
+-- REQ-008: without a code, with an empty code or for a city without clubs: 0 clubs
+do $$
+declare
+  v_code text;
+  n      int;
+begin
+  foreach v_code in array array[null, '', '9999999']::text[] loop
+    select count(*) into n from clubs_in_city(v_code);
+    if n <> 0 then
+      raise exception 'FALHOU: `clubs_in_city` com o código % devolveu % clubes.', quote_nullable(v_code), n;
+    end if;
+  end loop;
+end;
+$$;
+
+-- REQ-008: an anonymous visitor cannot read the club table directly
+do $$
+declare n int;
+begin
+  select count(*) into n from club;
+  if n <> 0 then
+    raise exception 'FALHOU: o anônimo leu % linhas direto da tabela `club`.', n;
+  end if;
+end;
+$$;
+
+reset role;
+update club set city_ibge_code = '1100122', blocked_at = now()
+ where id = current_setting('test.club_b')::uuid;
+set local role anon;
+
+-- REQ-008: all clubs of the city are shown, including a blocked one
+do $$
+declare n int;
+begin
+  select count(*) into n from clubs_in_city('1100122');
+  if n <> 2 then
+    raise exception 'FALHOU: a cidade com um clube bloqueado devolveu % clubes, e não 2.', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.user_a'))::text,
+  true
+);
+set local role authenticated;
+
+-- REQ-008: a club officer cannot change, clear or create a club with a city IBGE code
+do $$
+declare
+  v_club_a uuid := current_setting('test.club_a')::uuid;
+  n        int;
+begin
+  begin
+    update club set city_ibge_code = '1100205' where id = v_club_a;
+    raise exception 'FALHOU: o presidente mudou a cidade do próprio clube.';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    update club set city_ibge_code = null where id = v_club_a;
+    raise exception 'FALHOU: o presidente apagou a cidade do próprio clube.';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- No `returning`: the read policy would refuse it with the same errcode.
+  begin
+    insert into club (
+      name, city, state, division, district, cnpj, address,
+      president_name, president_whatsapp, secretary_name, secretary_whatsapp,
+      slug, city_ibge_code
+    ) values (
+      'Clube Falso', 'Ji-Paraná', 'RO', 'A', 'LD-1', '99888777000166', 'Rua Um, 1',
+      'Ana Costa', '69999990000', 'Pedro Lima', '69999990001',
+      'clube-falso-1a2b', '1100122'
+    );
+    raise exception 'FALHOU: uma conta comum criou um clube já numa cidade.';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Positive control: other columns of the own club stay editable.
+  update club set name = 'Clube A Renomeado' where id = v_club_a;
+  get diagnostics n = row_count;
+  if n <> 1 then
+    raise exception 'FALHOU: o presidente não conseguiu mudar o nome do próprio clube.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.admin'))::text,
+  true
+);
+set local role authenticated;
+
+-- REQ-008: the platform admin changes the city of a club
+do $$
+declare n int;
+begin
+  update club set city_ibge_code = '1100205' where id = current_setting('test.club_a')::uuid;
+  get diagnostics n = row_count;
+  if n <> 1 then
+    raise exception 'FALHOU: o administrador não conseguiu mudar a cidade do clube.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- REQ-008: a city IBGE code outside the 7-digit format is refused
+do $$
+begin
+  begin
+    update club set city_ibge_code = '110012' where id = current_setting('test.club_a')::uuid;
+    raise exception 'FALHOU: o banco aceitou um código de cidade com 6 dígitos.';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+
+-- REQ-008: the lookup is open to signed-in users and the guard trigger function is closed
+do $$
+begin
+  if not has_function_privilege('authenticated', 'clubs_in_city(text)', 'execute') then
+    raise exception 'FALHOU: quem entrou não pode executar `clubs_in_city`.';
+  end if;
+
+  if has_function_privilege('anon', 'assert_city_ibge_code_guarded()', 'execute')
+     or has_function_privilege('authenticated', 'assert_city_ibge_code_guarded()', 'execute') then
+    raise exception 'FALHOU: a função do gatilho da cidade do clube está aberta.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_da_cidade_do_clube;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
