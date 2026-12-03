@@ -2,7 +2,9 @@
 enum MembershipRequestOutcome {
   submitted('submitted'),
   // REQ-011
-  duplicateName('duplicate_name');
+  duplicateName('duplicate_name'),
+  // REQ-012
+  whatsAppInUse('whatsapp_in_use');
 
   const MembershipRequestOutcome(this.apiValue);
 

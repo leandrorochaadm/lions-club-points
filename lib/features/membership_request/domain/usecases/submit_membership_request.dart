@@ -52,6 +52,10 @@ class SubmitMembershipRequest {
       Success(value: MembershipRequestOutcome.duplicateName) => const Result.success(
         MembershipRequestError.duplicateName,
       ),
+      // REQ-012
+      Success(value: MembershipRequestOutcome.whatsAppInUse) => const Result.success(
+        MembershipRequestError.whatsAppInUse,
+      ),
       Failed(:final failure) => Result.failure(failure),
     };
   }

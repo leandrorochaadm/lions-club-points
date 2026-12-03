@@ -268,6 +268,7 @@ abstract final class S {
   static const String duplicateMemberName =
       'Já existe um associado com este nome no clube. Use outro sobrenome ou fale com a diretoria: talvez ela '
       'já tenha feito o seu cadastro.';
+  static const String whatsAppInUse = 'Este WhatsApp já está em uso. Use outro número ou fale com a diretoria.';
 
   // ── Tela — Aprovações pendentes ──────────────────────────────────────────
   static const String pendingApprovalsTitle = 'Aprovações pendentes';

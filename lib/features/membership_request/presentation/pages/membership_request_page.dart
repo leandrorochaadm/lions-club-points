@@ -47,6 +47,8 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
   /// Warning of the database about the name field.
   String? _fullNameError;
 
+  String? _whatsAppError; // REQ-012: warning of the database about the WhatsApp field
+
   @override
   void dispose() {
     _fullName.dispose();
@@ -59,13 +61,14 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
   Future<bool> _submit() async {
     // The keyboard action does not go through the lock of the `SubmitBar`.
     if (_submitting.isLoading) return false;
-    // REQ-011: the notice of the last answer is cleared before sending again. A
+    // REQ-011, REQ-012: the notice of the last answer is cleared before sending again. A
     // forced error keeps the form invalid until the field is rebuilt. The state
     // goes to loading along with it, so the bar does not read the old error as
     // the answer of this tap.
-    if (_fullNameError != null) {
+    if (_fullNameError != null || _whatsAppError != null) {
       setState(() {
         _fullNameError = null;
+        _whatsAppError = null;
         _submitting = const AsyncLoading();
       });
       await WidgetsBinding.instance.endOfFrame;
@@ -93,9 +96,10 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
           .unwrap();
       // A request that was not sent must never look like a success.
       if (error == null) return;
-      // REQ-011: the duplicate name is pointed at its field; the others go to the banner.
+      // REQ-011, REQ-012: the answers of the database are pointed at their fields; the others go to the banner.
       final field = switch (error) {
         MembershipRequestError.duplicateName => MembershipRequestFields.fullName,
+        MembershipRequestError.whatsAppInUse => MembershipRequestFields.whatsApp,
         MembershipRequestError.fullNameMissing ||
         MembershipRequestError.passwordTooShort ||
         MembershipRequestError.passwordMismatch => null,
@@ -110,11 +114,18 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
     return true;
   }
 
-  // REQ-011
+  // REQ-011, REQ-012
   bool _showFieldError(FieldFailure failure) {
-    if (failure.field != MembershipRequestFields.fullName) return false;
-    setState(() => _fullNameError = failure.message);
-    return true;
+    switch (failure.field) {
+      case MembershipRequestFields.fullName:
+        setState(() => _fullNameError = failure.message);
+        return true;
+      case MembershipRequestFields.whatsApp:
+        setState(() => _whatsAppError = failure.message);
+        return true;
+      default:
+        return false;
+    }
   }
 
   // REQ-010
@@ -189,6 +200,11 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
         inputFormatters: [Masks.phone],
         autofillHints: const [AutofillHints.username],
         validator: Validators.whatsApp,
+        forceErrorText: _whatsAppError,
+        onChanged: (_) {
+          // REQ-012
+          if (_whatsAppError != null) setState(() => _whatsAppError = null);
+        },
       ),
       AppPasswordField(
         key: MembershipRequestKeys.password,

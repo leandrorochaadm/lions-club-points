@@ -118,7 +118,7 @@ Cenários:
 ## REQ-012 Um Acesso por WhatsApp [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar cadastro, R12 (H1).
-Implementado: não
+Implementado: sim (passo member_access/06, impressão f87340341252)
 
 Se o WhatsApp informado já estiver em outro Acesso ou em outro Pedido de cadastro aguardando aprovação, então o
 sistema deve avisar "Este WhatsApp já está em uso. Use outro número ou fale com a diretoria." e o sistema não deve

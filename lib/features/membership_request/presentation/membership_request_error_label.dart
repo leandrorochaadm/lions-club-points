@@ -7,5 +7,6 @@ extension MembershipRequestErrorLabel on MembershipRequestError {
     MembershipRequestError.passwordTooShort => S.memberPasswordTooShort,
     MembershipRequestError.passwordMismatch => S.memberPasswordsDoNotMatch,
     MembershipRequestError.duplicateName => S.duplicateMemberName,
+    MembershipRequestError.whatsAppInUse => S.whatsAppInUse,
   };
 }

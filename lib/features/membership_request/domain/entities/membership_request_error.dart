@@ -8,4 +8,6 @@ enum MembershipRequestError {
   passwordMismatch,
   // REQ-011
   duplicateName,
+  // REQ-012
+  whatsAppInUse,
 }
