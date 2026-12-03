@@ -28,13 +28,14 @@ String? redirectFor({
 
   final path = requested.path;
 
-  // O que abre sem sessão: a entrada, o aceite do convite e todo o trecho
-  // público por slug — o link que circula no WhatsApp.
+  // O que abre sem sessão: a entrada, o aceite do convite, o pedido de
+  // cadastro e todo o trecho público por slug — o link que circula no WhatsApp.
   //
   // **`/cadastrar-clube` saiu daqui.** Enquanto era público, qualquer pessoa
   // na internet cadastrava um clube. Agora só chega lá quem já entrou pelo
   // convite, e é o convite reivindicado que o banco cobra.
-  final isPublic = path == Routes.home || path == Routes.invite || path.startsWith('/c/');
+  final isPublic =
+      path == Routes.home || path == Routes.invite || path == Routes.membershipRequest || path.startsWith('/c/');
 
   // Rota logada sem sessão volta para a entrada guardando o destino, para
   // retomar depois de entrar.

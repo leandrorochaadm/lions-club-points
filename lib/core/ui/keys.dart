@@ -21,4 +21,5 @@ export 'keys/auth_keys.dart';
 export 'keys/club_keys.dart';
 export 'keys/core_keys.dart';
 export 'keys/member_keys.dart';
+export 'keys/membership_request_keys.dart';
 export 'keys/ranking_keys.dart';

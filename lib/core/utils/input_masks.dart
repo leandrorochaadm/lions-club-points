@@ -9,6 +9,9 @@ abstract final class Masks {
   /// `12.345.678/0001-95` — para o campo de CNPJ.
   static TextInputFormatter get cnpj => const _PatternMask('##.###.###/####-##');
 
+  /// `76900-000` — para o campo de CEP.
+  static TextInputFormatter get zipCode => const _PatternMask('#####-###');
+
   /// `(69) 3333-0001` até o décimo dígito, `(69) 99999-0001` a partir do
   /// décimo primeiro.
   ///

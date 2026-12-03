@@ -25,6 +25,7 @@ import 'package:lions_club_points/features/club/presentation/pages/invite_page.d
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
+import 'package:lions_club_points/features/membership_request/presentation/pages/membership_request_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/points_table_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
@@ -94,6 +95,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.invite,
         builder: (context, state) => InvitePage(code: state.uri.queryParameters['convite']),
+      ),
+      GoRoute(
+        path: Routes.membershipRequest,
+        builder: (context, state) => const MembershipRequestPage(),
       ),
       GoRoute(
         path: Routes.registerClub,

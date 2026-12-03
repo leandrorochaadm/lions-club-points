@@ -40,6 +40,11 @@ void main() {
       expect(go('${Routes.invite}?convite=LIONS-7K2MPX'), isNull);
     });
 
+    // REQ-005: a visitor without a session opens the membership request screen
+    test('o pedido de cadastro abre sem sessão', () {
+      expect(go(Routes.membershipRequest), isNull);
+    });
+
     test('o cadastro do clube **não** abre mais sem sessão', () {
       // Enquanto era público, qualquer pessoa na internet cadastrava um clube.
       // Agora só chega lá quem já entrou pelo convite — e o destino é guardado

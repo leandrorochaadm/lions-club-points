@@ -253,6 +253,12 @@ abstract final class S {
 
   static const String invalidState = 'UF inválida.';
 
+  // ── Tela — Criar cadastro ────────────────────────────────────────────────
+  static const String membershipRequestTitle = 'Criar cadastro';
+  static const String zipCode = 'CEP';
+  static const String zipCodeHint = '00000-000';
+  static const String searchingCity = 'Buscando...';
+
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';
   static const String inviteCodeLabel = 'Convite';

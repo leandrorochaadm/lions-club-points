@@ -21,6 +21,9 @@ abstract final class Routes {
   /// único endereço em que uma conta nasce.
   static const String invite = '/criar-conta';
 
+  /// Pedido de cadastro. Pública porque quem abre ainda não tem conta.
+  static const String membershipRequest = '/criar-cadastro';
+
   /// Cadastro do clube. **Deixou de ser público**: só quem já entrou pelo
   /// convite chega aqui.
   static const String registerClub = '/cadastrar-clube';
@@ -134,6 +137,7 @@ abstract final class Routes {
     admin,
     newPassword,
     invite,
+    membershipRequest,
     registerClub,
     publicRanking,
   ];

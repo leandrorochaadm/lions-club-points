@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
+import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:lions_club_points/features/location/domain/entities/city.dart';
+import 'package:lions_club_points/features/location/domain/entities/zip_code.dart';
+import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppTextField, StaggeredEntrance, ThemeContext;
+
+/// Club part of the membership request: the zip code finds the state and city.
+class ClubLookupSection extends ConsumerStatefulWidget {
+  const ClubLookupSection({this.onCityChanged, super.key});
+
+  final ValueChanged<City?>? onCityChanged;
+
+  @override
+  ConsumerState<ClubLookupSection> createState() => _ClubLookupSectionState();
+}
+
+class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
+  static final RegExp _nonDigits = RegExp('[^0-9]');
+
+  final _zipCodeController = _ZipCodeController();
+  City? _city;
+  bool _searching = false;
+  int _lookupId = 0;
+
+  @override
+  void dispose() {
+    _zipCodeController.dispose();
+    super.dispose();
+  }
+
+  void _onZipCodeChanged(String? text) {
+    final digits = (text ?? '').replaceAll(_nonDigits, '');
+    if (!_zipCodeController.registerDigits(digits)) return;
+
+    // Any answer still on the way belongs to the previous zip code.
+    _lookupId++;
+    final hadCity = _city != null;
+    setState(() {
+      _city = null;
+      _searching = false;
+    });
+    if (hadCity) widget.onCityChanged?.call(null);
+    if (digits.length == ZipCode.digitCount) _findCity(digits);
+  }
+
+  // REQ-005: a found zip code fills the state and city, showing that it is loading meanwhile.
+  Future<void> _findCity(String digits) async {
+    final lookupId = ++_lookupId;
+    setState(() => _searching = true);
+    final result = await ref.read(findCityByZipCodeProvider)(digits);
+    if (!mounted || lookupId != _lookupId) return;
+
+    // REQ-005: only the City is kept; the zip code never leaves its text field.
+    final city = result.valueOrNull;
+    setState(() {
+      _city = city;
+      _searching = false;
+    });
+    if (city != null) widget.onCityChanged?.call(city);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppTheme.space16,
+      children: [
+        StaggeredEntrance(
+          index: 0,
+          enabled: true,
+          child: AppTextField(
+            key: MembershipRequestKeys.zipCode,
+            controller: _zipCodeController,
+            // `hintText` of AppTextField would also replace the label.
+            decoration: const InputDecoration(labelText: S.zipCode, hintText: S.zipCodeHint),
+            keyboardType: TextInputType.number,
+            inputFormatters: [Masks.zipCode],
+            onChanged: _onZipCodeChanged,
+          ),
+        ),
+        StaggeredEntrance(
+          index: 1,
+          enabled: true,
+          child: _FilledField(key: MembershipRequestKeys.state, label: S.state, value: _city?.stateCode),
+        ),
+        StaggeredEntrance(
+          index: 2,
+          enabled: true,
+          child: _FilledField(key: MembershipRequestKeys.city, label: S.city, value: _city?.name, loading: _searching),
+        ),
+      ],
+    );
+  }
+}
+
+/// Remembers the last typed digits, so that the zip code stays inside its field.
+class _ZipCodeController extends TextEditingController {
+  String _digits = '';
+
+  /// Returns `false` when [digits] did not change (submit and save repeat the value).
+  bool registerDigits(String digits) {
+    if (digits == _digits) return false;
+    _digits = digits;
+    return true;
+  }
+}
+
+/// Read-only field filled by the lookup, with a transition when its content changes.
+class _FilledField extends StatelessWidget {
+  const _FilledField({required this.label, required this.value, this.loading = false, super.key});
+
+  static const double _progressSize = 16;
+  static const double _progressStroke = 2;
+
+  static void _ignoreTap() {}
+
+  final String label;
+  final String? value;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: context.duration((motion) => motion.medium),
+      switchInCurve: context.motion.enter,
+      child: AppTextField(
+        key: ValueKey((value, loading)),
+        initialValue: value,
+        readOnly: true,
+        // Without `onTap` AppTextField paints a read-only field as disabled.
+        onTap: _ignoreTap,
+        showClearButton: false,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: loading ? S.searchingCity : null,
+          suffixIcon: loading
+              ? const Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: SizedBox.square(
+                    dimension: _progressSize,
+                    child: CircularProgressIndicator(strokeWidth: _progressStroke),
+                  ),
+                )
+              : null,
+        ),
+      ),
+    );
+  }
+}
