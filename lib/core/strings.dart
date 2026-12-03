@@ -255,6 +255,7 @@ abstract final class S {
 
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';
+  static const String membershipRequestSent = 'Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar.';
   static const String zipCode = 'CEP';
   static const String zipCodeHint = '00000-000';
   static const String searchingCity = 'Buscando...';

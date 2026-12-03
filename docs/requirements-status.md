@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 5 |
-| em parte | 6 |
-| planejado | 17 |
+| em parte | 7 |
+| planejado | 16 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -101,7 +101,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-010 | Dados do Pedido de cadastro | feito | member_access/01 ✅, member_access/02 ✅ | — |
 | REQ-011 | Nome repetido no Clube | feito | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | feito | member_access/06 ✅ | — |
-| REQ-013 | Pedido de cadastro aguarda a Diretoria | planejado | member_access/07 | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
+| REQ-013 | Pedido de cadastro aguarda a Diretoria | em parte | member_access/07 ✅ | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
 | REQ-014 | Novo pedido depois da recusa | planejado | member_access/08 | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | member_access/04 ✅, member_access/05 ✅ | — |
 | REQ-015 | Criar o Acesso pelo Link de acesso | planejado | member_access/16, member_access/17 | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |

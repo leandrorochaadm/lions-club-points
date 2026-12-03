@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
@@ -114,6 +117,12 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
     return true;
   }
 
+  // REQ-013: the request waits for the board; the screen says so and goes back to sign in.
+  void _onSent() {
+    showDone(context, S.membershipRequestSent);
+    GoRouter.maybeOf(context)?.go(Routes.home);
+  }
+
   // REQ-011, REQ-012
   bool _showFieldError(FieldFailure failure) {
     switch (failure.field) {
@@ -146,6 +155,7 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
         state: _submitting,
         onSubmit: _submit,
         onFieldError: _showFieldError,
+        onSuccess: _onSent,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.screenPadding),

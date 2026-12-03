@@ -171,6 +171,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       style: theme.textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: AppTheme.space16),
+                    // Pushed, so the request screen shows the back arrow.
+                    OutlinedButton(
+                      key: LoginKeys.membershipRequest,
+                      onPressed: () => context.push(Routes.membershipRequest),
+                      child: const Text(S.membershipRequestTitle),
+                    ),
                     const SizedBox(height: AppTheme.space32),
                     // Fim do conteúdo rolável, não rodapé do `Scaffold`: o
                     // `bottomNavigationBar` já é do `SubmitBar`. Com o teclado

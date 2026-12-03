@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
@@ -346,6 +348,56 @@ void main() {
     auth.pendingPassword!.complete(const Result<void>.success(null));
     await tester.pumpAndSettle();
 
+    expect(find.text('destino: /clube'), findsOneWidget);
+  });
+
+  testWidgets('should show the create membership request button', (tester) async {
+    await pumpApp(tester, const LoginPage(), container: _container(_FakeAuth()));
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(LoginKeys.membershipRequest);
+    expect(button, findsOneWidget);
+    expect(tester.widget(button), isA<OutlinedButton>());
+    expect(find.descendant(of: button, matching: find.text('Criar cadastro')), findsOneWidget);
+  });
+
+  testWidgets('should open the membership request page when create is tapped', (tester) async {
+    final auth = _FakeAuth();
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      destinations: const [Routes.membershipRequest],
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(LoginKeys.membershipRequest));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LoginKeys.membershipRequest));
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /criar-cadastro'), findsOneWidget);
+    expect(auth.senhaChamadas, 0);
+    // Pushed, not replaced: the sign in screen stays below, so the back arrow shows up.
+    expect(GoRouter.of(tester.element(find.text('destino: /criar-cadastro'))).canPop(), isTrue);
+  });
+
+  // REQ-013: the board approves João's request: 1 new member in the club, João signs in and marks attendance
+  // The new member and the account are proven in `supabase/test/rls_test.sql`; here, what João types on this screen
+  // reaches that account. Marking attendance waits for the `attendance` module.
+  testWidgets('should sign in to the approved account with the WhatsApp and password of the request', (tester) async {
+    final auth = _FakeAuth();
+    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(auth.senhaChamadas, 1);
+    expect(AuthRepository.emailFor(auth.usuario!), '69999990001@clube.invalid');
+    expect(auth.senha, 'abcdefgh');
     expect(find.text('destino: /clube'), findsOneWidget);
   });
 }

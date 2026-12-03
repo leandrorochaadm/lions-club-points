@@ -3928,6 +3928,123 @@ $$;
 reset role;
 rollback to savepoint antes_do_whatsapp_em_uso;
 
+-- ============================================================================
+-- Membership request sent (REQ-013)
+--
+-- Club A plays the role of "Lions Clube de Ji-Paraná".
+-- ============================================================================
+
+savepoint antes_do_pedido_enviado;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the request below exists inside this group.
+delete from membership_request;
+
+-- REQ-013: João sends the request in "Lions Clube de Ji-Paraná": 1 waiting request, 0 sign ins allowed
+-- pedido enviado aguarda a diretoria
+do $$
+declare
+  v_outcome text;
+  v_id      uuid;
+  n         int;
+begin
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'João Silva', '(69) 99999-0001', 'abcdefgh');
+  reset role;
+
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o envio do pedido devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into n from membership_request;
+  if n <> 1 then
+    raise exception 'FALHOU: o envio criou % pedidos, e não 1.', n;
+  end if;
+  select id into v_id from membership_request
+   where club_id = current_setting('test.club_a')::uuid and status = 'pending' and decided_at is null;
+  if v_id is null then
+    raise exception 'FALHOU: o pedido não ficou aguardando a diretoria.';
+  end if;
+
+  if exists (select 1 from auth.users where email = '69999990001@clube.invalid') then
+    raise exception 'FALHOU: o pedido aguardando já criou uma conta de entrada.';
+  end if;
+  if exists (select 1 from member_access where whatsapp = '69999990001') then
+    raise exception 'FALHOU: o pedido aguardando já criou um acesso.';
+  end if;
+  if exists (select 1 from member
+              where club_id = current_setting('test.club_a')::uuid
+                and first_name = 'João' and last_name = 'Silva') then
+    raise exception 'FALHOU: o pedido aguardando já criou o associado.';
+  end if;
+
+  perform set_config('test.req_sent', v_id::text, true);
+end;
+$$;
+
+-- REQ-013: the board approves João's request: 1 new member in the club, João can sign in
+-- diretoria aprova e a conta entra
+do $$
+declare
+  v_members  int;
+  v_outcome  text;
+  v_member   uuid;
+  n          int;
+  u          record;
+begin
+  select count(*) into v_members from member;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := approve_membership_request(current_setting('test.req_sent')::uuid);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a aprovação do pedido enviado devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into n from member;
+  if n <> v_members + 1 then
+    raise exception 'FALHOU: a aprovação criou % associados, e não 1.', n - v_members;
+  end if;
+  select id into v_member from member
+   where club_id = current_setting('test.club_a')::uuid
+     and first_name = 'João' and last_name = 'Silva' and active;
+  if v_member is null then
+    raise exception 'FALHOU: o associado João Silva não nasceu ativo no clube.';
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990001@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: há % contas de entrada para o João, e não 1.', n;
+  end if;
+  select * into u from auth.users where email = '69999990001@clube.invalid';
+  if extensions.crypt('abcdefgh', u.encrypted_password) is distinct from u.encrypted_password then
+    raise exception 'FALHOU: a conta não entra com a senha do pedido.';
+  end if;
+  if coalesce(u.raw_user_meta_data, '{}'::jsonb) ? 'senha_inicial' then
+    raise exception 'FALHOU: a conta nasceu marcada com senha inicial.';
+  end if;
+
+  select count(*) into n from member_access
+   where club_id = current_setting('test.club_a')::uuid and member_id = v_member
+     and auth_user_id = u.id and whatsapp = '69999990001';
+  if n <> 1 then
+    raise exception 'FALHOU: o acesso do João está errado.';
+  end if;
+  if not exists (select 1 from membership_request
+                  where id = current_setting('test.req_sent')::uuid and status = 'approved') then
+    raise exception 'FALHOU: o pedido enviado não ficou aprovado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_do_pedido_enviado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
