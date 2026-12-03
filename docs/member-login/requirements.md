@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.1 | Data: 03/12/2026
+Versão: 1.2 | Data: 03/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -104,9 +104,9 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
   0h00 e termina às 23h59 nesse horário. Vale para a presença que abre no dia do evento
   (R19), os 30 dias para marcar (R20, R21), o prazo da enquete (R63, R64) e o aviso das 9h
   (R39). Ji-Paraná fica em Rondônia, com 1 hora a menos que Brasília.
-  - Exemplo: jantar em 20/12, "Responda até 19/12" → às 23h59 de 19/12 no horário de
-    Rondônia (0h59 de 20/12 em Brasília) a resposta é aceita; às 0h00 de 20/12 em Rondônia,
-    a enquete já está encerrada.
+  - Exemplo: jantar em 20/12, "Responda até 19/12 às 18h00" → às 17h59 de 19/12 no
+    horário de Rondônia (18h59 em Brasília) a resposta é aceita; às 18h00 de 19/12 em
+    Rondônia, a enquete já está encerrada.
   - Exemplo: reunião em 05/08 → às 23h59 de 04/08 no horário do clube o João ainda não
     consegue marcar presença; às 0h00 de 05/08, consegue.
   - Exemplo: reunião em 05/08 → às 23h59 de 04/09 no horário do clube o João ainda
@@ -215,7 +215,9 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 - **R11** — Se já existir no clube escolhido um associado com o mesmo nome e sobrenome,
   então o aplicativo deve avisar que esse nome já existe no clube, pedir outro sobrenome
   e orientar a falar com a diretoria, porque o cadastro pode já ter sido feito por ela.
-  Na comparação, maiúsculas, acentos e espaços a mais não contam.
+  Na comparação, maiúsculas, acentos e espaços a mais não contam. Contam os associados
+  ativos, os que saíram do clube e os pedidos de cadastro aguardando aprovação; o pedido
+  recusado não conta.
   - Exemplo: já existe "Maria Souza" no clube; outra Maria se cadastra como "Maria Souza"
     → o aplicativo pede outro sobrenome, por exemplo "Maria Souza Lima".
   - Exemplo: o João Silva, já cadastrado pela diretoria e com 120 pontos, tenta se
@@ -223,6 +225,12 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
     diretoria (ver R16).
   - Exemplo: o João Silva já existe no clube; alguém se cadastra como "joao  silva" → o
     aplicativo trata como o mesmo nome e mostra o aviso.
+  - Exemplo: o Paulo Lima saiu do clube no ano passado; alguém se cadastra como "Paulo
+    Lima" → vê o aviso.
+  - Exemplo: o pedido da "Ana Costa" ainda aguarda aprovação; outra pessoa pede cadastro
+    como "Ana Costa" no mesmo clube → vê o aviso.
+  - Exemplo: o pedido da "Ana Costa" foi recusado → outra pessoa se cadastra como "Ana
+    Costa" sem ver o aviso.
 - **R12** — Se o WhatsApp informado já estiver em outro cadastro, então o aplicativo deve
   avisar que o número já está em uso e orientar a usar outro número ou falar com a
   diretoria. Cada WhatsApp fica em um cadastro só. O número de um cadastro recusado fica
@@ -395,11 +403,13 @@ as enquetes.
   cadastro, antes do dia dele, para o associado responder (ver R61). A presença continua
   abrindo só no dia do evento (R19).
   - Exemplo: a diretoria cadastra em 01/12 o jantar de 20/12 com enquete → o João vê o
-    jantar na lista em 02/12, com "Responda até 19/12", e responde "Vou, levo 2".
+    jantar na lista em 02/12, com "Responda até 19/12 às 18h00", e responde "Vou, levo 2".
 - **R53** — Se a diretoria cancelar o evento, então o aplicativo deve tirá-lo da lista. O
-  evento com enquete é a exceção: fica na lista até a data dele, marcado como "Cancelado"
-  (ver R66).
+  evento com enquete é a exceção: fica na lista até o primeiro dia dele, marcado como
+  "Cancelado" (ver R66).
   - Exemplo: a diretoria cancela a reunião de 12/08 → ela sai da lista do João.
+  - Exemplo: a campanha de 20 a 22/12, com enquete, é cancelada → aparece como "Cancelado"
+    até 20/12 e sai da lista em 21/12.
 
 **O que a pessoa vê em cada situação:**
 
@@ -443,24 +453,27 @@ diretoria encomendar a quantidade certa.
 - **R62** — O aplicativo deve oferecer só as respostas "Vou" e "Não vou". Com "Vou", deve
   pedir quantas pessoas o associado leva junto.
   - Exemplo: o João responde "Vou" e diz que leva 2 pessoas → na soma, são 3 pessoas.
-- **R63** — O aplicativo deve deixar responder e mudar a resposta até 1 dia antes do
-  evento, e mostrar esse prazo em destaque. Passado o prazo, não aceita resposta.
+- **R63** — O aplicativo deve deixar responder e mudar a resposta até a data e a hora do
+  prazo que a diretoria definiu na enquete (R58), e mostrar esse prazo em destaque, com a
+  data e a hora. Passado o prazo, não aceita resposta do associado.
   - Exemplo: o João responde "Vou, levo 2" na segunda e, na quinta, muda para "Não vou".
-  - Exemplo: jantar em 20/12 → a tela mostra "Responda até 19/12"; em 20/12 a enquete
-    mostra "Enquete encerrada" e já não aceita resposta.
+  - Exemplo: jantar em 20/12, prazo 19/12 às 18h00 → a tela mostra "Responda até 19/12 às
+    18h00"; às 17h59 de 19/12 o João ainda responde; às 18h00 a enquete mostra "Enquete
+    encerrada" e já não aceita resposta.
 - **R64** — Onde o evento durar mais de um dia, o aplicativo deve pedir "Vou" ou "Não vou"
-  para cada dia, com o prazo de cada dia em 1 dia antes dele, e um só número de
-  acompanhantes para o evento inteiro.
+  para cada dia, com um prazo só para todos os dias, e um só número de acompanhantes para
+  o evento inteiro.
   - Exemplo: campanha de 20 a 22/12 → o João marca "Vou" no dia 21, "Não vou" nos dias 20
     e 22, e informa que leva 2 pessoas.
-  - Exemplo: a resposta do dia 20 fecha em 19/12; a do dia 22 o João ainda muda até 21/12.
+  - Exemplo: prazo 18/12 às 20h00 → até 19h59 de 18/12 o João muda a resposta de
+    qualquer dia; às 20h00 todas fecham juntas.
 - **R65** — Responder "Vou" não deve contar como presença. No dia do evento, o associado
   marca a presença como em qualquer evento (R22).
   - Exemplo: o João respondeu "Vou" e foi ao jantar de 20/12 → em 20/12 ele marca a
     presença, que fica pendente até a diretoria aprovar.
   - Exemplo: o Pedro respondeu "Vou", mas não foi → não marca presença e não ganha pontos.
 - **R66** — Se a diretoria cancelar o evento, então o aplicativo deve mostrar a enquete
-  como "Cancelado" até a data do evento, sem aceitar resposta, e não deve mandar aviso no
+  como "Cancelado" até o primeiro dia do evento, sem aceitar resposta, e não deve mandar aviso no
   celular (ver R32).
   - Exemplo: o João respondeu "Vou" para o jantar de 20/12; a diretoria cancela o jantar
     em 15/12 → em 16/12 o João abre o aplicativo e vê "Jantar de confraternização —
@@ -481,7 +494,7 @@ diretoria encomendar a quantidade certa.
 - Quando o evento foi cancelado: "Este evento foi cancelado."
 - Quando o celular está sem internet: "Sem internet. Confira a conexão e tente de novo."
 - Quando as informações não voltam: "Não foi possível enviar a sua resposta. Tente de novo."
-- Quando dá tudo certo: "Resposta enviada. Você pode mudar até 19/12."
+- Quando dá tudo certo: "Resposta enviada. Você pode mudar até 19/12 às 18h00."
 
 **O que acontece quando a pessoa toca em cada coisa:**
 
@@ -805,20 +818,28 @@ se ele tem enquete.
     "Reunião ordinária" em 05/08 sem ver o aviso.
 - **R57** — Quando a diretoria cancelar o evento, o aplicativo deve mostrar todas as
   presenças dele, pendentes ou aprovadas, como "cancelada", sem contar pontos, e tirar o
-  evento da lista de eventos (R53) e das Aprovações pendentes (R54).
+  evento da lista de eventos (R53) e das Aprovações pendentes (R54). A presença recusada
+  continua recusada.
   - Exemplo: a reunião de 12/08 tem 20 presenças aprovadas e 5 pendentes; a diretoria
     cancela → as 25 aparecem como "cancelada" em Minhas presenças de cada associado, com
     os pontos em cinza.
+  - Exemplo: a presença do Carlos em 12/08 estava recusada; a diretoria cancela a reunião
+    → a do Carlos continua "recusada".
 - **R58** — O aplicativo deve deixar a diretoria escolher, no cadastro, se o evento tem
-  enquete. Evento sem essa escolha não tem enquete. Com enquete, ao salvar, abre o
-  Resultado da enquete, com o link para enviar (R70).
+  enquete. Evento sem essa escolha não tem enquete. Com enquete, a diretoria informa
+  obrigatoriamente a data e a hora do prazo para responder, no horário do clube (R73),
+  sem limite de data. Ao salvar, abre o Resultado da enquete, com o link para enviar
+  (R70).
   - Exemplo: a diretoria precisa saber quantos pratos encomendar → cadastra o jantar de
-    confraternização de 20/12 com enquete e manda o link no grupo.
+    confraternização de 20/12 com enquete, prazo 19/12 às 18h00, e manda o link no grupo.
+  - Exemplo: a diretoria marca a enquete e deixa o prazo em branco → vê "Informe a data e
+    a hora do prazo da enquete." e o evento não é salvo.
   - Exemplo: a reunião ordinária é cadastrada sem enquete → ninguém recebe pergunta.
 - **R59** — Se a diretoria mudar a data de um evento com enquete, então o aplicativo deve
-  apagar as respostas e recomeçar a enquete, com o prazo da data nova.
-  - Exemplo: o jantar de 20/12 tem 30 respostas e muda para 27/12 → as 30 respostas são
-    apagadas, a enquete mostra "Responda até 26/12", e cada um responde de novo.
+  apagar as respostas, pedir um prazo novo e recomeçar a enquete.
+  - Exemplo: o jantar de 20/12 tem 30 respostas e muda para 27/12 → a diretoria informa o
+    prazo 26/12 às 18h00, as 30 respostas são apagadas, a enquete mostra "Responda até
+    26/12 às 18h00", e cada um responde de novo.
 - **R74** — Quando a diretoria tocar em "Cancelar evento", o aplicativo deve pedir
   confirmação, porque o cancelamento não pode ser desfeito. Cancelou por engano: a
   diretoria cadastra o evento de novo, e os associados marcam a presença outra vez.
@@ -862,11 +883,14 @@ não respondeu e envia o link da enquete.
   - Exemplo: o Antônio não tem celular → aparece na lista só com o nome.
 - **R69** — O aplicativo deve deixar a diretoria marcar a resposta de qualquer associado,
   ao lado do nome: "Vou", com quantas pessoas leva, ou "Não vou". A diretoria também
-  responde por si, e a resposta entra no total.
+  responde por si, e a resposta entra no total. A diretoria marca mesmo depois do prazo
+  (R63), para fechar a contagem.
   - Exemplo: o Antônio vai ao jantar → a diretoria marca "Vou" para ele ali mesmo.
   - Exemplo: a diretoria liga para o Carlos, que diz que não vai → ela marca "Não vou"
     para ele.
   - Exemplo: o presidente responde "Vou" e leva 1 pessoa → entram 2 pessoas no total.
+  - Exemplo: o prazo fechou em 19/12 às 18h00; às 19h00 o Carlos liga dizendo que vai →
+    a diretoria marca "Vou" para ele.
 - **R70** — O aplicativo deve deixar a diretoria copiar ou enviar o link da enquete.
   - Exemplo: a diretoria toca em "Enviar link" e escolhe o grupo do clube no WhatsApp.
 
@@ -945,6 +969,7 @@ não respondeu e envia o link da enquete.
 | 6 | Data de início | Escolhendo no calendário | Sim | dd/mm/aaaa | sem horário (R55) |
 | 7 | Data de fim | Escolhendo no calendário | Sim | igual ou depois do início | igual ao início no evento de um dia (R51) |
 | 8 | Tem enquete? | Marcando | Não | sim ou não | (R58) |
+| 9 | Prazo da enquete | Escolhendo data e hora | Sim, com enquete | dd/mm/aaaa hh:mm | horário do clube, sem limite (R58) |
 
 ### Lista de: Minhas presenças
 
@@ -1000,10 +1025,11 @@ reunião".
 | Criar cadastro, enviado | "Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar." |
 | Link que não vale mais | "Este link não vale mais. Peça um novo à diretoria." |
 | Evento, presença recusada | "Sua presença foi recusada. Fale com a diretoria." |
-| Evento com enquete, prazo | "Responda até 19/12" |
+| Evento com enquete, prazo | "Responda até 19/12 às 18h00" |
+| Cadastro de evento, prazo em branco | "Informe a data e a hora do prazo da enquete." |
 | Enquete fora do prazo | "Enquete encerrada." |
 | Evento cancelado | "Cancelado" |
-| Enquete, resposta enviada | "Resposta enviada. Você pode mudar até 19/12." |
+| Enquete, resposta enviada | "Resposta enviada. Você pode mudar até 19/12 às 18h00." |
 | Nova reunião, cadastrada | "Reunião de hoje cadastrada" |
 | Evento repetido | "Já existe um evento desse tipo neste dia" |
 | Cancelar evento, confirmação | "O cancelamento não pode ser desfeito. Cancelar o evento?" |
@@ -1071,6 +1097,7 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | Tipo de evento | Reunião ordinária, campanha e os outros tipos que o clube já usa. Define os pontos do evento. |
 | Pontos | O valor do evento, vindo do tipo. Cada presença aprovada soma esses pontos no ranking. |
 | Pessoas que leva junto | Quantas pessoas o associado leva ao evento além dele, na enquete. Número inteiro, 0 ou mais. |
+| Prazo da enquete | Data e hora, definidas pela diretoria no cadastro do evento, até quando o associado pode responder a enquete (R58, R63). |
 | Horário do clube | O horário da cidade do clube, usado em todos os prazos (R73). |
 
 ---
@@ -1092,6 +1119,10 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | 11 | O cancelamento de evento pode ser desfeito? | Leandro | ✅ Respondida em 03/12/2026: não, com confirmação antes (R74) |
 | 12 | Mudar a data de evento que já tem presenças? | Leandro | ✅ Respondida em 03/12/2026: não pode (R75) |
 | 13 | De onde vêm o CEP e as listas de estados e cidades? | Leandro | ✅ Respondida em 03/12/2026: ViaCEP e IBGE (ADR-002) |
+| 14 | Presença recusada de evento cancelado vira cancelada? | Leandro | ✅ Respondida em 03/12/2026: não, continua recusada (R57) |
+| 15 | Quais cadastros contam no nome repetido? | Leandro | ✅ Respondida em 03/12/2026: ativos, os que saíram e pedidos aguardando (R11) |
+| 16 | Prazo da enquete: fixo ou definido pela diretoria? | Leandro | ✅ Respondida em 03/12/2026: data e hora obrigatórias, definidas pela diretoria, um prazo só, sem limite; a diretoria marca depois do prazo; mudar a data pede prazo novo (R58, R59, R63, R64, R69) |
+| 17 | Evento de vários dias com enquete cancelado aparece até quando? | Leandro | ✅ Respondida em 03/12/2026: até o primeiro dia (R53, R66) |
 
 ---
 
@@ -1102,7 +1133,7 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.1 |
+| Versão aprovada | 1.2 |
 | Data da aprovação | 03/12/2026 |
 | Aprovado por | Leandro |
 
@@ -1112,6 +1143,10 @@ Histórico de versões:
 - 1.1 (03/12/2026) — respostas das pendências 4 a 13: login da diretoria por WhatsApp
   (R72), horário do clube nos prazos (R73), cancelamento sem volta (R74), data travada com
   presenças (R75), ajustes em R11, R12, R39, R48, R50 e R56, glossário completo e ADR-002.
+- 1.2 (03/12/2026) — respostas das pendências 14 a 17, levantadas ao escrever a spec:
+  prazo da enquete com data e hora definidas pela diretoria (R58, R59, R63, R64, R69,
+  R73), nome repetido (R11), presença recusada em evento cancelado (R57) e evento
+  cancelado de vários dias (R53, R66).
 
 ---
 

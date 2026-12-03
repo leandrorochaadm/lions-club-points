@@ -129,7 +129,7 @@ desenhadas: são formulários curtos, já descritos campo a campo na Parte 3 dos
 │                                      │
 │ ┌──────────────────────────────────┐ │
 │ │ Jantar de confraternização *5    │ │
-│ │ 27/12 · Responda até 26/12       │ │
+│ │ 27/12 · Responda até 26/12 18h00 │ │
 │ │ Você respondeu: Vou, leva 2      │ │
 │ │ [ Responder ]→6                  │ │
 │ └──────────────────────────────────┘ │
@@ -178,7 +178,7 @@ desenhadas: são formulários curtos, já descritos campo a campo na Parte 3 dos
 - `*5` Evento com enquete: aparece desde o cadastro, com o prazo em destaque e a resposta
   atual, se houver (R52, R63). No dia do evento, o cartão passa a mostrar "Marcar
   presença", como os outros (R65).
-- `*6` Evento com enquete cancelado: fica até a data dele, só com "Cancelado", sem botão
+- `*6` Evento com enquete cancelado: fica até o primeiro dia dele, só com "Cancelado", sem botão
   (R53, R66). Evento sem enquete cancelado sai da lista (R53).
 
 **Estados:**
@@ -364,17 +364,16 @@ desenhadas: são formulários curtos, já descritos campo a campo na Parte 3 dos
 │ 20 a 22/12                           │
 │                                      │
 │ ┌──────────────────────────────────┐ │
-│ │ RESPONDA ATÉ 1 DIA ANTES DE      │ │
-│ │ CADA DIA *1                      │ │
+│ │ RESPONDA ATÉ 18/12 ÀS 20H00 *1   │ │
 │ └──────────────────────────────────┘ │
 │                                      │
-│ 20/12 · encerrada em 19/12 *2        │
-│   Você respondeu: Não vou            │
+│ 20/12 *2                             │
+│   ( ) Vou     (•) Não vou            │
 │                                      │
-│ 21/12 · responda até 20/12           │
+│ 21/12                                │
 │   (•) Vou     ( ) Não vou            │
 │                                      │
-│ 22/12 · responda até 21/12           │
+│ 22/12                                │
 │   ( ) Vou     (•) Não vou            │
 │                                      │
 │ Quantas pessoas você leva junto? *3  │
@@ -390,21 +389,21 @@ desenhadas: são formulários curtos, já descritos campo a campo na Parte 3 dos
 **Notas:**
 - Aberta pelo link da enquete ou pelo cartão do evento na Tela 2 (R61). Quem ainda não
   entrou passa por Entrar e volta direto para cá (R61).
-- `*1` Prazo em destaque (R63). No evento de um dia: "RESPONDA ATÉ 19/12".
-- `*2` Evento de vários dias: uma resposta por dia, cada dia com o próprio prazo (R64).
-  Dia com o prazo vencido mostra só a resposta dada, sem opção.
+- `*1` Prazo em destaque, com data e hora definidas pela diretoria (R58, R63).
+- `*2` Evento de vários dias: uma resposta por dia, com um prazo só para todos os dias
+  (R64).
 - `*3` Um número só para o evento inteiro; aparece quando há algum "Vou" (R62, R64).
   Número inteiro, 0 ou mais, sem limite.
 - `*4` "Vou" não conta presença; no dia, o associado marca a presença na Tela 2 (R65).
 
 **Estados:**
 - Carregando: a tela mostra "Carregando...".
-- Prazo vencido em todos os dias: "Enquete encerrada.", sem botão de enviar (R63).
+- Prazo vencido: "Enquete encerrada.", sem botão de enviar (R63).
 - Evento cancelado: "Este evento foi cancelado.", sem opções (R66).
 - Enviando: botão vira "Enviando..." e não aceita outro toque.
 - Sem internet: "Sem internet. Confira a conexão e tente de novo."
 - Erro: "Não foi possível enviar a sua resposta. Tente de novo."
-- Sucesso: "Resposta enviada. Você pode mudar até 21/12." → Tela 2.
+- Sucesso: "Resposta enviada. Você pode mudar até 18/12 às 20h00." → Tela 2.
 
 ---
 
@@ -415,7 +414,7 @@ desenhadas: são formulários curtos, já descritos campo a campo na Parte 3 dos
 │ < Voltar   Jantar de confraternização│
 ├──────────────────────────────────────┤
 │                                      │
-│ 20/12 · Responda até 19/12           │
+│ 20/12 · Responda até 19/12 18h00     │
 │ TOTAL: 46 pessoas *1                 │
 │ [ Copiar link ]  [ Enviar link ] *2  │
 │══════════════════════════════════════│
