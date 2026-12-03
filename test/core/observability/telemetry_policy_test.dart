@@ -35,6 +35,12 @@ void main() {
       expect(failureReasonOf(const AuthFailure()), 'login_failed');
     });
 
+    // REQ-101: a zip code that is not found is an expected failure, with the not found notice
+    test('the zip code not found is an expected failure', () {
+      expect(failureReasonOf(const ZipCodeNotFound()), 'expected:zip_code_not_found');
+      expect(const ZipCodeNotFound().message, 'CEP não encontrado. Escolha o estado e a cidade.');
+    });
+
     test('no reason carries the failure message — it is Portuguese, and it '
         'carries the year and the field name', () {
       for (final failure in <Failure>[

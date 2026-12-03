@@ -195,6 +195,16 @@ class InvalidInvite extends Failure {
       'ou peça um novo a quem enviou.';
 }
 
+/// CEP fora do formato ou sem cidade correspondente.
+// REQ-101
+class ZipCodeNotFound extends Failure {
+  const ZipCodeNotFound();
+
+  // REQ-007
+  @override
+  String get message => 'CEP não encontrado. Escolha o estado e a cidade.';
+}
+
 /// Falha não prevista. É o caso que a tela reporta como "tente de novo".
 class UnexpectedFailure extends Failure {
   const UnexpectedFailure();

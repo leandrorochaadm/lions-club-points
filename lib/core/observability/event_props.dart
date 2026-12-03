@@ -71,6 +71,7 @@ String failureReasonOf(Failure failure) => switch (failure) {
   AccountHasClub() => 'expected:account_has_club',
   InvalidInvite() => 'expected:invalid_invite',
   ActivityTypeLimitReached() => 'expected:type_limit',
+  ZipCodeNotFound() => 'expected:zip_code_not_found',
   // Unreachable through the sealed hierarchy: every `Failure` subclass is
   // listed above. The analyzer still asks for it because `FieldFailure` is a
   // mixin on `Failure`, and a mixin application is not part of the sealed set.
