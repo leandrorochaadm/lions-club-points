@@ -4045,6 +4045,249 @@ $$;
 reset role;
 rollback to savepoint antes_do_pedido_enviado;
 
+-- ============================================================================
+-- Request after rejection (REQ-014)
+--
+-- Club A plays the role of "Lions Clube de Ji-Paraná".
+-- ============================================================================
+
+savepoint antes_do_novo_pedido_apos_recusa;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the requests below exist inside this group.
+delete from membership_request;
+
+savepoint caso_do_novo_pedido;
+
+-- REQ-014: Carlos, rejected in the wrong club, asks to sign up in the right club: 1 waiting request
+-- clube errado, depois o certo
+do $$
+declare
+  v_outcome text;
+  v_id      uuid;
+  n         int;
+begin
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o pedido no clube errado devolveu %.', v_outcome;
+  end if;
+
+  select id into v_id from membership_request
+   where club_id = current_setting('test.club_a')::uuid and status = 'pending';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := reject_membership_request(v_id);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a recusa no clube errado devolveu %.', v_outcome;
+  end if;
+
+  if exists (select 1 from auth.users where email = '69999990004@clube.invalid') then
+    raise exception 'FALHOU: a recusa deixou uma conta de entrada.';
+  end if;
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_b')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o pedido no clube certo, depois da recusa, devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into n from membership_request
+   where club_id = current_setting('test.club_b')::uuid and status = 'pending';
+  if n <> 1 then
+    raise exception 'FALHOU: há % pedidos aguardando no clube certo, e não 1.', n;
+  end if;
+  if not exists (select 1 from membership_request where id = v_id and status = 'rejected') then
+    raise exception 'FALHOU: o pedido do clube errado não continua recusado.';
+  end if;
+  select count(*) into n from membership_request;
+  if n <> 2 then
+    raise exception 'FALHOU: há % pedidos no total, e não 2.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_novo_pedido;
+
+savepoint caso_do_novo_pedido;
+
+-- REQ-014: Carlos, rejected in "Lions Clube de Ji-Paraná", asks again in that club three months later: 1 waiting request, approved by the board, 1 new member
+-- mesmo clube, três meses depois
+do $$
+declare
+  v_outcome text;
+  v_old     uuid;
+  v_new     uuid;
+  v_members int;
+  v_member  uuid;
+  n         int;
+  u         record;
+begin
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o primeiro pedido do Carlos devolveu %.', v_outcome;
+  end if;
+
+  select id into v_old from membership_request
+   where club_id = current_setting('test.club_a')::uuid and status = 'pending';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := reject_membership_request(v_old);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a recusa do primeiro pedido devolveu %.', v_outcome;
+  end if;
+
+  update membership_request
+     set created_at = now() - interval '3 months', decided_at = now() - interval '3 months'
+   where id = v_old;
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'novasenha1');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o novo pedido no mesmo clube devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into n from membership_request
+   where club_id = current_setting('test.club_a')::uuid and status = 'pending';
+  if n <> 1 then
+    raise exception 'FALHOU: há % pedidos aguardando no mesmo clube, e não 1.', n;
+  end if;
+  select count(*) into n from membership_request where status = 'rejected';
+  if n <> 1 then
+    raise exception 'FALHOU: há % pedidos recusados, e não 1.', n;
+  end if;
+  select id into v_new from membership_request where status = 'pending';
+
+  select count(*) into v_members from member where club_id = current_setting('test.club_a')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := approve_membership_request(v_new);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a aprovação do novo pedido devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into n from member where club_id = current_setting('test.club_a')::uuid;
+  if n <> v_members + 1 then
+    raise exception 'FALHOU: a aprovação criou % associados, e não 1.', n - v_members;
+  end if;
+  select id into v_member from member
+   where club_id = current_setting('test.club_a')::uuid
+     and first_name = 'Carlos' and last_name = 'Pereira' and active;
+  if v_member is null then
+    raise exception 'FALHOU: o associado Carlos Pereira não nasceu ativo no clube.';
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990004@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: há % contas de entrada para o Carlos, e não 1.', n;
+  end if;
+  select * into u from auth.users where email = '69999990004@clube.invalid';
+  if extensions.crypt('novasenha1', u.encrypted_password) is distinct from u.encrypted_password then
+    raise exception 'FALHOU: a conta não entra com a senha do novo pedido.';
+  end if;
+  if extensions.crypt('abcdefgh', u.encrypted_password) = u.encrypted_password then
+    raise exception 'FALHOU: a conta entra com a senha do pedido recusado.';
+  end if;
+
+  select count(*) into n from member_access
+   where member_id = v_member and auth_user_id = u.id and whatsapp = '69999990004';
+  if n <> 1 then
+    raise exception 'FALHOU: o acesso do Carlos está errado.';
+  end if;
+  if not exists (select 1 from membership_request where id = v_new and status = 'approved') then
+    raise exception 'FALHOU: o novo pedido não ficou aprovado.';
+  end if;
+  if not exists (select 1 from membership_request where id = v_old and status = 'rejected') then
+    raise exception 'FALHOU: o pedido antigo não continua recusado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_novo_pedido;
+
+savepoint caso_do_novo_pedido;
+
+-- REQ-014: only the rejected request is free: while the new one waits, the same name in the club and the same number in another club are refused
+-- só o recusado fica livre
+do $$
+declare
+  v_outcome text;
+  v_old     uuid;
+  v_before  int;
+  n         int;
+begin
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o primeiro pedido do Carlos devolveu %.', v_outcome;
+  end if;
+
+  select id into v_old from membership_request where status = 'pending';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  perform reject_membership_request(v_old);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o novo pedido depois da recusa devolveu %.', v_outcome;
+  end if;
+
+  select count(*) into v_before from membership_request;
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_a')::uuid, 'Carlos Pereira', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'duplicate_name' then
+    raise exception 'FALHOU: o terceiro pedido no mesmo clube devolveu %.', v_outcome;
+  end if;
+  select count(*) into n from membership_request;
+  if n <> v_before then
+    raise exception 'FALHOU: o nome repetido criou % pedidos, e não 0.', n - v_before;
+  end if;
+
+  set local role anon;
+  v_outcome := submit_membership_request(current_setting('test.club_b')::uuid, 'Carlos Pereira Filho', '(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_outcome is distinct from 'whatsapp_in_use' then
+    raise exception 'FALHOU: o mesmo número em outro clube devolveu %.', v_outcome;
+  end if;
+  select count(*) into n from membership_request;
+  if n <> v_before then
+    raise exception 'FALHOU: o número em uso criou % pedidos, e não 0.', n - v_before;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_novo_pedido;
+
+reset role;
+rollback to savepoint antes_do_novo_pedido_apos_recusa;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

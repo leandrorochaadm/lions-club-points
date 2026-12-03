@@ -27,6 +27,9 @@ class SubmitMembershipRequest {
 
   /// Succeeds with `null` when the request was sent, or with the problem that
   /// kept it from being sent.
+  // REQ-014: a rejected request does not block a new one, in the same club or in
+  // another. The app does not check previous requests: the database only counts
+  // `pending` ones (`submit_membership_request` and `whatsapp_in_use`).
   Future<Result<MembershipRequestError?>> call({
     required String clubId,
     required String fullName,

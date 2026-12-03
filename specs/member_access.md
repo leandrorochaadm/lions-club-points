@@ -148,7 +148,7 @@ Cenários:
 ## REQ-014 Novo pedido depois da recusa [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar cadastro, R14 (H1).
-Implementado: não
+Implementado: sim (passo member_access/08, impressão d96394770ec4)
 
 Quando a pessoa com Pedido de cadastro recusado fizer outro pedido, o sistema deve aceitá-lo, no mesmo Clube ou em
 outro.
