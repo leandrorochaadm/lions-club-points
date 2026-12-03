@@ -19,5 +19,10 @@ class ViaCepAddressModel {
   @JsonKey(name: 'ibge')
   final String ibgeCode;
 
+  static const String notFoundKey = 'erro';
+
+  // REQ-102: ViaCEP flags an unknown zip code with "erro", as a boolean or as text.
+  static bool isNotFound(Map<String, dynamic> json) => json[notFoundKey] == true || json[notFoundKey] == 'true';
+
   City toEntity() => City(ibgeCode: ibgeCode, name: city, stateCode: stateCode);
 }

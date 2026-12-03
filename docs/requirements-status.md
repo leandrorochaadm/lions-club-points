@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 0 |
-| em parte | 1 |
-| planejado | 1 |
+| em parte | 2 |
+| planejado | 0 |
 | esperando | 0 |
 | sem plano | 75 |
 
@@ -120,4 +120,4 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
 | REQ-101 | ViaCEP — CEP encontrado | em parte | zip_code_api/01 ✅ | `club_lookup`: tela Criar cadastro com o campo de CEP que mostra o aviso de CEP não encontrado quando o CEP não tem 8 dígitos (a consulta e a falha `ZipCodeNotFound` ficam no passo 01) |
-| REQ-102 | ViaCEP — CEP não encontrado ou falha | planejado | zip_code_api/02 | `club_lookup`: tela Criar cadastro com o aviso de CEP não encontrado (REQ-007) e as 2 listas de Estado e Cidade para escolher (a falha `ZipCodeNotFound` fica no passo 02) |
+| REQ-102 | ViaCEP — CEP não encontrado ou falha | em parte | zip_code_api/02 ✅ | `club_lookup`: tela Criar cadastro com o aviso de CEP não encontrado (REQ-007) e as 2 listas de Estado e Cidade para escolher (a falha `ZipCodeNotFound` fica no passo 02) |

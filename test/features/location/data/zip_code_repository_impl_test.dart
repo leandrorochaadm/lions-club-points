@@ -57,4 +57,72 @@ void main() {
       expect(result.failureOrNull!.message, _notFoundMessage);
     });
   });
+
+  group('REQ-102 FindCityByZipCode when ViaCEP does not find the zip code', () {
+    late List<Uri> calls;
+
+    setUp(() => calls = []);
+
+    FindCityByZipCode findCityAnswering(Future<http.Response> Function() answer) {
+      final client = MockClient((request) {
+        calls.add(request.url);
+        return answer();
+      });
+      return FindCityByZipCode(ZipCodeRepositoryImpl(ViaCepRemoteDataSource(client)));
+    }
+
+    void expectZipCodeNotFound(Result<City> result) {
+      expect(result, const Failed<City>(ZipCodeNotFound()));
+      expect(result.failureOrNull!.message, _notFoundMessage);
+      expect(calls, hasLength(1));
+    }
+
+    // REQ-102: zip code 99999-999 with response {"erro": true}: zip code not found notice, 2 lists to choose from
+    test('should fail with ZipCodeNotFound when ViaCEP answers erro true for 99999-999', () async {
+      final findCityByZipCode = findCityAnswering(() async => http.Response('{"erro": true}', 200));
+
+      final result = await findCityByZipCode('99999-999');
+
+      expect(calls, [Uri.parse('https://viacep.com.br/ws/99999999/json/')]);
+      expectZipCodeNotFound(result);
+    });
+
+    // REQ-102: response with status 400: zip code not found notice, 2 lists to choose from
+    test('should fail with ZipCodeNotFound when ViaCEP answers 400', () async {
+      final findCityByZipCode = findCityAnswering(() async => http.Response('<h2>Bad Request</h2>', 400));
+
+      final result = await findCityByZipCode('99999-999');
+
+      expectZipCodeNotFound(result);
+    });
+
+    // REQ-102: ViaCEP is down: zip code not found notice, 2 lists to choose from
+    test('should fail with ZipCodeNotFound when ViaCEP is down', () async {
+      final findCityByZipCode = findCityAnswering(() async => throw http.ClientException('Failed to fetch'));
+
+      final result = await findCityByZipCode('01001-000');
+
+      expectZipCodeNotFound(result);
+    });
+
+    // REQ-102: ViaCEP is down and answers 503: zip code not found notice, 2 lists to choose from
+    test('should fail with ZipCodeNotFound when ViaCEP answers 503', () async {
+      final findCityByZipCode = findCityAnswering(() async => http.Response('<h2>Service Unavailable</h2>', 503));
+
+      final result = await findCityByZipCode('01001-000');
+
+      expectZipCodeNotFound(result);
+    });
+
+    // REQ-102: response 200 with "erro": false and the success fields returns the city
+    test('should return the city when erro is false', () async {
+      const json = '{"erro":false,"cep":"01001-000","uf":"SP","localidade":"São Paulo","ibge":"3550308"}';
+      final findCityByZipCode = findCityAnswering(() async => http.Response.bytes(utf8.encode(json), 200));
+
+      final result = await findCityByZipCode('01001-000');
+
+      expect(result, const Success<City>(City(ibgeCode: '3550308', name: 'São Paulo', stateCode: 'SP')));
+      expect(calls, hasLength(1));
+    });
+  });
 }
