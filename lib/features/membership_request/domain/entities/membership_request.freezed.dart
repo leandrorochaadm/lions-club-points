@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MembershipRequest {
 
- String get id; String get clubId; String get fullName; String get whatsApp; MembershipRequestStatus get status; DateTime get createdAt; DateTime? get decidedAt;
+ String get id; String get clubId; String get fullName; String get whatsApp; MembershipRequestStatus get status; DateTime get createdAt; DateTime? get decidedAt;/// Filled by the board list; `null` on submission.
+ String? get clubName;
 /// Create a copy of MembershipRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +26,16 @@ $MembershipRequestCopyWith<MembershipRequest> get copyWith => _$MembershipReques
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MembershipRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.whatsApp, whatsApp) || other.whatsApp == whatsApp)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MembershipRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.whatsApp, whatsApp) || other.whatsApp == whatsApp)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.clubName, clubName) || other.clubName == clubName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,clubId,fullName,whatsApp,status,createdAt,decidedAt);
+int get hashCode => Object.hash(runtimeType,id,clubId,fullName,whatsApp,status,createdAt,decidedAt,clubName);
 
 @override
 String toString() {
-  return 'MembershipRequest(id: $id, clubId: $clubId, fullName: $fullName, whatsApp: $whatsApp, status: $status, createdAt: $createdAt, decidedAt: $decidedAt)';
+  return 'MembershipRequest(id: $id, clubId: $clubId, fullName: $fullName, whatsApp: $whatsApp, status: $status, createdAt: $createdAt, decidedAt: $decidedAt, clubName: $clubName)';
 }
 
 
@@ -45,7 +46,7 @@ abstract mixin class $MembershipRequestCopyWith<$Res>  {
   factory $MembershipRequestCopyWith(MembershipRequest value, $Res Function(MembershipRequest) _then) = _$MembershipRequestCopyWithImpl;
 @useResult
 $Res call({
- String id, String clubId, String fullName, String whatsApp, MembershipRequestStatus status, DateTime createdAt, DateTime? decidedAt
+ String id, String clubId, String fullName, String whatsApp, MembershipRequestStatus status, DateTime createdAt, DateTime? decidedAt, String? clubName
 });
 
 
@@ -62,7 +63,7 @@ class _$MembershipRequestCopyWithImpl<$Res>
 
 /// Create a copy of MembershipRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clubId = null,Object? fullName = null,Object? whatsApp = null,Object? status = null,Object? createdAt = null,Object? decidedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clubId = null,Object? fullName = null,Object? whatsApp = null,Object? status = null,Object? createdAt = null,Object? decidedAt = freezed,Object? clubName = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clubId: null == clubId ? _self.clubId : clubId // ignore: cast_nullable_to_non_nullable
@@ -71,7 +72,8 @@ as String,whatsApp: null == whatsApp ? _self.whatsApp : whatsApp // ignore: cast
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as MembershipRequestStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,decidedAt: freezed == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,clubName: freezed == clubName ? _self.clubName : clubName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt,  String? clubName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MembershipRequest() when $default != null:
-return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt);case _:
+return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt,_that.clubName);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt,  String? clubName)  $default,) {final _that = this;
 switch (_that) {
 case _MembershipRequest():
-return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt);case _:
+return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt,_that.clubName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clubId,  String fullName,  String whatsApp,  MembershipRequestStatus status,  DateTime createdAt,  DateTime? decidedAt,  String? clubName)?  $default,) {final _that = this;
 switch (_that) {
 case _MembershipRequest() when $default != null:
-return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt);case _:
+return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status,_that.createdAt,_that.decidedAt,_that.clubName);case _:
   return null;
 
 }
@@ -212,7 +214,7 @@ return $default(_that.id,_that.clubId,_that.fullName,_that.whatsApp,_that.status
 
 
 class _MembershipRequest implements MembershipRequest {
-  const _MembershipRequest({required this.id, required this.clubId, required this.fullName, required this.whatsApp, required this.status, required this.createdAt, this.decidedAt});
+  const _MembershipRequest({required this.id, required this.clubId, required this.fullName, required this.whatsApp, required this.status, required this.createdAt, this.decidedAt, this.clubName});
   
 
 @override final  String id;
@@ -222,6 +224,8 @@ class _MembershipRequest implements MembershipRequest {
 @override final  MembershipRequestStatus status;
 @override final  DateTime createdAt;
 @override final  DateTime? decidedAt;
+/// Filled by the board list; `null` on submission.
+@override final  String? clubName;
 
 /// Create a copy of MembershipRequest
 /// with the given fields replaced by the non-null parameter values.
@@ -233,16 +237,16 @@ _$MembershipRequestCopyWith<_MembershipRequest> get copyWith => __$MembershipReq
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MembershipRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.whatsApp, whatsApp) || other.whatsApp == whatsApp)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MembershipRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.whatsApp, whatsApp) || other.whatsApp == whatsApp)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.clubName, clubName) || other.clubName == clubName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,clubId,fullName,whatsApp,status,createdAt,decidedAt);
+int get hashCode => Object.hash(runtimeType,id,clubId,fullName,whatsApp,status,createdAt,decidedAt,clubName);
 
 @override
 String toString() {
-  return 'MembershipRequest(id: $id, clubId: $clubId, fullName: $fullName, whatsApp: $whatsApp, status: $status, createdAt: $createdAt, decidedAt: $decidedAt)';
+  return 'MembershipRequest(id: $id, clubId: $clubId, fullName: $fullName, whatsApp: $whatsApp, status: $status, createdAt: $createdAt, decidedAt: $decidedAt, clubName: $clubName)';
 }
 
 
@@ -253,7 +257,7 @@ abstract mixin class _$MembershipRequestCopyWith<$Res> implements $MembershipReq
   factory _$MembershipRequestCopyWith(_MembershipRequest value, $Res Function(_MembershipRequest) _then) = __$MembershipRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String clubId, String fullName, String whatsApp, MembershipRequestStatus status, DateTime createdAt, DateTime? decidedAt
+ String id, String clubId, String fullName, String whatsApp, MembershipRequestStatus status, DateTime createdAt, DateTime? decidedAt, String? clubName
 });
 
 
@@ -270,7 +274,7 @@ class __$MembershipRequestCopyWithImpl<$Res>
 
 /// Create a copy of MembershipRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clubId = null,Object? fullName = null,Object? whatsApp = null,Object? status = null,Object? createdAt = null,Object? decidedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clubId = null,Object? fullName = null,Object? whatsApp = null,Object? status = null,Object? createdAt = null,Object? decidedAt = freezed,Object? clubName = freezed,}) {
   return _then(_MembershipRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clubId: null == clubId ? _self.clubId : clubId // ignore: cast_nullable_to_non_nullable
@@ -279,7 +283,8 @@ as String,whatsApp: null == whatsApp ? _self.whatsApp : whatsApp // ignore: cast
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as MembershipRequestStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,decidedAt: freezed == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,clubName: freezed == clubName ? _self.clubName : clubName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

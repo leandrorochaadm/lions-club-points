@@ -14,5 +14,8 @@ abstract class MembershipRequest with _$MembershipRequest {
     required MembershipRequestStatus status,
     required DateTime createdAt,
     DateTime? decidedAt,
+
+    /// Filled by the board list; `null` on submission.
+    String? clubName,
   }) = _MembershipRequest;
 }

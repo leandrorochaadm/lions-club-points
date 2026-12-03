@@ -16,6 +16,7 @@ class MembershipRequestModel extends Equatable {
     required this.status,
     required this.createdAt,
     this.decidedAt,
+    this.clubName,
   });
 
   factory MembershipRequestModel.fromJson(Map<String, dynamic> json) => _$MembershipRequestModelFromJson(json);
@@ -40,8 +41,11 @@ class MembershipRequestModel extends Equatable {
   @JsonKey(name: 'decided_at')
   final DateTime? decidedAt;
 
+  @JsonKey(name: 'club_name')
+  final String? clubName;
+
   @override
-  List<Object?> get props => [id, clubId, fullName, whatsApp, status, createdAt, decidedAt];
+  List<Object?> get props => [id, clubId, fullName, whatsApp, status, createdAt, decidedAt, clubName];
 
   MembershipRequest toEntity() => MembershipRequest(
     id: id,
@@ -51,5 +55,6 @@ class MembershipRequestModel extends Equatable {
     status: status,
     createdAt: createdAt,
     decidedAt: decidedAt,
+    clubName: clubName,
   );
 }

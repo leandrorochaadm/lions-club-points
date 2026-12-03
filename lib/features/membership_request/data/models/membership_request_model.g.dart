@@ -16,4 +16,5 @@ MembershipRequestModel _$MembershipRequestModelFromJson(
   status: MembershipRequestStatus.fromApi(json['status'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
   decidedAt: json['decided_at'] == null ? null : DateTime.parse(json['decided_at'] as String),
+  clubName: json['club_name'] as String?,
 );

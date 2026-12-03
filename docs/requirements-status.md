@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 3 |
-| em parte | 6 |
-| planejado | 19 |
+| em parte | 7 |
+| planejado | 18 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -103,7 +103,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-012 | Um Acesso por WhatsApp | planejado | member_access/06 | — |
 | REQ-013 | Pedido de cadastro aguarda a Diretoria | planejado | member_access/07 | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
 | REQ-014 | Novo pedido depois da recusa | planejado | member_access/08 | — |
-| REQ-037 | Diretoria decide o Pedido de cadastro | planejado | member_access/04, member_access/05 | — |
+| REQ-037 | Diretoria decide o Pedido de cadastro | em parte | member_access/04 ✅, member_access/05 | — |
 | REQ-015 | Criar o Acesso pelo Link de acesso | planejado | member_access/16, member_access/17 | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |
 | REQ-016 | Senha esquecida e troca de número | planejado | member_access/21 | — |
 | REQ-017 | Link de acesso que não vale mais | planejado | member_access/20 | — |

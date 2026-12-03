@@ -1,0 +1,15 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'member_access_model.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+MemberAccessModel _$MemberAccessModelFromJson(Map<String, dynamic> json) => MemberAccessModel(
+  id: json['id'] as String,
+  clubId: json['club_id'] as String,
+  memberId: json['member_id'] as String,
+  whatsApp: json['whatsapp'] as String,
+  createdAt: DateTime.parse(json['created_at'] as String),
+);
