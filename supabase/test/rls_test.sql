@@ -5686,6 +5686,200 @@ rollback to savepoint caso_do_resgate;
 
 rollback to savepoint antes_do_resgate_do_link;
 
+-- ============================================================================
+-- Access link expiry (0030)
+-- ============================================================================
+
+savepoint antes_da_validade_do_link;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- A new "João Silva" in Club A and the access link the board issued for him.
+do $$
+declare
+  v_joao  uuid;
+  v_token text;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  perform set_config('test.expiry_joao', v_joao::text, true);
+  perform set_config('test.expiry_token', v_token, true);
+end;
+$$;
+
+-- `now()` is fixed inside the transaction, so moving `created_at` back sets the
+-- exact age of the link. Redeems as `anon` and returns the answer.
+create function test_expiry_redeem(p_age interval, p_whatsapp text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  update access_link set created_at = now() - p_age
+   where member_id = current_setting('test.expiry_joao')::uuid;
+
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(current_setting('test.expiry_token'), p_whatsapp, 'abcdefgh');
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+create function test_expiry_accepted(p_case text, p_age interval) returns void
+language plpgsql
+as $$
+declare
+  v_outcome text := test_expiry_redeem(p_age, '69966660481');
+  n         int;
+begin
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: % devolveu %, e não redeemed.', p_case, v_outcome;
+  end if;
+  select count(*) into n from member_access where member_id = current_setting('test.expiry_joao')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: % deixou o João com % acessos.', p_case, n;
+  end if;
+end;
+$$;
+
+create function test_expiry_refused(p_case text, p_age interval) returns void
+language plpgsql
+as $$
+declare
+  v_joao    uuid := current_setting('test.expiry_joao')::uuid;
+  v_outcome text := test_expiry_redeem(p_age, '69966660481');
+  n         int;
+begin
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: % devolveu %, e não link_not_valid.', p_case, v_outcome;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 0 then
+    raise exception 'FALHOU: % deixou o João com % acessos.', p_case, n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660481@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: % criou % contas.', p_case, n;
+  end if;
+  select count(*) into n from access_link where member_id = v_joao and used_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: % marcou o link como usado.', p_case;
+  end if;
+end;
+$$;
+
+savepoint caso_da_validade;
+
+-- REQ-048: issued at 10:00 of 03/12 and opened at 9:58 of 04/12: 1 access saved
+-- aberto 23h58 depois
+do $$
+begin
+  perform test_expiry_accepted('link com 23h58', interval '23 hours 58 minutes');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+savepoint caso_da_validade;
+
+-- REQ-048: issued at 10:00 of 03/12 and opened at 9:59 of 04/12: 1 access saved
+-- aberto 23h59 depois
+do $$
+begin
+  perform test_expiry_accepted('link com 23h59', interval '23 hours 59 minutes');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+savepoint caso_da_validade;
+
+-- REQ-048: opened one second before 24 hours: 1 access saved
+-- um segundo antes de vencer
+do $$
+begin
+  perform test_expiry_accepted('link com 23h59min59s', interval '23 hours 59 minutes 59 seconds');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+savepoint caso_da_validade;
+
+-- REQ-048: issued at 10:00 of 03/12 and opened at 10:00 of 04/12: 0 accesses saved, link expired
+-- vencido em exatas 24 horas
+do $$
+begin
+  perform test_expiry_refused('link com 24h00', interval '24 hours');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+savepoint caso_da_validade;
+
+-- REQ-048: issued at 10:00 of 03/12 and opened at 10:01 of 04/12: 0 accesses saved, link expired
+-- vencido há um minuto
+do $$
+begin
+  perform test_expiry_refused('link com 24h01', interval '24 hours 1 minute');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+savepoint caso_da_validade;
+
+-- REQ-048: used at 15:00 of 03/12 and opened again at 15:10 of 03/12: 0 accesses saved, link used
+-- link usado e aberto de novo
+do $$
+declare
+  v_outcome text;
+  n         int;
+begin
+  v_outcome := test_expiry_redeem(interval '5 hours 10 minutes', '69966660481');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o primeiro uso devolveu %, e não redeemed.', v_outcome;
+  end if;
+
+  v_outcome := test_expiry_redeem(interval '5 hours 10 minutes', '69966660482');
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o link usado devolveu %, e não link_not_valid.', v_outcome;
+  end if;
+
+  select count(*) into n from member_access where member_id = current_setting('test.expiry_joao')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660482@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link usado criou uma conta com o outro número.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_validade;
+
+rollback to savepoint antes_da_validade_do_link;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

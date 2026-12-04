@@ -142,6 +142,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       card = AccessLinkCard(
         key: ValueKey(issued.link.id),
         link: link,
+        expiresAt: issued.link.expiresAt,
         onCopy: () => _copy(message),
         onSend: () => _send(message),
       );

@@ -11,6 +11,7 @@ abstract final class AccessLinkKeys {
   static const Key issueButton = Key('access-link-issue-button');
   static const Key card = Key('access-link-card');
   static const Key linkText = Key('access-link-link-text');
+  static const Key validUntil = Key('access-link-valid-until');
   static const Key copyButton = Key('access-link-copy-button');
   static const Key sendButton = Key('access-link-send-button');
   static const Key memberNotFound = Key('access-link-member-not-found');

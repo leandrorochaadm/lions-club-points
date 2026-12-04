@@ -300,6 +300,7 @@ abstract final class S {
   static const String accessLinkCopied = 'Mensagem copiada. Abra o WhatsApp e cole na conversa do associado.';
   static const String accessLinkSendFailed = 'Não foi possível abrir o WhatsApp. Toque em Copiar e cole a mensagem.';
   static const String accessLinkMemberNotFound = 'Associado não encontrado.';
+  static String accessLinkValidUntil(String when) => 'Vale até $when';
 
   // ── Tela — Criar senha pelo link ─────────────────────────────────────────
   static const String accessLinkRedeemTitle = 'Criar senha pelo link';

@@ -225,7 +225,7 @@ Cenários:
 ## REQ-048 Validade do Link de acesso [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Link de acesso, R48 (H1).
-Implementado: não
+Implementado: sim (passo member_access/18, impressão 6c16fac283a6)
 
 O sistema deve aceitar o Link de acesso uma vez só e durante 24 horas contadas de quando foi gerado: no minuto em que
 completa 24 horas, o link já venceu.

@@ -2,13 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:tekton_core/tekton_core.dart' show ThemeContext;
 
 /// The issued link in sight, with the two ways of handing it to the member.
 class AccessLinkCard extends StatelessWidget {
-  const AccessLinkCard({required this.link, required this.onCopy, required this.onSend, super.key});
+  const AccessLinkCard({
+    required this.link,
+    required this.expiresAt,
+    required this.onCopy,
+    required this.onSend,
+    super.key,
+  });
 
   final String link;
+  final DateTime expiresAt;
   final VoidCallback onCopy;
   final VoidCallback onSend;
 
@@ -30,6 +38,21 @@ class AccessLinkCard extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.space12),
           SelectableText(link, key: AccessLinkKeys.linkText, style: context.text.bodySmall),
+          const SizedBox(height: AppTheme.space12),
+          Row(
+            children: [
+              Icon(Icons.schedule, color: context.colors.onSurfaceVariant),
+              const SizedBox(width: AppTheme.space8),
+              Expanded(
+                child: Text(
+                  // REQ-048: shown in the phone's local time.
+                  S.accessLinkValidUntil(Fmt.dateTime(expiresAt.toLocal())),
+                  key: AccessLinkKeys.validUntil,
+                  style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: AppTheme.space16),
           ElevatedButton.icon(
             key: AccessLinkKeys.sendButton,

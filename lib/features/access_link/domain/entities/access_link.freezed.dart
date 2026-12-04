@@ -211,8 +211,8 @@ return $default(_that.id,_that.clubId,_that.memberId,_that.createdAt,_that.usedA
 /// @nodoc
 
 
-class _AccessLink implements AccessLink {
-  const _AccessLink({required this.id, required this.clubId, required this.memberId, required this.createdAt, this.usedAt, this.usedWhatsApp, this.revokedAt});
+class _AccessLink extends AccessLink {
+  const _AccessLink({required this.id, required this.clubId, required this.memberId, required this.createdAt, this.usedAt, this.usedWhatsApp, this.revokedAt}): super._();
   
 
 @override final  String id;
