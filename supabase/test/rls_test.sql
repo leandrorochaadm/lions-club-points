@@ -2024,7 +2024,7 @@ begin
   delete from global_cause where name = 'Fome';
   raise exception 'FALHOU: causa em uso por uma participação foi apagada.';
 exception
-  when foreign_key_violation then null;   -- 23503, o esperado
+  when foreign_key_violation or restrict_violation then null;   -- 23503 (PG 17) ou 23001 (PG 18), o esperado
 end;
 $$;
 
@@ -2743,7 +2743,7 @@ begin
     set local role anon;
     perform submit_membership_request(gen_random_uuid(), 'João Silva', '69999990001', 'abcdefgh');
     raise exception 'FALHOU: o banco aceitou um pedido para um clube que não existe.';
-  exception when foreign_key_violation then null;
+  exception when foreign_key_violation or restrict_violation then null;
   end;
   reset role;
 
@@ -3603,7 +3603,7 @@ begin
     values (current_setting('test.club_b')::uuid, v_member, v_user, '69999990008');
     raise exception 'FALHOU: o acesso do clube B apontou para associado do clube A.';
   exception
-    when foreign_key_violation then null;
+    when foreign_key_violation or restrict_violation then null;
   end;
 end;
 $$;
@@ -5223,7 +5223,7 @@ begin
     values (current_setting('test.club_a')::uuid, current_setting('test.member_bruno')::uuid, 'hash-cruzado');
     raise exception 'FALHOU: gravou link do clube A para Associado do clube B.';
   exception
-    when foreign_key_violation then null;
+    when foreign_key_violation or restrict_violation then null;
   end;
 end;
 $$;
