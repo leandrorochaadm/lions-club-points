@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 18 |
+| feito | 19 |
 | em parte | 16 |
-| planejado | 3 |
+| planejado | 2 |
 | esperando | 2 |
 | sem plano | 38 |
 
@@ -20,7 +20,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-056 | Aviso de Evento repetido | feito | activities/08 ✅ | — |
 | REQ-060 | Atalho Nova reunião | em parte | activities/07 ✅ | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
 | REQ-057 | Cancelar Evento | esperando | — | `attendance`: Situação da presença (`AttendanceStatus` com `pending`/`approved`/`rejected`/`canceled`, REQ-022/REQ-036) para mudar as Presenças do Evento cancelado para "cancelada" e manter a recusada, e as listas de Eventos do Associado (REQ-018) e de Aprovações pendentes de Presenças (REQ-034/REQ-054) de onde o Evento sai |
-| REQ-074 | Confirmar o cancelamento | planejado | activities/10 | — |
+| REQ-074 | Confirmar o cancelamento | feito | activities/10 ✅ | — |
 | REQ-075 | Data travada com Presenças | em parte | activities/09 ✅ | `attendance`: Presença recusada (`AttendanceStatus.rejected`, REQ-036) para o cenário "reunião de 05/08 com 1 Presença recusada, mudar para 06/08: 0 alterações" (a trava conta qualquer Presença e fica no passo 09) |
 | REQ-053 | Evento cancelado na lista do Associado | esperando | — | `activity_poll`: Evento com Enquete na lista do Associado (REQ-052/REQ-066) para mantê-lo marcado "Cancelado" até o fim do primeiro dia |
 | REQ-058 | Evento com Enquete e Prazo da enquete | planejado | activities/11, activities/12 | `activity_poll`: tela Resultado da enquete (REQ-067) para abri-la depois de salvar o Evento com Enquete (até lá, o formulário volta como hoje) |

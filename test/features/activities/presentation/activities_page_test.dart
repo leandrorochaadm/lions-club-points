@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -63,6 +64,21 @@ final _activities = [
   ),
 ];
 
+final _meeting1208 = Activity(
+  id: 'a3',
+  clubId: 'c1',
+  activityTypeId: 't1',
+  typeName: 'Reunião ordinária',
+  name: 'Reunião de 12/08',
+  startDate: DateTime(2026, 8, 12),
+  points: 10,
+  attendanceCount: 25,
+);
+
+final _meeting1208Canceled = _meeting1208.copyWith(canceledAt: DateTime(2026, 8, 12, 21));
+
+const _confirmationText = 'O cancelamento não pode ser desfeito. Cancelar o evento?';
+
 const _members = [
   Member(id: 'm1', clubId: 'c1', firstName: 'Zuleica', lastName: 'Alves'),
   Member(id: 'm2', clubId: 'c1', firstName: 'Bruno', lastName: 'Lima'),
@@ -82,13 +98,19 @@ class _FakeMemberRepository implements MemberRepository {
 
 /// Repositório que registra o cancelamento e pode ser mandado a falhar.
 class _SpyActivityRepository implements ActivityRepository {
-  _SpyActivityRepository({this.failure, this.attendance = const {}});
+  _SpyActivityRepository({this.failure, this.attendance = const {}, List<Activity>? activities})
+    : activities = activities ?? _activities;
 
   final Failure? failure;
+
+  /// Activities known to the repository, read by [byId].
+  final List<Activity> activities;
 
   /// Presenças por participação, para a ficha listar os nomes.
   final Map<String, Set<String>> attendance;
   int cancelCount = 0;
+  final List<String> canceledIds = [];
+  int createCount = 0;
 
   @override
   Future<Result<Set<String>>> attendanceOf(String activityId) async =>
@@ -96,14 +118,48 @@ class _SpyActivityRepository implements ActivityRepository {
 
   @override
   Future<Result<Activity>> byId(String id) async =>
-      Result.success(_activities.firstWhere((activity) => activity.id == id));
+      Result.success(activities.firstWhere((activity) => activity.id == id));
 
   @override
   Future<Result<void>> cancel(String id) async {
     cancelCount++;
+    canceledIds.add(id);
     if (failure != null) return Result<void>.failure(failure!);
     return const Result<void>.success(null);
   }
+
+  @override
+  Future<Result<Activity>> create({
+    required String clubId,
+    required String activityTypeId,
+    required String name,
+    required DateTime date,
+    required int points,
+    String? note,
+    String? globalCauseId,
+  }) async {
+    createCount++;
+    return Result.success(
+      Activity(
+        id: 'new',
+        clubId: clubId,
+        activityTypeId: activityTypeId,
+        typeName: 'Reunião ordinária',
+        name: name,
+        startDate: date,
+        points: points,
+        note: note,
+        globalCauseId: globalCauseId,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> saveAttendance({
+    required String clubId,
+    required String activityId,
+    required Set<String> presentMemberIds,
+  }) async => const Result<void>.success(null);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -114,6 +170,7 @@ ProviderContainer _container(
   _SpyActivityRepository repository, {
   Object? clubError,
   Object? activitiesError,
+  List<Activity>? activities,
 }) => ProviderContainer(
   // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
   // `pumpAndSettle` nunca assenta.
@@ -126,7 +183,7 @@ ProviderContainer _container(
     }),
     clubActivitiesProvider('c1', _year).overrideWith((ref) async {
       if (activitiesError != null) throw activitiesError;
-      return _activities;
+      return activities ?? _activities;
     }),
     activityRepositoryProvider.overrideWithValue(repository),
     // A ficha lê os nomes dos presentes pelo usecase, que compõe as duas
@@ -203,13 +260,13 @@ void main() {
       await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cancelar "Reunião ordinária"?'), findsOneWidget);
+      expect(find.textContaining(_confirmationText), findsOneWidget);
       expect(
         find.textContaining('38 associados vão perder 10 pontos cada'),
         findsOneWidget,
       );
       expect(find.text('A atividade continua no histórico.'), findsNothing);
-      expect(find.textContaining('continua no histórico'), findsOneWidget);
+      expect(find.textContaining('continua no histórico'), findsNothing);
 
       // Nada acontece sem o segundo toque.
       expect(repository.cancelCount, 0);
@@ -282,6 +339,107 @@ void main() {
     // Editar continua oferecido: cancelada continua no histórico, e corrigir a
     // data ou o nome dela é legítimo.
     expect(find.byKey(ActivitiesKeys.menuEdit('a2')), findsOneWidget);
+  });
+
+  group('confirmação do cancelamento do evento', () {
+    Future<void> pumpMeeting(WidgetTester tester, _SpyActivityRepository repository) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(repository, activities: repository.activities),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openCancelDialog(WidgetTester tester) async {
+      await tester.tap(find.byKey(ActivitiesKeys.menu('a3')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelar evento'), findsOneWidget);
+      await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a3')));
+      await tester.pumpAndSettle();
+    }
+
+    // REQ-074: the board taps "Cancelar evento" on the 12/08 meeting and confirms: 1 activity canceled.
+    testWidgets('REQ-074: confirmar o cancelamento da reunião de 12/08 cancela 1 evento', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208]);
+      await pumpMeeting(tester, repository);
+      await openCancelDialog(tester);
+
+      final dialog = find.byType(AlertDialog);
+      expect(find.descendant(of: dialog, matching: find.text('Reunião de 12/08')), findsOneWidget);
+      expect(find.textContaining('25 associados vão perder 10 pontos cada.'), findsOneWidget);
+      expect(find.textContaining(_confirmationText), findsOneWidget);
+      expect(find.textContaining('continua no histórico'), findsNothing);
+      expect(repository.cancelCount, 0);
+
+      await tester.tap(find.text('Sim, cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.cancelCount, 1);
+      expect(repository.canceledIds, ['a3']);
+    });
+
+    // REQ-074: the board taps "Cancelar evento" and does not confirm: 0 activities canceled.
+    testWidgets('REQ-074: sem confirmar, nenhum evento é cancelado', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208]);
+      await pumpMeeting(tester, repository);
+      await openCancelDialog(tester);
+
+      expect(find.textContaining(_confirmationText), findsOneWidget);
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.cancelCount, 0);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
+    });
+
+    // REQ-074: 12/08 meeting canceled by mistake: 0 options to reactivate it.
+    testWidgets('REQ-074: evento cancelado não oferece reativar', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208Canceled]);
+      await pumpMeeting(tester, repository);
+
+      await tester.tap(find.byKey(ActivitiesKeys.menu('a3')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PopupMenuItem<String>), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.menuEdit('a3')), findsOneWidget);
+      expect(find.text('Cancelar evento'), findsNothing);
+      expect(find.textContaining(RegExp('[Rr]eativ')), findsNothing);
+
+      // Closes the menu before opening the details sheet.
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reunião de 12/08'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsSheet), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsEdit), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsCancel), findsNothing);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.textContaining(RegExp('[Rr]eativ')), findsNothing);
+    });
+
+    // REQ-074: 12/08 meeting canceled by mistake: the board registers 1 new activity on 12/08.
+    test('REQ-074: após cancelar por engano, 1 evento novo é cadastrado em 12/08', () async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208Canceled]);
+
+      final result = await SaveActivity(repository)(
+        ActivityDraft(
+          clubId: 'c1',
+          activityTypeId: 't1',
+          name: 'Reunião de 12/08',
+          points: 10,
+          participantIds: const {},
+          startDate: DateTime(2026, 8, 12),
+        ),
+      );
+
+      expect(result, isA<Success<String>>());
+      expect(result.valueOrNull, 'new');
+      expect(repository.createCount, 1);
+      expect((await repository.byId('a3')).valueOrNull?.canceledAt, DateTime(2026, 8, 12, 21));
+    });
   });
 
   group('ficha da participação', () {
@@ -368,6 +526,7 @@ void main() {
       expect(find.text('Sem observação.'), findsOneWidget);
     });
 
+    // REQ-074: the board taps "Cancelar evento" on the details sheet and confirms: 1 activity canceled.
     testWidgets('o botão cancelar da ficha pede a confirmação', (tester) async {
       final repository = _SpyActivityRepository();
       await pumpApp(
@@ -379,13 +538,17 @@ void main() {
 
       await tester.tap(find.text('Reunião ordinária').first);
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byKey(ActivitiesKeys.detailsCancel), matching: find.text('Cancelar evento')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(ActivitiesKeys.detailsCancel));
       await tester.pumpAndSettle();
 
       // A ficha sai de cena antes do diálogo: o segundo toque é o mesmo do
       // menu da linha, e nada acontece sem ele.
       expect(find.byKey(ActivitiesKeys.detailsSheet), findsNothing);
-      expect(find.text('Cancelar "Reunião ordinária"?'), findsOneWidget);
+      expect(find.textContaining(_confirmationText), findsOneWidget);
       expect(repository.cancelCount, 0);
 
       await tester.tap(find.text('Sim, cancelar'));

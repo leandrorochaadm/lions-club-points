@@ -94,7 +94,7 @@ Cenários:
 ## REQ-074 Confirmar o cancelamento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R74 (H7).
-Implementado: não
+Implementado: sim (passo activities/10, impressão 0e3d0d547e9d)
 
 Quando a Diretoria tocar em "Cancelar evento", o sistema deve pedir confirmação com "O cancelamento não pode ser
 desfeito. Cancelar o evento?". O sistema não deve oferecer reativar Evento cancelado; para corrigir, a Diretoria

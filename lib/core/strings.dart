@@ -464,15 +464,14 @@ abstract final class S {
   static const String date = 'Data';
   static const String activityPoints = 'Pontos';
   static const String activityPointsFromType = 'Definido pelo tipo de evento.';
-  static const String cancelActivity = 'Cancelar participação';
+  // REQ-074
+  static const String cancelActivity = 'Cancelar evento';
   static const String canceled = 'CANCELADA';
   static const String activitiesEmptyTitle = 'Nenhuma participação neste ano';
   static const String activitiesEmptyHint = 'Lance as reuniões que já aconteceram para o ranking ficar completo.';
   static const String confirmCancelActivity = 'Sim, cancelar';
-  static const String cancelKeepsHistory = 'A participação continua no histórico.';
-
-  /// Título do diálogo de cancelamento.
-  static String cancelActivityQuestion(String name) => 'Cancelar "$name"?';
+  // REQ-074
+  static const String cancelActivityConfirmation = 'O cancelamento não pode ser desfeito. Cancelar o evento?';
 
   /// O aviso que dá peso ao segundo toque: quem perde e quanto.
   static String cancelActivityImpact(int members, int points) =>

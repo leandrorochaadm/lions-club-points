@@ -99,14 +99,14 @@ class _ActivityRow extends ConsumerWidget {
   final Activity activity;
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
-    // O segundo toque é requisito: a confirmação diz **quantos** perdem pontos
-    // e **quanto** cada um perde, antes de qualquer coisa acontecer.
+    // REQ-074: the confirmation says how many members lose points, how many each
+    // one loses, and that the cancellation cannot be undone.
     final confirmed = await confirmAction(
       context,
-      title: S.cancelActivityQuestion(activity.name),
+      title: activity.name,
       message:
           '${S.cancelActivityImpact(activity.attendanceCount, activity.points)}'
-          '\n\n${S.cancelKeepsHistory}',
+          '\n\n${S.cancelActivityConfirmation}',
       confirmLabel: S.confirmCancelActivity,
       destructive: true,
     );
