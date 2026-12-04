@@ -43,19 +43,24 @@ class AdminClubPage extends ConsumerWidget {
       body: AsyncView(
         value: detail,
         onRetry: () => ref.invalidate(adminClubDetailProvider(clubId)),
-        data: (detail) => ListView(
-          children: [
-            _Identification(detail: detail),
-            const Divider(),
-            _Situation(detail: detail, clubId: clubId),
-            const Divider(),
-            const SectionHeader(S.adminAccessesTitle),
-            for (final role in ClubRole.values) AdminAccessSection(role: role, detail: detail, clubId: clubId),
-            const Divider(),
-            _ClosedYears(detail: detail, clubId: clubId),
-            const Divider(),
-            const Footnote(S.adminAuditFootnote),
-          ],
+        // Built all at once, not lazily: it is a short, fixed set of sections.
+        data: (detail) => SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Identification(detail: detail),
+              const Divider(),
+              _Situation(detail: detail, clubId: clubId),
+              const Divider(),
+              const SectionHeader(S.adminAccessesTitle),
+              for (final role in ClubRole.values) AdminAccessSection(role: role, detail: detail, clubId: clubId),
+              const Divider(),
+              _ClosedYears(detail: detail, clubId: clubId),
+              const Divider(),
+              const Footnote(S.adminAuditFootnote),
+            ],
+          ),
         ),
       ),
     );

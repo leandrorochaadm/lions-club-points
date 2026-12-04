@@ -132,6 +132,90 @@ final class IssueAccessLinkProvider extends $FunctionalProvider<IssueAccessLink,
 
 String _$issueAccessLinkHash() => r'a3b355028a0f8d812c8e16f931a8acb72660c38a';
 
+@ProviderFor(adminAccessLinkRepository)
+final adminAccessLinkRepositoryProvider = AdminAccessLinkRepositoryProvider._();
+
+final class AdminAccessLinkRepositoryProvider
+    extends $FunctionalProvider<AdminAccessLinkRepository, AdminAccessLinkRepository, AdminAccessLinkRepository>
+    with $Provider<AdminAccessLinkRepository> {
+  AdminAccessLinkRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminAccessLinkRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminAccessLinkRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminAccessLinkRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AdminAccessLinkRepository create(Ref ref) {
+    return adminAccessLinkRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminAccessLinkRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminAccessLinkRepository>(value),
+    );
+  }
+}
+
+String _$adminAccessLinkRepositoryHash() => r'd345e80839ed76b3c07f936c472c03c79c3cb0c0';
+
+@ProviderFor(adminIssueAccessLink)
+final adminIssueAccessLinkProvider = AdminIssueAccessLinkProvider._();
+
+final class AdminIssueAccessLinkProvider
+    extends $FunctionalProvider<AdminIssueAccessLink, AdminIssueAccessLink, AdminIssueAccessLink>
+    with $Provider<AdminIssueAccessLink> {
+  AdminIssueAccessLinkProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminIssueAccessLinkProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminIssueAccessLinkHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminIssueAccessLink> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AdminIssueAccessLink create(Ref ref) {
+    return adminIssueAccessLink(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminIssueAccessLink value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminIssueAccessLink>(value),
+    );
+  }
+}
+
+String _$adminIssueAccessLinkHash() => r'97b9370f79525e807de9f0bcbc7849bd8640b24f';
+
 @ProviderFor(accessLinkRedemptionRepository)
 final accessLinkRedemptionRepositoryProvider = AccessLinkRedemptionRepositoryProvider._();
 

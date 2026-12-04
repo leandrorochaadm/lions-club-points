@@ -20,7 +20,7 @@ Cenários:
 ## REQ-072 Diretoria entra com WhatsApp [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Entrar, R72 (H1).
-Implementado: não
+Implementado: sim (passo member_access/24, impressão b44c5a5d12a2)
 
 O sistema deve fazer a Diretoria entrar com WhatsApp e senha, como o Associado. Quando alguém da Diretoria que entra
 hoje com nome de usuário salvar o WhatsApp e a senha pelo Link de acesso (REQ-015), gerado por outro membro da

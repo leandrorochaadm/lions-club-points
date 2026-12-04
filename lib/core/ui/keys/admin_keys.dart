@@ -41,6 +41,7 @@ abstract final class AdminKeys {
   static Key restoreAccessOption(String role) => Key('admin-restore-access-$role');
   static Key revokeAccessOption(String role) => Key('admin-revoke-access-$role');
   static Key issuePartnerButton(String role) => Key('admin-issue-partner-$role');
+  static Key issueAccessLinkButton(String role) => Key('admin-issue-access-link-$role');
 
   /// Copiar o convite de parceiro **que já existe**, sem emitir outro.
   ///

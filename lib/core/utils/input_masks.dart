@@ -18,6 +18,9 @@ abstract final class Masks {
   /// O DDD faz parte do campo: a máscara já abre com os parênteses para deixar
   /// claro que ele é esperado, sem precisar de instrução em texto.
   static TextInputFormatter get phone => const _PhoneMask();
+
+  /// REQ-072: keeps a username as typed and masks anything without letters as a phone.
+  static TextInputFormatter get phoneOrUsername => const _PhoneOrUsernameMask();
 }
 
 /// Aplica um padrão fixo onde `#` é dígito e o resto é separador literal.
@@ -56,6 +59,14 @@ class _PhoneMask extends TextInputFormatter {
       newValue,
     );
   }
+}
+
+class _PhoneOrUsernameMask extends TextInputFormatter {
+  const _PhoneOrUsernameMask();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.text.contains(RegExp('[A-Za-z]')) ? newValue : Masks.phone.formatEditUpdate(oldValue, newValue);
 }
 
 String _onlyDigits(String value) => value.replaceAll(RegExp(r'\D'), '');

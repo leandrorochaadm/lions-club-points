@@ -7813,6 +7813,467 @@ rollback to savepoint caso_do_acesso_apagado;
 
 rollback to savepoint antes_do_acesso_apagado;
 
+-- ============================================================================
+-- Officer WhatsApp sign in (0036)
+-- ============================================================================
+
+savepoint antes_do_link_da_diretoria;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- "José Prado", secretary of Club A, who signs in today as "secretario.jp", and
+-- "João Silva", a member who already has an access with (69) 99999-0001.
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_jose     uuid;
+  v_joao     uuid;
+  v_officer  uuid := gen_random_uuid();
+  v_token    text;
+  v_outcome  text;
+begin
+  delete from club_access where club_id = v_a and role = 'secretary';
+
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'José', 'Prado', true)
+  returning id into v_jose;
+
+  insert into auth.users (id, email, encrypted_password, raw_user_meta_data)
+  values (
+    v_officer,
+    'secretario.jp@clube.invalid',
+    extensions.crypt('senhaantiga', extensions.gen_salt('bf')),
+    '{"senha_inicial": true}'::jsonb
+  );
+  insert into auth.identities (provider_id, user_id, identity_data, provider)
+  values (
+    v_officer::text,
+    v_officer,
+    jsonb_build_object('sub', v_officer::text, 'email', 'secretario.jp@clube.invalid'),
+    'email'
+  );
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_a, 'secretary', v_jose, v_officer);
+
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := redeem_access_link(v_token, '69999990001', 'senhaantiga');
+  reset role;
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o primeiro acesso do João devolveu %.', v_outcome;
+  end if;
+
+  insert into platform_admin (user_id) values (current_setting('test.admin')::uuid)
+  on conflict do nothing;
+
+  perform set_config('test.officer_jose', v_jose::text, true);
+  perform set_config('test.officer_user', v_officer::text, true);
+  perform set_config('test.officer_joao', v_joao::text, true);
+end;
+$$;
+
+-- The link the president of Club A issues for the secretary.
+create function test_officer_president_link() returns text
+language plpgsql
+as $$
+declare
+  v_token text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(current_setting('test.officer_jose')::uuid);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_token;
+end;
+$$;
+
+-- Redeems a link as `anon`.
+create function test_officer_redeem(p_token text, p_whatsapp text, p_password text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(p_token, p_whatsapp, p_password);
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+-- Whether an account takes this username (or number) and this password.
+create function test_officer_signs_in(p_username text, p_password text) returns boolean
+language sql
+as $$
+  select exists (
+    select 1 from auth.users
+     where email = p_username || '@clube.invalid'
+       and encrypted_password = extensions.crypt(p_password, encrypted_password)
+  );
+$$;
+
+-- Everything a redemption may write, to compare before and after.
+create function test_officer_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',      (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u),
+    'identities', (select jsonb_agg(to_jsonb(i) order by i.id) from auth.identities i),
+    'accesses',   (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a),
+    'officers',   (select jsonb_agg(to_jsonb(c) order by c.id) from club_access c),
+    'links',      (select jsonb_agg(to_jsonb(l) order by l.id) from access_link l)
+  )::text;
+$$;
+
+-- Everything REQ-072 expects after José saves (69) 99999-0003 with a new password.
+create function test_officer_assert_swapped(p_token text, p_password text) returns void
+language plpgsql
+as $$
+declare
+  v_jose uuid := current_setting('test.officer_jose')::uuid;
+  v_user uuid := current_setting('test.officer_user')::uuid;
+  n      int;
+begin
+  select count(*) into n
+    from club_access c
+    join auth.users u on u.id = c.auth_user_id
+   where c.member_id = v_jose;
+  if n <> 1 then
+    raise exception 'FALHOU: o José ficou com % contas na Diretoria.', n;
+  end if;
+
+  select count(*) into n from auth.users where id = v_user and email = '69999990003@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: a conta da Diretoria não passou a usar o 69999990003.';
+  end if;
+  if not test_officer_signs_in('69999990003', p_password) then
+    raise exception 'FALHOU: o José não entra com o número e a senha nova.';
+  end if;
+
+  select count(*) into n from auth.identities
+   where user_id = v_user and provider = 'email' and identity_data ->> 'email' = '69999990003@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: a identidade da conta não foi atualizada.';
+  end if;
+
+  select count(*) into n from auth.users where id = v_user and raw_user_meta_data ->> 'senha_inicial' = 'false';
+  if n <> 1 then
+    raise exception 'FALHOU: a conta continua marcada com a senha inicial.';
+  end if;
+
+  select count(*) into n from member_access where member_id = v_jose;
+  if n <> 0 then
+    raise exception 'FALHOU: o José ganhou % acessos de associado.', n;
+  end if;
+
+  select count(*) into n from access_link
+   where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
+     and used_at is not null
+     and used_whatsapp = '69999990003';
+  if n <> 1 then
+    raise exception 'FALHOU: o link não ficou marcado como usado com o 69999990003.';
+  end if;
+end;
+$$;
+
+-- Issues by the platform admin function, as this user, expecting 42501 and no link.
+create function test_officer_admin_refused(p_case text, p_user text, p_member uuid) returns void
+language plpgsql
+as $$
+declare
+  v_before text := test_officer_snapshot();
+begin
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', p_user)::text, true);
+    set local role authenticated;
+    perform admin_issue_access_link(current_setting('test.club_a')::uuid, p_member);
+    raise exception 'FALHOU: % gerou o link.', p_case;
+  exception
+    when insufficient_privilege then
+      -- The function itself refuses; a missing grant would be another reason.
+      if sqlerrm like 'permission denied%' then
+        raise exception 'FALHOU: % foi recusado pelo motivo errado: %.', p_case, sqlerrm;
+      end if;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if test_officer_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: % recusou, mas gravou alguma coisa.', p_case;
+  end if;
+end;
+$$;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: the secretary signs in today as "secretario.jp", gets the president's link and saves (69) 99999-0003 with a new password: signs in with (69) 99999-0003, 1 way to sign in
+-- REQ-072: secretário salva o WhatsApp pelo link do presidente
+do $$
+declare
+  v_token   text := test_officer_president_link();
+  v_outcome text;
+begin
+  v_outcome := test_officer_redeem(v_token, '69999990003', 'senhanova1');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link do secretário devolveu %, e não redeemed.', v_outcome;
+  end if;
+  perform test_officer_assert_swapped(v_token, 'senhanova1');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: after that, the secretary tries to sign in with "secretario.jp": rejected, 0 sign-ins
+-- REQ-072: nome de usuário antigo não entra
+do $$
+declare
+  v_outcome text;
+  n         int;
+begin
+  v_outcome := test_officer_redeem(test_officer_president_link(), '69999990003', 'senhanova1');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link do secretário devolveu %, e não redeemed.', v_outcome;
+  end if;
+
+  select count(*) into n from auth.users where email = 'secretario.jp@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o nome de usuário antigo ainda existe em % contas.', n;
+  end if;
+  if test_officer_signs_in('secretario.jp', 'senhaantiga') or test_officer_signs_in('69999990003', 'senhaantiga') then
+    raise exception 'FALHOU: a senha antiga ainda entra.';
+  end if;
+  select count(*) into n from auth.users
+   where id = current_setting('test.officer_user')::uuid
+     and encrypted_password = extensions.crypt('senhaantiga', encrypted_password);
+  if n <> 0 then
+    raise exception 'FALHOU: a conta da Diretoria ficou com a senha antiga.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: the secretary with no WhatsApp saved yet signs in with "secretario.jp": gets in, 1 accepted sign in
+-- REQ-072: link gerado e não usado mantém o nome de usuário
+do $$
+declare
+  n int;
+begin
+  perform test_officer_president_link();
+
+  if not test_officer_signs_in('secretario.jp', 'senhaantiga') then
+    raise exception 'FALHOU: gerar o link derrubou o nome de usuário.';
+  end if;
+  select count(*) into n
+    from club_access c
+    join auth.users u on u.id = c.auth_user_id
+   where c.member_id = current_setting('test.officer_jose')::uuid
+     and u.email = 'secretario.jp@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: a conta da Diretoria mudou sem o link ser usado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: the platform admin generates the secretary's link: 1 active link, and redeeming it swaps the account
+-- REQ-072: administrador gera o link do dirigente
+do $$
+declare
+  v_a       uuid := current_setting('test.club_a')::uuid;
+  v_jose    uuid := current_setting('test.officer_jose')::uuid;
+  v_admin   uuid := current_setting('test.admin')::uuid;
+  v_issued  record;
+  v_outcome text;
+  n         int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin)::text, true);
+  set local role authenticated;
+  select * into strict v_issued from admin_issue_access_link(v_a, v_jose);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_issued.token is null or v_issued.club_id is distinct from v_a or v_issued.member_id is distinct from v_jose then
+    raise exception 'FALHOU: o link do administrador voltou sem token ou para outra pessoa.';
+  end if;
+  select count(*) into n from access_link
+   where member_id = v_jose and used_at is null and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o José ficou com % links ativos.', n;
+  end if;
+  select count(*) into n from access_link
+   where id = v_issued.id
+     and club_id = v_a
+     and created_by = v_admin
+     and token_hash = encode(extensions.digest(v_issued.token, 'sha256'), 'hex');
+  if n <> 1 then
+    raise exception 'FALHOU: o link não ficou gravado pelo administrador, com o resumo do token.';
+  end if;
+
+  v_outcome := test_officer_redeem(v_issued.token, '69999990003', 'senhanova1');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link do administrador devolveu %, e não redeemed.', v_outcome;
+  end if;
+  perform test_officer_assert_swapped(v_issued.token, 'senhanova1');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: the secretary saves João's (69) 99999-0001 on the board link: number in use, nothing written
+-- REQ-072: número de outro Acesso recusado no link da Diretoria
+do $$
+declare
+  v_token   text := test_officer_president_link();
+  v_before  text := test_officer_snapshot();
+  v_outcome text;
+begin
+  v_outcome := test_officer_redeem(v_token, '69999990001', 'senhanova1');
+  if v_outcome is distinct from 'whatsapp_in_use' then
+    raise exception 'FALHOU: o número do João devolveu %, e não whatsapp_in_use.', v_outcome;
+  end if;
+  if test_officer_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: a recusa do número gravou alguma coisa.';
+  end if;
+  if not test_officer_signs_in('secretario.jp', 'senhaantiga') then
+    raise exception 'FALHOU: depois da recusa, o nome de usuário deixou de entrar.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: the board member who already signs in with the WhatsApp uses a link with the same number and a new password: same account
+-- REQ-072: próprio número da Diretoria não conta como em uso
+do $$
+declare
+  v_user    uuid := current_setting('test.officer_user')::uuid;
+  v_outcome text;
+  n         int;
+begin
+  v_outcome := test_officer_redeem(test_officer_president_link(), '69999990003', 'senhanova1');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o primeiro link do secretário devolveu %.', v_outcome;
+  end if;
+
+  v_outcome := test_officer_redeem(test_officer_president_link(), '69999990003', 'outrasenha2');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o próprio número devolveu %, e não redeemed.', v_outcome;
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990003@clube.invalid' and id = v_user;
+  if n <> 1 then
+    raise exception 'FALHOU: a senha nova não ficou na mesma conta da Diretoria.';
+  end if;
+  if not test_officer_signs_in('69999990003', 'outrasenha2') then
+    raise exception 'FALHOU: o José não entra com a senha nova.';
+  end if;
+  if test_officer_signs_in('69999990003', 'senhanova1') then
+    raise exception 'FALHOU: a senha anterior ainda entra.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: permission: the president, who is not the platform admin, calls the admin function: 42501, 0 links
+-- não administrador não gera pelo admin
+do $$
+begin
+  perform test_officer_admin_refused(
+    'o presidente', current_setting('test.user_a'), current_setting('test.officer_jose')::uuid
+  );
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: permission: anonymous calls the admin function: no execute
+-- anônimo não gera pelo admin
+do $$
+declare
+  v_before text := test_officer_snapshot();
+begin
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform admin_issue_access_link(
+      current_setting('test.club_a')::uuid, current_setting('test.officer_jose')::uuid
+    );
+    raise exception 'FALHOU: o anônimo gerou o link pelo administrador.';
+  exception
+    when insufficient_privilege then
+      if sqlerrm not like 'permission denied%' then
+        raise exception 'FALHOU: o anônimo executou a função: %.', sqlerrm;
+      end if;
+  end;
+  reset role;
+
+  if test_officer_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o anônimo gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+savepoint caso_do_link_da_diretoria;
+
+-- REQ-072: permission: the platform admin asks for someone outside the board of the club: 42501, 0 links
+-- administrador só gera para a Diretoria do clube
+do $$
+begin
+  perform test_officer_admin_refused(
+    'o pedido para um associado comum', current_setting('test.admin'), current_setting('test.officer_joao')::uuid
+  );
+  perform test_officer_admin_refused(
+    'o pedido para o presidente de outro clube', current_setting('test.admin'), current_setting('test.mem_b')::uuid
+  );
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link_da_diretoria;
+
+rollback to savepoint antes_do_link_da_diretoria;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

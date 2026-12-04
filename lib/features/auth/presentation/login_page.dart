@@ -88,7 +88,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final rejection = SignInCheck.rejection(state.error);
     // REQ-002, REQ-003: a refused credential may belong to a request awaiting approval or rejected. Asked before `shown`
     // is set, so the button stays locked until the answer.
-    final notice = rejection == SignInError.credentialsRejected && mounted ? await _requestNotice() : null;
+    // REQ-072: an old username is not a WhatsApp number, so there is no request to look for.
+    final mayHaveRequest = !SignInCheck.isUsername(_username.text);
+    final notice = rejection == SignInError.credentialsRejected && mayHaveRequest && mounted
+        ? await _requestNotice()
+        : null;
     final shown = rejection == null
         ? state
         : AsyncError<void>(AuthFailure(notice?.label ?? rejection.label), state.stackTrace!);
@@ -170,7 +174,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         labelText: S.whatsApp,
                         hintText: S.loginWhatsAppHint,
                       ),
-                      keyboardType: TextInputType.phone,
+                      // REQ-072: a text keyboard, because the old username of a board member has letters.
+                      keyboardType: TextInputType.text,
                       // **A máscara é o teto de dígitos, não enfeite.** Sem
                       // ela este era o único campo de WhatsApp do aplicativo
                       // que aceitava mais de onze dígitos: quem digitasse com
@@ -179,10 +184,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       // "WhatsApp ou senha não conferem" — mandando procurar
                       // defeito na senha. É a tela que menos perdoa esse erro,
                       // porque quem não entrou não tem como investigar.
-                      inputFormatters: [Masks.phone],
+                      // REQ-072: text with letters goes through unmasked.
+                      inputFormatters: [Masks.phoneOrUsername],
                       autofillHints: const [AutofillHints.username],
-                      validator: (value) =>
-                          Validators.required(value) ?? SignInCheck.whatsApp(Fmt.digits(value ?? ''))?.label,
+                      validator: (value) => Validators.required(value) ?? SignInCheck.login(value ?? '')?.label,
                     ),
                     const SizedBox(height: AppTheme.space16),
                     AppPasswordField(

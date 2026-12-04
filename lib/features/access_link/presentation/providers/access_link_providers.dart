@@ -6,12 +6,15 @@ import 'package:lions_club_points/features/access_link/data/repositories/access_
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_redemption_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_revocation_repository_impl.dart';
+import 'package:lions_club_points/features/access_link/data/repositories/admin_access_link_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_history_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_preview_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_redemption_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_revocation_repository.dart';
+import 'package:lions_club_points/features/access_link/domain/repositories/admin_access_link_repository.dart';
+import 'package:lions_club_points/features/access_link/domain/usecases/admin_issue_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/issue_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/preview_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/redeem_access_link.dart';
@@ -31,6 +34,14 @@ AccessLinkRepository accessLinkRepository(Ref ref) =>
 
 @riverpod
 IssueAccessLink issueAccessLink(Ref ref) => IssueAccessLink(ref.watch(accessLinkRepositoryProvider));
+
+@Riverpod(keepAlive: true)
+AdminAccessLinkRepository adminAccessLinkRepository(Ref ref) =>
+    AdminAccessLinkRepositoryImpl(ref.watch(accessLinkRemoteDataSourceProvider));
+
+@riverpod
+AdminIssueAccessLink adminIssueAccessLink(Ref ref) =>
+    AdminIssueAccessLink(ref.watch(adminAccessLinkRepositoryProvider));
 
 @Riverpod(keepAlive: true)
 AccessLinkRedemptionRepository accessLinkRedemptionRepository(Ref ref) =>

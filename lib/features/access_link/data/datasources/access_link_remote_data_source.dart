@@ -15,6 +15,8 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
 
   static const String issueFunction = 'issue_access_link';
   static const String memberIdParam = 'p_member_id';
+  static const String adminIssueFunction = 'admin_issue_access_link';
+  static const String clubIdParam = 'p_club_id';
   static const String tokenColumn = 'token';
   static const String redeemFunction = 'redeem_access_link';
   static const String tokenParam = 'p_token';
@@ -28,15 +30,21 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
 
   final SupabaseClient _client;
 
-  Future<IssuedAccessLink> issue(String memberId) => run(() async {
-    final rows = await _client.rpc<List<dynamic>>(issueFunction, params: {memberIdParam: memberId});
+  Future<IssuedAccessLink> issue(String memberId) => run(() => _issue(issueFunction, {memberIdParam: memberId}));
+
+  // REQ-072
+  Future<IssuedAccessLink> adminIssue({required String clubId, required String memberId}) =>
+      run(() => _issue(adminIssueFunction, {clubIdParam: clubId, memberIdParam: memberId}));
+
+  Future<IssuedAccessLink> _issue(String function, Map<String, dynamic> params) async {
+    final rows = await _client.rpc<List<dynamic>>(function, params: params);
     final row = rows.isEmpty ? null : rows.first as Map<String, dynamic>;
     final token = row?[tokenColumn];
     if (row == null || token is! String) {
       throw const FormatException('Access link answer without a row or a token');
     }
     return IssuedAccessLink(link: AccessLinkModel.fromJson(row).toEntity(), token: token);
-  });
+  }
 
   Future<AccessLinkRevokeOutcome> revoke(String linkId) => run(
     () async => AccessLinkRevokeOutcome.fromApi(

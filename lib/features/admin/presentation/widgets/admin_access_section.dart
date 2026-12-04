@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/access_link/presentation/widgets/admin_access_link_button.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -137,6 +138,17 @@ class AdminAccessSection extends ConsumerWidget {
                 child: const Text(S.revokeAccess),
               ),
             ],
+          ),
+        ),
+        // REQ-072
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, 0, AppTheme.screenPadding, AppTheme.space8),
+          child: AdminAccessLinkButton(
+            clubId: clubId,
+            role: role,
+            memberId: access.memberId,
+            memberName: access.memberName,
+            clubName: detail.club.name,
           ),
         ),
       ],
