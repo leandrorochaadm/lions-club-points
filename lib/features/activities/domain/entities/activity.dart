@@ -100,6 +100,15 @@ class Activity extends Equatable {
       !_dayOf(this.startDate).isAfter(_dayOf(endDate)) &&
       !_dayOf(startDate).isAfter(_dayOf(this.endDate));
 
+  /// Whether the dates may still be changed: any attendance locks them.
+  // REQ-075
+  bool get canChangeDates => attendanceCount == 0;
+
+  /// Whether [startDate] and [endDate] are the same days of this activity, ignoring the time of day.
+  // REQ-075
+  bool isSameDateRange(DateTime startDate, DateTime endDate) =>
+      _dayOf(startDate) == _dayOf(this.startDate) && _dayOf(endDate) == _dayOf(this.endDate);
+
   static DateTime _dayOf(DateTime date) => DateTime(date.year, date.month, date.day);
 
   /// Quanto vale uma participação do [type] — o valor que a tela mostra e grava.

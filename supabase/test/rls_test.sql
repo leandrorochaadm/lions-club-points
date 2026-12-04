@@ -8938,6 +8938,197 @@ rollback to savepoint caso_coluna_e_funcao_fechada;
 
 rollback to savepoint antes_da_data_de_fim;
 
+savepoint antes_da_data_travada;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Own data of this group: one club, its president and the first default activity type.
+do $$
+declare
+  v_club   uuid;
+  v_member uuid;
+  v_type   uuid;
+  v_user   uuid := gen_random_uuid();
+begin
+  insert into club (
+    name, city, state, division, district, cnpj, address,
+    president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
+  ) values (
+    'test.dates_locked_club', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '33222111000101', 'Rua Um, 1',
+    'Lia Rocha', '69999990061', 'Davi Melo', '69999990062', 'test-dates-locked'
+  ) returning id into v_club;
+
+  insert into member (club_id, first_name, last_name) values (v_club, 'Lia', 'Rocha') returning id into v_member;
+  insert into auth.users (id, email) values (v_user, 'diretoria.dl@exemplo.test');
+  insert into club_access (club_id, role, member_id, auth_user_id) values (v_club, 'president', v_member, v_user);
+  select id into strict v_type from activity_type where club_id = v_club and archived_at is null limit 1;
+
+  perform set_config('test.dl_club', v_club::text, true);
+  perform set_config('test.dl_type', v_type::text, true);
+  perform set_config('test.dl_board', v_user::text, true);
+end;
+$$;
+
+-- The meeting of 05/08 with 20 attendances, shared by the cases below.
+do $$
+declare
+  v_club     uuid := current_setting('test.dl_club')::uuid;
+  v_activity uuid;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.dl_type')::uuid, 'Reunião com presenças', date '2026-08-05',
+          date '2026-08-05', 10)
+  returning id into v_activity;
+
+  with present as (
+    insert into member (club_id, first_name, last_name)
+    select v_club, 'Presente', 'Número ' || i from generate_series(1, 20) as i
+    returning id
+  )
+  insert into attendance (club_id, activity_id, member_id)
+  select v_club, v_activity, id from present;
+
+  perform set_config('test.dl_activity', v_activity::text, true);
+end;
+$$;
+
+savepoint caso_com_vinte_presencas;
+
+-- REQ-075: meeting of 05/08 with 20 attendances changed to 06/08: refused, 0 changes
+do $$
+declare
+  v_activity uuid := current_setting('test.dl_activity')::uuid;
+  v_date     date;
+  v_end      date;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dl_board'))::text, true);
+  begin
+    set local role authenticated;
+    update activity set date = date '2026-08-06', end_date = date '2026-08-06' where id = v_activity;
+    raise exception 'FALHOU: o banco mudou a data de um evento com 20 presenças.';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  select date, end_date into strict v_date, v_end from activity where id = v_activity;
+  if v_date <> date '2026-08-05' or v_end <> date '2026-08-05' then
+    raise exception 'FALHOU: depois da recusa o evento ficou de % a %.', v_date, v_end;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_com_vinte_presencas;
+
+savepoint caso_so_a_data_de_fim;
+
+-- REQ-075: with attendance, changing only the end date to 06/08: refused
+do $$
+declare
+  v_activity uuid := current_setting('test.dl_activity')::uuid;
+  v_date     date;
+  v_end      date;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dl_board'))::text, true);
+  begin
+    set local role authenticated;
+    update activity set end_date = date '2026-08-06' where id = v_activity;
+    raise exception 'FALHOU: o banco mudou a data de fim de um evento com presenças.';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  select date, end_date into strict v_date, v_end from activity where id = v_activity;
+  if v_date <> date '2026-08-05' or v_end <> date '2026-08-05' then
+    raise exception 'FALHOU: depois da recusa o evento ficou de % a %.', v_date, v_end;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_so_a_data_de_fim;
+
+savepoint caso_mesmas_datas_com_presencas;
+
+-- REQ-075: with attendance, resending the same dates with a new name is saved
+do $$
+declare
+  v_activity uuid := current_setting('test.dl_activity')::uuid;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dl_board'))::text, true);
+  set local role authenticated;
+  update activity set date = date '2026-08-05', end_date = date '2026-08-05', name = 'Reunião festiva'
+   where id = v_activity;
+  reset role;
+
+  select count(*) into n from activity
+   where id = v_activity and name = 'Reunião festiva' and date = date '2026-08-05' and end_date = date '2026-08-05';
+  if n <> 1 then
+    raise exception 'FALHOU: o nome do evento com presenças não mudou com as mesmas datas.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_mesmas_datas_com_presencas;
+
+savepoint caso_sem_presencas;
+
+-- REQ-075: meeting of 05/08 with 0 attendances changed to 06/08: 1 activity saved on 06/08
+do $$
+declare
+  v_activity uuid;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dl_board'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dl_club')::uuid, current_setting('test.dl_type')::uuid, 'Reunião sem presenças',
+          date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_activity;
+  update activity set date = date '2026-08-06', end_date = date '2026-08-06' where id = v_activity;
+  reset role;
+
+  select count(*) into n from activity
+   where id = v_activity and date = date '2026-08-06' and end_date = date '2026-08-06';
+  if n <> 1 then
+    raise exception 'FALHOU: o evento sem presenças não mudou para 06/08.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_presencas;
+
+savepoint caso_funcao_fechada;
+
+-- REQ-075: neither anonymous nor a signed-in account runs the lock trigger function
+do $$
+declare
+  v_role text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if has_function_privilege(v_role, 'assert_activity_dates_unlocked()', 'execute') then
+      raise exception 'FALHOU: o papel % executa assert_activity_dates_unlocked().', v_role;
+    end if;
+  end loop;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_funcao_fechada;
+
+rollback to savepoint antes_da_data_travada;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

@@ -791,4 +791,7 @@ abstract final class S {
   static const String fullNameRequired = 'Informe nome e sobrenome.';
   static const String pointsMustBePositive = 'A pontuação precisa ser maior que zero.';
   static const String activityEndBeforeStart = 'A data de fim não pode ser antes da data de início.';
+  // REQ-075
+  static const String activityDatesLocked =
+      'Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo.';
 }

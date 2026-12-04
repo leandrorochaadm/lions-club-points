@@ -393,10 +393,12 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final field in [ActivityFormKeys.startDateField, ActivityFormKeys.endDateField]) {
-      final switcher = tester.widget<AnimatedSwitcher>(
+      // The field may hold more than one switcher (date text and trailing icon).
+      final switchers = tester.widgetList<AnimatedSwitcher>(
         find.descendant(of: find.byKey(field), matching: find.byType(AnimatedSwitcher)),
       );
-      expect(switcher.duration, Duration.zero);
+      expect(switchers, isNotEmpty);
+      expect(switchers.map((switcher) => switcher.duration), everyElement(Duration.zero));
     }
   });
 }

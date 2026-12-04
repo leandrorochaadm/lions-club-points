@@ -96,6 +96,9 @@ abstract final class ActivityFormKeys {
   /// Campo/gatilho de escolha da Data de fim.
   static const Key endDateField = Key('activity-form-end-date-field');
 
+  /// Notice explaining why the dates are locked.
+  static const Key datesLockedNotice = Key('activity-form-dates-locked-notice');
+
   /// Campo dos pontos da participação.
   static const Key pointsField = Key('activity-form-points-field');
 

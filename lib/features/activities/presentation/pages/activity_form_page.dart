@@ -144,6 +144,9 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 
   bool get _isEditing => widget.initial != null;
 
+  // REQ-075
+  bool get _datesLocked => !(widget.initial?.canChangeDates ?? true);
+
   @override
   void initState() {
     super.initState();
@@ -281,6 +284,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           participantIds: _participants,
           note: _note.text,
           globalCauseId: _causeId,
+          // REQ-075
+          original: widget.initial,
         ),
       ).unwrap();
 
@@ -473,6 +478,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         label: S.startDate,
         value: Fmt.date(_startDate),
         onTap: _pickStartDate,
+        enabled: !_datesLocked,
       ),
       _DateField(
         tapKey: ActivityFormKeys.endDateField,
@@ -480,7 +486,10 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         value: DateUtils.isSameDay(_endDate, _startDate) ? S.endDateSameDay : Fmt.date(_endDate),
         errorText: _endDateError,
         onTap: _pickEndDate,
+        enabled: !_datesLocked,
       ),
+      // REQ-075
+      if (_datesLocked) const _DatesLockedNotice(),
     ];
 
     return AppScaffold(
@@ -550,7 +559,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 }
 
 /// Read-only date field that opens a picker; the text change is animated, so the
-/// end date following the start date is visible.
+/// end date following the start date is visible. A disabled field shows a lock and opens nothing.
 class _DateField extends StatelessWidget {
   const _DateField({
     required this.tapKey,
@@ -558,6 +567,7 @@ class _DateField extends StatelessWidget {
     required this.value,
     required this.onTap,
     this.errorText,
+    this.enabled = true,
   });
 
   static const double _iconSize = 20;
@@ -568,14 +578,23 @@ class _DateField extends StatelessWidget {
   final String value;
   final String? errorText;
   final VoidCallback onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final icon = enabled ? Icons.calendar_today_outlined : Icons.lock_outline;
+
     return InputDecorator(
-      decoration: InputDecoration(labelText: label, errorText: errorText, errorMaxLines: _errorMaxLines),
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: errorText,
+        errorMaxLines: _errorMaxLines,
+        enabled: enabled,
+      ),
       child: InkWell(
         key: tapKey,
-        onTap: onTap,
+        // REQ-075
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
           child: Row(
@@ -589,9 +608,47 @@ class _DateField extends StatelessWidget {
                   child: Text(value, key: ValueKey(value)),
                 ),
               ),
-              const Icon(Icons.calendar_today_outlined, size: _iconSize),
+              AnimatedSwitcher(
+                duration: context.duration((motion) => motion.medium),
+                switchInCurve: context.motion.enter,
+                child: Icon(icon, key: ValueKey(icon), size: _iconSize),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Explains why the date fields are locked.
+// REQ-075
+class _DatesLockedNotice extends StatelessWidget {
+  const _DatesLockedNotice() : super(key: ActivityFormKeys.datesLockedNotice);
+
+  static const double _iconSize = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.space12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.lock_outline, size: _iconSize, color: color),
+            const SizedBox(width: AppTheme.space8),
+            Expanded(
+              child: Text(S.activityDatesLocked, style: theme.textTheme.bodySmall?.copyWith(color: color)),
+            ),
+          ],
         ),
       ),
     );

@@ -28,6 +28,7 @@ class ActivityDraft {
     this.id,
     this.note,
     this.globalCauseId,
+    this.original,
   }) : startDate = startDate ?? date ?? (throw ArgumentError.notNull('startDate')),
        endDate = endDate ?? startDate ?? date ?? (throw ArgumentError.notNull('startDate'));
 
@@ -54,6 +55,10 @@ class ActivityDraft {
 
   final String? note;
   final String? globalCauseId;
+
+  /// The activity as it was when editing started; null for a new one.
+  // REQ-075
+  final Activity? original;
 
   /// Legacy name of [startDate], kept for old callers.
   DateTime get date => startDate;
@@ -84,6 +89,12 @@ class SaveActivity {
       return const Result<String>.failure(
         ValidationFailure(S.pointsMustBePositive, field: 'points'),
       );
+    }
+
+    // REQ-075: the dates of an activity with attendance are not changed.
+    final original = draft.original;
+    if (original != null && !original.canChangeDates && !original.isSameDateRange(draft.startDate, draft.endDate)) {
+      return const Result<String>.failure(ValidationFailure(S.activityDatesLocked));
     }
 
     // REQ-051: an end date before the start date is not saved.
