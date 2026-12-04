@@ -14,6 +14,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
@@ -136,8 +137,8 @@ class _AttendanceDayRow extends StatelessWidget {
   );
 }
 
-/// The member's action on one day of an activity: the mark button once the day has come, or the pending status
-/// with the undo button.
+/// The member's action on one day of an activity: the mark button once the day has come, the pending status with
+/// the undo button, or the rejection notice.
 class _AttendanceAction extends ConsumerStatefulWidget {
   const _AttendanceAction({super.key, required this.item, required this.day});
 
@@ -233,7 +234,19 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         ),
       );
     }
-    // A day with any other status offers neither a button nor a label yet.
+    // REQ-025: a rejected day shows the notice in place of the button
+    if (attendance.status == AttendanceStatus.rejected) {
+      return Align(
+        key: MemberActivitiesKeys.rejectedNotice(activityId, widget.day),
+        alignment: Alignment.centerRight,
+        child: Text(
+          S.attendanceRejectedNotice,
+          textAlign: TextAlign.end,
+          style: context.text.bodyMedium?.copyWith(color: context.colors.error),
+        ),
+      );
+    }
+    // An approved or canceled day offers neither a button nor a label yet.
     // REQ-023: only a pending attendance may be undone
     if (!attendance.canBeUndone) return const SizedBox.shrink();
     return Align(

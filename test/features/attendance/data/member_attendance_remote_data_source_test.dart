@@ -81,6 +81,11 @@ void main() {
       expect(await mark(_FakeSupabase(answer: 'already_marked')), AttendanceMarkError.alreadyMarked);
     });
 
+    // REQ-025: the server refuses a day whose attendance was rejected
+    test('should map rejected to the error', () async {
+      expect(await mark(_FakeSupabase(answer: 'rejected')), AttendanceMarkError.rejected);
+    });
+
     // REQ-022: an unknown answer is a failure, never a saved attendance
     test('should fail when the function returns an unknown result', () async {
       await expectLater(mark(_FakeSupabase(answer: 'something_else')), throwsA(isA<UnexpectedException>()));

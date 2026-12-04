@@ -9,5 +9,6 @@ extension AttendanceMarkErrorLabel on AttendanceMarkError {
     AttendanceMarkError.deadlinePassed => S.attendanceDeadlinePassed,
     AttendanceMarkError.notActivityDay => S.attendanceNotActivityDay,
     AttendanceMarkError.alreadyMarked => S.attendanceAlreadyMarked,
+    AttendanceMarkError.rejected => S.attendanceRejectedNotice,
   };
 }

@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 
@@ -31,8 +32,13 @@ class MarkAttendance {
     if (activity.activity.isSelfCheckInDeadlinePassedOn(today)) {
       return const Result.success(AttendanceMarkError.deadlinePassed);
     }
+    final attendance = activity.attendanceOn(markedDay);
+    // REQ-025: a rejected day stays rejected, the other days are not affected
+    if (attendance?.status == AttendanceStatus.rejected) {
+      return const Result.success(AttendanceMarkError.rejected);
+    }
     // REQ-024
-    if (activity.attendanceOn(markedDay) != null) {
+    if (attendance != null) {
       return const Result.success(AttendanceMarkError.alreadyMarked);
     }
     return _repository.mark(activityId: activity.activity.id, day: markedDay);

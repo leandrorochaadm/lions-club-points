@@ -99,7 +99,7 @@ Cenários:
 ## REQ-025 Presença recusada não volta [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R25 (H5).
-Implementado: não
+Implementado: sim (passo attendance/11, impressão 2823d96b4bca)
 
 Se a Presença do Associado naquele dia foi recusada, então o sistema não deve deixar marcar de novo, mesmo dentro do
 Prazo para marcar, e o sistema deve mostrar "Sua presença foi recusada. Fale com a diretoria.".

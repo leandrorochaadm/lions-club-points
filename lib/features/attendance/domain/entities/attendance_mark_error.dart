@@ -13,7 +13,10 @@ enum AttendanceMarkError {
   notActivityDay('not_activity_day'),
 
   // REQ-024
-  alreadyMarked('already_marked');
+  alreadyMarked('already_marked'),
+
+  // REQ-025
+  rejected('rejected');
 
   const AttendanceMarkError(this.apiValue);
 

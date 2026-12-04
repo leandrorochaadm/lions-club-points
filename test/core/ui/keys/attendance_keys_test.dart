@@ -53,5 +53,21 @@ void main() {
       );
       expect(MemberActivitiesKeys.undoButton('a1', day), isNot(MemberActivitiesKeys.undoButton('a2', day)));
     });
+
+    // REQ-025: the key of the 08/05 rejection notice is the same with or without the time
+    test('should build the rejected notice key from activity and day', () {
+      final day = DateTime(2026, 8, 5);
+
+      expect(
+        MemberActivitiesKeys.rejectedNotice('a1', day),
+        MemberActivitiesKeys.rejectedNotice('a1', DateTime(2026, 8, 5, 10)),
+      );
+      expect(MemberActivitiesKeys.rejectedNotice('a1', day), const Key('member-activities-rejected-a1-2026-08-05'));
+      expect(
+        MemberActivitiesKeys.rejectedNotice('a1', day),
+        isNot(MemberActivitiesKeys.rejectedNotice('a1', DateTime(2026, 8, 6))),
+      );
+      expect(MemberActivitiesKeys.rejectedNotice('a1', day), isNot(MemberActivitiesKeys.rejectedNotice('a2', day)));
+    });
   });
 }

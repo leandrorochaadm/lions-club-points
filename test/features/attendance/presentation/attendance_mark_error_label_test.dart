@@ -33,4 +33,9 @@ void main() {
       'Sua presença neste dia já foi registrada. A lista foi atualizada.',
     );
   });
+
+  // REQ-025: a refused mark of a rejected day sends the member to the board
+  test('should tell the member the attendance was rejected', () {
+    expect(AttendanceMarkError.rejected.label, 'Sua presença foi recusada. Fale com a diretoria.');
+  });
 }

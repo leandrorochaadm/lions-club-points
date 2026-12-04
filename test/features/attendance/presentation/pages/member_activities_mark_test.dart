@@ -151,8 +151,8 @@ void main() {
     expect(attendances.calls, 0);
   });
 
-  // REQ-022: a day that already has an attendance (approved, rejected or canceled) offers no button and no label
-  for (final status in [AttendanceStatus.approved, AttendanceStatus.rejected, AttendanceStatus.canceled]) {
+  // REQ-022: a day that already has an attendance (approved or canceled) offers no button and no label
+  for (final status in [AttendanceStatus.approved, AttendanceStatus.canceled]) {
     testWidgets('should not offer the mark button when the day already has an attendance (${status.name})', (
       tester,
     ) async {

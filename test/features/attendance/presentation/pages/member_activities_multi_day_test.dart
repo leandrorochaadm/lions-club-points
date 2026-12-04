@@ -226,8 +226,8 @@ void main() {
     expect(find.descendant(of: row, matching: find.byKey(MemberActivitiesKeys.markButton('a1', day))), findsOneWidget);
   });
 
-  // REQ-021: a day with a decided attendance (approved, rejected or canceled) offers nothing, the other days go on
-  for (final status in [AttendanceStatus.approved, AttendanceStatus.rejected, AttendanceStatus.canceled]) {
+  // REQ-021: a day with a decided attendance (approved or canceled) offers nothing, the other days go on
+  for (final status in [AttendanceStatus.approved, AttendanceStatus.canceled]) {
     testWidgets('should leave a day with a decided attendance without button (${status.name})', (tester) async {
       await _pumpPage(
         tester,

@@ -32,6 +32,12 @@ void main() {
       expect(AttendanceMarkError.alreadyMarked.apiValue, 'already_marked');
     });
 
+    // REQ-025: the refusal of a rejected day keeps its value from the server
+    test('should convert rejected from and to its api value', () {
+      expect(AttendanceMarkError.fromApi('rejected'), AttendanceMarkError.rejected);
+      expect(AttendanceMarkError.rejected.apiValue, 'rejected');
+    });
+
     test('should throw for an unknown value', () {
       expect(() => AttendanceMarkError.fromApi('unknown'), throwsFormatException);
     });

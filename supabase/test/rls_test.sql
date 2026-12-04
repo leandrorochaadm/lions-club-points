@@ -12493,6 +12493,361 @@ rollback to savepoint caso_anonimo;
 
 rollback to savepoint antes_da_presenca_por_dia;
 
+savepoint antes_da_presenca_recusada;
+
+-- ═════ a rejected attendance stays rejected (REQ-025) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_maria  uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_m uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'rc-joao@example.test'),
+    (v_user_m, 'rc-maria@example.test'),
+    (v_user_b, 'rc-ana@example.test'),
+    (v_user_p, 'rc-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Presença Recusada A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80251000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955771001', 'Marta Costa', '69955771002', 'test-rejected-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Presença Recusada B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80251000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955771003', 'Rita Alves', '92955771004', 'test-rejected-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Rocha') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955771005'),
+    (v_club_a, v_maria, v_user_m, '69955771006'),
+    (v_club_b, v_ana, v_user_b, '92955771007');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.rc_club', v_club_a::text, true);
+  perform set_config('test.rc_joao', v_joao::text, true);
+  perform set_config('test.rc_ana', v_ana::text, true);
+  perform set_config('test.rc_type', v_type_a::text, true);
+  perform set_config('test.rc_user_a', v_user_a::text, true);
+  perform set_config('test.rc_user_m', v_user_m::text, true);
+  perform set_config('test.rc_user_b', v_user_b::text, true);
+  perform set_config('test.rc_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_recusada_nao_volta;
+-- REQ-025: João's attendance in last week's meeting was rejected, he tries to mark it within the deadline: 0 new attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 7, v_today - 7, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 7,
+          'rejected');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 7);
+  if v_result is distinct from 'rejected' then
+    raise exception 'FALHOU: mark answered % instead of rejected', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and day = v_today - 7 and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and status = 'pending';
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusada_nao_volta;
+
+savepoint caso_outro_dia_da_campanha;
+-- REQ-025: rejected on the first day of a campaign, João still marks the next day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Campanha do agasalho', v_today - 2, v_today, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 2,
+          'rejected');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % instead of 2', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and day = v_today - 2 and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and day = v_today - 1 and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_dia_da_campanha;
+
+savepoint caso_outro_associado;
+-- REQ-025: João's rejection does not stop Maria, of the same Club, from marking the same day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 7, v_today - 7, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 7,
+          'rejected');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_m'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 7);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % instead of 2', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 7 and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_associado;
+
+savepoint caso_pendente_continua_repetida;
+-- REQ-025: a pending day is answered as already marked, not as rejected
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 7, v_today - 7, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 7,
+          'pending');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 7);
+  if v_result is distinct from 'already_marked' then
+    raise exception 'FALHOU: mark answered % instead of already_marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendente_continua_repetida;
+
+savepoint caso_prazo_vencido;
+-- REQ-025: rejected attendance after the deadline: the deadline is answered first
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 40, v_today - 40, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 40,
+          'rejected');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 40);
+  if v_result is distinct from 'deadline_passed' then
+    raise exception 'FALHOU: mark answered % instead of deadline_passed', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_prazo_vencido;
+
+savepoint caso_outro_clube;
+-- REQ-025: a member of another Club gets no hint of João's rejection and saves nothing
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 7, v_today - 7, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 7,
+          'rejected');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rc_user_b'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 7);
+  if v_result is distinct from 'activity_not_found' then
+    raise exception 'FALHOU: mark answered % instead of activity_not_found', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_ana')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.rc_joao')::uuid and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_anonimo;
+-- REQ-025: without login no attendance may be marked on a rejected day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.rc_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.rc_club')::uuid, current_setting('test.rc_type')::uuid,
+          'Reunião do dia', v_today - 7, v_today - 7, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rc_club')::uuid, v_activity, current_setting('test.rc_joao')::uuid, v_today - 7,
+          'rejected');
+  set local role anon;
+  begin
+    perform mark_my_attendance(v_activity, v_today - 7);
+    raise exception 'FALHOU: anon executed mark_my_attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo;
+
+rollback to savepoint antes_da_presenca_recusada;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
