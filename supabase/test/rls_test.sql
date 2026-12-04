@@ -6542,6 +6542,465 @@ rollback to savepoint caso_da_previa;
 
 rollback to savepoint antes_da_previa_do_link;
 
+-- ============================================================================
+-- Access link replaces access (0033)
+-- ============================================================================
+
+savepoint antes_da_troca_do_acesso;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- "João Silva" in Club A with 120 points, who already has an access saved with
+-- (69) 99999-0001, and a second access link the board issued for him.
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid;
+  v_type     uuid;
+  v_activity uuid;
+  v_token    text;
+  v_outcome  text;
+  v_user     uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, 'Campanha do João', current_date, 120)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id)
+  values (v_a, v_activity, v_joao);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := redeem_access_link(v_token, '69999990001', 'senhaantiga');
+  reset role;
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o primeiro acesso do João devolveu %.', v_outcome;
+  end if;
+  select auth_user_id into strict v_user from member_access where member_id = v_joao;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  perform set_config('test.replace_joao', v_joao::text, true);
+  perform set_config('test.replace_user', v_user::text, true);
+  perform set_config('test.replace_token', v_token, true);
+end;
+$$;
+
+-- Redeems the second link of João as `anon`.
+create function test_replace_redeem(p_whatsapp text, p_password text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(current_setting('test.replace_token'), p_whatsapp, p_password);
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+-- Whether an account takes this number and this password.
+create function test_replace_signs_in(p_whatsapp text, p_password text) returns boolean
+language sql
+as $$
+  select exists (
+    select 1 from auth.users
+     where email = p_whatsapp || '@clube.invalid'
+       and encrypted_password = extensions.crypt(p_password, encrypted_password)
+  );
+$$;
+
+-- Everything a redemption may write, to compare before and after.
+create function test_replace_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',      (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u),
+    'identities', (select jsonb_agg(to_jsonb(i) order by i.id) from auth.identities i),
+    'accesses',   (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a),
+    'links',      (select jsonb_agg(to_jsonb(l) order by l.id) from access_link l),
+    'members',    (select count(*) from member),
+    'requests',   (select count(*) from membership_request)
+  )::text;
+$$;
+
+-- Redeems the second link expecting a refusal: nothing is written and João
+-- still gets in with the old number and password.
+create function test_replace_refused(p_case text, p_whatsapp text, p_password text, p_outcome text)
+returns void
+language plpgsql
+as $$
+declare
+  v_before  text := test_replace_snapshot();
+  v_outcome text;
+begin
+  v_outcome := test_replace_redeem(p_whatsapp, p_password);
+
+  if v_outcome is distinct from p_outcome then
+    raise exception 'FALHOU: % devolveu %, e não %.', p_case, v_outcome, p_outcome;
+  end if;
+  if test_replace_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: % recusou, mas gravou alguma coisa.', p_case;
+  end if;
+  if not test_replace_signs_in('69999990001', 'senhaantiga') then
+    raise exception 'FALHOU: depois de %, a senha antiga deixou de entrar.', p_case;
+  end if;
+end;
+$$;
+
+savepoint caso_da_troca;
+
+-- REQ-016: João forgot the password and uses a new link with the same (69) 99999-0001 and a new password: he gets in with the new password, the old one works 0 times
+-- senha esquecida
+do $$
+declare
+  v_joao   uuid := current_setting('test.replace_joao')::uuid;
+  v_user   uuid := current_setting('test.replace_user')::uuid;
+  v_out    text;
+  v_access record;
+  n        int;
+begin
+  v_out := test_replace_redeem('69999990001', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: a senha nova devolveu %, e não redeemed.', v_out;
+  end if;
+
+  if not test_replace_signs_in('69999990001', 'abcdefgh') then
+    raise exception 'FALHOU: o João não entra com a senha nova.';
+  end if;
+  if test_replace_signs_in('69999990001', 'senhaantiga') then
+    raise exception 'FALHOU: a senha antiga ainda entra.';
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990001@clube.invalid' and id = v_user;
+  if n <> 1 then
+    raise exception 'FALHOU: a senha nova não ficou na mesma conta do João.';
+  end if;
+
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+  select * into strict v_access from member_access where member_id = v_joao;
+  if v_access.whatsapp is distinct from '69999990001' or v_access.auth_user_id is distinct from v_user then
+    raise exception 'FALHOU: o acesso do João mudou de número ou de conta.';
+  end if;
+
+  select count(*) into n from access_link
+   where member_id = v_joao
+     and token_hash = encode(extensions.digest(current_setting('test.replace_token'), 'sha256'), 'hex')
+     and used_at is not null
+     and used_whatsapp = '69999990001'
+     and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o novo link não ficou marcado como usado.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: João changes to the number (69) 98888-0001 through the link: he gets in with (69) 98888-0001, and (69) 99999-0001 gets in 0 times
+-- troca de número
+do $$
+declare
+  v_joao uuid := current_setting('test.replace_joao')::uuid;
+  v_user uuid := current_setting('test.replace_user')::uuid;
+  v_out  text;
+  n      int;
+begin
+  v_out := test_replace_redeem('69988880001', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: a troca de número devolveu %, e não redeemed.', v_out;
+  end if;
+
+  if not test_replace_signs_in('69988880001', 'abcdefgh') then
+    raise exception 'FALHOU: o João não entra com o número novo.';
+  end if;
+  select count(*) into n from auth.users where email = '69999990001@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o número antigo ainda tem % contas.', n;
+  end if;
+
+  select count(*) into n from auth.users where id = v_user and email = '69988880001@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: o número novo não ficou na mesma conta do João.';
+  end if;
+  select count(*) into n from auth.identities
+   where user_id = v_user and provider = 'email' and identity_data ->> 'email' = '69988880001@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: a identidade da conta ficou com o endereço antigo.';
+  end if;
+
+  select count(*) into n from member_access
+   where member_id = v_joao and auth_user_id = v_user and whatsapp = '69988880001';
+  if n <> 1 then
+    raise exception 'FALHOU: o acesso do João não ficou com o número novo.';
+  end if;
+
+  select count(*) into n from access_link
+   where member_id = v_joao
+     and token_hash = encode(extensions.digest(current_setting('test.replace_token'), 'sha256'), 'hex')
+     and used_at is not null
+     and used_whatsapp = '69988880001';
+  if n <> 1 then
+    raise exception 'FALHOU: o novo link não guardou o número novo.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: changing the number through the link keeps the member, the club, the 120 points and the member mark
+-- mesmo associado, mesma conta
+do $$
+declare
+  v_a       uuid := current_setting('test.club_a')::uuid;
+  v_joao    uuid := current_setting('test.replace_joao')::uuid;
+  v_user    uuid := current_setting('test.replace_user')::uuid;
+  v_before  record;
+  v_after   record;
+  v_account record;
+  v_members int;
+  v_users   int;
+  v_out     text;
+  n         int;
+begin
+  select count(*) into v_members from member;
+  select count(*) into v_users from auth.users;
+  select * into strict v_before from member_access where member_id = v_joao;
+
+  v_out := test_replace_redeem('69988880001', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: a troca devolveu %, e não redeemed.', v_out;
+  end if;
+
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+  select * into strict v_after from member_access where member_id = v_joao;
+  if v_after.id is distinct from v_before.id
+     or v_after.auth_user_id is distinct from v_user
+     or v_after.club_id is distinct from v_a
+     or v_after.created_at is distinct from v_before.created_at then
+    raise exception 'FALHOU: a troca mudou a linha, a conta ou o clube do acesso.';
+  end if;
+
+  select * into strict v_account from auth.users where id = v_user;
+  if v_account.raw_app_meta_data -> 'member' is distinct from 'true'::jsonb then
+    raise exception 'FALHOU: a conta do João perdeu a marca de associado.';
+  end if;
+  if coalesce(v_account.raw_user_meta_data, '{}'::jsonb) ? 'senha_inicial' then
+    raise exception 'FALHOU: a conta do João ficou com senha inicial.';
+  end if;
+
+  select count(*) into n from member;
+  if n <> v_members then
+    raise exception 'FALHOU: a troca criou % associados.', n - v_members;
+  end if;
+  select count(*) into n from auth.users;
+  if n <> v_users then
+    raise exception 'FALHOU: a troca criou % contas.', n - v_users;
+  end if;
+
+  select coalesce(sum(a.points), 0) into n
+    from member_access m
+    join attendance t on t.member_id = m.member_id
+    join activity a on a.id = t.activity_id
+   where m.auth_user_id = v_user;
+  if n <> 120 then
+    raise exception 'FALHOU: o João vê % pontos, e não 120.', n;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+  set local role authenticated;
+  select count(*) into n from my_member_access()
+   where member_id = v_joao and club_id = v_a and whatsapp = '69988880001';
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if n <> 1 then
+    raise exception 'FALHOU: o João não lê o próprio acesso depois da troca.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: changing to the number of another access saves nothing and the old number and password still work
+-- número de outro acesso
+do $$
+declare
+  v_a     uuid := current_setting('test.club_a')::uuid;
+  v_other uuid;
+  v_user  uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'Outro', 'Associado', true)
+  returning id into v_other;
+  v_user := create_member_login('69988880002@clube.invalid',
+                                extensions.crypt('abcdefgh', extensions.gen_salt('bf')));
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_a, v_other, v_user, '69988880002');
+
+  perform test_replace_refused('número de outro acesso', '69988880002', 'abcdefgh', 'whatsapp_in_use');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: changing to the number of a request waiting for approval saves nothing
+-- número de pedido aguardando
+do $$
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, status)
+  values (current_setting('test.club_b')::uuid, 'Carlos Pereira', '69999990004', 'x', 'pending');
+
+  perform test_replace_refused('número de pedido aguardando', '69999990004', 'abcdefgh', 'whatsapp_in_use');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: a new password of 7 characters "abcdefg" is not saved and the old password still works
+-- senha nova curta
+do $$
+declare
+  v_before text := test_replace_snapshot();
+begin
+  begin
+    perform test_replace_redeem('69999990001', 'abcdefg');
+    raise exception 'FALHOU: a senha de 7 caracteres foi aceita.';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  if test_replace_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: a senha curta foi recusada, mas gravou alguma coisa.';
+  end if;
+  if not test_replace_signs_in('69999990001', 'senhaantiga') then
+    raise exception 'FALHOU: depois da senha curta, a senha antiga deixou de entrar.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: the new link used again with another number saves nothing: the number and password of the first use stay
+-- link da troca já usado
+do $$
+declare
+  v_before text;
+  v_out    text;
+begin
+  v_out := test_replace_redeem('69999990001', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o primeiro uso do novo link devolveu %.', v_out;
+  end if;
+  v_before := test_replace_snapshot();
+
+  v_out := test_replace_redeem('69977770001', 'outrasenha');
+  if v_out is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o link já usado devolveu %, e não link_not_valid.', v_out;
+  end if;
+  if test_replace_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o link já usado gravou alguma coisa.';
+  end if;
+  if not test_replace_signs_in('69999990001', 'abcdefgh') then
+    raise exception 'FALHOU: o João perdeu o número ou a senha do primeiro uso.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: a canceled link of a member who has an access saves nothing
+-- link cancelado
+do $$
+begin
+  update access_link set revoked_at = now()
+   where token_hash = encode(extensions.digest(current_setting('test.replace_token'), 'sha256'), 'hex');
+
+  perform test_replace_refused('link cancelado', '69988880001', 'abcdefgh', 'link_not_valid');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: an expired link of a member who has an access saves nothing
+-- link vencido
+do $$
+begin
+  update access_link set created_at = now() - interval '25 hours'
+   where token_hash = encode(extensions.digest(current_setting('test.replace_token'), 'sha256'), 'hex');
+
+  perform test_replace_refused('link vencido', '69988880001', 'abcdefgh', 'link_not_valid');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+savepoint caso_da_troca;
+
+-- REQ-016: without sign-in and with a wrong token the existing access is not changed
+-- anônimo com token errado
+do $$
+begin
+  perform set_config('test.replace_token', repeat('0', 64), true);
+
+  perform test_replace_refused('token errado', '69988880001', 'abcdefgh', 'link_not_valid');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca;
+
+rollback to savepoint antes_da_troca_do_acesso;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

@@ -187,7 +187,7 @@ Cenários:
 ## REQ-016 Senha esquecida e troca de número [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar senha pelo link, R16 (H1).
-Implementado: não
+Implementado: sim (passo member_access/21, impressão 178883b129d3)
 
 Quando o Associado que já tem Acesso usar um novo Link de acesso, o sistema deve trocar o WhatsApp e a senha pelos
 informados.

@@ -20,8 +20,9 @@ class RedeemAccessLink {
   }
 
   /// Succeeds with `null` when the access was saved, or with the problem that
-  /// kept it from being saved.
-  // REQ-015
+  /// kept it from being saved. For a member who already has an access, the
+  /// server changes its WhatsApp and password.
+  // REQ-015, REQ-016
   Future<Result<AccessLinkRedeemError?>> call({
     required String token,
     required String whatsApp,

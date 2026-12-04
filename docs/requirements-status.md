@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 13 |
+| feito | 14 |
 | em parte | 9 |
-| planejado | 6 |
+| planejado | 5 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -105,7 +105,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-014 | Novo pedido depois da recusa | feito | member_access/08 ✅ | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | member_access/04 ✅, member_access/05 ✅ | — |
 | REQ-015 | Criar o Acesso pelo Link de acesso | em parte | member_access/16 ✅, member_access/17 ✅ | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |
-| REQ-016 | Senha esquecida e troca de número | planejado | member_access/21 | — |
+| REQ-016 | Senha esquecida e troca de número | feito | member_access/21 ✅ | — |
 | REQ-017 | Link de acesso que não vale mais | feito | member_access/20 ✅ | — |
 | REQ-047 | Gerar Link de acesso | feito | member_access/14 ✅, member_access/15 ✅ | — |
 | REQ-048 | Validade do Link de acesso | feito | member_access/18 ✅ | — |
