@@ -42,3 +42,6 @@ os outros são novos e seguem o padrão do projeto.
 | CEP | `ZipCode` | Código postal usado só para achar a cidade; não fica guardado. Ver REQ-005. |
 | Estado | `BrazilState` | Unidade da federação, com sigla e nome. Ver REQ-103. |
 | Cidade | `City` | Município, identificado pelo código IBGE (`City.ibgeCode`). Ver REQ-104. |
+| Vizinhança no ranking | `RankingNeighborhood` | Distância em Pontos do Associado logado para quem está logo acima e logo abaixo, sem nomes, mostrada no Cartão Você (`RankingYouCard`). Ver REQ-076 a REQ-079. |
+| Sequência de reuniões | `MeetingStreak` | Eventos seguidos, de Tipo que conta na sequência, com Presença aprovada do Associado. Ver REQ-081. |
+| Conta na sequência | `ActivityType.countsForStreak` | Marca do Tipo de evento que faz os Eventos dele entrarem na Sequência de reuniões. Ver REQ-082. |
