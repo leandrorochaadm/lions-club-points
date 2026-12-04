@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/access_link/data/models/access_link_model.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link_redeem_outcome.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/issued_access_link.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,6 +11,10 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
   static const String issueFunction = 'issue_access_link';
   static const String memberIdParam = 'p_member_id';
   static const String tokenColumn = 'token';
+  static const String redeemFunction = 'redeem_access_link';
+  static const String tokenParam = 'p_token';
+  static const String whatsAppParam = 'p_whatsapp';
+  static const String passwordParam = 'p_password';
 
   final SupabaseClient _client;
 
@@ -22,4 +27,14 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
     }
     return IssuedAccessLink(link: AccessLinkModel.fromJson(row).toEntity(), token: token);
   });
+
+  Future<AccessLinkRedeemOutcome> redeem({required String token, required String whatsApp, required String password}) =>
+      run(
+        () async => AccessLinkRedeemOutcome.fromApi(
+          await _client.rpc<String>(
+            redeemFunction,
+            params: {tokenParam: token, whatsAppParam: whatsApp, passwordParam: password},
+          ),
+        ),
+      );
 }

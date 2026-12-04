@@ -131,3 +131,91 @@ final class IssueAccessLinkProvider extends $FunctionalProvider<IssueAccessLink,
 }
 
 String _$issueAccessLinkHash() => r'a3b355028a0f8d812c8e16f931a8acb72660c38a';
+
+@ProviderFor(accessLinkRedemptionRepository)
+final accessLinkRedemptionRepositoryProvider = AccessLinkRedemptionRepositoryProvider._();
+
+final class AccessLinkRedemptionRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AccessLinkRedemptionRepository,
+          AccessLinkRedemptionRepository,
+          AccessLinkRedemptionRepository
+        >
+    with $Provider<AccessLinkRedemptionRepository> {
+  AccessLinkRedemptionRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessLinkRedemptionRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessLinkRedemptionRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AccessLinkRedemptionRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AccessLinkRedemptionRepository create(Ref ref) {
+    return accessLinkRedemptionRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccessLinkRedemptionRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccessLinkRedemptionRepository>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$accessLinkRedemptionRepositoryHash() => r'cc6935567eb02cd7544e60591d3fc2b01d8b72f4';
+
+@ProviderFor(redeemAccessLink)
+final redeemAccessLinkProvider = RedeemAccessLinkProvider._();
+
+final class RedeemAccessLinkProvider extends $FunctionalProvider<RedeemAccessLink, RedeemAccessLink, RedeemAccessLink>
+    with $Provider<RedeemAccessLink> {
+  RedeemAccessLinkProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'redeemAccessLinkProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$redeemAccessLinkHash();
+
+  @$internal
+  @override
+  $ProviderElement<RedeemAccessLink> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  RedeemAccessLink create(Ref ref) {
+    return redeemAccessLink(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RedeemAccessLink value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RedeemAccessLink>(value),
+    );
+  }
+}
+
+String _$redeemAccessLinkHash() => r'6b9313af2679a5938f1de79906fe785619d1b14f';
