@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 16 |
+| feito | 17 |
 | em parte | 14 |
-| planejado | 7 |
+| planejado | 6 |
 | esperando | 2 |
 | sem plano | 38 |
 
@@ -16,7 +16,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---|---|---|---|
 | REQ-073 | Horário do clube nos prazos | em parte | activities/01 ✅ | `approval_notices`: Aviso de pendências (`ApprovalReminder`, REQ-039) para o cenário "aviso às 9h00 de Rondônia, 10h00 em Brasília" |
 | REQ-051 | Data de início e Data de fim | em parte | activities/02 ✅, activities/03 ✅, activities/04 ✅, activities/05 ✅ | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
-| REQ-055 | Campos do Cadastro de evento | planejado | activities/06 | — |
+| REQ-055 | Campos do Cadastro de evento | feito | activities/06 ✅ | — |
 | REQ-056 | Aviso de Evento repetido | planejado | activities/08 | — |
 | REQ-060 | Atalho Nova reunião | planejado | activities/07 | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
 | REQ-057 | Cancelar Evento | esperando | — | `attendance`: Situação da presença (`AttendanceStatus` com `pending`/`approved`/`rejected`/`canceled`, REQ-022/REQ-036) para mudar as Presenças do Evento cancelado para "cancelada" e manter a recusada, e as listas de Eventos do Associado (REQ-018) e de Aprovações pendentes de Presenças (REQ-034/REQ-054) de onde o Evento sai |

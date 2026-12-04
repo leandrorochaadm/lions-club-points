@@ -37,7 +37,7 @@ Cenários:
 ## REQ-055 Campos do Cadastro de evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R55 (H2).
-Implementado: não
+Implementado: sim (passo activities/06, impressão 4f98bf91fd77)
 
 O sistema deve pedir Tipo de evento, nome, Pontos (vindos do Tipo de evento), causa global, "O que aconteceu?", Data
 de início e Data de fim. O sistema não deve pedir horário no Evento.

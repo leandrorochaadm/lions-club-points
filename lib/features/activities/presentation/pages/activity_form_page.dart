@@ -24,7 +24,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Lançamento, edição e marcação de presença de uma participação — **uma tela**.
 ///
@@ -320,6 +320,140 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 
     final description = _selectedType?.description;
 
+    // REQ-055
+    final fields = <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            key: ActivityFormKeys.typeField,
+            // Sem `isExpanded`, um nome de tipo longo estoura a largura em
+            // 360 px — e o projeto não admite rolagem horizontal.
+            isExpanded: true,
+            initialValue: _typeId,
+            decoration: const InputDecoration(labelText: S.activityType),
+            items: [
+              for (final type in widget.types)
+                DropdownMenuItem(
+                  value: type.id,
+                  child: Text(type.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            // **Trocar o tipo não escreve no nome.** O nome era semeado com o
+            // nome do tipo, e o campo já chegava preenchido — o secretário
+            // salvava sem tocar nele, e a lista virava dez linhas
+            // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o
+            // que só ele sabe: qual reunião é esta. O tipo continua visível na
+            // lista, em linha própria.
+            onChanged: (value) {
+              setState(() => _typeId = value);
+              ref.read(telemetryProvider).track(AppEvent.participationTypeSelected);
+            },
+            validator: (value) => value == null ? S.requiredField : null,
+          ),
+          // A descrição do tipo, logo abaixo do dropdown. **É o único momento
+          // em que ela é lida enquanto uma decisão está sendo tomada** — na
+          // tela de manutenção quem lê já escreveu, na tabela pública quem lê
+          // não está lançando nada. Aqui ela responde "escolhi o tipo certo?"
+          // antes de gravar, e errar o tipo é o erro que o clube mais paga:
+          // muda a pontuação de todos os participantes.
+          if (description != null)
+            Padding(
+              key: ActivityFormKeys.typeDescription,
+              padding: const EdgeInsets.only(
+                top: AppTheme.space8,
+                left: AppTheme.space4,
+              ),
+              child: Text(
+                description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
+      ),
+      TextFormField(
+        key: ActivityFormKeys.nameField,
+        controller: _name,
+        decoration: const InputDecoration(labelText: S.activityName),
+        textCapitalization: TextCapitalization.sentences,
+        validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
+      ),
+      // **Pontos são leitura, não digitação.** Quem define o valor é o tipo
+      // de participação: deixá-lo editável abria caminho para a mesma
+      // reunião valer 10 num mês e 12 no outro por engano de digitação, e
+      // o erro só apareceria no ranking, meses depois, sem rastro do
+      // porquê. Cadastrar o valor uma vez, no tipo, é o que mantém o
+      // critério igual para todo mundo.
+      // The value fades in again on every change, to show that it follows the activity type. The animation wraps the
+      // decorator so that the decorator keeps a plain `Text` as its value.
+      TweenAnimationBuilder<double>(
+        key: ValueKey(_points),
+        tween: Tween(begin: 0, end: 1),
+        duration: context.duration((motion) => motion.medium),
+        curve: context.motion.enter,
+        builder: (context, opacity, _) => InputDecorator(
+          key: ActivityFormKeys.pointsField,
+          decoration: const InputDecoration(labelText: S.activityPoints, helperText: S.activityPointsFromType),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+            child: Text(
+              _points?.toString() ?? '—',
+              style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: opacity)),
+            ),
+          ),
+        ),
+      ),
+      DropdownButtonFormField<String?>(
+        key: ActivityFormKeys.causeField,
+        isExpanded: true,
+        initialValue: _causeId,
+        decoration: const InputDecoration(
+          labelText: '${S.globalCause} ${S.optionalField}',
+        ),
+        items: [
+          // "Nenhuma" é a primeira opção, e é o padrão: reunião ordinária
+          // não serve causa nenhuma, e obrigar a escolher faria o
+          // secretário marcar a primeira da lista só para poder salvar —
+          // pior que campo vazio, porque parece dado.
+          const DropdownMenuItem(value: null, child: Text(S.globalCauseNone)),
+          for (final cause in widget.causes)
+            DropdownMenuItem(
+              value: cause.id,
+              child: Text(cause.name, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (value) => setState(() => _causeId = value),
+      ),
+      TextFormField(
+        key: ActivityFormKeys.noteField,
+        controller: _note,
+        decoration: const InputDecoration(
+          labelText: '${S.activityNote} ${S.optionalField}',
+          // O campo é público, e o rótulo sozinho não diz isso — ver o
+          // comentário de `S.activityNoteHint`.
+          helperText: S.activityNoteHint,
+        ),
+        textCapitalization: TextCapitalization.sentences,
+        maxLines: 3,
+        minLines: 2,
+      ),
+      _DateField(
+        tapKey: ActivityFormKeys.startDateField,
+        label: S.startDate,
+        value: Fmt.date(_startDate),
+        onTap: _pickStartDate,
+      ),
+      _DateField(
+        tapKey: ActivityFormKeys.endDateField,
+        label: S.endDate,
+        value: DateUtils.isSameDay(_endDate, _startDate) ? S.endDateSameDay : Fmt.date(_endDate),
+        errorText: _endDateError,
+        onTap: _pickEndDate,
+      ),
+    ];
+
     return AppScaffold(
       title: _isEditing ? S.edit : S.newActivity,
       body: Form(
@@ -336,131 +470,13 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
-                key: ActivityFormKeys.typeField,
-                // Sem `isExpanded`, um nome de tipo longo estoura a largura em
-                // 360 px — e o projeto não admite rolagem horizontal.
-                isExpanded: true,
-                initialValue: _typeId,
-                decoration: const InputDecoration(labelText: S.activityType),
-                items: [
-                  for (final type in widget.types)
-                    DropdownMenuItem(
-                      value: type.id,
-                      child: Text(type.name, overflow: TextOverflow.ellipsis),
-                    ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppTheme.space16,
+                children: [
+                  for (final (index, field) in fields.indexed)
+                    StaggeredEntrance(index: index, enabled: true, child: field),
                 ],
-                // **Trocar o tipo não escreve no nome.** O nome era semeado com o
-                // nome do tipo, e o campo já chegava preenchido — o secretário
-                // salvava sem tocar nele, e a lista virava dez linhas
-                // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o
-                // que só ele sabe: qual reunião é esta. O tipo continua visível na
-                // lista, em linha própria.
-                onChanged: (value) {
-                  setState(() => _typeId = value);
-                  ref.read(telemetryProvider).track(AppEvent.participationTypeSelected);
-                },
-                validator: (value) => value == null ? S.requiredField : null,
-              ),
-              // A descrição do tipo, logo abaixo do dropdown. **É o único momento
-              // em que ela é lida enquanto uma decisão está sendo tomada** — na
-              // tela de manutenção quem lê já escreveu, na tabela pública quem lê
-              // não está lançando nada. Aqui ela responde "escolhi o tipo certo?"
-              // antes de gravar, e errar o tipo é o erro que o clube mais paga:
-              // muda a pontuação de todos os participantes.
-              if (description != null)
-                Padding(
-                  key: ActivityFormKeys.typeDescription,
-                  padding: const EdgeInsets.only(
-                    top: AppTheme.space8,
-                    left: AppTheme.space4,
-                  ),
-                  child: Text(
-                    description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: AppTheme.space16),
-              TextFormField(
-                key: ActivityFormKeys.nameField,
-                controller: _name,
-                decoration: const InputDecoration(labelText: S.activityName),
-                textCapitalization: TextCapitalization.sentences,
-                validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
-              ),
-              const SizedBox(height: AppTheme.space16),
-              _DateField(
-                tapKey: ActivityFormKeys.startDateField,
-                label: S.startDate,
-                value: Fmt.date(_startDate),
-                onTap: _pickStartDate,
-              ),
-              const SizedBox(height: AppTheme.space16),
-              _DateField(
-                tapKey: ActivityFormKeys.endDateField,
-                label: S.endDate,
-                value: DateUtils.isSameDay(_endDate, _startDate) ? S.endDateSameDay : Fmt.date(_endDate),
-                errorText: _endDateError,
-                onTap: _pickEndDate,
-              ),
-              const SizedBox(height: AppTheme.space16),
-              // **Pontos são leitura, não digitação.** Quem define o valor é o tipo
-              // de participação: deixá-lo editável abria caminho para a mesma
-              // reunião valer 10 num mês e 12 no outro por engano de digitação, e
-              // o erro só apareceria no ranking, meses depois, sem rastro do
-              // porquê. Cadastrar o valor uma vez, no tipo, é o que mantém o
-              // critério igual para todo mundo.
-              InputDecorator(
-                key: ActivityFormKeys.pointsField,
-                decoration: const InputDecoration(
-                  labelText: S.activityPoints,
-                  helperText: S.activityPointsFromType,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
-                  child: Text(
-                    _points?.toString() ?? '—',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppTheme.space16),
-              DropdownButtonFormField<String?>(
-                key: ActivityFormKeys.causeField,
-                isExpanded: true,
-                initialValue: _causeId,
-                decoration: const InputDecoration(
-                  labelText: '${S.globalCause} ${S.optionalField}',
-                ),
-                items: [
-                  // "Nenhuma" é a primeira opção, e é o padrão: reunião ordinária
-                  // não serve causa nenhuma, e obrigar a escolher faria o
-                  // secretário marcar a primeira da lista só para poder salvar —
-                  // pior que campo vazio, porque parece dado.
-                  const DropdownMenuItem(value: null, child: Text(S.globalCauseNone)),
-                  for (final cause in widget.causes)
-                    DropdownMenuItem(
-                      value: cause.id,
-                      child: Text(cause.name, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _causeId = value),
-              ),
-              const SizedBox(height: AppTheme.space16),
-              TextFormField(
-                key: ActivityFormKeys.noteField,
-                controller: _note,
-                decoration: const InputDecoration(
-                  labelText: '${S.activityNote} ${S.optionalField}',
-                  // O campo é público, e o rótulo sozinho não diz isso — ver o
-                  // comentário de `S.activityNoteHint`.
-                  helperText: S.activityNoteHint,
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                maxLines: 3,
-                minLines: 2,
               ),
               const SizedBox(height: AppTheme.space24),
               _Participants(

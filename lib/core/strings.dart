@@ -454,10 +454,11 @@ abstract final class S {
   static const String activitiesTitle = 'Participações';
   static const String newActivity = 'Nova participação';
   static const String activityName = 'Nome';
-  static const String activityType = 'Tipo';
+  // REQ-055
+  static const String activityType = 'Tipo de evento';
   static const String date = 'Data';
   static const String activityPoints = 'Pontos';
-  static const String activityPointsFromType = 'Definido pelo tipo de participação.';
+  static const String activityPointsFromType = 'Definido pelo tipo de evento.';
   static const String cancelActivity = 'Cancelar participação';
   static const String canceled = 'CANCELADA';
   static const String activitiesEmptyTitle = 'Nenhuma participação neste ano';
