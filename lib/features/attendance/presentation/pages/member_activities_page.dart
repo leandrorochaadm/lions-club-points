@@ -1,18 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
-/// Activities of the signed-in member's club. Read only: the member neither creates nor changes them.
+/// Activities of the signed-in member's club. The member only marks their own attendance in them.
 // REQ-018
 class MemberActivitiesPage extends ConsumerWidget {
   const MemberActivitiesPage({super.key});
@@ -84,10 +93,95 @@ class _MemberActivityTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activity = item.activity;
-    return ListTile(
-      key: MemberActivitiesKeys.tile(activity.id),
-      title: Text(activity.name),
-      subtitle: Text('${_dateLabel(activity)} · ${activity.typeName}'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          key: MemberActivitiesKeys.tile(activity.id),
+          title: Text(activity.name),
+          subtitle: Text('${_dateLabel(activity)} · ${activity.typeName}'),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.space16, vertical: AppTheme.space8),
+          child: _AttendanceAction(item: item),
+        ),
+      ],
+    );
+  }
+}
+
+/// The member's action on an activity: the mark button, or the status of a pending attendance.
+class _AttendanceAction extends ConsumerStatefulWidget {
+  const _AttendanceAction({required this.item});
+
+  final MemberActivity item;
+
+  @override
+  ConsumerState<_AttendanceAction> createState() => _AttendanceActionState();
+}
+
+class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
+  bool _marking = false;
+
+  // A multi-day activity only offers its first day for now.
+  DateTime get _day => widget.item.activity.startDate;
+
+  // REQ-022
+  Future<void> _mark() async {
+    unawaited(HapticFeedback.lightImpact());
+    setState(() => _marking = true);
+    try {
+      final result = await ref.read(markAttendanceProvider)(activity: widget.item, day: _day);
+      if (!mounted) return;
+      switch (result) {
+        case Success(value: null):
+          ref.invalidate(memberActivitiesProvider);
+        case Success(value: final error?):
+          showDone(context, error.label);
+          ref.invalidate(memberActivitiesProvider);
+        case Failed(:final failure):
+          showDone(context, failure.message);
+      }
+    } finally {
+      if (mounted) setState(() => _marking = false);
+    }
+  }
+
+  // REQ-022
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: context.duration((motion) => motion.medium),
+    layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerRight, children: [...previous, ?current]),
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
+    final activityId = widget.item.activity.id;
+    final attendance = widget.item.attendanceOn(_day);
+    if (attendance == null) {
+      return Align(
+        key: const ValueKey(true),
+        alignment: Alignment.centerRight,
+        child: FilledButton(
+          key: MemberActivitiesKeys.markButton(activityId, _day),
+          onPressed: _marking ? null : _mark,
+          child: AnimatedSwitcher(
+            duration: context.duration((motion) => motion.fast),
+            child: Text(
+              _marking ? S.markingAttendance : S.markAttendance,
+              key: ValueKey(_marking),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+    // A day with any other status offers neither the button nor a label yet.
+    if (attendance.status != AttendanceStatus.pending) return const SizedBox.shrink();
+    return Align(
+      key: MemberActivitiesKeys.status(activityId, _day),
+      alignment: Alignment.centerRight,
+      child: Text(attendance.status.label, style: context.text.labelLarge?.copyWith(color: context.colors.primary)),
     );
   }
 }

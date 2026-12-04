@@ -1,0 +1,13 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
+
+void main() {
+  // REQ-022: a refused mark of an unavailable activity has its message to the member
+  test('should explain that the activity is no longer available', () {
+    expect(
+      AttendanceMarkError.activityNotFound.label,
+      'Este evento não está mais disponível. A lista foi atualizada.',
+    );
+  });
+}

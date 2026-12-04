@@ -283,6 +283,13 @@ abstract final class S {
   // ── Tela — Eventos para marcar presença ──
   static const String memberActivitiesTitle = 'Eventos para marcar presença';
   static const String noOpenActivities = 'Nenhum evento aberto para marcar presença agora.'; // REQ-026 / REQ-018
+  static const String markAttendance = 'Marcar presença';
+  static const String markingAttendance = 'Marcando...';
+  static const String attendancePending = 'pendente';
+  static const String attendanceApproved = 'aprovada';
+  static const String attendanceRejected = 'recusada';
+  static const String attendanceCanceled = 'cancelada';
+  static const String attendanceActivityNotFound = 'Este evento não está mais disponível. A lista foi atualizada.';
 
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';

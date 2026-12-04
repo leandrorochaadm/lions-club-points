@@ -62,7 +62,7 @@ Cenários:
 ## REQ-022 Presença marcada fica pendente [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R22 (H3).
-Implementado: não
+Implementado: sim (passo attendance/04, impressão c88cb2bfa346)
 
 Quando o Associado marcar Presença, o sistema deve deixá-la pendente, sem contar Pontos, até a Diretoria aprovar.
 

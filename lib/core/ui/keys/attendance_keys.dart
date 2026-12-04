@@ -6,4 +6,10 @@ abstract final class MemberActivitiesKeys {
   static const Key list = Key('member-activities-list');
   static const Key empty = Key('member-activities-empty');
   static Key tile(String activityId) => Key('member-activities-tile-$activityId');
+  static Key markButton(String activityId, DateTime day) => Key('member-activities-mark-$activityId-${_date(day)}');
+  static Key status(String activityId, DateTime day) => Key('member-activities-status-$activityId-${_date(day)}');
+
+  /// Year, month and day only, so the time of day never changes a key.
+  static String _date(DateTime day) =>
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 }

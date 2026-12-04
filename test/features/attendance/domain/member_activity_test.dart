@@ -46,5 +46,41 @@ void main() {
       expect(withStatus(AttendanceStatus.pending), isNot(MemberActivity(activity: activity())));
       expect(withStatus(AttendanceStatus.pending), isNot(withStatus(AttendanceStatus.approved)));
     });
+
+    // REQ-022: the attendance of 05/08 is found even when the time of day differs
+    test('should find the attendance of the day ignoring the time', () {
+      final attendance = Attendance(
+        id: 'att-1',
+        activityId: 'act-1',
+        memberId: 'mem-1',
+        day: DateTime(2026, 8, 5, 8, 30),
+        status: AttendanceStatus.pending,
+      );
+      final item = MemberActivity(activity: activity(), attendances: [attendance]);
+
+      expect(item.attendanceOn(DateTime(2026, 8, 5)), attendance);
+      expect(item.attendanceOn(DateTime(2026, 8, 5, 22)), attendance);
+    });
+
+    // REQ-022: another day, month or year, or no attendance at all, finds nothing
+    test('should return null when there is no attendance on the day', () {
+      final item = MemberActivity(
+        activity: activity(),
+        attendances: [
+          Attendance(
+            id: 'att-1',
+            activityId: 'act-1',
+            memberId: 'mem-1',
+            day: DateTime(2026, 8, 5),
+            status: AttendanceStatus.pending,
+          ),
+        ],
+      );
+
+      expect(item.attendanceOn(DateTime(2026, 8, 6)), isNull);
+      expect(item.attendanceOn(DateTime(2026, 9, 5)), isNull);
+      expect(item.attendanceOn(DateTime(2027, 8, 5)), isNull);
+      expect(MemberActivity(activity: activity()).attendanceOn(DateTime(2026, 8, 5)), isNull);
+    });
   });
 }
