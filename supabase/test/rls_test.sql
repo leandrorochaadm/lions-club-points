@@ -7447,6 +7447,372 @@ rollback to savepoint caso_da_retirada;
 
 rollback to savepoint antes_da_retirada_do_acesso;
 
+-- ============================================================================
+-- Own access deletion (0035)
+-- ============================================================================
+
+savepoint antes_do_acesso_apagado;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- "João Silva" in Club A with 120 points, whose access is (69) 97777-0011, and
+-- "Maria Souza", of the same club, whose access is (69) 97777-0012.
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid;
+  v_maria    uuid;
+  v_type     uuid;
+  v_activity uuid;
+  v_link     uuid;
+  v_token    text;
+  v_outcome  text;
+  v_user     uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'João', 'Silva', true)
+  returning id into v_joao;
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'Maria', 'Souza', true)
+  returning id into v_maria;
+
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, 'Campanha do João', current_date, 120)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id)
+  values (v_a, v_activity, v_joao);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select id, token into strict v_link, v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := redeem_access_link(v_token, '69977770011', 'senhadojoao');
+  reset role;
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o acesso do João devolveu %.', v_outcome;
+  end if;
+  select auth_user_id into strict v_user from member_access where member_id = v_joao;
+
+  perform set_config('test.own_joao', v_joao::text, true);
+  perform set_config('test.own_joao_user', v_user::text, true);
+  perform set_config('test.own_link', v_link::text, true);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_maria);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := redeem_access_link(v_token, '69977770012', 'senhadamaria');
+  reset role;
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o acesso da Maria devolveu %.', v_outcome;
+  end if;
+  select auth_user_id into strict v_user from member_access where member_id = v_maria;
+
+  perform set_config('test.own_maria', v_maria::text, true);
+  perform set_config('test.own_maria_user', v_user::text, true);
+end;
+$$;
+
+-- Deletes the own access signed in as this account; null means no `sub`.
+create function test_own_delete(p_sub text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub)::text, true);
+  set local role authenticated;
+  v_outcome := delete_my_member_access();
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_outcome;
+end;
+$$;
+
+-- Issues another link for João as the board of Club A.
+create function test_own_issue(out link_id uuid, out link_token text)
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select i.id, i.token into strict link_id, link_token
+    from issue_access_link(current_setting('test.own_joao')::uuid) i;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+end;
+$$;
+
+-- Redeems a link as `anon`.
+create function test_own_redeem(p_token text, p_whatsapp text, p_password text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(p_token, p_whatsapp, p_password);
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+-- João's points on the ranking.
+create function test_own_points() returns int
+language sql
+as $$
+  select coalesce(sum(a.points), 0)::int
+    from attendance t
+    join activity a on a.id = t.activity_id
+   where t.member_id = current_setting('test.own_joao')::uuid;
+$$;
+
+-- Everything a deletion may touch, to compare before and after.
+create function test_own_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',       (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u),
+    'identities',  (select jsonb_agg(to_jsonb(i) order by i.id) from auth.identities i),
+    'accesses',    (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a),
+    'club_access', (select jsonb_agg(to_jsonb(c) order by to_jsonb(c)::text) from club_access c),
+    'links',       (select jsonb_agg(to_jsonb(l) order by l.id) from access_link l),
+    'members',     (select jsonb_agg(to_jsonb(m) order by m.id) from member m),
+    'attendances', (select jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text) from attendance t)
+  )::text;
+$$;
+
+-- Maria's account, identities and access.
+create function test_own_maria_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',      (select jsonb_agg(to_jsonb(u)) from auth.users u
+                    where u.id = current_setting('test.own_maria_user')::uuid),
+    'identities', (select jsonb_agg(to_jsonb(i) order by i.id) from auth.identities i
+                    where i.user_id = current_setting('test.own_maria_user')::uuid),
+    'accesses',   (select jsonb_agg(to_jsonb(a)) from member_access a
+                    where a.member_id = current_setting('test.own_maria')::uuid
+                      and a.whatsapp = '69977770012')
+  )::text;
+$$;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: João com 120 pontos apaga o Acesso: 120 pontos, 0 entradas com o número
+do $$
+declare
+  v_joao   uuid := current_setting('test.own_joao')::uuid;
+  v_user   uuid := current_setting('test.own_joao_user')::uuid;
+  v_link   uuid := current_setting('test.own_link')::uuid;
+  v_before access_link%rowtype;
+  v_after  access_link%rowtype;
+  v_out    text;
+  n        int;
+begin
+  select * into strict v_before from access_link where id = v_link;
+
+  v_out := test_own_delete(v_user::text);
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: apagar o acesso devolveu %, e não deleted.', v_out;
+  end if;
+
+  select count(*) into n from auth.users where email = '69977770011@clube.invalid' or id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % contas com o número apagado.', n;
+  end if;
+  select count(*) into n from auth.identities where user_id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % identidades da conta apagada.', n;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+
+  select count(*) into n from member where id = v_joao and active;
+  if n <> 1 then
+    raise exception 'FALHOU: o João deixou de ser associado ativo.';
+  end if;
+  if test_own_points() <> 120 then
+    raise exception 'FALHOU: o João ficou com % pontos, e não 120.', test_own_points();
+  end if;
+
+  select * into strict v_after from access_link where id = v_link;
+  if v_after.used_at is null
+     or v_after.used_at is distinct from v_before.used_at
+     or v_after.used_whatsapp is distinct from v_before.used_whatsapp then
+    raise exception 'FALHOU: o link usado mudou depois de apagar o acesso.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: João não confirma: Acesso mantido, 1 forma de entrar
+do $$
+declare
+  n int;
+begin
+  -- Nothing is called: without the confirmation the app asks nothing.
+  select count(*) into n from auth.users where email = '69977770011@clube.invalid';
+  if n <> 1 then
+    raise exception 'FALHOU: há % contas com o número do João, e não 1.', n;
+  end if;
+  select count(*) into n from member_access
+   where member_id = current_setting('test.own_joao')::uuid
+     and auth_user_id = current_setting('test.own_joao_user')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: João pede link e cria o Acesso de novo: 1 Acesso, 120 pontos
+do $$
+declare
+  v_joao uuid := current_setting('test.own_joao')::uuid;
+  v_new  record;
+  v_out  text;
+  n      int;
+begin
+  v_out := test_own_delete(current_setting('test.own_joao_user'));
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: apagar o acesso devolveu %, e não deleted.', v_out;
+  end if;
+
+  select * into strict v_new from test_own_issue();
+  select count(*) into n from access_link
+   where id = v_new.link_id
+     and used_at is null
+     and revoked_at is null
+     and now() < created_at + interval '24 hours';
+  if n <> 1 then
+    raise exception 'FALHOU: o link novo do João não está ativo.';
+  end if;
+
+  v_out := test_own_redeem(v_new.link_token, '69977770011', 'senhanovadojoao');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link novo devolveu %, e não redeemed.', v_out;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao and whatsapp = '69977770011';
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos, e não 1.', n;
+  end if;
+  if test_own_points() <> 120 then
+    raise exception 'FALHOU: o João ficou com % pontos, e não 120.', test_own_points();
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- apagar o próprio acesso não toca no de outro associado
+do $$
+declare
+  v_before text := test_own_maria_snapshot();
+begin
+  perform test_own_delete(current_setting('test.own_joao_user'));
+
+  if test_own_maria_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: apagar o acesso do João mexeu no acesso da Maria.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- conta sem acesso de associado não apaga nada
+do $$
+declare
+  v_before text := test_own_snapshot();
+  v_out    text;
+begin
+  v_out := test_own_delete(current_setting('test.user_a'));
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: a Diretoria recebeu %, e não no_access.', v_out;
+  end if;
+
+  v_out := test_own_delete(null);
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: a conta sem sub recebeu %, e não no_access.', v_out;
+  end if;
+
+  if test_own_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: uma conta sem acesso gravou alguma coisa.';
+  end if;
+
+  perform test_own_delete(current_setting('test.own_joao_user'));
+  v_before := test_own_snapshot();
+
+  v_out := test_own_delete(current_setting('test.own_joao_user'));
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: apagar de novo devolveu %, e não no_access.', v_out;
+  end if;
+  if test_own_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: apagar de novo gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- anônimo não apaga acesso
+do $$
+declare
+  v_before text := test_own_snapshot();
+begin
+  begin
+    set local role anon;
+    perform delete_my_member_access();
+    raise exception 'FALHOU: o anônimo executou a exclusão do acesso.';
+  exception
+    when insufficient_privilege then
+      if sqlerrm not like 'permission denied%' then
+        raise exception 'FALHOU: o anônimo executou a exclusão: %.', sqlerrm;
+      end if;
+  end;
+  reset role;
+
+  if test_own_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o anônimo gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+rollback to savepoint antes_do_acesso_apagado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
