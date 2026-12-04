@@ -264,6 +264,17 @@ abstract final class S {
   static const String memberHomeNoAccessTitle = 'Acesso não encontrado';
   static const String memberHomeNoAccessHint = 'Fale com a diretoria do seu clube.';
 
+  // ── Tela — Meu acesso ──
+  static const String myAccessTitle = 'Meu acesso';
+  static const String myAccessHint =
+      'Você pode sair do aplicativo ou apagar o seu acesso. Seus pontos continuam no ranking.';
+  static const String deleteMyAccess = 'Apagar meu acesso';
+  static const String deletingMyAccess = 'Apagando...';
+  static const String deleteMyAccessConfirmTitle = 'Apagar meu acesso?';
+  static const String deleteMyAccessConfirmMessage =
+      'Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking.';
+  static const String deleteMyAccessConfirm = 'Apagar';
+
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';
   static const String membershipRequestSent = 'Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar.';

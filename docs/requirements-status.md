@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 14 |
-| em parte | 10 |
-| planejado | 4 |
+| em parte | 11 |
+| planejado | 3 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -111,7 +111,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-048 | Validade do Link de acesso | feito | member_access/18 ✅ | — |
 | REQ-049 | Cancelar Link de acesso | feito | member_access/19 ✅ | — |
 | REQ-050 | Ver quem usou o link e tirar o Acesso | em parte | member_access/22 ✅ | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022) e o autor da Presença marcada pelo Associado para desfazer as Presenças pendentes do Acesso tirado ("2 pendentes → 0, a aprovada de 05/08 continua") |
-| REQ-033 | Apagar o próprio Acesso | planejado | member_access/23 | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso ("1 Presença pendente → 0 pendentes") |
+| REQ-033 | Apagar o próprio Acesso | em parte | member_access/23 ✅ | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso ("1 Presença pendente → 0 pendentes") |
 | REQ-041 | Quem vê o WhatsApp do Associado | planejado | member_access/25 | — |
 | REQ-071 | Links abrem no aplicativo instalado | planejado | member_access/26 | `activity_poll`: link da Enquete (REQ-070) e a tela da Enquete (REQ-061) para os três cenários do jantar de 20/12 |
 

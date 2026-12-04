@@ -85,7 +85,8 @@ String? redirectFor({
   if (signedIn && actsAsMember && (_isUnder(path, Routes.club) || _isUnder(path, Routes.admin))) {
     return Routes.memberHome;
   }
-  if (signedIn && !actsAsMember && path == Routes.memberHome) return landing;
+  // REQ-033
+  if (signedIn && !actsAsMember && _isUnder(path, Routes.memberHome)) return landing;
 
   // Who is signed in does not stay on the sign-in screen: they go straight to
   // their first screen — the club ranking, or the admin area for the platform

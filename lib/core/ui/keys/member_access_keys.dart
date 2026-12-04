@@ -4,4 +4,12 @@ import 'package:flutter/foundation.dart';
 abstract final class MemberHomeKeys {
   static const Key page = Key('member-home-page');
   static const Key noAccess = Key('member-home-no-access');
+  static const Key myAccess = Key('member-home-my-access');
+}
+
+/// Keys of the "Meu acesso" screen.
+abstract final class MyAccessKeys {
+  static const Key page = Key('my-access-page');
+  static const Key delete = Key('my-access-delete');
+  static const Key signOut = Key('my-access-sign-out');
 }

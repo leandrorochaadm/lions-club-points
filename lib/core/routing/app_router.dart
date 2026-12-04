@@ -26,6 +26,7 @@ import 'package:lions_club_points/features/club/presentation/pages/close_year_pa
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_home_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
 import 'package:lions_club_points/features/membership_request/presentation/pages/membership_request_page.dart';
@@ -164,6 +165,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.memberHome,
         builder: (context, state) => const MemberHomePage(),
+        routes: [
+          GoRoute(
+            path: Routes.relativeTo(Routes.memberHome, Routes.myAccess),
+            builder: (context, state) => const MyAccessPage(),
+          ),
+        ],
       ),
 
       // ── Logado ────────────────────────────────────────────────────────────

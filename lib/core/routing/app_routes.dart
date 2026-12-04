@@ -52,6 +52,10 @@ abstract final class Routes {
   /// Home screen of the signed-in member. A root: there is nowhere to go back to.
   static const String memberHome = '/associado';
 
+  // REQ-033
+  /// Where the member deletes their own access or signs out.
+  static const String myAccess = '/associado/meu-acesso';
+
   static const String club = '/clube';
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
@@ -177,6 +181,7 @@ abstract final class Routes {
     publicClub,
     publicPointsTable,
     publicStatement,
+    myAccess,
     members,
     pasteMembers,
     memberStatement,

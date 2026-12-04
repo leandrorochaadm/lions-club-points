@@ -127,3 +127,94 @@ final class MyMemberAccessProvider
 }
 
 String _$myMemberAccessHash() => r'3a41e4d1a5b5c797ddbaf62abdc63b3bb3d1c625';
+
+@ProviderFor(memberAccessDeletionRepository)
+final memberAccessDeletionRepositoryProvider = MemberAccessDeletionRepositoryProvider._();
+
+final class MemberAccessDeletionRepositoryProvider
+    extends
+        $FunctionalProvider<
+          MemberAccessDeletionRepository,
+          MemberAccessDeletionRepository,
+          MemberAccessDeletionRepository
+        >
+    with $Provider<MemberAccessDeletionRepository> {
+  MemberAccessDeletionRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberAccessDeletionRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberAccessDeletionRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MemberAccessDeletionRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MemberAccessDeletionRepository create(Ref ref) {
+    return memberAccessDeletionRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MemberAccessDeletionRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MemberAccessDeletionRepository>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$memberAccessDeletionRepositoryHash() => r'08df8531d34b543f89246c5cdbb156c9a48ddbf5';
+
+@ProviderFor(deleteMyMemberAccess)
+final deleteMyMemberAccessProvider = DeleteMyMemberAccessProvider._();
+
+final class DeleteMyMemberAccessProvider
+    extends $FunctionalProvider<DeleteMyMemberAccess, DeleteMyMemberAccess, DeleteMyMemberAccess>
+    with $Provider<DeleteMyMemberAccess> {
+  DeleteMyMemberAccessProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deleteMyMemberAccessProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deleteMyMemberAccessHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeleteMyMemberAccess> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DeleteMyMemberAccess create(Ref ref) {
+    return deleteMyMemberAccess(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeleteMyMemberAccess value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeleteMyMemberAccess>(value),
+    );
+  }
+}
+
+String _$deleteMyMemberAccessHash() => r'06e01f47165cb1c7e84990fb100b11828256c55f';

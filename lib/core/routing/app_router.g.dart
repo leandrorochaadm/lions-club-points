@@ -112,4 +112,4 @@ final class AppRouterProvider extends $FunctionalProvider<GoRouter, GoRouter, Go
   }
 }
 
-String _$appRouterHash() => r'c77e39a3111a851f09755f7bd8db443d7e3b59d5';
+String _$appRouterHash() => r'3ab476039e335d572d0d8e8e885ed2766069e986';

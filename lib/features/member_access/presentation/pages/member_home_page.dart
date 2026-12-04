@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
@@ -26,7 +28,16 @@ class MemberHomePage extends ConsumerWidget {
       key: MemberHomeKeys.page,
       title: access.value?.clubName ?? '',
       showBack: false,
-      actions: const [SignOutButton()],
+      actions: [
+        // REQ-033
+        IconButton(
+          key: MemberHomeKeys.myAccess,
+          icon: const Icon(Icons.manage_accounts_outlined),
+          tooltip: S.myAccessTitle,
+          onPressed: () => context.go(Routes.myAccess),
+        ),
+        const SignOutButton(),
+      ],
       body: AsyncView(
         value: access,
         onRetry: () => ref.invalidate(myMemberAccessProvider),
