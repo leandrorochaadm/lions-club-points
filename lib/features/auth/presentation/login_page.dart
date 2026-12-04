@@ -13,7 +13,11 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
+import 'package:lions_club_points/core/utils/validators.dart';
+import 'package:lions_club_points/features/auth/domain/sign_in_check.dart';
+import 'package:lions_club_points/features/auth/presentation/sign_in_error_label.dart';
 import 'package:tekton_core/tekton_core.dart' show AppPasswordField, resetAutofillForm;
 
 /// Tela de entrada.
@@ -76,7 +80,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     // Web: a failed sign-in leaves the browser's hidden autofill form behind,
     // and Chrome keeps pushing the old password back into the field.
     if (state.hasError) resetAutofillForm();
-    if (mounted) setState(() => _submitting = state);
+    // REQ-004: a refused credential gets this screen's own notice; telemetry above keeps the original failure.
+    final rejection = SignInCheck.rejection(state.error);
+    final shown = rejection == null ? state : AsyncError<void>(AuthFailure(rejection.label), state.stackTrace!);
+    if (mounted) setState(() => _submitting = shown);
     return true;
   }
 
@@ -147,12 +154,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       // que aceitava mais de onze dígitos: quem digitasse com
                       // o `+55` montava outro endereço técnico, o Supabase
                       // respondia `invalid_credentials`, e a tela dizia
-                      // "Usuário ou senha incorretos" — mandando procurar
+                      // "WhatsApp ou senha não conferem" — mandando procurar
                       // defeito na senha. É a tela que menos perdoa esse erro,
                       // porque quem não entrou não tem como investigar.
                       inputFormatters: [Masks.phone],
                       autofillHints: const [AutofillHints.username],
-                      validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
+                      validator: (value) =>
+                          Validators.required(value) ?? SignInCheck.whatsApp(Fmt.digits(value ?? ''))?.label,
                     ),
                     const SizedBox(height: AppTheme.space16),
                     AppPasswordField(
@@ -161,7 +169,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       controller: _password,
                       labelText: S.password,
                       onSubmitted: (_) => _signIn(),
-                      validator: (value) => (value ?? '').isEmpty ? S.requiredField : null,
+                      validator: (value) => SignInCheck.password(value ?? '')?.label,
                     ),
                     const SizedBox(height: AppTheme.space24),
                     // Sem envio de e-mail na 1ª versão: a redefinição passa pela

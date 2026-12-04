@@ -60,7 +60,7 @@ Cenários:
 ## REQ-004 WhatsApp ou senha não conferem [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Entrar, R04 (H1).
-Implementado: não
+Implementado: sim (passo member_access/11, impressão 795bd9dee276)
 
 Se o WhatsApp ou a senha não conferirem, então o sistema deve avisar "WhatsApp ou senha não conferem. Esqueceu a
 senha? Fale com a diretoria." (ver REQ-016).

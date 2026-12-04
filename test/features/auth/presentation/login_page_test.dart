@@ -400,4 +400,139 @@ void main() {
     expect(auth.senha, 'abcdefgh');
     expect(find.text('destino: /clube'), findsOneWidget);
   });
+
+  // REQ-004: João, WhatsApp (69) 99999-0001 and wrong password: 0 sign-ins, "WhatsApp ou senha não conferem" notice
+  testWidgets('should show the REQ-004 notice and stay when WhatsApp or password do not match', (tester) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'senhaerrada');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(const Result<void>.failure(AuthFailure()));
+    await tester.pumpAndSettle();
+
+    expect(auth.senhaChamadas, 1);
+    expect(
+      find.descendant(
+        of: find.byKey(SubmitBarKeys.errorBanner),
+        matching: find.text('WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(const AuthFailure().message), findsNothing);
+    expect(find.byKey(LoginKeys.username), findsOneWidget);
+    expect(find.text('destino: /clube'), findsNothing);
+    expect(_autofillResets(tester), [false]);
+  });
+
+  // REQ-004: WhatsApp 99999-0001, without area code: 0 sign-ins, area code notice
+  testWidgets('should ask for the area code and not sign in when the WhatsApp has no area code', (tester) async {
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byKey(LoginKeys.username), matching: find.text('Informe o seu WhatsApp com DDD.')),
+      findsOneWidget,
+    );
+    expect(auth.senhaChamadas, 0);
+  });
+
+  // REQ-004: WhatsApp (69) 99999-0001 and empty password: 0 sign-ins, "Informe a sua senha." notice
+  testWidgets('should ask for the password and not sign in when it is empty', (tester) async {
+    final auth = _FakeAuth();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byKey(LoginKeys.password), matching: find.text('Informe a sua senha.')),
+      findsOneWidget,
+    );
+    expect(auth.senhaChamadas, 0);
+  });
+
+  testWidgets('should not show the REQ-004 notice on network failure', (tester) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpApp(tester, const LoginPage(), container: _container(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(const Result<void>.failure(NetworkFailure()));
+    await tester.pumpAndSettle();
+
+    expect(find.text(const NetworkFailure().message), findsOneWidget);
+    expect(find.text(S.signInRejected), findsNothing);
+  });
+
+  testWidgets('should sign in after a rejected attempt when the password is corrected', (tester) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'senhaerrada');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(const Result<void>.failure(AuthFailure()));
+    await tester.pumpAndSettle();
+
+    expect(find.text(S.signInRejected), findsOneWidget);
+
+    auth.pendingPassword = Completer<Result<void>>();
+    await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+
+    auth.pendingPassword!.complete(const Result<void>.success(null));
+    await tester.pumpAndSettle();
+
+    expect(auth.senhaChamadas, 2);
+    expect(auth.senha, 'abcdefgh');
+    expect(find.text('destino: /clube'), findsOneWidget);
+  });
+
+  testWidgets('should call sign in once when Entrar is tapped twice while sending', (tester) async {
+    final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
+    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
+    await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    await tester.tap(find.byKey(SubmitBarKeys.submit), warnIfMissed: false);
+    await tester.pump();
+
+    expect(auth.senhaChamadas, 1);
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(ElevatedButton)),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    auth.pendingPassword!.complete(const Result<void>.success(null));
+    await tester.pumpAndSettle();
+  });
 }

@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 6 |
+| feito | 7 |
 | em parte | 8 |
-| planejado | 14 |
+| planejado | 13 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -97,7 +97,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-072 | Diretoria entra com WhatsApp | planejado | member_access/24 | — |
 | REQ-002 | Pedido de cadastro aguardando aprovação | planejado | member_access/12 | — |
 | REQ-003 | Pedido de cadastro recusado | planejado | member_access/13 | — |
-| REQ-004 | WhatsApp ou senha não conferem | planejado | member_access/11 | — |
+| REQ-004 | WhatsApp ou senha não conferem | feito | member_access/11 ✅ | — |
 | REQ-010 | Dados do Pedido de cadastro | feito | member_access/01 ✅, member_access/02 ✅ | — |
 | REQ-011 | Nome repetido no Clube | feito | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | feito | member_access/06 ✅ | — |
