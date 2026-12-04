@@ -4833,6 +4833,406 @@ $$;
 reset role;
 rollback to savepoint antes_do_aviso_de_pedido_recusado;
 
+-- ============================================================================
+-- Access link (0028)
+-- ============================================================================
+
+savepoint antes_do_link_de_acesso;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Group 7 revoked the president of club B for good; this group needs that board back.
+insert into club_access (club_id, role, member_id, auth_user_id)
+values (
+  current_setting('test.club_b')::uuid,
+  'president',
+  current_setting('test.revoked_member')::uuid,
+  current_setting('test.user_b')::uuid
+);
+
+-- "João Silva" in Club A and "Bruno Melo" in Club B.
+do $$
+declare
+  v_id uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva', true)
+  returning id into v_id;
+  perform set_config('test.member_joao', v_id::text, true);
+
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_b')::uuid, 'Bruno', 'Melo', true)
+  returning id into v_id;
+  perform set_config('test.member_bruno', v_id::text, true);
+end;
+$$;
+
+savepoint caso_do_link;
+
+-- REQ-047: João Silva calls saying his name already exists and the board issues his link: 1 active link of João
+-- Diretoria gera o link do João; o banco guarda só o hash do token
+do $$
+declare
+  v_joao  uuid := current_setting('test.member_joao')::uuid;
+  v_a     uuid := current_setting('test.club_a')::uuid;
+  v_new   record;
+  v_saved record;
+  n       int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select * into strict v_new from issue_access_link(v_joao);
+  reset role;
+
+  if v_new.member_id is distinct from v_joao or v_new.club_id is distinct from v_a or v_new.created_at is null
+     or v_new.used_at is not null or v_new.used_whatsapp is not null or v_new.revoked_at is not null then
+    raise exception 'FALHOU: o link devolvido não é um link ativo do João no clube A.';
+  end if;
+  if v_new.token is null or v_new.token !~ '^[0-9a-f]{64}$' then
+    raise exception 'FALHOU: o token não tem 64 caracteres hexadecimais.';
+  end if;
+
+  select count(*) into n from access_link where member_id = v_joao;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % links.', n;
+  end if;
+
+  select * into strict v_saved from access_link where member_id = v_joao;
+  if v_saved.id is distinct from v_new.id or v_saved.club_id is distinct from v_a
+     or v_saved.created_by is distinct from current_setting('test.user_a')::uuid then
+    raise exception 'FALHOU: o link gravado tem id, clube ou autor errado.';
+  end if;
+  if v_saved.used_at is not null or v_saved.used_whatsapp is not null or v_saved.revoked_at is not null then
+    raise exception 'FALHOU: o link novo nasceu usado ou cancelado.';
+  end if;
+  if v_saved.token_hash is distinct from encode(extensions.digest(v_new.token, 'sha256'), 'hex')
+     or v_saved.token_hash = v_new.token then
+    raise exception 'FALHOU: o banco não guardou o hash sha256 do token.';
+  end if;
+
+  select count(*) into n from access_link l where position(v_new.token in to_jsonb(l)::text) > 0;
+  if n <> 0 then
+    raise exception 'FALHOU: o token ficou gravado em texto.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: two links issued for João have different tokens and hashes
+-- dois links, dois tokens
+do $$
+declare
+  v_joao   uuid := current_setting('test.member_joao')::uuid;
+  v_first  text;
+  v_second text;
+  n        int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_first from issue_access_link(v_joao);
+  select token into strict v_second from issue_access_link(v_joao);
+  reset role;
+
+  if v_first = v_second then
+    raise exception 'FALHOU: dois links saíram com o mesmo token.';
+  end if;
+  select count(distinct token_hash) into n from access_link where member_id = v_joao;
+  if n <> 2 then
+    raise exception 'FALHOU: dois links deixaram % hashes diferentes.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: the board of Club A asks for the link of a Member of Club B: refused, 0 links
+-- Associado de outro clube
+do $$
+declare
+  n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  begin
+    set local role authenticated;
+    perform issue_access_link(current_setting('test.member_bruno')::uuid);
+    raise exception 'FALHOU: a Diretoria do clube A gerou link de Associado do clube B.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into n from access_link;
+  if n <> 0 then
+    raise exception 'FALHOU: a recusa deixou % links gravados.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: the board asks for the link of a Member that does not exist: refused the same way, 0 links
+-- Associado inexistente
+do $$
+declare
+  n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  begin
+    set local role authenticated;
+    perform issue_access_link(gen_random_uuid());
+    raise exception 'FALHOU: a Diretoria gerou link de um Associado que não existe.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into n from access_link;
+  if n <> 0 then
+    raise exception 'FALHOU: a recusa deixou % links gravados.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: without sign-in nobody issues or reads access links
+-- anônimo não gera nem lê
+do $$
+begin
+  if has_function_privilege('anon', 'issue_access_link(uuid)', 'execute') then
+    raise exception 'FALHOU: `issue_access_link` está aberta a anônimo.';
+  end if;
+
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform issue_access_link(current_setting('test.member_joao')::uuid);
+    raise exception 'FALHOU: anônimo gerou um link de acesso.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  begin
+    set local role anon;
+    perform id from access_link;
+    raise exception 'FALHOU: anônimo leu `access_link`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: a signed-in account outside the board (no club, admin or Member) issues 0 links and reads 0 links
+-- logado sem Diretoria
+do $$
+declare
+  v_joao   uuid := current_setting('test.member_joao')::uuid;
+  v_member uuid;
+  v_user   text;
+  n        int;
+begin
+  v_member := create_member_login('69999990001@clube.invalid',
+                                  extensions.crypt('abcdefgh', extensions.gen_salt('bf')));
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (current_setting('test.club_a')::uuid, v_joao, v_member, '69999990001');
+
+  foreach v_user in array array[gen_random_uuid()::text, current_setting('test.admin'), v_member::text] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+    begin
+      set local role authenticated;
+      perform issue_access_link(v_joao);
+      raise exception 'FALHOU: uma conta sem Diretoria gerou um link de acesso.';
+    exception
+      when insufficient_privilege then null;
+    end;
+    reset role;
+  end loop;
+
+  select count(*) into n from access_link;
+  if n <> 0 then
+    raise exception 'FALHOU: contas sem Diretoria deixaram % links gravados.', n;
+  end if;
+
+  insert into access_link (club_id, member_id, token_hash)
+  values (current_setting('test.club_a')::uuid, v_joao, 'hash-do-joao');
+
+  foreach v_user in array array[gen_random_uuid()::text, v_member::text] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+    set local role authenticated;
+    select count(id) into n from access_link;
+    reset role;
+    if n <> 0 then
+      raise exception 'FALHOU: uma conta sem Diretoria leu % links.', n;
+    end if;
+  end loop;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: each board reads only the access links of its own Club
+-- leitura A × B
+do $$
+declare
+  v_link_a uuid;
+  v_link_b uuid;
+  v_seen   uuid[];
+begin
+  insert into access_link (club_id, member_id, token_hash)
+  values (current_setting('test.club_a')::uuid, current_setting('test.member_joao')::uuid, 'hash-do-joao')
+  returning id into v_link_a;
+  insert into access_link (club_id, member_id, token_hash)
+  values (current_setting('test.club_b')::uuid, current_setting('test.member_bruno')::uuid, 'hash-do-bruno')
+  returning id into v_link_b;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select array_agg(id) into v_seen from access_link;
+  reset role;
+  if v_seen is distinct from array[v_link_a] then
+    raise exception 'FALHOU: a Diretoria do clube A lê os links %.', v_seen;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_b'))::text, true);
+  set local role authenticated;
+  select array_agg(id) into v_seen from access_link;
+  reset role;
+  if v_seen is distinct from array[v_link_b] then
+    raise exception 'FALHOU: a Diretoria do clube B lê os links %.', v_seen;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: the board cannot create, change or delete access links directly; only the function writes
+-- escrita direta recusada
+do $$
+declare
+  v_a      uuid := current_setting('test.club_a')::uuid;
+  v_joao   uuid := current_setting('test.member_joao')::uuid;
+  v_link   uuid;
+  v_before text;
+  v_after  text;
+  v_sql    text;
+  n        int;
+begin
+  insert into access_link (club_id, member_id, token_hash)
+  values (v_a, v_joao, 'hash-do-joao')
+  returning id into v_link;
+  select to_jsonb(l)::text into v_before from access_link l where id = v_link;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+
+  foreach v_sql in array array[
+    format('insert into access_link (club_id, member_id, token_hash) values (%L, %L, %L)', v_a, v_joao, 'outro-hash'),
+    format('update access_link set revoked_at = now() where id = %L', v_link),
+    format('update access_link set used_at = now(), used_whatsapp = %L where id = %L', '69999990001', v_link),
+    format('update access_link set club_id = %L where id = %L', current_setting('test.club_b'), v_link),
+    format('delete from access_link where id = %L', v_link)
+  ] loop
+    begin
+      set local role authenticated;
+      execute v_sql;
+      raise exception 'FALHOU: a Diretoria escreveu direto na tabela: %.', v_sql;
+    exception
+      when insufficient_privilege then null;
+    end;
+    reset role;
+  end loop;
+
+  select count(*) into n from access_link;
+  select to_jsonb(l)::text into v_after from access_link l where id = v_link;
+  if n <> 1 or v_after is distinct from v_before then
+    raise exception 'FALHOU: a escrita direta mudou a tabela.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: not even the board of the Club reads the token hash
+-- hash do token sem permissão de leitura
+do $$
+declare
+  n int;
+begin
+  insert into access_link (club_id, member_id, token_hash)
+  values (current_setting('test.club_a')::uuid, current_setting('test.member_joao')::uuid, 'hash-do-joao');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select count(id) into n from access_link;
+  reset role;
+  if n <> 1 then
+    raise exception 'FALHOU: a Diretoria vê % links do próprio clube.', n;
+  end if;
+
+  begin
+    set local role authenticated;
+    perform token_hash from access_link;
+    raise exception 'FALHOU: a Diretoria leu o hash do token.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+savepoint caso_do_link;
+
+-- REQ-047: an access link of Club A cannot point to a Member of Club B
+-- chave composta entre Associado e clube
+do $$
+begin
+  begin
+    insert into access_link (club_id, member_id, token_hash)
+    values (current_setting('test.club_a')::uuid, current_setting('test.member_bruno')::uuid, 'hash-cruzado');
+    raise exception 'FALHOU: gravou link do clube A para Associado do clube B.';
+  exception
+    when foreign_key_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_link;
+
+rollback to savepoint antes_do_link_de_acesso;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

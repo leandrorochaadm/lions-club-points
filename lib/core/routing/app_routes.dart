@@ -102,6 +102,10 @@ abstract final class Routes {
   /// erra — por isso ninguém concatena isto fora daqui.
   static String toInvite(String host, String code) => '$host/criar-conta?convite=$code';
 
+  // REQ-047
+  /// Public address of an access link.
+  static String toAccessLink(String host, String token) => '$host/acesso?link=$token';
+
   /// Link divulgável do clube, o que vai no rodapé da mensagem do WhatsApp.
   /// Sem o ano: é o endereço curto, que **nunca muda**.
   static String shareLink(String host, String slug) => '$host/c/$slug';

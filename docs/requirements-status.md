@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 9 |
-| em parte | 8 |
-| planejado | 11 |
+| em parte | 9 |
+| planejado | 10 |
 | esperando | 0 |
 | sem plano | 49 |
 
@@ -107,7 +107,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-015 | Criar o Acesso pelo Link de acesso | planejado | member_access/16, member_access/17 | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |
 | REQ-016 | Senha esquecida e troca de número | planejado | member_access/21 | — |
 | REQ-017 | Link de acesso que não vale mais | planejado | member_access/20 | — |
-| REQ-047 | Gerar Link de acesso | planejado | member_access/14, member_access/15 | — |
+| REQ-047 | Gerar Link de acesso | em parte | member_access/14 ✅, member_access/15 | — |
 | REQ-048 | Validade do Link de acesso | planejado | member_access/18 | — |
 | REQ-049 | Cancelar Link de acesso | planejado | member_access/19 | — |
 | REQ-050 | Ver quem usou o link e tirar o Acesso | planejado | member_access/22 | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022) e o autor da Presença marcada pelo Associado para desfazer as Presenças pendentes do Acesso tirado ("2 pendentes → 0, a aprovada de 05/08 continua") |

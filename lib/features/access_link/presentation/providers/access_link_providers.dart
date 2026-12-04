@@ -1,0 +1,19 @@
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/features/access_link/data/datasources/access_link_remote_data_source.dart';
+import 'package:lions_club_points/features/access_link/data/repositories/access_link_repository_impl.dart';
+import 'package:lions_club_points/features/access_link/domain/repositories/access_link_repository.dart';
+import 'package:lions_club_points/features/access_link/domain/usecases/issue_access_link.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'access_link_providers.g.dart';
+
+@Riverpod(keepAlive: true)
+AccessLinkRemoteDataSource accessLinkRemoteDataSource(Ref ref) =>
+    AccessLinkRemoteDataSource(ref.watch(supabaseClientProvider));
+
+@Riverpod(keepAlive: true)
+AccessLinkRepository accessLinkRepository(Ref ref) =>
+    AccessLinkRepositoryImpl(ref.watch(accessLinkRemoteDataSourceProvider));
+
+@riverpod
+IssueAccessLink issueAccessLink(Ref ref) => IssueAccessLink(ref.watch(accessLinkRepositoryProvider));
