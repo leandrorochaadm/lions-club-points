@@ -1,8 +1,11 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/features/access_link/data/models/access_link_history_entry_model.dart';
 import 'package:lions_club_points/features/access_link/data/models/access_link_model.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_redeem_outcome.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_revoke_outcome.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_status.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_removal_outcome.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/issued_access_link.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +23,8 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
   static const String revokeFunction = 'revoke_access_link';
   static const String linkIdParam = 'p_link_id';
   static const String previewFunction = 'access_link_preview';
+  static const String historyFunction = 'member_access_links';
+  static const String removeAccessFunction = 'remove_member_access';
 
   final SupabaseClient _client;
 
@@ -36,6 +41,17 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
   Future<AccessLinkRevokeOutcome> revoke(String linkId) => run(
     () async => AccessLinkRevokeOutcome.fromApi(
       await _client.rpc<String>(revokeFunction, params: {linkIdParam: linkId}),
+    ),
+  );
+
+  Future<List<AccessLinkHistoryEntry>> history(String memberId) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(historyFunction, params: {memberIdParam: memberId});
+    return [for (final row in rows) AccessLinkHistoryEntryModel.fromJson(row as Map<String, dynamic>).toEntity()];
+  });
+
+  Future<AccessRemovalOutcome> removeAccess(String linkId) => run(
+    () async => AccessRemovalOutcome.fromApi(
+      await _client.rpc<String>(removeAccessFunction, params: {linkIdParam: linkId}),
     ),
   );
 
