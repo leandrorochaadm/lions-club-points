@@ -17,7 +17,11 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/auth/domain/sign_in_check.dart';
+import 'package:lions_club_points/features/auth/domain/sign_in_error.dart';
 import 'package:lions_club_points/features/auth/presentation/sign_in_error_label.dart';
+import 'package:lions_club_points/features/membership_request/domain/entities/membership_request_sign_in_notice.dart';
+import 'package:lions_club_points/features/membership_request/presentation/membership_request_sign_in_notice_label.dart';
+import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show AppPasswordField, resetAutofillForm;
 
 /// Tela de entrada.
@@ -82,9 +86,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (state.hasError) resetAutofillForm();
     // REQ-004: a refused credential gets this screen's own notice; telemetry above keeps the original failure.
     final rejection = SignInCheck.rejection(state.error);
-    final shown = rejection == null ? state : AsyncError<void>(AuthFailure(rejection.label), state.stackTrace!);
+    // REQ-002: a refused credential may belong to a request still awaiting approval. Asked before `shown` is set, so
+    // the button stays locked until the answer.
+    final notice = rejection == SignInError.credentialsRejected && mounted ? await _requestNotice() : null;
+    final shown = rejection == null
+        ? state
+        : AsyncError<void>(AuthFailure(notice?.label ?? rejection.label), state.stackTrace!);
     if (mounted) setState(() => _submitting = shown);
     return true;
+  }
+
+  // REQ-002: any error means no notice, so the screen falls back to the refused credential one.
+  Future<MembershipRequestSignInNotice?> _requestNotice() async {
+    final answer = await AsyncValue.guard(
+      () => ref
+          .read(checkMembershipRequestOnSignInProvider)(
+            whatsApp: Fmt.digits(_username.text),
+            password: _password.text,
+          )
+          .unwrap(),
+    );
+    return answer.value;
   }
 
   @override

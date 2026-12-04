@@ -36,7 +36,7 @@ Cenários:
 ## REQ-002 Pedido de cadastro aguardando aprovação [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Entrar, R02 (H1).
-Implementado: não
+Implementado: sim (passo member_access/12, impressão afa91789a135)
 
 Se o Pedido de cadastro ainda aguarda aprovação, então o sistema deve avisar "Seu cadastro ainda está aguardando a
 aprovação da diretoria." e o sistema não deve deixar entrar.
