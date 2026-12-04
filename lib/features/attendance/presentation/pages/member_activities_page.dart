@@ -13,10 +13,11 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
-import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_undo_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
@@ -135,7 +136,8 @@ class _AttendanceDayRow extends StatelessWidget {
   );
 }
 
-/// The member's action on one day of an activity: the mark button once the day has come, or the pending status.
+/// The member's action on one day of an activity: the mark button once the day has come, or the pending status
+/// with the undo button.
 class _AttendanceAction extends ConsumerStatefulWidget {
   const _AttendanceAction({super.key, required this.item, required this.day});
 
@@ -148,6 +150,7 @@ class _AttendanceAction extends ConsumerStatefulWidget {
 
 class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
   bool _marking = false;
+  bool _undoing = false;
 
   // REQ-022
   Future<void> _mark() async {
@@ -168,6 +171,27 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
       }
     } finally {
       if (mounted) setState(() => _marking = false);
+    }
+  }
+
+  // REQ-023
+  Future<void> _undo(Attendance attendance) async {
+    unawaited(HapticFeedback.lightImpact());
+    setState(() => _undoing = true);
+    try {
+      final result = await ref.read(undoAttendanceProvider)(attendance);
+      if (!mounted) return;
+      switch (result) {
+        case Success(value: null):
+          ref.invalidate(memberActivitiesProvider);
+        case Success(value: final error?):
+          showDone(context, error.label);
+          ref.invalidate(memberActivitiesProvider);
+        case Failed(:final failure):
+          showDone(context, failure.message);
+      }
+    } finally {
+      if (mounted) setState(() => _undoing = false);
     }
   }
 
@@ -209,12 +233,33 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         ),
       );
     }
-    // A day with any other status offers neither the button nor a label yet.
-    if (attendance.status != AttendanceStatus.pending) return const SizedBox.shrink();
+    // A day with any other status offers neither a button nor a label yet.
+    // REQ-023: only a pending attendance may be undone
+    if (!attendance.canBeUndone) return const SizedBox.shrink();
     return Align(
-      key: MemberActivitiesKeys.status(activityId, widget.day),
       alignment: Alignment.centerRight,
-      child: Text(attendance.status.label, style: context.text.labelLarge?.copyWith(color: context.colors.primary)),
+      key: MemberActivitiesKeys.status(activityId, widget.day),
+      // Wraps instead of overflowing with a large system font.
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppTheme.space8,
+        children: [
+          Text(attendance.status.label, style: context.text.labelLarge?.copyWith(color: context.colors.primary)),
+          TextButton(
+            key: MemberActivitiesKeys.undoButton(activityId, widget.day),
+            onPressed: _undoing ? null : () => _undo(attendance),
+            child: AnimatedSwitcher(
+              duration: context.duration((motion) => motion.fast),
+              child: Text(
+                _undoing ? S.undoingAttendance : S.undoAttendance,
+                key: ValueKey(_undoing),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

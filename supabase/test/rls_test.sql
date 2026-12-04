@@ -11769,6 +11769,415 @@ rollback to savepoint caso_anonimo;
 
 rollback to savepoint antes_do_evento_de_varios_dias;
 
+savepoint antes_do_desfazer_presenca;
+
+-- ═════ undo a pending attendance (REQ-023) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_maria  uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_m uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'dp-joao@example.test'),
+    (v_user_m, 'dp-maria@example.test'),
+    (v_user_b, 'dp-ana@example.test'),
+    (v_user_p, 'dp-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Desfazer A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80231000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955590001', 'Marta Costa', '69955590002', 'test-undo-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Desfazer B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80231000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955590003', 'Rita Alves', '92955590004', 'test-undo-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Rocha') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955590005'),
+    (v_club_a, v_maria, v_user_m, '69955590006'),
+    (v_club_b, v_ana, v_user_b, '92955590007');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.dp_club', v_club_a::text, true);
+  perform set_config('test.dp_joao', v_joao::text, true);
+  perform set_config('test.dp_type', v_type_a::text, true);
+  perform set_config('test.dp_user_a', v_user_a::text, true);
+  perform set_config('test.dp_user_m', v_user_m::text, true);
+  perform set_config('test.dp_user_b', v_user_b::text, true);
+  perform set_config('test.dp_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_desfaz_pendente;
+-- REQ-023: João marks the meeting by mistake and undoes it: 0 attendances on that day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select id into strict v_id from attendance
+   where activity_id = v_activity and member_id = current_setting('test.dp_joao')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'undone' then
+    raise exception 'FALHOU: undo answered % instead of undone', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and day = v_today - 1;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_desfaz_pendente;
+
+savepoint caso_marca_de_novo;
+-- REQ-023: João undoes the attendance and marks it again the next day: 1 pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select id into strict v_id from attendance
+   where activity_id = v_activity and member_id = current_setting('test.dp_joao')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'undone' then
+    raise exception 'FALHOU: undo answered % instead of undone', v_result;
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: second mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marca_de_novo;
+
+savepoint caso_aprovada_fica;
+-- REQ-023: João's attendance is already approved: it cannot be undone
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'approved')
+  returning id into v_id;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and id = v_id and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aprovada_fica;
+
+savepoint caso_recusada_e_cancelada_ficam;
+-- REQ-023: a rejected or canceled attendance is not pending and cannot be undone
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+  v_status   text;
+begin
+  foreach v_status in array array['rejected', 'canceled'] loop
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  update attendance set status = v_status where id = v_id;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and id = v_id and status = v_status;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+  end loop;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusada_e_cancelada_ficam;
+
+savepoint caso_outro_associado;
+-- REQ-023: Maria, of the same Club, cannot undo João's pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_m'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and id = v_id and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_associado;
+
+savepoint caso_outro_clube;
+-- REQ-023: a member of another Club cannot undo the pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_b'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and id = v_id and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_diretoria_sem_acesso;
+-- REQ-023: a board user without member access cannot undo through the member function
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_p'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(v_id);
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity and id = v_id and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_sem_acesso;
+
+savepoint caso_id_inexistente;
+-- REQ-023: a missing attendance gets the same answer
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := undo_my_attendance(gen_random_uuid());
+  if v_result is distinct from 'not_pending' then
+    raise exception 'FALHOU: undo answered % instead of not_pending', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_id_inexistente;
+
+savepoint caso_anonimo;
+-- REQ-023: without login no attendance may be undone
+do $$
+declare
+  v_today    date := club_today(current_setting('test.dp_club')::uuid);
+  v_activity uuid;
+  v_id       uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.dp_club')::uuid, current_setting('test.dp_type')::uuid,
+          'Reunião marcada por engano', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.dp_club')::uuid, v_activity, current_setting('test.dp_joao')::uuid, v_today - 1,
+          'pending')
+  returning id into v_id;
+  set local role anon;
+  begin
+    perform undo_my_attendance(v_id);
+    raise exception 'FALHOU: anon executed undo_my_attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo;
+
+rollback to savepoint antes_do_desfazer_presenca;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

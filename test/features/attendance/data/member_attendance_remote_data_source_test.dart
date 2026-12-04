@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeSupabase {
@@ -83,6 +84,36 @@ void main() {
     // REQ-022: without connection the mark fails instead of looking saved
     test('should fail with NetworkException when offline', () async {
       await expectLater(mark(_FakeSupabase(offline: true)), throwsA(isA<NetworkException>()));
+    });
+
+    Future<AttendanceUndoError?> undo(_FakeSupabase supabase) => supabase.dataSource.undo('att-a1');
+
+    // REQ-023: João marks the 12/08 meeting by mistake and undoes it: 0 attendances on 12/08
+    test('undo should call undo_my_attendance with p_attendance_id', () async {
+      final supabase = _FakeSupabase(answer: 'undone');
+
+      final error = await undo(supabase);
+
+      expect(error, isNull);
+      final (method, uri, body) = supabase.calls.single;
+      expect(method, 'POST');
+      expect(uri.path, '/rest/v1/rpc/undo_my_attendance');
+      expect(jsonDecode(body), {'p_attendance_id': 'att-a1'});
+    });
+
+    // REQ-023: an attendance that is no longer pending is refused by the server
+    test('undo should read not_pending', () async {
+      expect(await undo(_FakeSupabase(answer: 'not_pending')), AttendanceUndoError.notPending);
+    });
+
+    // REQ-023: an unknown answer is a failure, never an undone attendance
+    test('undo should fail when the function returns an unknown result', () async {
+      await expectLater(undo(_FakeSupabase(answer: 'something_else')), throwsA(isA<UnexpectedException>()));
+    });
+
+    // REQ-023: without connection the undo fails instead of looking done
+    test('undo should fail with NetworkException when offline', () async {
+      await expectLater(undo(_FakeSupabase(offline: true)), throwsA(isA<NetworkException>()));
     });
   });
 }

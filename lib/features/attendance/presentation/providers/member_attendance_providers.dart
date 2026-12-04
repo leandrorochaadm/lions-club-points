@@ -3,6 +3,7 @@ import 'package:lions_club_points/features/attendance/data/datasources/member_at
 import 'package:lions_club_points/features/attendance/data/repositories/member_attendance_repository_impl.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/usecases/mark_attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/usecases/undo_attendance.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -19,6 +20,9 @@ MemberAttendanceRepository memberAttendanceRepository(Ref ref) =>
 
 @riverpod
 MarkAttendance markAttendance(Ref ref) => MarkAttendance(ref.watch(memberAttendanceRepositoryProvider));
+
+@riverpod
+UndoAttendance undoAttendance(Ref ref) => UndoAttendance(ref.watch(memberAttendanceRepositoryProvider));
 
 /// Today on the clock of the member's club.
 // REQ-019

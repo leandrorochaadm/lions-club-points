@@ -73,7 +73,7 @@ Cenários:
 ## REQ-023 Desfazer Presença pendente [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R23 (H3).
-Implementado: não
+Implementado: sim (passo attendance/09, impressão 73ecff175e16)
 
 Enquanto a Presença estiver pendente, o sistema deve deixar o Associado desfazê-la. Depois de aprovada, o sistema não
 deve deixar desfazer. Desfeita, o sistema deve deixar marcar de novo dentro do Prazo para marcar.

@@ -20,6 +20,10 @@ class Attendance extends Equatable {
   final DateTime day;
   final AttendanceStatus status;
 
+  /// Only a pending attendance may be undone by the member.
+  // REQ-023
+  bool get canBeUndone => status == AttendanceStatus.pending;
+
   @override
   List<Object?> get props => [id, activityId, memberId, day, status];
 }

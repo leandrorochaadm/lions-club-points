@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/data/repositories/member_attendance_repository_impl.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockDataSource extends Mock implements MemberAttendanceRemoteDataSource {}
@@ -48,6 +49,38 @@ void main() {
       answer(() async => throw const NetworkException());
 
       final result = await repository.mark(activityId: 'act-1', day: day);
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+
+    void answerUndo(Future<AttendanceUndoError?> Function() body) =>
+        when(() => remote.undo('att-a1')).thenAnswer((_) => body());
+
+    // REQ-023: João marks the 12/08 meeting by mistake and undoes it: 0 attendances on 12/08
+    test('undo should return no error when the data source deletes the attendance', () async {
+      answerUndo(() async => null);
+
+      final result = await repository.undo('att-a1');
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      verify(() => remote.undo('att-a1')).called(1);
+    });
+
+    // REQ-023: an attendance that is no longer pending is refused
+    test('undo should return the refusal of the data source', () async {
+      answerUndo(() async => AttendanceUndoError.notPending);
+
+      final result = await repository.undo('att-a1');
+
+      expect(result.valueOrNull, AttendanceUndoError.notPending);
+    });
+
+    // REQ-023: without connection the undo fails instead of looking done
+    test('undo should return a failure when the data source throws', () async {
+      answerUndo(() async => throw const NetworkException());
+
+      final result = await repository.undo('att-a1');
 
       expect(result.failureOrNull, isA<NetworkFailure>());
     });

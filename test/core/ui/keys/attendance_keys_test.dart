@@ -37,5 +37,21 @@ void main() {
       expect(MemberActivitiesKeys.day('a1', day), isNot(MemberActivitiesKeys.day('a1', DateTime(2026, 12, 22))));
       expect(MemberActivitiesKeys.day('a1', day), isNot(MemberActivitiesKeys.day('a2', day)));
     });
+
+    // REQ-023: the key of the 12/08 "Desfazer" button is the same with or without the time
+    test('should build the undo button key from activity and day', () {
+      final day = DateTime(2026, 8, 12);
+
+      expect(
+        MemberActivitiesKeys.undoButton('a1', day),
+        MemberActivitiesKeys.undoButton('a1', DateTime(2026, 8, 12, 10)),
+      );
+      expect(MemberActivitiesKeys.undoButton('a1', day), const Key('member-activities-undo-a1-2026-08-12'));
+      expect(
+        MemberActivitiesKeys.undoButton('a1', day),
+        isNot(MemberActivitiesKeys.undoButton('a1', DateTime(2026, 8, 13))),
+      );
+      expect(MemberActivitiesKeys.undoButton('a1', day), isNot(MemberActivitiesKeys.undoButton('a2', day)));
+    });
   });
 }

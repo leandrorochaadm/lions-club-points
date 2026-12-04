@@ -31,5 +31,17 @@ void main() {
         expect(other, isNot(attendance()), reason: '$other');
       }
     });
+
+    // REQ-023: João marked the 12/08 meeting by mistake and may undo it while it is pending
+    test('canBeUndone should be true for a pending attendance', () {
+      expect(attendance().canBeUndone, isTrue);
+    });
+
+    // REQ-023: João's attendance of 12/08 is already approved: 0 "Desfazer" buttons
+    test('canBeUndone should be false for approved, rejected and canceled', () {
+      for (final status in [AttendanceStatus.approved, AttendanceStatus.rejected, AttendanceStatus.canceled]) {
+        expect(attendance(status: status).canBeUndone, isFalse, reason: status.name);
+      }
+    });
   });
 }

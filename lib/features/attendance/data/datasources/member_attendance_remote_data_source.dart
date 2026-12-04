@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase access to the attendance of the signed-in member.
@@ -10,6 +11,9 @@ class MemberAttendanceRemoteDataSource with RemoteDataSource {
   static const String activityIdParam = 'p_activity_id';
   static const String dayParam = 'p_day';
   static const String markedResult = 'marked';
+  static const String undoFunction = 'undo_my_attendance';
+  static const String attendanceIdParam = 'p_attendance_id';
+  static const String undoneResult = 'undone';
 
   final SupabaseClient _client;
 
@@ -17,6 +21,12 @@ class MemberAttendanceRemoteDataSource with RemoteDataSource {
   Future<AttendanceMarkError?> mark({required String activityId, required DateTime day}) => run(() async {
     final result = await _client.rpc<String>(markFunction, params: {activityIdParam: activityId, dayParam: _date(day)});
     return result == markedResult ? null : AttendanceMarkError.fromApi(result);
+  });
+
+  // REQ-023
+  Future<AttendanceUndoError?> undo(String attendanceId) => run(() async {
+    final result = await _client.rpc<String>(undoFunction, params: {attendanceIdParam: attendanceId});
+    return result == undoneResult ? null : AttendanceUndoError.fromApi(result);
   });
 
   /// `yyyy-MM-dd`, without time or time zone.

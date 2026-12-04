@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/error/guard.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 
 class MemberAttendanceRepositoryImpl implements MemberAttendanceRepository {
@@ -12,4 +13,7 @@ class MemberAttendanceRepositoryImpl implements MemberAttendanceRepository {
   @override
   Future<Result<AttendanceMarkError?>> mark({required String activityId, required DateTime day}) =>
       guard(() => _remote.mark(activityId: activityId, day: day));
+
+  @override
+  Future<Result<AttendanceUndoError?>> undo(String attendanceId) => guard(() => _remote.undo(attendanceId));
 }
