@@ -4,8 +4,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 28 |
-| em parte | 19 |
+| feito | 29 |
+| em parte | 18 |
 | planejado | 14 |
 | esperando | 2 |
 | sem plano | 14 |
@@ -63,7 +63,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-024 | Uma Presença por dia do Evento | feito | attendance/10 ✅ | — |
 | REQ-025 | Presença recusada não volta | feito | attendance/11 ✅ | — |
 | REQ-026 | Situação da Presença no Evento | feito | attendance/12 ✅ | — |
-| REQ-027 | Minhas presenças | em parte | attendance/13 ✅, attendance/14 | — |
+| REQ-027 | Minhas presenças | feito | attendance/13 ✅, attendance/14 ✅ | — |
 | REQ-028 | Filtro por situação | planejado | attendance/15 | — |
 | REQ-029 | Dados de cada Presença | planejado | attendance/16 | — |
 | REQ-030 | Desfazer em Minhas presenças | planejado | attendance/17 | — |

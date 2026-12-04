@@ -20,6 +20,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/admin/presentation/pages/admin_club_page.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/pages/member_activities_page.dart';
+import 'package:lions_club_points/features/attendance/presentation/pages/my_attendances_page.dart';
 import 'package:lions_club_points/features/auth/presentation/change_password_page.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/accesses_page.dart';
@@ -174,6 +175,11 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
             builder: (context, state) => const MemberActivitiesPage(),
+          ),
+          // REQ-027
+          GoRoute(
+            path: Routes.relativeTo(Routes.memberHome, Routes.myAttendances),
+            builder: (context, state) => const MyAttendancesPage(),
           ),
         ],
       ),

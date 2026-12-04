@@ -60,6 +60,10 @@ abstract final class Routes {
   /// Where the member sees the activities of their club.
   static const String memberActivities = '/associado/eventos';
 
+  // REQ-027
+  /// Where the member sees their own attendances.
+  static const String myAttendances = '/associado/presencas';
+
   static const String club = '/clube';
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
@@ -187,6 +191,7 @@ abstract final class Routes {
     publicStatement,
     myAccess,
     memberActivities,
+    myAttendances,
     members,
     pasteMembers,
     memberStatement,

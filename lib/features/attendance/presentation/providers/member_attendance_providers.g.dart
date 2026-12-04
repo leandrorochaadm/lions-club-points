@@ -220,6 +220,48 @@ final class ListMyAttendancesProvider
 
 String _$listMyAttendancesHash() => r'7b9bb6144b6b33d732a393b80b2d1256b4ba724a';
 
+/// First page of the attendances of the signed-in member.
+// REQ-027
+
+@ProviderFor(myAttendances)
+final myAttendancesProvider = MyAttendancesProvider._();
+
+/// First page of the attendances of the signed-in member.
+// REQ-027
+
+final class MyAttendancesProvider
+    extends $FunctionalProvider<AsyncValue<AttendancePage>, AttendancePage, FutureOr<AttendancePage>>
+    with $FutureModifier<AttendancePage>, $FutureProvider<AttendancePage> {
+  /// First page of the attendances of the signed-in member.
+  // REQ-027
+  MyAttendancesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'myAttendancesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$myAttendancesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<AttendancePage> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<AttendancePage> create(Ref ref) {
+    return myAttendances(ref);
+  }
+}
+
+String _$myAttendancesHash() => r'a74951e2cb3f64ea1c968751ed370782d25354ea';
+
 /// Today on the clock of the member's club.
 // REQ-019
 

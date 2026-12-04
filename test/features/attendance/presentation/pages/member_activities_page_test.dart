@@ -72,7 +72,8 @@ void main() {
     final repository = FakeMemberActivityRepository()..activities = [_meeting];
     await _pumpPage(tester, repository);
 
-    expect(find.byType(IconButton), findsNothing);
+    // REQ-027: the only icon button navigates to my attendances
+    expect(tester.widget<IconButton>(find.byType(IconButton)).key, MemberActivitiesKeys.myAttendances);
     expect(find.byWidgetPredicate((widget) => widget is PopupMenuButton), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.byType(TextField), findsNothing);

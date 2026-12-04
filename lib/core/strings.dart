@@ -301,6 +301,12 @@ abstract final class S {
   static const String undoingAttendance = 'Desfazendo...';
   static const String attendanceNotPending = 'Esta presença não pode mais ser desfeita. A lista foi atualizada.';
 
+  // ── Tela — Minhas presenças ──
+  static const String myAttendancesTitle = 'Minhas presenças';
+  static const String noAttendancesYet = 'Você ainda não tem presenças.'; // REQ-027
+  static const String seeMore = 'Ver mais'; // REQ-027
+  static const String loadingMore = 'Carregando...';
+
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';
   static const String membershipRequestSent = 'Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar.';

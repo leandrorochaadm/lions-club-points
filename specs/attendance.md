@@ -122,7 +122,7 @@ Cenários:
 ## REQ-027 Minhas presenças [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R27 (H3, H7).
-Implementado: não
+Implementado: sim (passo attendance/14, impressão 460ce8faf516)
 
 O sistema deve mostrar ao Associado todas as Presenças dele, as que ele marcou e as que a Diretoria lançou, de todos
 os anos, da mais recente para a mais antiga, 20 por vez, com "Ver mais" enquanto houver outras. Sem Presença, o

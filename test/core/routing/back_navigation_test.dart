@@ -71,6 +71,8 @@ const Map<String, String> _telasInternas = {
   // Member — the member home is the root.
   // REQ-018: the activities screen returns to the member home
   '/associado/eventos': '/associado',
+  // REQ-027: my attendances return to the member home
+  '/associado/presencas': '/associado',
 
   // Administração da plataforma — a lista de clubes é a raiz.
   '/admin/clube/c1': '/admin',

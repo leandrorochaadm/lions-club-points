@@ -5,6 +5,7 @@ abstract final class MemberActivitiesKeys {
   static const Key page = Key('member-activities-page');
   static const Key list = Key('member-activities-list');
   static const Key empty = Key('member-activities-empty');
+  static const Key myAttendances = Key('member-activities-my-attendances');
   static Key tile(String activityId) => Key('member-activities-tile-$activityId');
   static Key day(String activityId, DateTime day) => Key('member-activities-day-$activityId-${_date(day)}');
   static Key markButton(String activityId, DateTime day) => Key('member-activities-mark-$activityId-${_date(day)}');
@@ -18,4 +19,13 @@ abstract final class MemberActivitiesKeys {
   /// Year, month and day only, so the time of day never changes a key.
   static String _date(DateTime day) =>
       '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+}
+
+/// Keys of the screen with the attendances of the signed-in member.
+abstract final class MyAttendancesKeys {
+  static const Key page = Key('my-attendances-page');
+  static const Key list = Key('my-attendances-list');
+  static const Key empty = Key('my-attendances-empty');
+  static const Key seeMore = Key('my-attendances-see-more');
+  static Key item(String attendanceId) => Key('my-attendances-item-$attendanceId');
 }

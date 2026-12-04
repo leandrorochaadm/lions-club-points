@@ -36,6 +36,13 @@ class MemberHomePage extends ConsumerWidget {
           tooltip: S.memberActivitiesTitle,
           onPressed: () => context.go(Routes.memberActivities),
         ),
+        // REQ-027
+        IconButton(
+          key: MemberHomeKeys.myAttendances,
+          icon: const Icon(Icons.fact_check_outlined),
+          tooltip: S.myAttendancesTitle,
+          onPressed: () => context.go(Routes.myAttendances),
+        ),
         // REQ-033
         IconButton(
           key: MemberHomeKeys.myAccess,

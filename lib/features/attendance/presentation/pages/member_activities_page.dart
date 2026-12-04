@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -32,6 +34,15 @@ class MemberActivitiesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
     key: MemberActivitiesKeys.page,
     title: S.memberActivitiesTitle,
+    actions: [
+      // REQ-027
+      IconButton(
+        key: MemberActivitiesKeys.myAttendances,
+        icon: const Icon(Icons.fact_check_outlined),
+        tooltip: S.myAttendancesTitle,
+        onPressed: () => context.go(Routes.myAttendances),
+      ),
+    ],
     body: AsyncView(
       value: ref.watch(memberActivitiesProvider),
       onRetry: () => ref.invalidate(memberActivitiesProvider),
