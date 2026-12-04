@@ -17,12 +17,13 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
-import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
+import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_tile.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
 // REQ-027
 // REQ-028
+// REQ-029
 class MyAttendancesPage extends ConsumerStatefulWidget {
   const MyAttendancesPage({super.key});
 
@@ -184,7 +185,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
         key: ValueKey(attendance.id),
         index: appended ? index - appendedFrom : index,
         enabled: _firstLoad || appended,
-        child: _MyAttendanceTile(attendance: attendance),
+        child: MyAttendanceTile(attendance: attendance),
       );
     },
   );
@@ -206,18 +207,5 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
         ),
       ),
     ),
-  );
-}
-
-class _MyAttendanceTile extends StatelessWidget {
-  const _MyAttendanceTile({required this.attendance});
-
-  final Attendance attendance;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    key: MyAttendancesKeys.item(attendance.id),
-    title: Text(attendance.activityName ?? ''),
-    trailing: AttendanceStatusBadge(status: attendance.status),
   );
 }

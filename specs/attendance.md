@@ -153,7 +153,7 @@ Cenários:
 ## REQ-029 Dados de cada Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R29 (H3).
-Implementado: não
+Implementado: sim (passo attendance/16, impressão d69a65192990)
 
 O sistema deve mostrar em cada Presença o nome do Evento, a data, a situação e os Pontos. Na pendente, na recusada e
 na cancelada, o sistema deve mostrar os Pontos em cinza.
