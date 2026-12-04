@@ -521,6 +521,10 @@ begin
        -- request has no account yet. It answers only to the right WhatsApp and
        -- password, and returns only the status.
        'membership_request_sign_in_status',
+       -- Access link redemption (0029): `anon` needs it because whoever opens
+       -- the link has no account yet. It requires the 256-bit token that only
+       -- the board handed out, returns only the outcome and reads nothing back.
+       'redeem_access_link',
        -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
        -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
        -- código por vez, nunca lista, e o código tem seis caracteres num
@@ -5232,6 +5236,455 @@ reset role;
 rollback to savepoint caso_do_link;
 
 rollback to savepoint antes_do_link_de_acesso;
+
+-- ============================================================================
+-- Access link redemption (0029)
+-- ============================================================================
+
+savepoint antes_do_resgate_do_link;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Group 7 revoked the president of club B for good, and the group above rolled its
+-- fix back: only the board of club A is needed here.
+delete from membership_request;
+
+-- "João Silva" in Club A with 120 points, and the access link the board issued for him.
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid;
+  v_type     uuid;
+  v_activity uuid;
+  v_token    text;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, 'Campanha do João', current_date, 120)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id)
+  values (v_a, v_activity, v_joao);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  perform set_config('test.redeem_joao', v_joao::text, true);
+  perform set_config('test.redeem_token', v_token, true);
+end;
+$$;
+
+-- Everything a redemption may write, to compare before and after.
+create function test_redeem_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',    (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u),
+    'accesses', (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a),
+    'links',    (select jsonb_agg(to_jsonb(l) order by l.id) from access_link l),
+    'members',  (select count(*) from member),
+    'requests', (select count(*) from membership_request)
+  )::text;
+$$;
+
+-- Redeems as `anon` and checks the answer. A refusal writes nothing.
+create function test_redeem(p_case text, p_token text, p_whatsapp text, p_password text, p_outcome text)
+returns void
+language plpgsql
+as $$
+declare
+  v_before  text := test_redeem_snapshot();
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(p_token, p_whatsapp, p_password);
+  reset role;
+
+  if v_outcome is distinct from p_outcome then
+    raise exception 'FALHOU: % devolveu %, e não %.', p_case, v_outcome, p_outcome;
+  end if;
+  if p_outcome <> 'redeemed' and test_redeem_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: % recusou, mas gravou alguma coisa.', p_case;
+  end if;
+end;
+$$;
+
+-- Redeems as `anon` with data the database refuses with 23514: nothing is written.
+create function test_redeem_invalid(p_case text, p_token text, p_whatsapp text, p_password text)
+returns void
+language plpgsql
+as $$
+declare
+  v_before text := test_redeem_snapshot();
+begin
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform redeem_access_link(p_token, p_whatsapp, p_password);
+    raise exception 'FALHOU: % foi aceito.', p_case;
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  if test_redeem_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: % recusou, mas gravou alguma coisa.', p_case;
+  end if;
+end;
+$$;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: link of João Silva, with 120 points, saved with (69) 99999-0001 and a password of 8 characters: João gets in and sees 120 points
+-- João entra com os pontos dele, sem associado novo
+do $$
+declare
+  v_a       uuid := current_setting('test.club_a')::uuid;
+  v_joao    uuid := current_setting('test.redeem_joao')::uuid;
+  v_members int;
+  v_access  record;
+  v_account record;
+  v_link    record;
+  n         int;
+begin
+  select count(*) into v_members from member;
+
+  perform test_redeem('link do João', current_setting('test.redeem_token'), '69999990001', 'abcdefgh', 'redeemed');
+
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+  select * into strict v_access from member_access where member_id = v_joao;
+  if v_access.club_id is distinct from v_a or v_access.whatsapp is distinct from '69999990001' then
+    raise exception 'FALHOU: o acesso do João tem clube ou WhatsApp errado.';
+  end if;
+
+  select * into strict v_account from auth.users where id = v_access.auth_user_id;
+  if v_account.email is distinct from '69999990001@clube.invalid' then
+    raise exception 'FALHOU: a conta do João nasceu como %.', v_account.email;
+  end if;
+  if v_account.encrypted_password is distinct from extensions.crypt('abcdefgh', v_account.encrypted_password) then
+    raise exception 'FALHOU: a senha gravada não é a que o João informou.';
+  end if;
+  if v_account.raw_app_meta_data -> 'member' is distinct from 'true'::jsonb then
+    raise exception 'FALHOU: a conta do João não tem a marca de associado.';
+  end if;
+  if coalesce(v_account.raw_user_meta_data, '{}'::jsonb) ? 'senha_inicial' then
+    raise exception 'FALHOU: a conta do João nasceu com senha inicial.';
+  end if;
+
+  select count(*) into n from member;
+  if n <> v_members then
+    raise exception 'FALHOU: o resgate criou % associados.', n - v_members;
+  end if;
+
+  select coalesce(sum(a.points), 0) into n
+    from member_access m
+    join attendance t on t.member_id = m.member_id
+    join activity a on a.id = t.activity_id
+   where m.auth_user_id = v_account.id;
+  if n <> 120 then
+    raise exception 'FALHOU: o João vê % pontos, e não 120.', n;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_account.id)::text, true);
+  set local role authenticated;
+  select count(*) into n from my_member_access() where member_id = v_joao and club_id = v_a;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if n <> 1 then
+    raise exception 'FALHOU: o João não lê o próprio acesso.';
+  end if;
+
+  select * into strict v_link from access_link where member_id = v_joao;
+  if v_link.used_at is null or v_link.used_whatsapp is distinct from '69999990001' or v_link.revoked_at is not null then
+    raise exception 'FALHOU: o link não ficou marcado como usado pelo número do João.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: link of João Silva saved: 0 membership requests to approve
+-- nenhum pedido de cadastro
+do $$
+declare
+  v_before int;
+  n        int;
+begin
+  select count(*) into v_before from membership_request;
+
+  perform test_redeem('sem pedido', current_setting('test.redeem_token'), '69999990001', 'abcdefgh', 'redeemed');
+
+  select count(*) into n from membership_request;
+  if v_before <> 0 or n <> 0 then
+    raise exception 'FALHOU: o resgate deixou % pedidos de cadastro.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: the WhatsApp typed as "(69) 99999-0001" is saved with digits only
+-- WhatsApp com máscara
+do $$
+declare
+  v_joao uuid := current_setting('test.redeem_joao')::uuid;
+  n      int;
+begin
+  perform test_redeem('máscara', current_setting('test.redeem_token'), '(69) 99999-0001', 'abcdefgh', 'redeemed');
+
+  select count(*) into n
+    from member_access a
+    join auth.users u on u.id = a.auth_user_id
+    join access_link l on l.member_id = a.member_id
+   where a.member_id = v_joao
+     and a.whatsapp = '69999990001'
+     and u.email = '69999990001@clube.invalid'
+     and l.used_whatsapp = '69999990001';
+  if n <> 1 then
+    raise exception 'FALHOU: o número com máscara não foi gravado só com dígitos.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: with the rules of REQ-010, a password of 7 characters "abcdefg" is not saved and the link stays active
+-- senha curta e parâmetros nulos
+do $$
+declare
+  v_token text := current_setting('test.redeem_token');
+  n       int;
+begin
+  perform test_redeem_invalid('senha de 7 caracteres', v_token, '69999990001', 'abcdefg');
+  perform test_redeem_invalid('token nulo', null, '69999990001', 'abcdefgh');
+  perform test_redeem_invalid('WhatsApp nulo', v_token, null, 'abcdefgh');
+  perform test_redeem_invalid('senha nula', v_token, '69999990001', null);
+
+  select count(*) into n from access_link
+   where member_id = current_setting('test.redeem_joao')::uuid and used_at is null and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: a recusa desativou o link.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: with the rules of REQ-010, a WhatsApp with 9 digits is not saved
+-- WhatsApp fora do formato
+do $$
+declare
+  v_token text := current_setting('test.redeem_token');
+begin
+  perform test_redeem_invalid('WhatsApp de 9 dígitos', v_token, '699999900', 'abcdefgh');
+  perform test_redeem_invalid('WhatsApp de 12 dígitos', v_token, '699999900011', 'abcdefgh');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: with the rules of REQ-012, the number of another access is not saved
+-- número de outro acesso
+do $$
+declare
+  v_a     uuid := current_setting('test.club_a')::uuid;
+  v_other uuid;
+  v_user  uuid;
+  n       int;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'Outro', 'Associado', true)
+  returning id into v_other;
+  v_user := create_member_login('69988880002@clube.invalid',
+                                extensions.crypt('abcdefgh', extensions.gen_salt('bf')));
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_a, v_other, v_user, '69988880002');
+
+  perform test_redeem('número de outro acesso', current_setting('test.redeem_token'), '69988880002', 'abcdefgh',
+                      'whatsapp_in_use');
+
+  select count(*) into n from member_access where member_id = current_setting('test.redeem_joao')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: with the rules of REQ-012, the number of a request waiting for approval is not saved
+-- número de pedido aguardando
+do $$
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, status)
+  values (current_setting('test.club_b')::uuid, 'Carlos Pereira', '69999990004', 'x', 'pending');
+
+  perform test_redeem('número de pedido aguardando', current_setting('test.redeem_token'), '69999990004', 'abcdefgh',
+                      'whatsapp_in_use');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: with the rules of REQ-012, the number of a rejected request is free: 1 access saved
+-- número de pedido recusado
+do $$
+declare
+  n int;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, status, decided_at)
+  values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004', 'x', 'rejected', now());
+
+  perform test_redeem('número de pedido recusado', current_setting('test.redeem_token'), '69999990004', 'abcdefgh',
+                      'redeemed');
+
+  select count(*) into n from member_access
+   where member_id = current_setting('test.redeem_joao')::uuid and whatsapp = '69999990004';
+  if n <> 1 then
+    raise exception 'FALHOU: o número do pedido recusado deixou % acessos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: a link already used and opened again with another number saves nothing
+-- link já usado
+do $$
+declare
+  v_token text := current_setting('test.redeem_token');
+  n       int;
+begin
+  perform test_redeem('primeiro uso', v_token, '69999990001', 'abcdefgh', 'redeemed');
+  perform test_redeem('link já usado', v_token, '69999990005', 'abcdefgh', 'link_not_valid');
+
+  select count(*) into n from member_access where member_id = current_setting('test.redeem_joao')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69999990005@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link usado criou uma conta com o outro número.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: a canceled link saves nothing: 0 accesses, 0 accounts
+-- link cancelado
+do $$
+declare
+  n int;
+begin
+  update access_link set revoked_at = now() where member_id = current_setting('test.redeem_joao')::uuid;
+
+  perform test_redeem('link cancelado', current_setting('test.redeem_token'), '69999990001', 'abcdefgh',
+                      'link_not_valid');
+
+  select count(*) into n from member_access where member_id = current_setting('test.redeem_joao')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado criou % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69999990001@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado criou % contas.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: without sign-in and with a wrong token nothing is saved
+-- anônimo sem a chave
+do $$
+declare
+  v_hash text;
+begin
+  select token_hash into strict v_hash from access_link
+   where member_id = current_setting('test.redeem_joao')::uuid;
+
+  perform test_redeem('token errado', repeat('0', 64), '69999990001', 'abcdefgh', 'link_not_valid');
+  perform test_redeem('token vazio', '', '69999990001', 'abcdefgh', 'link_not_valid');
+  perform test_redeem('hash no lugar do token', v_hash, '69999990001', 'abcdefgh', 'link_not_valid');
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+savepoint caso_do_resgate;
+
+-- REQ-015: after the redemption, without sign-in nobody reads access links or member accesses
+-- anônimo continua sem ler
+do $$
+declare
+  v_table text;
+  n       int;
+begin
+  perform test_redeem('antes da leitura', current_setting('test.redeem_token'), '69999990001', 'abcdefgh', 'redeemed');
+
+  foreach v_table in array array['access_link', 'member_access'] loop
+    begin
+      set local role anon;
+      execute format('select count(*) from %I', v_table) into n;
+      reset role;
+      if n <> 0 then
+        raise exception 'FALHOU: anônimo leu % linhas de %.', n, v_table;
+      end if;
+    exception
+      when insufficient_privilege then null;
+    end;
+    reset role;
+  end loop;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_resgate;
+
+rollback to savepoint antes_do_resgate_do_link;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
