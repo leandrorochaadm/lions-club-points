@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Acesso ao Supabase para tipos de participação, participações, presença e
@@ -242,7 +243,9 @@ class ActivityRemoteDataSource with RemoteDataSource {
           'activity_id, member:member_id(first_name, last_name), '
           'activity:activity_id(lions_year)',
         )
-        .eq('club_id', clubId);
+        .eq('club_id', clubId)
+        // REQ-031
+        .eq('status', AttendanceStatus.approved.apiValue);
 
     final result = <String, List<String>>{};
     for (final row in rows) {

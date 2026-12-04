@@ -664,6 +664,54 @@ void main() {
       expect(fake.lastCall.uri.query, contains('club_id=eq.c1'));
     });
 
+    /// Serves João's attendance on 08/05 with the given status, honoring the `status` filter as PostgREST does.
+    SupabaseClient joaoAttendance(String status) => SupabaseClient(
+      'https://exemplo.supabase.co',
+      'chave-de-teste',
+      httpClient: MockClient((request) async {
+        final filter = request.url.queryParameters['status'];
+        final matches = filter == null || filter == 'eq.$status';
+        return http.Response(
+          jsonEncode([
+            if (matches)
+              {
+                'activity_id': 'a1',
+                'member': {'first_name': 'João', 'last_name': 'Silva'},
+                'activity': {'lions_year': 2026},
+              },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+          request: request,
+        );
+      }),
+    );
+
+    // REQ-031: João's attendance on 08/05 is pending: he is not listed as present in the open year data
+    test('should not list a pending attendance in the spreadsheet', () async {
+      final attendees = await ActivityRemoteDataSource(joaoAttendance('pending')).attendeesByActivity('c1', 2026);
+
+      expect(attendees, isEmpty);
+    });
+
+    // REQ-031: João's attendance on 08/05 is approved: he is listed as present in the open year data
+    test('should list an approved attendance in the spreadsheet', () async {
+      final attendees = await ActivityRemoteDataSource(joaoAttendance('approved')).attendeesByActivity('c1', 2026);
+
+      expect(attendees, {
+        'a1': ['João Silva'],
+      });
+    });
+
+    // REQ-031: the year spreadsheet lists as present only members with an approved attendance
+    test('should request only approved attendance for the spreadsheet', () async {
+      final fake = _FakeSupabase(rows: rows());
+
+      await ActivityRemoteDataSource(fake.client).attendeesByActivity('c1', 2026);
+
+      expect(fake.lastCall.uri.query, contains('status=eq.approved'));
+    });
+
     test('o ano é filtrado no aplicativo, não na consulta', () async {
       // Consequência a conhecer: a consulta traz **toda** a presença do clube e
       // o ano é separado aqui. Não é possível filtrar pela coluna da tabela

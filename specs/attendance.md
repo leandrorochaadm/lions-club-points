@@ -177,7 +177,7 @@ Cenários:
 ## REQ-031 Ranking e extrato só com aprovadas [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R31 (H3).
-Implementado: não
+Implementado: sim (passo attendance/18, impressão df8eb46084e4)
 
 O sistema deve mostrar as Presenças pendentes, recusadas e canceladas só ao próprio Associado. O ranking e o extrato
 abertos pelo link do Clube só devem mostrar as aprovadas: o sistema não deve mostrar ali as outras.
