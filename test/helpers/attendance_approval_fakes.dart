@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
@@ -23,6 +24,29 @@ class FakeAttendanceApprovalRepository implements AttendanceApprovalRepository {
     pendingCalls++;
     if (pendingHeld case final held?) return held.future;
     return Future.value(pendingResult ?? Result<List<PendingAttendance>>.success(pendingAttendances));
+  }
+
+  /// How many times [ofActivity] was called.
+  int ofActivityCalls = 0;
+
+  /// The activity ids received by [ofActivity].
+  List<String> ofActivityIds = [];
+
+  /// The attendances answered by [ofActivity].
+  List<Attendance> activityAttendances = [];
+
+  /// The answer of [ofActivity]; null means a success with [activityAttendances].
+  Result<List<Attendance>>? ofActivityResult;
+
+  /// When set, [ofActivity] only answers once it completes.
+  Completer<Result<List<Attendance>>>? ofActivityHeld;
+
+  @override
+  Future<Result<List<Attendance>>> ofActivity(String activityId) {
+    ofActivityCalls++;
+    ofActivityIds.add(activityId);
+    if (ofActivityHeld case final held?) return held.future;
+    return Future.value(ofActivityResult ?? Result<List<Attendance>>.success(activityAttendances));
   }
 
   /// How many times [approve] was called.

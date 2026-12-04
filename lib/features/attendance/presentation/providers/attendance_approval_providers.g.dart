@@ -101,6 +101,76 @@ final class AttendanceApprovalRepositoryProvider
 
 String _$attendanceApprovalRepositoryHash() => r'c905bb6302254a5ecdec2afe152002f9be48a89d';
 
+@ProviderFor(activityAttendances)
+final activityAttendancesProvider = ActivityAttendancesFamily._();
+
+final class ActivityAttendancesProvider
+    extends $FunctionalProvider<AsyncValue<List<Attendance>>, List<Attendance>, FutureOr<List<Attendance>>>
+    with $FutureModifier<List<Attendance>>, $FutureProvider<List<Attendance>> {
+  ActivityAttendancesProvider._({
+    required ActivityAttendancesFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'activityAttendancesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activityAttendancesHash();
+
+  @override
+  String toString() {
+    return r'activityAttendancesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Attendance>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Attendance>> create(Ref ref) {
+    final argument = this.argument as String;
+    return activityAttendances(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActivityAttendancesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activityAttendancesHash() => r'07a3e65bc5876d534b8bf1d7d128ecec2afed7a0';
+
+final class ActivityAttendancesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Attendance>>, String> {
+  ActivityAttendancesFamily._()
+    : super(
+        retry: null,
+        name: r'activityAttendancesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  ActivityAttendancesProvider call(String activityId) =>
+      ActivityAttendancesProvider._(argument: activityId, from: this);
+
+  @override
+  String toString() => r'activityAttendancesProvider';
+}
+
 @ProviderFor(approveAttendance)
 final approveAttendanceProvider = ApproveAttendanceProvider._();
 

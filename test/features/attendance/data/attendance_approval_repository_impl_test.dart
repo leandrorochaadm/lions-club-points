@@ -3,7 +3,9 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/attendance_approval_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/data/repositories/attendance_approval_repository_impl.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -116,6 +118,35 @@ void main() {
       when(() => remote.reject('att-joao')).thenAnswer((_) async => throw const ValidationException());
 
       expect((await repository.reject('att-joao')).failureOrNull, isA<ValidationFailure>());
+    });
+
+    // REQ-044: the attendance list of the 05/08 meeting shows "João Silva — pendente"
+    test('should return the activity attendances', () async {
+      final attendances = [
+        Attendance(
+          id: 'att-joao',
+          activityId: 'act-meeting',
+          memberId: 'mem-joao',
+          day: DateTime(2026, 8, 5),
+          status: AttendanceStatus.pending,
+        ),
+      ];
+      when(() => remote.ofActivity('act-meeting')).thenAnswer((_) async => attendances);
+
+      final result = await repository.ofActivity('act-meeting');
+
+      expect(result.valueOrNull, attendances);
+      verify(() => remote.ofActivity('act-meeting')).called(1);
+    });
+
+    // REQ-044: without connection the reading of the attendance list is a failure, never an empty list
+    test('should return a failure when reading the activity attendances fails', () async {
+      when(() => remote.ofActivity('act-meeting')).thenAnswer((_) async => throw const NetworkException());
+
+      final result = await repository.ofActivity('act-meeting');
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+      expect(result.valueOrNull, isNull);
     });
   });
 }

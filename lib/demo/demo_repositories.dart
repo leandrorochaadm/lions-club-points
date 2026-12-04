@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
@@ -607,6 +608,13 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
   DemoAttendanceApprovalRepository(this._store);
 
   final DemoStore _store;
+
+  // REQ-044
+  @override
+  Future<Result<List<Attendance>>> ofActivity(String activityId) => _ok([
+    for (final item in _store.pendingAttendances)
+      if (item.activity.id == activityId) item.attendance,
+  ]);
 
   // REQ-034
   @override

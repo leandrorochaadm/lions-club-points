@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/attendance_approval_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeSupabase {
@@ -224,6 +225,52 @@ void main() {
       final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase(offline: true).client);
 
       await expectLater(dataSource.reject('att-joao'), throwsA(isA<NetworkException>()));
+    });
+
+    // REQ-044: the attendance list of the 05/08 meeting reads the attendances of the start day with their status
+    test('should read the start day attendances of an activity with their status', () async {
+      Map<String, dynamic> row(String id, String day, String status, {bool withActivity = true}) => {
+        'id': id,
+        'activity_id': 'act-1',
+        'member_id': 'mem-$id',
+        'day': day,
+        'status': status,
+        'activity': withActivity ? {'date': '2026-08-05'} : null,
+      };
+      final supabase = _FakeSupabase(
+        answer: [
+          row('att-1', '2026-08-05', 'pending'),
+          row('att-2', '2026-08-05', 'approved'),
+          row('att-3', '2026-08-05', 'rejected'),
+          row('att-4', '2026-08-06', 'pending'),
+          row('att-5', '2026-08-05', 'pending', withActivity: false),
+        ],
+      );
+
+      final attendances = await AttendanceApprovalRemoteDataSource(supabase.client).ofActivity('act-1');
+
+      expect(attendances.map((item) => item.id), ['att-1', 'att-2', 'att-3']);
+      expect(attendances.map((item) => item.status), [
+        AttendanceStatus.pending,
+        AttendanceStatus.approved,
+        AttendanceStatus.rejected,
+      ]);
+      expect(attendances.first.memberId, 'mem-att-1');
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'GET');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(AttendanceApprovalRemoteDataSource.dayColumn, 'day');
+      expect(
+        AttendanceApprovalRemoteDataSource.activityAttendanceColumns,
+        'id, activity_id, member_id, day, status, activity:activity_id(date)',
+      );
+      expect(
+        uri.queryParameters['select'],
+        AttendanceApprovalRemoteDataSource.activityAttendanceColumns.replaceAll(RegExp(r'\s'), ''),
+      );
+      expect(uri.queryParameters['activity_id'], 'eq.act-1');
+      expect(uri.queryParameters, isNot(contains('status')));
+      expect(uri.queryParameters, isNot(contains('club_id')));
     });
   });
 }

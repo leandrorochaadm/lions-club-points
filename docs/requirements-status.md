@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 40 |
+| feito | 41 |
 | em parte | 18 |
-| planejado | 3 |
+| planejado | 2 |
 | esperando | 2 |
 | sem plano | 26 |
 
@@ -75,7 +75,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-054 | Evento cancelado sai das Aprovações pendentes | feito | attendance/24 ✅ | — |
 | REQ-042 | Diretoria lança Presença aprovada | feito | attendance/25 ✅ | — |
 | REQ-043 | Diretoria lança depois do Prazo para marcar | feito | attendance/26 ✅ | — |
-| REQ-044 | Pendente na Lista de presença do evento | planejado | attendance/27 | — |
+| REQ-044 | Pendente na Lista de presença do evento | feito | attendance/27 ✅ | — |
 | REQ-045 | Diretoria não duplica Presença | planejado | attendance/28 | — |
 | REQ-046 | Corrigir recusa por engano | planejado | attendance/29 | — |
 

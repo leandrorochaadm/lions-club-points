@@ -172,27 +172,34 @@ class ActivityRemoteDataSource with RemoteDataSource {
 
   // ── Presença ──────────────────────────────────────────────────────────────
 
+  // REQ-044: only the approved attendances are marked in the board list
   Future<Set<String>> attendanceOf(String activityId) => run(() async {
-    return (await _startDayAttendance(activityId)).memberIds;
+    return (await _startDayAttendance(activityId)).approvedIds;
   });
 
-  /// Members present on the start date, which is [startDay] (`yyyy-MM-dd`, null without any such row).
+  /// Members with an attendance on the start date, which is [startDay] (`yyyy-MM-dd`, null without any such row),
+  /// split between the approved ones and the others.
   // REQ-021: the board registers attendance on the start date; other days belong to the member's own marks
-  Future<({String? startDay, Set<String> memberIds})> _startDayAttendance(String activityId) async {
+  // REQ-044
+  Future<({String? startDay, Set<String> approvedIds, Set<String> otherIds})> _startDayAttendance(
+    String activityId,
+  ) async {
     final rows = await _client
         .from('attendance')
-        .select('member_id, day, activity:activity_id(date)')
+        .select('member_id, day, status, activity:activity_id(date)')
         .eq('activity_id', activityId);
 
     String? startDay;
-    final memberIds = <String>{};
+    final approvedIds = <String>{};
+    final otherIds = <String>{};
     for (final row in rows) {
       final activity = row['activity'] as Map<String, dynamic>?;
       if (activity == null || row['day'] != activity['date']) continue;
       startDay = row['day'] as String;
-      memberIds.add(row['member_id'] as String);
+      final status = AttendanceStatus.fromApi(row['status'] as String);
+      (status == AttendanceStatus.approved ? approvedIds : otherIds).add(row['member_id'] as String);
     }
-    return (startDay: startDay, memberIds: memberIds);
+    return (startDay: startDay, approvedIds: approvedIds, otherIds: otherIds);
   }
 
   /// Grava a presença da participação inteira.
@@ -205,9 +212,10 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String activityId,
     required Set<String> presentMemberIds,
   }) => run(() async {
-    final (:startDay, memberIds: current) = await _startDayAttendance(activityId);
-    final toAdd = presentMemberIds.difference(current);
-    final toRemove = current.difference(presentMemberIds);
+    final (:startDay, :approvedIds, :otherIds) = await _startDayAttendance(activityId);
+    // REQ-044: an attendance that is not approved is neither removed nor inserted again
+    final toAdd = presentMemberIds.difference(approvedIds).difference(otherIds);
+    final toRemove = approvedIds.difference(presentMemberIds);
 
     if (toRemove.isNotEmpty) {
       // REQ-021: never removes the attendance of another day

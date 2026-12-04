@@ -271,7 +271,7 @@ Cenários:
 ## REQ-044 Pendente na Lista de presença do evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Lista de presença do evento, R44 (H5).
-Implementado: não
+Implementado: sim (passo attendance/27, impressão a77d13ad50cc)
 
 O sistema deve mostrar na Lista de presença do evento a Presença que o Associado marcou como "pendente" e deixar a
 Diretoria aprovar ou recusar ali mesmo.

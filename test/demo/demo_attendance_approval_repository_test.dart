@@ -80,6 +80,23 @@ void main() {
       expect(pending.single.activity.id, isNot(activityId));
       expect(store.attendance[activityId], containsAll(approved.map((item) => item.member.id)));
     });
+
+    // REQ-044: the attendance list of an activity shows the attendances marked as "pendente" in it
+    test('should list the pending attendances of an activity', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final all = (await repository.pending()).valueOrNull!;
+      final activityId = all
+          .map((item) => item.activity.id)
+          .firstWhere((id) => all.where((item) => item.activity.id == id).length == 2);
+
+      final result = await repository.ofActivity(activityId);
+
+      expect(
+        result.valueOrNull,
+        all.where((item) => item.activity.id == activityId).map((item) => item.attendance).toList(),
+      );
+      expect(result.valueOrNull!.every((item) => item.status == AttendanceStatus.pending), isTrue);
+    });
   });
 
   group('DemoAttendanceApprovalRepository canceled activity', () {

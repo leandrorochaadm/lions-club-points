@@ -126,6 +126,16 @@ abstract final class ActivityFormKeys {
   /// Uma linha da lista de participantes.
   static Key participantTile(String memberId) => Key('activity-form-participant-$memberId');
 
+  /// Row of a member whose attendance is not approved, in place of the checkbox.
+  static Key participantDecision(String memberId) => Key('activity-form-participant-decision-$memberId');
+
+  /// Status badge in the row of a member whose attendance is not approved.
+  static Key participantStatus(String memberId) => Key('activity-form-participant-status-$memberId');
+
+  static Key participantApprove(String attendanceId) => Key('activity-form-participant-approve-$attendanceId');
+
+  static Key participantReject(String attendanceId) => Key('activity-form-participant-reject-$attendanceId');
+
   /// Contador '38 de 50 marcados'.
   static const Key participantsCounter = Key('activity-form-participants-counter');
 

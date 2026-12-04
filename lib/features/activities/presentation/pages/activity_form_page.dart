@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activities/presentation/widgets/activity_participants.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll_error.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/activity_poll_error_label.dart';
@@ -710,7 +711,12 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
                 ],
               ),
               const SizedBox(height: AppTheme.space24),
-              _Participants(
+              // REQ-044
+              ActivityParticipants(
+                activityId: widget.initial?.id,
+                enabled: !_submitting.isLoading,
+                // An approved member stays marked, or the next save would remove the attendance just approved.
+                onApproved: (id) => setState(() => _participants.add(id)),
                 members: widget.members,
                 marked: _participants,
                 onToggle: (id) {
@@ -1023,92 +1029,6 @@ class _DatesLockedNotice extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// A seção de participantes: contador, marcar/desmarcar todos e a lista.
-class _Participants extends StatelessWidget {
-  const _Participants({
-    required this.members,
-    required this.marked,
-    required this.onToggle,
-    required this.onMarkAll,
-    required this.onUnmarkAll,
-  });
-
-  final List<Member> members;
-  final Set<String> marked;
-  final void Function(String memberId) onToggle;
-  final VoidCallback onMarkAll;
-  final VoidCallback onUnmarkAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(S.participants, style: theme.sectionLabel),
-        const SizedBox(height: AppTheme.space8),
-        // Clube sem associado nenhum: o caso do primeiro dia. As três telas
-        // antigas resolviam cada uma do seu jeito; aqui há uma resposta só, e o
-        // envio **continua habilitado** — lançar a participação sem ninguém
-        // marcado é o fluxo de duas etapas que o clube já usa.
-        if (members.isEmpty)
-          Text(S.noMembersToMark, style: theme.textTheme.bodyMedium)
-        else ...[
-          Text(
-            S.participantsCounter(marked.length, members.length),
-            key: ActivityFormKeys.participantsCounter,
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: AppTheme.space8),
-          // `Expanded` nos dois: o tema dá aos botões largura cheia
-          // (`minimumSize` infinito, para o alvo de toque não ficar pequeno), e
-          // dois deles soltos num `Row` estouram a linha. Divididos ao meio, cada
-          // um continua com alvo confortável em 360 px.
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: ActivityFormKeys.markAllButton,
-                  onPressed: onMarkAll,
-                  child: const Text(S.markAll),
-                ),
-              ),
-              const SizedBox(width: AppTheme.space8),
-              Expanded(
-                child: OutlinedButton(
-                  key: ActivityFormKeys.unmarkAllButton,
-                  onPressed: onUnmarkAll,
-                  child: const Text(S.unmarkAll),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.space8),
-          // `Column`, e não `ListView`: a rolagem é da tela inteira. Cinquenta
-          // linhas de `CheckboxListTile` não justificam a lista virtualizada, e
-          // virtualizar aqui exigiria altura fixa — que é justamente o que
-          // empurraria o botão de salvar para fora da tela.
-          Column(
-            key: ActivityFormKeys.participantsList,
-            children: [
-              for (final member in members)
-                CheckboxListTile(
-                  key: ActivityFormKeys.participantTile(member.id),
-                  value: marked.contains(member.id),
-                  onChanged: (_) => onToggle(member.id),
-                  title: Text(member.fullName),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                ),
-            ],
-          ),
-        ],
-      ],
     );
   }
 }

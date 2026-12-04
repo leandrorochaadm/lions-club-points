@@ -228,11 +228,13 @@ void main() {
         rows: const [
           {
             'member_id': 'm1',
+            'status': 'approved',
             'day': '2026-08-05',
             'activity': {'date': '2026-08-05'},
           },
           {
             'member_id': 'm2',
+            'status': 'approved',
             'day': '2026-08-05',
             'activity': {'date': '2026-08-05'},
           },
@@ -280,6 +282,7 @@ void main() {
         rows: const [
           {
             'member_id': 'joao',
+            'status': 'approved',
             'day': '2026-08-05',
             'activity': {'date': '2026-08-05'},
           },
@@ -302,6 +305,7 @@ void main() {
         rows: const [
           {
             'member_id': 'm1',
+            'status': 'approved',
             'day': '2026-08-05',
             'activity': {'date': '2026-08-05'},
           },
@@ -323,15 +327,17 @@ void main() {
         rows: const [
           {
             'member_id': 'm1',
+            'status': 'approved',
             'day': '2026-12-20',
             'activity': {'date': '2026-12-20'},
           },
           {
             'member_id': 'm2',
+            'status': 'approved',
             'day': '2026-12-21',
             'activity': {'date': '2026-12-20'},
           },
-          {'member_id': 'm3', 'day': '2026-12-20'},
+          {'member_id': 'm3', 'status': 'approved', 'day': '2026-12-20'},
         ],
       );
 
@@ -349,11 +355,13 @@ void main() {
         rows: const [
           {
             'member_id': 'm1',
+            'status': 'approved',
             'day': '2026-12-20',
             'activity': {'date': '2026-12-20'},
           },
           {
             'member_id': 'm2',
+            'status': 'approved',
             'day': '2026-12-21',
             'activity': {'date': '2026-12-20'},
           },
@@ -377,6 +385,7 @@ void main() {
         rows: const [
           {
             'member_id': 'm2',
+            'status': 'approved',
             'day': '2026-12-21',
             'activity': {'date': '2026-12-20'},
           },
@@ -393,6 +402,47 @@ void main() {
       expect(inserted.containsKey('day'), isFalse);
       expect(inserted.containsKey('status'), isFalse);
       expect(fake.calls.where((call) => call.method == 'DELETE'), isEmpty);
+    });
+
+    // REQ-044: the attendance list of the 05/08 meeting shows "João Silva — pendente": the pending one is not a checkbox
+    // already marked
+    test('should read only approved attendances for the board list', () async {
+      Map<String, dynamic> row(String memberId, String status) => {
+        'member_id': memberId,
+        'status': status,
+        'day': '2026-08-05',
+        'activity': {'date': '2026-08-05'},
+      };
+      final fake = _FakeSupabase(rows: [row('maria', 'approved'), row('joao', 'pending'), row('ana', 'rejected')]);
+
+      final present = await ActivityRemoteDataSource(fake.client).attendanceOf('a1');
+
+      expect(present, {'maria'});
+      expect(fake.lastCall.select, contains('status'));
+    });
+
+    // REQ-044: saving the 05/08 meeting never deletes nor duplicates the attendance João marked as "pendente"
+    test('should neither delete nor insert over a non approved attendance', () async {
+      const rows = [
+        {
+          'member_id': 'joao',
+          'status': 'pending',
+          'day': '2026-08-05',
+          'activity': {'date': '2026-08-05'},
+        },
+      ];
+      final absent = _FakeSupabase(rows: rows);
+      final present = _FakeSupabase(rows: rows);
+
+      await ActivityRemoteDataSource(
+        absent.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {});
+      await ActivityRemoteDataSource(
+        present.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {'joao'});
+
+      expect(absent.calls.map((call) => call.method), ['GET']);
+      expect(present.calls.map((call) => call.method), ['GET']);
     });
 
     test('o tipo de atividade só oferece o que não foi arquivado', () async {
