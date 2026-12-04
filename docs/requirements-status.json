@@ -215,6 +215,172 @@
       ],
       "waiting": null
     },
+    "REQ-018": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/01",
+          "done_at": null
+        },
+        {
+          "step": "attendance/02",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-019": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/05",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-020": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/06",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-021": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/07",
+          "done_at": null
+        },
+        {
+          "step": "attendance/08",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-022": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/03",
+          "done_at": null
+        },
+        {
+          "step": "attendance/04",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-023": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/09",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-024": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/10",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-025": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/11",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-026": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/12",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-027": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/13",
+          "done_at": null
+        },
+        {
+          "step": "attendance/14",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-028": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/15",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-029": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/16",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-030": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/17",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-031": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/18",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-032": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/23",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-033": {
       "module": "member_access",
       "steps": [
@@ -228,6 +394,40 @@
         "reason": "Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso (\"1 Presença pendente → 0 pendentes\")",
         "folder": "member_access"
       }
+    },
+    "REQ-034": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/19",
+          "done_at": null
+        },
+        {
+          "step": "attendance/20",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-035": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/21",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-036": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/22",
+          "done_at": null
+        }
+      ],
+      "waiting": null
     },
     "REQ-037": {
       "module": "member_access",
@@ -249,6 +449,56 @@
         {
           "step": "member_access/25",
           "done_at": "2026-12-04 00:05:14"
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-042": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/25",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-043": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/26",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-044": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/27",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-045": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/28",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-046": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/29",
+          "done_at": null
         }
       ],
       "waiting": null
@@ -335,6 +585,16 @@
         "reason": "Evento com Enquete na lista do Associado (REQ-052/REQ-066) para mantê-lo marcado \"Cancelado\" até o fim do primeiro dia",
         "folder": "activities"
       }
+    },
+    "REQ-054": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/24",
+          "done_at": null
+        }
+      ],
+      "waiting": null
     },
     "REQ-055": {
       "module": "activities",

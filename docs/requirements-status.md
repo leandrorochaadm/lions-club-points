@@ -6,9 +6,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---:|
 | feito | 19 |
 | em parte | 18 |
-| planejado | 0 |
+| planejado | 24 |
 | esperando | 2 |
-| sem plano | 38 |
+| sem plano | 14 |
 
 ## activities
 
@@ -54,30 +54,30 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-018 | Eventos do Clube para o Associado | sem plano | — | — |
-| REQ-019 | Presença só a partir do dia do Evento | sem plano | — | — |
-| REQ-020 | Prazo para marcar a Presença | sem plano | — | — |
-| REQ-021 | Evento de vários dias | sem plano | — | — |
-| REQ-022 | Presença marcada fica pendente | sem plano | — | — |
-| REQ-023 | Desfazer Presença pendente | sem plano | — | — |
-| REQ-024 | Uma Presença por dia do Evento | sem plano | — | — |
-| REQ-025 | Presença recusada não volta | sem plano | — | — |
-| REQ-026 | Situação da Presença no Evento | sem plano | — | — |
-| REQ-027 | Minhas presenças | sem plano | — | — |
-| REQ-028 | Filtro por situação | sem plano | — | — |
-| REQ-029 | Dados de cada Presença | sem plano | — | — |
-| REQ-030 | Desfazer em Minhas presenças | sem plano | — | — |
-| REQ-031 | Ranking e extrato só com aprovadas | sem plano | — | — |
-| REQ-032 | Sem aviso no celular ao Associado | sem plano | — | — |
-| REQ-034 | Lista de Aprovações pendentes | sem plano | — | — |
-| REQ-035 | Aprovar várias Presenças | sem plano | — | — |
-| REQ-036 | Recusar Presença | sem plano | — | — |
-| REQ-054 | Evento cancelado sai das Aprovações pendentes | sem plano | — | — |
-| REQ-042 | Diretoria lança Presença aprovada | sem plano | — | — |
-| REQ-043 | Diretoria lança depois do Prazo para marcar | sem plano | — | — |
-| REQ-044 | Pendente na Lista de presença do evento | sem plano | — | — |
-| REQ-045 | Diretoria não duplica Presença | sem plano | — | — |
-| REQ-046 | Corrigir recusa por engano | sem plano | — | — |
+| REQ-018 | Eventos do Clube para o Associado | planejado | attendance/01, attendance/02 | — |
+| REQ-019 | Presença só a partir do dia do Evento | planejado | attendance/05 | — |
+| REQ-020 | Prazo para marcar a Presença | planejado | attendance/06 | — |
+| REQ-021 | Evento de vários dias | planejado | attendance/07, attendance/08 | — |
+| REQ-022 | Presença marcada fica pendente | planejado | attendance/03, attendance/04 | — |
+| REQ-023 | Desfazer Presença pendente | planejado | attendance/09 | — |
+| REQ-024 | Uma Presença por dia do Evento | planejado | attendance/10 | — |
+| REQ-025 | Presença recusada não volta | planejado | attendance/11 | — |
+| REQ-026 | Situação da Presença no Evento | planejado | attendance/12 | — |
+| REQ-027 | Minhas presenças | planejado | attendance/13, attendance/14 | — |
+| REQ-028 | Filtro por situação | planejado | attendance/15 | — |
+| REQ-029 | Dados de cada Presença | planejado | attendance/16 | — |
+| REQ-030 | Desfazer em Minhas presenças | planejado | attendance/17 | — |
+| REQ-031 | Ranking e extrato só com aprovadas | planejado | attendance/18 | — |
+| REQ-032 | Sem aviso no celular ao Associado | planejado | attendance/23 | — |
+| REQ-034 | Lista de Aprovações pendentes | planejado | attendance/19, attendance/20 | — |
+| REQ-035 | Aprovar várias Presenças | planejado | attendance/21 | — |
+| REQ-036 | Recusar Presença | planejado | attendance/22 | — |
+| REQ-054 | Evento cancelado sai das Aprovações pendentes | planejado | attendance/24 | — |
+| REQ-042 | Diretoria lança Presença aprovada | planejado | attendance/25 | — |
+| REQ-043 | Diretoria lança depois do Prazo para marcar | planejado | attendance/26 | — |
+| REQ-044 | Pendente na Lista de presença do evento | planejado | attendance/27 | — |
+| REQ-045 | Diretoria não duplica Presença | planejado | attendance/28 | — |
+| REQ-046 | Corrigir recusa por engano | planejado | attendance/29 | — |
 
 ## club_lookup
 
