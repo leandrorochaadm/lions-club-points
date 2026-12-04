@@ -170,9 +170,9 @@ class _ActivityRow extends ConsumerWidget {
           Text(
             // Cancelada aparece **em palavra**, nunca só em cor.
             activity.isCanceled
-                ? '${Fmt.dayMonth(activity.date)} · ${activity.points} '
+                ? '${Fmt.dayMonth(activity.startDate)} · ${activity.points} '
                       '${S.pointsShort} · ${S.canceled}'
-                : '${Fmt.dayMonth(activity.date)} · '
+                : '${Fmt.dayMonth(activity.startDate)} · '
                       '${S.activitySubtitle(activity.points, activity.attendanceCount)}',
             style: theme.textTheme.bodySmall,
           ),
@@ -300,7 +300,7 @@ class _DetailsSheet extends ConsumerWidget {
                 _DetailLine(label: S.activityType, value: activity.typeName),
                 // Data **completa** aqui: a lista mostra `05/08` porque o ano
                 // está no cabeçalho dela, e a ficha se abre sem esse contexto.
-                _DetailLine(label: S.date, value: Fmt.date(activity.date)),
+                _DetailLine(label: S.date, value: Fmt.date(activity.startDate)),
                 _DetailLine(label: S.activityPoints, value: S.pointsLabel(activity.points)),
                 // Pergunta ao domínio se há causa; não compara o nome com nulo.
                 if (activity.hasGlobalCause)

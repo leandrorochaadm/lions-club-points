@@ -61,7 +61,7 @@ class BuildYearCsv {
     for (final activity in activities) {
       buffer.writeln(
         _row([
-          _date(activity.date),
+          _date(activity.startDate),
           activity.name,
           activity.typeName,
           '${activity.points}',

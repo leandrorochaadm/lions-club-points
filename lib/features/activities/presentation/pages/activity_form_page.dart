@@ -149,7 +149,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     _name = TextEditingController(text: initial?.name ?? '');
     _note = TextEditingController(text: initial?.note ?? '');
     _typeId = initial?.activityTypeId ?? (widget.types.isEmpty ? null : widget.types.first.id);
-    _date = initial?.date ?? ref.read(nowProvider);
+    _date = initial?.startDate ?? ref.read(nowProvider);
     _causeId = initial?.globalCauseId;
     _participants = {...widget.initialParticipants};
 

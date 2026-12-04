@@ -404,7 +404,8 @@ class DemoActivityRepository implements ActivityRepository {
       activityTypeId: activityTypeId,
       typeName: type.name,
       name: name,
-      date: date,
+      startDate: date,
+      endDate: date,
       points: points,
       note: note,
       globalCauseId: globalCauseId,
@@ -434,15 +435,22 @@ class DemoActivityRepository implements ActivityRepository {
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
     if (type == null) return _fail(const NotFound('este tipo de participação'));
 
-    final updated = _store.activities[index].copyWith(
+    final current = _store.activities[index];
+    // Built anew instead of copyWith, so a null note or cause clears the field.
+    final updated = Activity(
+      id: current.id,
+      clubId: current.clubId,
       activityTypeId: activityTypeId,
       typeName: type.name,
       name: name,
-      date: date,
+      startDate: date,
+      endDate: date,
       points: points,
       note: note,
       globalCauseId: globalCauseId,
       globalCauseName: _causeName(globalCauseId),
+      canceledAt: current.canceledAt,
+      attendanceCount: current.attendanceCount,
     );
     _store.activities[index] = updated;
     return _ok(updated);
@@ -460,7 +468,7 @@ class DemoActivityRepository implements ActivityRepository {
     if (index < 0) return _fail<void>(const NotFound('a participação'));
 
     final activity = _store.activities[index];
-    final closed = _closedYearOf(activity.date);
+    final closed = _closedYearOf(activity.startDate);
     if (closed != null) return _fail<void>(closed);
 
     // Cancelar retira os pontos de todos os presentes: aqui isto é consequência
@@ -483,7 +491,7 @@ class DemoActivityRepository implements ActivityRepository {
     final activity = _store.activityById(activityId);
     if (activity == null) return _fail<void>(const NotFound('a participação'));
 
-    final closed = _closedYearOf(activity.date);
+    final closed = _closedYearOf(activity.startDate);
     if (closed != null) return _fail<void>(closed);
 
     // A sala inteira de uma vez: substitui a marcação anterior, nunca metade.

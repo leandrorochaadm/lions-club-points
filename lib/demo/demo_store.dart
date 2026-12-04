@@ -158,7 +158,7 @@ class DemoStore {
             ),
           )
           .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
 
   YearStatus statusOf(LionsYear year) => yearStatuses[year.startYear] ?? YearStatus.open(year);
 
@@ -213,7 +213,7 @@ class DemoStore {
           !activity.isCanceled &&
           (attendance[activity.id] ?? const <String>{}).contains(memberId))
         StatementEntry(
-          date: activity.date,
+          date: activity.startDate,
           label: activity.name,
           points: activity.points,
           note: activity.note,
@@ -415,7 +415,8 @@ class DemoStore {
         activityTypeId: type.id,
         typeName: type.name,
         name: '${type.name} de ${_monthName(date.month)}',
-        date: date,
+        startDate: date,
+        endDate: date,
         points: type.defaultPoints,
         // Uma cancelada por ano: o histórico fica, os pontos não contam.
         canceledAt: i == count - 2 ? DateTime(year.endYear, 6, 28) : null,
@@ -459,7 +460,8 @@ class DemoStore {
         activityTypeId: type.id,
         typeName: type.name,
         name: type.name,
-        date: date,
+        startDate: date,
+        endDate: date,
         points: type.defaultPoints,
         note: 'Lançado a partir da ata da reunião.',
         // Causa em parte delas, não em todas: a tela e o extrato têm de ficar

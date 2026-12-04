@@ -1,8 +1,6 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:equatable/equatable.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
-
-part 'activity.freezed.dart';
 
 /// Reunião, evento ou ação do clube que gera pontos para quem participa.
 ///
@@ -10,50 +8,91 @@ part 'activity.freezed.dart';
 /// um só associado, guardada em outra tabela porque tinha observação e não tinha
 /// lista de presença. Hoje a observação é daqui, e a lista de presença pode ter um
 /// nome só — que é o caso do avulso, sem tabela própria para ele.
-@freezed
-abstract class Activity with _$Activity {
-  const factory Activity({
-    required String id,
-    required String clubId,
-    required String activityTypeId,
-    required String typeName,
-    required String name,
+class Activity extends Equatable {
+  /// Throws [ArgumentError] when neither [startDate] nor the legacy [date] is given.
+  /// Without [endDate], the activity lasts a single day.
+  Activity({
+    required this.id,
+    required this.clubId,
+    required this.activityTypeId,
+    required this.typeName,
+    required this.name,
+    DateTime? startDate,
+    DateTime? endDate,
+    DateTime? date,
+    required this.points,
+    this.canceledAt,
+    this.note,
+    this.globalCauseId,
+    this.globalCauseName,
+    this.attendanceCount = 0,
+  }) : startDate = startDate ?? date ?? (throw ArgumentError('startDate is required')),
+       endDate = endDate ?? startDate ?? date ?? (throw ArgumentError('startDate is required'));
 
-    /// Data em que a participação aconteceu. Pode ser retroativa: as
-    /// participações são lançadas a partir das atas.
-    required DateTime date,
+  final String id;
+  final String clubId;
+  final String activityTypeId;
+  final String typeName;
+  final String name;
 
-    /// Valor da participação, copiado do tipo no lançamento — **não digitado**.
-    /// Quem define os pontos é o tipo de participação; ver [pointsFromType].
-    /// Alterar o valor padrão do tipo **não** reescreve o que já foi lançado.
-    required int points,
-    DateTime? canceledAt,
+  /// First day of the activity. It may be in the past: activities are recorded
+  /// from the meeting minutes.
+  final DateTime startDate;
 
-    /// Observação: o que aconteceu, onde, com que impacto.
-    ///
-    /// É o que transforma uma linha de pontos em prestação de contas no extrato.
-    /// Era campo obrigatório do lançamento avulso e opcional em nada; hoje é
-    /// opcional e vale para qualquer participação — **de todos** os presentes,
-    /// não de um, porque é a participação que é descrita, não a pessoa.
-    String? note,
+  /// Last day of the activity. Equal to [startDate] for a single-day activity.
+  final DateTime endDate;
 
-    /// Causa global do Lions a que a participação se aplica, quando se aplica.
-    ///
-    /// Nula na maioria: reunião ordinária não serve causa nenhuma.
-    String? globalCauseId,
+  /// Valor da participação, copiado do tipo no lançamento — **não digitado**.
+  /// Quem define os pontos é o tipo de participação; ver [pointsFromType].
+  /// Alterar o valor padrão do tipo **não** reescreve o que já foi lançado.
+  final int points;
+  final DateTime? canceledAt;
 
-    /// Nome da causa, já resolvido pela consulta.
-    ///
-    /// Vem junto para o extrato e a lista não precisarem de uma segunda leitura
-    /// por linha. A tela **não** decide o rótulo a partir do id.
-    String? globalCauseName,
+  /// Observação: o que aconteceu, onde, com que impacto.
+  ///
+  /// É o que transforma uma linha de pontos em prestação de contas no extrato.
+  /// Era campo obrigatório do lançamento avulso e opcional em nada; hoje é
+  /// opcional e vale para qualquer participação — **de todos** os presentes,
+  /// não de um, porque é a participação que é descrita, não a pessoa.
+  final String? note;
 
-    /// Quantos associados tiveram presença marcada. Usado no aviso de
-    /// cancelamento e na lista de participações.
-    @Default(0) int attendanceCount,
-  }) = _Activity;
+  /// Causa global do Lions a que a participação se aplica, quando se aplica.
+  ///
+  /// Nula na maioria: reunião ordinária não serve causa nenhuma.
+  final String? globalCauseId;
 
-  const Activity._();
+  /// Nome da causa, já resolvido pela consulta.
+  ///
+  /// Vem junto para o extrato e a lista não precisarem de uma segunda leitura
+  /// por linha. A tela **não** decide o rótulo a partir do id.
+  final String? globalCauseName;
+
+  /// Quantos associados tiveram presença marcada. Usado no aviso de
+  /// cancelamento e na lista de participações.
+  final int attendanceCount;
+
+  /// Legacy alias of [startDate], kept only for older tests.
+  DateTime get date => startDate;
+
+  /// Every day of the activity, without time of day. Empty for an invalid range.
+  // REQ-051
+  List<DateTime> get days {
+    final lastDay = _dayOf(endDate);
+    final days = <DateTime>[];
+    // Built from calendar fields, not by adding a Duration, so no day is skipped or repeated.
+    for (var offset = 0; ; offset++) {
+      final day = DateTime(startDate.year, startDate.month, startDate.day + offset);
+      if (day.isAfter(lastDay)) break;
+      days.add(day);
+    }
+    return List.unmodifiable(days);
+  }
+
+  /// Whether [endDate] is on the same day as [startDate] or later.
+  // REQ-051
+  static bool isValidDateRange(DateTime startDate, DateTime endDate) => !_dayOf(endDate).isBefore(_dayOf(startDate));
+
+  static DateTime _dayOf(DateTime date) => DateTime(date.year, date.month, date.day);
 
   /// Quanto vale uma participação do [type] — o valor que a tela mostra e grava.
   ///
@@ -65,9 +104,10 @@ abstract class Activity with _$Activity {
   static int pointsFromType(ActivityType type, {Activity? current}) =>
       current != null && current.activityTypeId == type.id ? current.points : type.defaultPoints;
 
-  /// Ano leonístico ao qual a participação pertence — **derivado da data**,
-  /// nunca escolhido por quem lança.
-  LionsYear get lionsYear => LionsYear.fromDate(date);
+  /// Ano leonístico ao qual a participação pertence — **derivado da data de
+  /// início**, nunca escolhido por quem lança.
+  // REQ-051
+  LionsYear get lionsYear => LionsYear.fromDate(startDate);
 
   /// Participação cancelada continua no histórico, mas não conta para ninguém.
   bool get isCanceled => canceledAt != null;
@@ -85,4 +125,52 @@ abstract class Activity with _$Activity {
   /// A tela pergunta isto em vez de comparar `globalCauseName` com nulo: o dado
   /// que decide é o id, e o nome é só a forma de exibi-lo.
   bool get hasGlobalCause => globalCauseId != null;
+
+  /// A null argument keeps the current value, so this cannot clear a nullable field.
+  Activity copyWith({
+    String? id,
+    String? clubId,
+    String? activityTypeId,
+    String? typeName,
+    String? name,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? points,
+    DateTime? canceledAt,
+    String? note,
+    String? globalCauseId,
+    String? globalCauseName,
+    int? attendanceCount,
+  }) => Activity(
+    id: id ?? this.id,
+    clubId: clubId ?? this.clubId,
+    activityTypeId: activityTypeId ?? this.activityTypeId,
+    typeName: typeName ?? this.typeName,
+    name: name ?? this.name,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate ?? this.endDate,
+    points: points ?? this.points,
+    canceledAt: canceledAt ?? this.canceledAt,
+    note: note ?? this.note,
+    globalCauseId: globalCauseId ?? this.globalCauseId,
+    globalCauseName: globalCauseName ?? this.globalCauseName,
+    attendanceCount: attendanceCount ?? this.attendanceCount,
+  );
+
+  @override
+  List<Object?> get props => [
+    id,
+    clubId,
+    activityTypeId,
+    typeName,
+    name,
+    startDate,
+    endDate,
+    points,
+    canceledAt,
+    note,
+    globalCauseId,
+    globalCauseName,
+    attendanceCount,
+  ];
 }
