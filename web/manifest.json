@@ -2,6 +2,7 @@
     "name": "Lions Pontos",
     "short_name": "Lions Pontos",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0057A8",
@@ -9,6 +10,8 @@
     "lang": "pt-BR",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "handle_links": "preferred",
+    "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
     "icons": [
         {
             "src": "icons/Icon-192.png",

@@ -227,6 +227,10 @@ descobrir por que o link do WhatsApp saiu errado.
 definida** — e o workflow define sempre. Sem a variable, o build recebe
 `--dart-define=PUBLIC_HOST=`, o padrão perde, e o link do ranking sai sem host.
 
+**`PUBLIC_HOST` precisa ser o endereço do aplicativo.** Use exatamente a origem
+(esquema + host) de onde o aplicativo é instalado. Com outro host, o Android abre
+o Link de acesso no navegador, e não no aplicativo instalado (REQ-071).
+
 ## O que não precisa de configuração
 
 Conferido, para ninguém procurar de novo:
