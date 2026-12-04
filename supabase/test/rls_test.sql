@@ -517,6 +517,10 @@ begin
        -- sign up has not signed in yet. It only writes one `pending` request,
        -- returns only the outcome and reads nothing back.
        'submit_membership_request',
+       -- Membership request notice (0027): `anon` needs it because whoever has a
+       -- request has no account yet. It answers only to the right WhatsApp and
+       -- password, and returns only the status.
+       'membership_request_sign_in_status',
        -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
        -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
        -- código por vez, nunca lista, e o código tem seis caracteres num
@@ -4549,6 +4553,169 @@ rollback to savepoint caso_do_acesso;
 
 reset role;
 rollback to savepoint antes_do_acesso_do_associado;
+
+savepoint antes_do_aviso_de_pedido_aguardando;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the requests below exist inside this group.
+delete from membership_request;
+
+insert into membership_request (club_id, full_name, whatsapp, password_hash, status, created_at)
+values (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+        extensions.crypt('abcdefgh', extensions.gen_salt('bf')), 'pending', '2026-12-03 21:00-03');
+
+-- REQ-002: João finished signing up on the night of 12/03 and tries to sign in on 12/04 before the approval: stays
+-- on the sign in screen, 0 sign-ins, awaiting approval notice
+-- pedido aguardando e senha certa devolvem pending, sem conta criada
+do $$
+declare
+  v_status text;
+  n        int;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('(69) 99999-0001', 'abcdefgh');
+  reset role;
+  if v_status is distinct from 'pending' then
+    raise exception 'FALHOU: o pedido aguardando, com a senha certa: devolveu %.', v_status;
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990001@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o pedido aguardando tem % conta(s), e não 0.', n;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- REQ-002: wrong password for the request answers nothing
+-- senha errada
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990001', 'abcdefgx');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: a senha errada: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- REQ-002: a number without request answers nothing
+-- número sem pedido
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990009', 'abcdefgh');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: o número sem pedido: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- REQ-002: null arguments answer nothing
+-- argumentos nulos
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status(null, 'abcdefgh');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: o WhatsApp nulo: devolveu %.', v_status;
+  end if;
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990001', null);
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: a senha nula: devolveu %.', v_status;
+  end if;
+  set local role anon;
+  v_status := membership_request_sign_in_status(null, null);
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: os dois argumentos nulos: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- An older rejected request of the same number, plus one with another password.
+insert into membership_request (club_id, full_name, whatsapp, password_hash, status, created_at, decided_at)
+values
+  (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+   extensions.crypt('abcdefgh', extensions.gen_salt('bf')), 'rejected', '2026-12-01 10:00-03', '2026-12-01 12:00-03'),
+  (current_setting('test.club_a')::uuid, 'João Silva', '69999990001',
+   extensions.crypt('antiga123', extensions.gen_salt('bf')), 'rejected', '2026-11-30 10:00-03', '2026-11-30 12:00-03');
+
+-- REQ-002: rejected before and a new request awaiting, same number: the latest one counts
+-- o pedido mais recente vence
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990001', 'abcdefgh');
+  reset role;
+  if v_status is distinct from 'pending' then
+    raise exception 'FALHOU: o pedido mais recente: devolveu %.', v_status;
+  end if;
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990001', 'antiga123');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: a senha de um pedido antigo: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- REQ-002: anonymous still cannot read the membership requests
+-- anônimo não lê a tabela
+do $$
+begin
+  begin
+    set local role anon;
+    perform count(*) from membership_request;
+    raise exception 'FALHOU: anônimo leu `membership_request`.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+
+-- REQ-002: anonymous and signed in people can run the request status check
+-- permissão de execução
+do $$
+begin
+  if not has_function_privilege('anon', 'membership_request_sign_in_status(text, text)', 'execute') then
+    raise exception 'FALHOU: `membership_request_sign_in_status` está fechada ao anônimo.';
+  end if;
+  if not has_function_privilege('authenticated', 'membership_request_sign_in_status(text, text)', 'execute') then
+    raise exception 'FALHOU: `membership_request_sign_in_status` está fechada a quem entrou.';
+  end if;
+end;
+$$;
+
+reset role;
+
+rollback to savepoint antes_do_aviso_de_pedido_aguardando;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
