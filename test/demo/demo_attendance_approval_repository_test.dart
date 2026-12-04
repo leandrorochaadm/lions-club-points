@@ -82,6 +82,25 @@ void main() {
     });
   });
 
+  group('DemoAttendanceApprovalRepository canceled activity', () {
+    // REQ-054: the board cancels an activity with 2 pending attendances: they leave the pending approvals
+    test('should leave out pending attendances of a canceled activity', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final before = (await repository.pending()).valueOrNull!;
+      final activityId = before
+          .map((item) => item.activity.id)
+          .firstWhere((id) => before.where((item) => item.activity.id == id).length == 2);
+
+      final canceled = await DemoActivityRepository(store).cancel(activityId);
+
+      expect(canceled.isSuccess, isTrue);
+      final pending = (await repository.pending()).valueOrNull!;
+      expect(pending, hasLength(1));
+      expect(pending.single.activity.id, isNot(activityId));
+      expect(store.pendingAttendances, hasLength(3));
+    });
+  });
+
   group('DemoAttendanceApprovalRepository rejection', () {
     // REQ-036: the board rejects one attendance: it leaves the pending list and counts nothing in the ranking
     test('should remove a rejected attendance without counting it', () async {

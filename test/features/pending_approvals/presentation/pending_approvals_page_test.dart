@@ -23,6 +23,7 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request_status.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
 import '../../../helpers/attendance_approval_fakes.dart';
@@ -888,6 +889,29 @@ void main() {
 
       expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
       await tester.pumpAndSettle();
+    });
+
+    // REQ-054: meeting of 08/12 with 5 pending, 30 pending in total, and the board cancels it: 0 of 08/12, 25 pending
+    testWidgets('should drop the group of a canceled activity on reload', (tester) async {
+      final date = DateTime(2026, 8, 12);
+      final open = activityOn('act-1208', 'Reunião de 12 de agosto', date);
+      final canceled = activityOn(open.id, open.name, date, canceledAt: DateTime(2026, 8, 13));
+      final attendances = _attendancesWith([...pendingAttendancesOf(open, 5), ...pendingAttendancesOf(meeting, 25)]);
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      expect(find.text(S.pendingAttendanceGroup('Reunião de 12 de agosto', 5)), findsOneWidget);
+
+      attendances.pendingAttendances = [...pendingAttendancesOf(canceled, 5), ...pendingAttendancesOf(meeting, 25)];
+      ProviderScope.containerOf(tester.element(find.byType(PendingApprovalsPage))).invalidate(pendingApprovalsProvider);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(PendingApprovalsKeys.attendanceGroup('act-1208')), findsNothing);
+      expect(find.text(S.pendingAttendanceGroup('Reunião de 12 de agosto', 5)), findsNothing);
+      expect(find.text(S.pendingAttendanceGroup('Reunião de 5 de agosto', 25)), findsOneWidget);
+      for (final item in pendingAttendancesOf(canceled, 5)) {
+        expect(find.byKey(PendingApprovalsKeys.attendance(item.attendance.id)), findsNothing);
+      }
+      _expectAttendancesInGroup(meeting, 25);
     });
   });
 }

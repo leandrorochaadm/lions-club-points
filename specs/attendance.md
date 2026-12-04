@@ -238,7 +238,7 @@ Cenários:
 ## REQ-054 Evento cancelado sai das Aprovações pendentes [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R54 (H7).
-Implementado: não
+Implementado: sim (passo attendance/24, impressão f22c91edd41c)
 
 Se a Diretoria cancelar um Evento, então o sistema deve tirar das Aprovações pendentes as Presenças pendentes dele
 (ver REQ-057).

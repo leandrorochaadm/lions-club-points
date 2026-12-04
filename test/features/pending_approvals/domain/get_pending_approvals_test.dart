@@ -147,12 +147,44 @@ void main() {
       expect(groups.single.attendances.map((item) => item.attendance.id), ['p']);
     });
 
-    // REQ-034: the pending attendances of a canceled activity are still listed
-    test('should keep the group of a canceled activity', () async {
+    // REQ-054: a canceled activity leaves the pending approvals; when it was the only one, nothing is left
+    test('should leave out the group of a canceled activity', () async {
       final canceled = activityOn('act-x', 'Bingo', DateTime(2026, 8, 7), canceledAt: DateTime(2026, 8, 8));
       attendances.pendingAttendances = [pendingAttendanceOf('x', activity: canceled)];
 
-      expect((await read()).attendanceGroups.single.activity, canceled);
+      final approvals = await read();
+
+      expect(approvals.attendanceGroups, isEmpty);
+      expect(approvals.isEmpty, isTrue);
+    });
+
+    // REQ-054: meeting of 08/12 with 5 pending, 30 pending in total, and the board cancels it: 0 of 08/12, 25 pending
+    test('should leave out the canceled 12/08 meeting and keep 25 pending', () async {
+      final canceled = activityOn(
+        'act-1208',
+        'Reunião de 12 de agosto',
+        DateTime(2026, 8, 12),
+        canceledAt: DateTime(2026, 8, 13),
+      );
+      attendances.pendingAttendances = [...pendingAttendancesOf(canceled, 5), ...pendingAttendancesOf(meeting, 25)];
+
+      final groups = (await read()).attendanceGroups;
+
+      expect(groups.single.activity.id, meeting.id);
+      expect(groups.single.count, 25);
+    });
+
+    // REQ-054: the only activity with pending attendances is canceled: the membership requests stay, oldest first
+    test('should keep membership requests when the only activity is canceled', () async {
+      final canceled = activityOn('act-x', 'Bingo', DateTime(2026, 8, 7), canceledAt: DateTime(2026, 8, 8));
+      attendances.pendingAttendances = pendingAttendancesOf(canceled, 5);
+      membershipRequests.pendingResult = Result.success([thirdOfDecember, firstOfDecember]);
+
+      final approvals = await read();
+
+      expect(approvals.attendanceGroups, isEmpty);
+      expect(approvals.membershipRequests, [firstOfDecember, thirdOfDecember]);
+      expect(approvals.isEmpty, isFalse);
     });
 
     // REQ-034: the list comes all at once: without the attendances there is no list

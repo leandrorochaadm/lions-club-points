@@ -11,12 +11,17 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 
+import '../../../helpers/attendance_approval_fakes.dart';
+import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
 const _year = LionsYear(2026);
@@ -171,6 +176,7 @@ ProviderContainer _container(
   Object? clubError,
   Object? activitiesError,
   List<Activity>? activities,
+  FakeAttendanceApprovalRepository? attendances,
 }) => ProviderContainer(
   // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
   // `pumpAndSettle` nunca assenta.
@@ -190,6 +196,8 @@ ProviderContainer _container(
     // leituras — por isso o teste sobrepõe os **repositórios**, e o caminho
     // exercitado é o de produção inteiro.
     memberRepositoryProvider.overrideWithValue(const _FakeMemberRepository()),
+    attendanceApprovalRepositoryProvider.overrideWithValue(attendances ?? FakeAttendanceApprovalRepository()),
+    membershipDecisionRepositoryProvider.overrideWithValue(FakeMembershipDecisionRepository()),
   ],
 );
 
@@ -377,6 +385,24 @@ void main() {
 
       expect(repository.cancelCount, 1);
       expect(repository.canceledIds, ['a3']);
+    });
+
+    // REQ-054: the board cancels the 12/08 meeting: the pending approvals are read again
+    testWidgets('REQ-054: cancelar o evento recarrega as aprovações pendentes', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208]);
+      final attendances = FakeAttendanceApprovalRepository();
+      final container = _container(repository, activities: repository.activities, attendances: attendances);
+      await pumpApp(tester, const ActivitiesPage(), container: container);
+      container.listen(pendingApprovalsProvider, (_, _) {});
+      await tester.pumpAndSettle();
+      expect(attendances.pendingCalls, 1);
+
+      await openCancelDialog(tester);
+      await tester.tap(find.text('Sim, cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.canceledIds, ['a3']);
+      expect(attendances.pendingCalls, 2);
     });
 
     // REQ-074: the board taps "Cancelar evento" and does not confirm: 0 activities canceled.

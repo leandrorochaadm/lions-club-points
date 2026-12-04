@@ -16,6 +16,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
 /// Participações do ano leonístico.
@@ -120,6 +121,8 @@ class _ActivityRow extends ConsumerWidget {
         ref.read(telemetryProvider).track(AppEvent.participationCanceled);
         ref.invalidate(clubActivitiesProvider);
         ref.invalidate(clubRankingProvider);
+        // REQ-054
+        ref.invalidate(pendingApprovalsProvider);
       case Failed(:final failure):
         showDone(context, failure.message);
     }

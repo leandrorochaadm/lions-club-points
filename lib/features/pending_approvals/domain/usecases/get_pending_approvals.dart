@@ -8,7 +8,8 @@ import 'package:lions_club_points/features/pending_approvals/domain/entities/pen
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
 
 /// Builds the pending approvals: attendance groups first, then membership requests.
-// REQ-034
+/// Only activities not canceled form a group.
+// REQ-034, REQ-054
 class GetPendingApprovals {
   const GetPendingApprovals(this._attendances, this._membershipRequests);
 
@@ -33,12 +34,14 @@ class GetPendingApprovals {
     }
   }
 
-  /// One group per activity, from the oldest activity to the newest.
+  /// One group per activity not canceled, from the oldest activity to the newest.
   // REQ-034
   static List<PendingAttendanceGroup> _group(List<PendingAttendance> attendances) {
     final byActivity = <String, List<PendingAttendance>>{};
     for (final item in attendances) {
       if (item.attendance.status != AttendanceStatus.pending) continue;
+      // REQ-054
+      if (item.activity.isCanceled) continue;
       byActivity.putIfAbsent(item.activity.id, () => []).add(item);
     }
     return [

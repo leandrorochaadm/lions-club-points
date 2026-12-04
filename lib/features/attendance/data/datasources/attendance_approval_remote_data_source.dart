@@ -15,6 +15,7 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
   static const String statusColumn = 'status';
   static const String memberRelation = 'member';
   static const String activityRelation = 'activity';
+  static const String activityCanceledAtFilter = 'activity.canceled_at';
   static const String pendingColumns =
       'id, activity_id, member_id, day, status, member:member_id(id, club_id, first_name, last_name, active), '
       'activity:activity_id(id, club_id, activity_type_id, name, date, end_date, points, canceled_at, '
@@ -25,7 +26,12 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
   /// The row level security restricts the rows to the club of the board.
   // REQ-034
   Future<List<PendingAttendance>> pending() => run(() async {
-    final rows = await _client.from(table).select(pendingColumns).eq(statusColumn, AttendanceStatus.pending.apiValue);
+    // REQ-054: a canceled activity comes back as a null embed, and the row is skipped below.
+    final rows = await _client
+        .from(table)
+        .select(pendingColumns)
+        .eq(statusColumn, AttendanceStatus.pending.apiValue)
+        .isFilter(activityCanceledAtFilter, null);
     return [
       for (final row in rows)
         if (row[memberRelation] != null && row[activityRelation] != null)

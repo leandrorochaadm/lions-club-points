@@ -610,7 +610,11 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
 
   // REQ-034
   @override
-  Future<Result<List<PendingAttendance>>> pending() => _ok([..._store.pendingAttendances]);
+  Future<Result<List<PendingAttendance>>> pending() => _ok([
+    // REQ-054: the pending attendance keeps a copy of the activity; the store has the current one.
+    for (final item in _store.pendingAttendances)
+      if (!(_store.activityById(item.activity.id) ?? item.activity).isCanceled) item,
+  ]);
 
   // REQ-035
   @override

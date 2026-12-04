@@ -87,6 +87,21 @@ void main() {
       expect(uri.queryParameters, isNot(contains('club_id')));
     });
 
+    // REQ-054: the pending attendances of a canceled activity are not asked for
+    test('should ask only for attendances of activities not canceled', () async {
+      final supabase = _FakeSupabase(answer: [_row('att-1')]);
+
+      await AttendanceApprovalRemoteDataSource(supabase.client).pending();
+
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'GET');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(AttendanceApprovalRemoteDataSource.activityCanceledAtFilter, 'activity.canceled_at');
+      expect(uri.queryParameters['activity.canceled_at'], 'is.null');
+      expect(uri.queryParameters['status'], 'eq.pending');
+      expect(uri.queryParameters, isNot(contains('club_id')));
+    });
+
     // REQ-034: a row without its activity cannot be grouped
     test('should skip a row without its activity', () async {
       final supabase = _FakeSupabase(answer: [_row('att-1', withActivity: false), _row('att-2')]);
