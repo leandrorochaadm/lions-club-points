@@ -1,18 +1,16 @@
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
-/// Atalho "nova reunião": um toque cria a participação e leva direto ao
-/// formulário, onde a presença é marcada.
+/// "Nova reunião" shortcut: the board picks the activity type and today's
+/// activity is registered, without leaving the home screen (REQ-060).
 ///
-/// É o caminho mais usado do sistema — o secretário, de pé, logo depois da
-/// reunião. Nenhum formulário: tipo padrão do clube, data de hoje e o valor
-/// que o tipo tiver naquele momento.
-///
-/// A adoção do projeto depende deste caminho ser curto; por isso ele é uma
-/// operação de domínio, e não uma sequência montada dentro do botão.
+/// The screen uses [offeredTypes] and [forType]. [call] is legacy, with no
+/// caller in `lib/`: it picks the default type by itself.
 class StartQuickMeeting {
   const StartQuickMeeting(this._types, this._activities);
 
@@ -33,6 +31,41 @@ class StartQuickMeeting {
     };
   }
 
+  // REQ-060
+  Future<Result<List<ActivityType>>> offeredTypes(String clubId) async {
+    final types = await _types.list(clubId);
+    switch (types) {
+      case Failed(:final failure):
+        return Result.failure(failure);
+      case Success(:final value):
+        final offered = ActivityType.sortedByName(value.where((type) => type.isOffered));
+        if (offered.isEmpty) return const Result.failure(ValidationFailure(S.quickMeetingNoType));
+        return Result.success(offered);
+    }
+  }
+
+  // REQ-060
+  Future<Result<Activity>> forType({
+    required String clubId,
+    required ActivityType type,
+    required DateTime now,
+    required ClubTimeZone timeZone,
+  }) => _register(
+    clubId: clubId,
+    type: type,
+    // REQ-073: today is the club's day, not the device's.
+    date: timeZone.localDateOf(now),
+  );
+
+  Future<Result<Activity>> _register({required String clubId, required ActivityType type, required DateTime date}) =>
+      _activities.create(
+        clubId: clubId,
+        activityTypeId: type.id,
+        name: type.name,
+        date: date,
+        points: type.defaultPoints,
+      );
+
   Future<Result<Activity>> _create(
     String clubId,
     DateTime today,
@@ -44,21 +77,11 @@ class StartQuickMeeting {
       // inventar um valor de pontos, e inventar seria decidir no lugar do
       // clube.
       return Future.value(
-        const Result<Activity>.failure(
-          ValidationFailure(
-            'Cadastre um tipo de participação antes de criar a reunião.',
-          ),
-        ),
+        const Result<Activity>.failure(ValidationFailure(S.quickMeetingNoType)),
       );
     }
 
-    return _activities.create(
-      clubId: clubId,
-      activityTypeId: type.id,
-      name: type.name,
-      date: DateTime(today.year, today.month, today.day),
-      points: type.defaultPoints,
-    );
+    return _register(clubId: clubId, type: type, date: DateTime(today.year, today.month, today.day));
   }
 
   /// A reunião ordinária, quando o clube a mantém; senão, o primeiro tipo

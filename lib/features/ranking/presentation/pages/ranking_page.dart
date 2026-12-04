@@ -17,6 +17,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
@@ -28,6 +29,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// **O ranking é a tela principal do sistema**, logado ou não.
 ///
@@ -348,9 +350,8 @@ class _YearWithoutActivity extends StatelessWidget {
 
 /// Ações de quem lança, na parte de baixo — ao alcance do polegar.
 ///
-/// "Nova participação" é o caminho mais usado do sistema e por isso ocupa a largura
-/// inteira: um toque cria a participação com o tipo padrão e a data de hoje e leva
-/// direto à presença.
+/// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
+/// inteira: escolhe o tipo, cadastra o Evento de hoje e fica na tela (REQ-060).
 class _ClubActions extends ConsumerStatefulWidget {
   const _ClubActions({required this.club, required this.year, this.ranking});
 
@@ -390,28 +391,40 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
     if (mounted) ref.read(telemetryProvider).track(AppEvent.linkCopied);
   }
 
+  // REQ-060
   Future<void> _newMeeting() async {
     if (_creating) return;
+    // Locked before the first await: a double tap must not create two meetings.
     setState(() => _creating = true);
+    try {
+      await _registerTodaysMeeting();
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
 
-    final result = await ref.read(startQuickMeetingProvider)(
-      clubId: widget.club.id,
-      today: ref.read(nowProvider),
-    );
-
+  Future<void> _registerTodaysMeeting() async {
+    final types = await ref.read(startQuickMeetingProvider).offeredTypes(widget.club.id);
     if (!mounted) return;
-    setState(() => _creating = false);
-
-    switch (result) {
-      case Success(:final value):
-        ref.read(telemetryProvider).track(AppEvent.quickMeetingCreated);
-        ref.invalidate(clubActivitiesProvider);
-        // O atalho leva ao formulário da participação recém-criada, que é onde a
-        // presença é marcada: a tela de chamada deixou de existir como destino
-        // próprio, e o caminho continua o mesmo em número de toques.
-        context.go(Routes.toEditActivity(value.id));
+    switch (types) {
       case Failed(:final failure):
         showDone(context, failure.message);
+      case Success(:final value):
+        final type = await _chooseMeetingType(context, value);
+        if (type == null || !mounted) return;
+
+        final result = await ref
+            .read(startQuickMeetingProvider)
+            .forType(clubId: widget.club.id, type: type, now: ref.read(nowProvider), timeZone: widget.club.timeZone);
+        if (!mounted) return;
+        switch (result) {
+          case Success():
+            ref.read(telemetryProvider).track(AppEvent.quickMeetingCreated);
+            ref.invalidate(clubActivitiesProvider);
+            showDone(context, S.quickMeetingCreated);
+          case Failed(:final failure):
+            showDone(context, failure.message);
+        }
     }
   }
 
@@ -460,7 +473,15 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
                   // motivo visível — o secretário não cria a reunião para só
                   // então descobrir que o ano fechou.
                   onPressed: closed || _creating ? null : _newMeeting,
-                  child: Text(closed ? S.yearClosedShort : S.newMeeting),
+                  child: AnimatedSwitcher(
+                    duration: context.duration((motion) => motion.fast),
+                    child: _creating
+                        ? const SizedBox.square(
+                            dimension: AppTheme.space16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(closed ? S.yearClosedShort : S.newMeeting),
+                  ),
                 ),
               ),
             ],
@@ -469,6 +490,60 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
       ),
     );
   }
+}
+
+/// Asks which activity type today's meeting is. Null when dismissed (REQ-060).
+Future<ActivityType?> _chooseMeetingType(BuildContext context, List<ActivityType> types) =>
+    showModalBottomSheet<ActivityType>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxWidth: AppTheme.maxContentWidth,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      builder: (_) => _MeetingTypeSheet(types: types),
+    );
+
+class _MeetingTypeSheet extends StatelessWidget {
+  const _MeetingTypeSheet({required this.types});
+
+  final List<ActivityType> types;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    key: RankingKeys.meetingTypeSheet,
+    top: false,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+          child: Text(S.chooseMeetingType, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        const SizedBox(height: AppTheme.space8),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final (index, type) in types.indexed)
+                StaggeredEntrance(
+                  index: index,
+                  enabled: true,
+                  child: ListTile(
+                    key: RankingKeys.meetingTypeOption(type.id),
+                    title: Text(type.name),
+                    trailing: Text(S.pointsLabel(type.defaultPoints)),
+                    onTap: () => Navigator.pop(context, type),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Esqueleto do ranking. A tela não "pula" quando os dados chegam.

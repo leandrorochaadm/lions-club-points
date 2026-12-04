@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 17 |
-| em parte | 14 |
-| planejado | 6 |
+| em parte | 15 |
+| planejado | 5 |
 | esperando | 2 |
 | sem plano | 38 |
 
@@ -18,7 +18,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-051 | Data de início e Data de fim | em parte | activities/02 ✅, activities/03 ✅, activities/04 ✅, activities/05 ✅ | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
 | REQ-055 | Campos do Cadastro de evento | feito | activities/06 ✅ | — |
 | REQ-056 | Aviso de Evento repetido | planejado | activities/08 | — |
-| REQ-060 | Atalho Nova reunião | planejado | activities/07 | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
+| REQ-060 | Atalho Nova reunião | em parte | activities/07 ✅ | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
 | REQ-057 | Cancelar Evento | esperando | — | `attendance`: Situação da presença (`AttendanceStatus` com `pending`/`approved`/`rejected`/`canceled`, REQ-022/REQ-036) para mudar as Presenças do Evento cancelado para "cancelada" e manter a recusada, e as listas de Eventos do Associado (REQ-018) e de Aprovações pendentes de Presenças (REQ-034/REQ-054) de onde o Evento sai |
 | REQ-074 | Confirmar o cancelamento | planejado | activities/10 | — |
 | REQ-075 | Data travada com Presenças | planejado | activities/09 | `attendance`: Presença recusada (`AttendanceStatus.rejected`, REQ-036) para o cenário "reunião de 05/08 com 1 Presença recusada, mudar para 06/08: 0 alterações" (a trava conta qualquer Presença e fica no passo 09) |
