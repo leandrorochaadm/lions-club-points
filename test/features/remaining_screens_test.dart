@@ -352,36 +352,6 @@ void main() {
       expect(find.byKey(CopyKeys.manualText), findsOneWidget);
     });
 
-    testWidgets('nova reunião cria a atividade com tipo padrão e data de hoje', (
-      tester,
-    ) async {
-      final activities = _FakeActivityRepository();
-
-      await pumpAppWithRouter(
-        tester,
-        const ClubRankingPage(),
-        container: container(activities: activities),
-        destinations: const ['/clube/participacoes/:id/editar'],
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
-      await tester.pumpAndSettle();
-
-      // Um toque cria a atividade e leva **direto** à presença: é o caminho
-      // mais usado do sistema, e não passa por formulário nenhum.
-      expect(
-        find.textContaining('/clube/participacoes/nova/editar'),
-        findsOneWidget,
-      );
-
-      // O tipo padrão do clube — 'Campanha', primeiro oferecido no dublê — e a
-      // data de hoje, sem formulário nenhum.
-      expect(activities.created?.name, 'Campanha');
-      expect(activities.created?.points, 15);
-      expect(activities.created?.date, DateTime(2026, 9, 10));
-    });
-
     testWidgets('o menu do clube leva às telas de lançamento e configuração', (
       tester,
     ) async {

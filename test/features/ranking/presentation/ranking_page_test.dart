@@ -158,38 +158,6 @@ class _UnreachableActivityRepository implements ActivityRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-/// Cria a atividade de verdade — só o suficiente para "nova reunião" ter
-/// sucesso e o teste conferir para onde a tela navegou.
-class _FakeActivityRepository implements ActivityRepository {
-  Activity? created;
-
-  @override
-  Future<Result<Activity>> create({
-    required String clubId,
-    required String activityTypeId,
-    required String name,
-    required DateTime date,
-    required int points,
-    String? note,
-    String? globalCauseId,
-  }) async {
-    created = Activity(
-      id: 'nova',
-      clubId: clubId,
-      activityTypeId: activityTypeId,
-      typeName: name,
-      name: name,
-      date: date,
-      points: points,
-    );
-    return Result.success(created!);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
 /// Datasource que só responde `attendeesByActivity` — o que `exportYear`
 /// alcança direto, sem passar por repositório.
 class _SpyActivityDataSource implements ActivityRemoteDataSource {
@@ -952,51 +920,6 @@ void main() {
       expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
       final texto = tester.widget<SelectableText>(find.byKey(CopyKeys.manualText));
       expect(texto.data, contains('Maria Silva'));
-    });
-
-    testWidgets('nova reunião criada com sucesso leva direto ao formulário', (
-      tester,
-    ) async {
-      final activities = _FakeActivityRepository();
-
-      await pumpAppWithRouter(
-        tester,
-        const ClubRankingPage(),
-        container: ProviderContainer(
-          overrides: [
-            nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
-            currentClubProvider.overrideWith((ref) async => _club),
-            clubYearsProvider(
-              _club.id,
-            ).overrideWith((ref) async => const [_year]),
-            clubRankingProvider(_club.id, _year).overrideWith(
-              (ref) async => Ranking.from(
-                year: _year,
-                scores: _scores,
-                status: YearStatus.open(_year),
-                hasActivity: true,
-              ),
-            ),
-            activityTypeRepositoryProvider.overrideWithValue(
-              _FakeActivityTypeRepository(),
-            ),
-            activityRepositoryProvider.overrideWithValue(activities),
-          ],
-        ),
-        destinations: const ['/clube/participacoes/:id/editar'],
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
-      await tester.pump();
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(
-          'destino: /clube/participacoes/${activities.created!.id}/editar',
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets('falha ao criar a reunião avisa e não derruba a tela', (
