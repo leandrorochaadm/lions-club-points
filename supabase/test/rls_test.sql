@@ -7001,6 +7001,452 @@ rollback to savepoint caso_da_troca;
 
 rollback to savepoint antes_da_troca_do_acesso;
 
+-- ============================================================================
+-- Access link usage and access removal (0034)
+-- ============================================================================
+
+savepoint antes_da_retirada_do_acesso;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- "João Silva" in Club A with 120 points, who created his access with
+-- (69) 97777-0009 through a link used at 9h00 of 03/12 (Brasília).
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid;
+  v_type     uuid;
+  v_activity uuid;
+  v_link     uuid;
+  v_token    text;
+  v_outcome  text;
+  v_user     uuid;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, 'Campanha do João', current_date, 120)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id)
+  values (v_a, v_activity, v_joao);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select id, token into strict v_link, v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  set local role anon;
+  v_outcome := redeem_access_link(v_token, '69977770009', 'senhadoestranho');
+  reset role;
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o acesso do João devolveu %.', v_outcome;
+  end if;
+  select auth_user_id into strict v_user from member_access where member_id = v_joao;
+
+  update access_link set used_at = '2026-12-03 12:00:00+00' where id = v_link;
+
+  perform set_config('test.removal_joao', v_joao::text, true);
+  perform set_config('test.removal_link', v_link::text, true);
+  perform set_config('test.removal_user', v_user::text, true);
+end;
+$$;
+
+-- Lists João's links signed in as this account.
+create function test_removal_list(p_sub text)
+returns table (id uuid, used_at timestamptz, used_whatsapp text, holds_access boolean, whole jsonb)
+language plpgsql
+as $$
+#variable_conflict use_column
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub)::text, true);
+  set local role authenticated;
+  return query
+    select l.id, l.used_at, l.used_whatsapp, l.holds_access, to_jsonb(l)
+      from member_access_links(current_setting('test.removal_joao')::uuid) l;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+end;
+$$;
+
+-- Removes the access of a link signed in as this account.
+create function test_removal_remove(p_sub text, p_link uuid) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub)::text, true);
+  set local role authenticated;
+  v_outcome := remove_member_access(p_link);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_outcome;
+end;
+$$;
+
+-- Issues another link for João as the board of Club A.
+create function test_removal_issue(out link_id uuid, out link_token text)
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select i.id, i.token into strict link_id, link_token
+    from issue_access_link(current_setting('test.removal_joao')::uuid) i;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+end;
+$$;
+
+-- Redeems a link as `anon`.
+create function test_removal_redeem(p_token text, p_whatsapp text, p_password text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(p_token, p_whatsapp, p_password);
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+-- Everything a removal may touch, to compare before and after.
+create function test_removal_snapshot() returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'users',       (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u),
+    'identities',  (select jsonb_agg(to_jsonb(i) order by i.id) from auth.identities i),
+    'accesses',    (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a),
+    'links',       (select jsonb_agg(to_jsonb(l) order by l.id) from access_link l),
+    'members',     (select jsonb_agg(to_jsonb(m) order by m.id) from member m),
+    'attendances', (select count(*) from attendance)
+  )::text;
+$$;
+
+-- Both functions must be refused with 42501 for this account, writing nothing.
+create function test_removal_forbidden(p_case text, p_sub text) returns void
+language plpgsql
+as $$
+declare
+  v_before text := test_removal_snapshot();
+begin
+  begin
+    perform * from test_removal_list(p_sub);
+    raise exception 'FALHOU: % listou os links do João.', p_case;
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  begin
+    perform test_removal_remove(p_sub, current_setting('test.removal_link')::uuid);
+    raise exception 'FALHOU: % tirou o acesso do João.', p_case;
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: % foi recusado, mas gravou alguma coisa.', p_case;
+  end if;
+end;
+$$;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: link do João usado às 9h00 de 03/12 com (69) 97777-0009
+do $$
+declare
+  v_row record;
+  n     int;
+begin
+  select count(*) into n from test_removal_list(current_setting('test.user_a'));
+  if n <> 1 then
+    raise exception 'FALHOU: a Diretoria vê % links do João, e não 1.', n;
+  end if;
+  select * into strict v_row from test_removal_list(current_setting('test.user_a'));
+  if v_row.id is distinct from current_setting('test.removal_link')::uuid
+     or v_row.used_at is distinct from '2026-12-03 12:00:00+00'::timestamptz
+     or v_row.used_whatsapp is distinct from '69977770009'
+     or v_row.holds_access is distinct from true then
+    raise exception 'FALHOU: o link usado veio como %.', v_row.whole;
+  end if;
+  if v_row.whole ? 'token_hash' or v_row.whole ? 'token' then
+    raise exception 'FALHOU: a lista entregou o token do link.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: Diretoria tira esse Acesso: 0 entradas com (69) 97777-0009
+do $$
+declare
+  v_joao uuid := current_setting('test.removal_joao')::uuid;
+  v_user uuid := current_setting('test.removal_user')::uuid;
+  v_link uuid := current_setting('test.removal_link')::uuid;
+  v_row  record;
+  v_out  text;
+  n      int;
+begin
+  v_out := test_removal_remove(current_setting('test.user_a'), v_link);
+  if v_out is distinct from 'removed' then
+    raise exception 'FALHOU: tirar o acesso devolveu %, e não removed.', v_out;
+  end if;
+
+  select count(*) into n from auth.users where email = '69977770009@clube.invalid' or id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % contas com o número tirado.', n;
+  end if;
+  select count(*) into n from auth.identities where user_id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % identidades da conta tirada.', n;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+
+  select count(*) into n from member where id = v_joao and active;
+  if n <> 1 then
+    raise exception 'FALHOU: o João deixou de ser associado ativo.';
+  end if;
+  select coalesce(sum(a.points), 0) into n
+    from attendance t
+    join activity a on a.id = t.activity_id
+   where t.member_id = v_joao;
+  if n <> 120 then
+    raise exception 'FALHOU: o João ficou com % pontos, e não 120.', n;
+  end if;
+
+  select * into strict v_row from test_removal_list(current_setting('test.user_a'));
+  if v_row.used_at is distinct from '2026-12-03 12:00:00+00'::timestamptz
+     or v_row.used_whatsapp is distinct from '69977770009'
+     or v_row.holds_access is distinct from false then
+    raise exception 'FALHOU: depois da retirada o link veio como %.', v_row.whole;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: Diretoria manda link novo ao João depois de tirar o Acesso: 1 link ativo
+do $$
+declare
+  v_joao  uuid := current_setting('test.removal_joao')::uuid;
+  v_new   record;
+  v_out   text;
+  n       int;
+begin
+  perform test_removal_remove(current_setting('test.user_a'), current_setting('test.removal_link')::uuid);
+  select * into strict v_new from test_removal_issue();
+
+  select count(*) into n from access_link
+   where member_id = v_joao
+     and used_at is null
+     and revoked_at is null
+     and now() < created_at + interval '24 hours';
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % links ativos, e não 1.', n;
+  end if;
+
+  if whatsapp_in_use('69977770009') then
+    raise exception 'FALHOU: o número tirado continua em uso.';
+  end if;
+
+  v_out := test_removal_redeem(v_new.link_token, '69977770010', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link novo devolveu %, e não redeemed.', v_out;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao and whatsapp = '69977770010';
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % acessos novos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: tirar de novo não apaga nada
+do $$
+declare
+  v_before text;
+  v_out    text;
+begin
+  perform test_removal_remove(current_setting('test.user_a'), current_setting('test.removal_link')::uuid);
+  v_before := test_removal_snapshot();
+
+  v_out := test_removal_remove(current_setting('test.user_a'), current_setting('test.removal_link')::uuid);
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: tirar de novo devolveu %, e não no_access.', v_out;
+  end if;
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: tirar de novo gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: só o último link usado segura o Acesso
+do $$
+declare
+  v_old    uuid := current_setting('test.removal_link')::uuid;
+  v_new    record;
+  v_before text;
+  v_out    text;
+  n        int;
+begin
+  select * into strict v_new from test_removal_issue();
+  v_out := test_removal_redeem(v_new.link_token, '69977770010', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o resgate mais novo devolveu %.', v_out;
+  end if;
+
+  select count(*) into n from test_removal_list(current_setting('test.user_a')) l
+   where (l.id = v_old and not l.holds_access) or (l.id = v_new.link_id and l.holds_access);
+  if n <> 2 then
+    raise exception 'FALHOU: o acesso não ficou só no último link usado.';
+  end if;
+
+  v_before := test_removal_snapshot();
+  v_out := test_removal_remove(current_setting('test.user_a'), v_old);
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: o link antigo devolveu %, e não no_access.', v_out;
+  end if;
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o link antigo mexeu no acesso novo.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: link não usado não tira acesso
+do $$
+declare
+  v_new    record;
+  v_before text;
+  v_out    text;
+begin
+  select * into strict v_new from test_removal_issue();
+  v_before := test_removal_snapshot();
+
+  v_out := test_removal_remove(current_setting('test.user_a'), v_new.link_id);
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: o link não usado devolveu %, e não no_access.', v_out;
+  end if;
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o link não usado gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: Clube B não vê nem tira acesso do Clube A
+do $$
+begin
+  perform test_removal_forbidden('a Diretoria do Clube B', current_setting('test.user_b'));
+
+  begin
+    perform test_removal_remove(current_setting('test.user_b'), gen_random_uuid());
+    raise exception 'FALHOU: um link que não existe não foi recusado.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: Associado não lista nem tira acesso
+do $$
+begin
+  perform test_removal_forbidden('o próprio João', current_setting('test.removal_user'));
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: anônimo não executa as funções do histórico
+do $$
+declare
+  v_joao   uuid := current_setting('test.removal_joao')::uuid;
+  v_link   uuid := current_setting('test.removal_link')::uuid;
+  v_before text := test_removal_snapshot();
+begin
+  begin
+    set local role anon;
+    perform * from member_access_links(v_joao);
+    raise exception 'FALHOU: o anônimo listou os links do João.';
+  exception
+    when insufficient_privilege then
+      if sqlerrm not like 'permission denied%' then
+        raise exception 'FALHOU: o anônimo executou a lista: %.', sqlerrm;
+      end if;
+  end;
+  reset role;
+
+  begin
+    set local role anon;
+    perform remove_member_access(v_link);
+    raise exception 'FALHOU: o anônimo tirou o acesso do João.';
+  exception
+    when insufficient_privilege then
+      if sqlerrm not like 'permission denied%' then
+        raise exception 'FALHOU: o anônimo executou a retirada: %.', sqlerrm;
+      end if;
+  end;
+  reset role;
+
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o anônimo gravou alguma coisa.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+rollback to savepoint antes_da_retirada_do_acesso;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
