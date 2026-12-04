@@ -308,6 +308,7 @@ abstract final class S {
 
   // ── Tela — Criar senha pelo link ─────────────────────────────────────────
   static const String accessLinkRedeemTitle = 'Criar senha pelo link';
+  static const String accessLinkChecking = 'Conferindo o link...';
   static const String accessLinkNotValid = 'Este link não vale mais. Peça um novo à diretoria.';
 
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────

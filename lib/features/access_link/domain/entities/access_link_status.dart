@@ -14,4 +14,11 @@ enum AccessLinkStatus {
   );
 
   final String apiValue;
+
+  /// Whether whoever opens the link is asked for WhatsApp and password.
+  // REQ-017: only an active link
+  bool get acceptsAccess => switch (this) {
+    active => true,
+    used || expired || revoked => false,
+  };
 }

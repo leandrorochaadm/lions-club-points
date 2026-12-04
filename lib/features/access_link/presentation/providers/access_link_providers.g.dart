@@ -307,3 +307,87 @@ final class RevokeAccessLinkProvider extends $FunctionalProvider<RevokeAccessLin
 }
 
 String _$revokeAccessLinkHash() => r'ab027e9c8bdcc700dcdf8d1bcffd64de7f8e5d4e';
+
+@ProviderFor(accessLinkPreviewRepository)
+final accessLinkPreviewRepositoryProvider = AccessLinkPreviewRepositoryProvider._();
+
+final class AccessLinkPreviewRepositoryProvider
+    extends $FunctionalProvider<AccessLinkPreviewRepository, AccessLinkPreviewRepository, AccessLinkPreviewRepository>
+    with $Provider<AccessLinkPreviewRepository> {
+  AccessLinkPreviewRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessLinkPreviewRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessLinkPreviewRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AccessLinkPreviewRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AccessLinkPreviewRepository create(Ref ref) {
+    return accessLinkPreviewRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccessLinkPreviewRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccessLinkPreviewRepository>(value),
+    );
+  }
+}
+
+String _$accessLinkPreviewRepositoryHash() => r'6b93f8430dbc611baa83a95d07aa3c22076078ff';
+
+@ProviderFor(previewAccessLink)
+final previewAccessLinkProvider = PreviewAccessLinkProvider._();
+
+final class PreviewAccessLinkProvider
+    extends $FunctionalProvider<PreviewAccessLink, PreviewAccessLink, PreviewAccessLink>
+    with $Provider<PreviewAccessLink> {
+  PreviewAccessLinkProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'previewAccessLinkProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$previewAccessLinkHash();
+
+  @$internal
+  @override
+  $ProviderElement<PreviewAccessLink> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PreviewAccessLink create(Ref ref) {
+    return previewAccessLink(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PreviewAccessLink value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PreviewAccessLink>(value),
+    );
+  }
+}
+
+String _$previewAccessLinkHash() => r'3cd449b2ee5f04b92036a2a904285cbbe9415b5d';

@@ -200,7 +200,7 @@ Cenários:
 ## REQ-017 Link de acesso que não vale mais [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Criar senha pelo link, R17 (H1).
-Implementado: não
+Implementado: sim (passo member_access/20, impressão 62732b2f1793)
 
 Se o Link de acesso já foi usado, venceu ou foi cancelado, então o sistema deve avisar "Este link não vale mais.
 Peça um novo à diretoria." e o sistema não deve pedir WhatsApp nem senha.

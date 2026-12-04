@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
@@ -18,7 +19,7 @@ import 'package:lions_club_points/features/access_link/presentation/access_link_
 import 'package:lions_club_points/features/access_link/presentation/access_link_redeem_fields.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, resetAutofillForm;
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, ThemeContext, resetAutofillForm;
 
 /// "Criar senha pelo link" screen. Public: whoever opens it has no access yet.
 class AccessLinkRedeemPage extends ConsumerStatefulWidget {
@@ -44,6 +45,21 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
   /// Credential of an access already saved. The link works only once, so after
   /// this is set a new tap only signs in.
   ({String whatsApp, String password})? _saved;
+
+  /// Whether the link still asks for WhatsApp and password.
+  AsyncValue<bool> _linkCheck = const AsyncLoading();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLink();
+  }
+
+  // REQ-017
+  Future<void> _checkLink() async {
+    final check = await AsyncValue.guard(() => ref.read(previewAccessLinkProvider)(widget.token ?? '').unwrap());
+    if (mounted) setState(() => _linkCheck = check);
+  }
 
   @override
   void dispose() {
@@ -128,6 +144,64 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
 
   @override
   Widget build(BuildContext context) {
+    // REQ-017: a link that is no longer valid asks for nothing. A failed check
+    // opens the form, and the redemption decides when saving.
+    final (body, showsForm) = switch (_linkCheck) {
+      AsyncValue(isLoading: true) => (_buildChecking(), false),
+      AsyncData(value: false) => (_buildNotValid(), false),
+      _ => (_buildForm(), true),
+    };
+
+    return AppScaffold(
+      title: S.accessLinkRedeemTitle,
+      bottomBar: showsForm
+          ? SubmitBar(
+              key: AccessLinkRedeemKeys.submitBar,
+              label: S.save,
+              state: _submitting,
+              onSubmit: _submit,
+              onFieldError: _showFieldError,
+              onSuccess: () => context.go(Routes.memberHome),
+            )
+          : null,
+      body: AnimatedSwitcher(
+        duration: context.duration((motion) => motion.medium),
+        switchInCurve: context.motion.enter,
+        // Every state takes the whole body while the old and the new one cross.
+        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: body,
+      ),
+    );
+  }
+
+  Widget _buildChecking() => const KeyedSubtree(
+    key: AccessLinkRedeemKeys.checking,
+    child: Center(
+      child: Padding(
+        padding: EdgeInsets.all(AppTheme.screenPadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTheme.space16,
+          children: [
+            CircularProgressIndicator.adaptive(),
+            Text(S.accessLinkChecking, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  // REQ-017
+  Widget _buildNotValid() => const KeyedSubtree(
+    key: AccessLinkRedeemKeys.notValid,
+    child: StaggeredEntrance(
+      index: 0,
+      enabled: true,
+      child: EmptyView(icon: Icons.link_off, title: S.accessLinkNotValid),
+    ),
+  );
+
+  Widget _buildForm() {
     final fields = <Widget>[
       TextFormField(
         key: AccessLinkRedeemKeys.whatsApp,
@@ -164,31 +238,20 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
       ),
     ];
 
-    return AppScaffold(
-      title: S.accessLinkRedeemTitle,
-      bottomBar: SubmitBar(
-        key: AccessLinkRedeemKeys.submitBar,
-        label: S.save,
-        state: _submitting,
-        onSubmit: _submit,
-        onFieldError: _showFieldError,
-        onSuccess: () => context.go(Routes.memberHome),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
-        child: KeyedSubtree(
-          key: AccessLinkRedeemKeys.form,
-          child: AutofillGroup(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppTheme.space16,
-                children: [
-                  for (final (index, field) in fields.indexed)
-                    StaggeredEntrance(index: index, enabled: true, child: field),
-                ],
-              ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
+      child: KeyedSubtree(
+        key: AccessLinkRedeemKeys.form,
+        child: AutofillGroup(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppTheme.space16,
+              children: [
+                for (final (index, field) in fields.indexed)
+                  StaggeredEntrance(index: index, enabled: true, child: field),
+              ],
             ),
           ),
         ),

@@ -525,6 +525,10 @@ begin
        -- the link has no account yet. It requires the 256-bit token that only
        -- the board handed out, returns only the outcome and reads nothing back.
        'redeem_access_link',
+       -- Access link preview (0032): `anon` needs it because whoever opens
+       -- the link has no account yet. It requires the 256-bit token, returns
+       -- only the status and writes nothing.
+       'access_link_preview',
        -- Prévia do convite: `anon` **precisa** alcançá-la, porque quem abre o
        -- link ainda não tem conta. É deliberadamente pobre — responde sobre um
        -- código por vez, nunca lista, e o código tem seis caracteres num
@@ -6190,6 +6194,353 @@ reset role;
 rollback to savepoint caso_do_cancelamento;
 
 rollback to savepoint antes_do_cancelamento_do_link;
+
+savepoint antes_da_previa_do_link;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- A new "João Silva" in Club A and the access link the board issued for him.
+do $$
+declare
+  v_joao  uuid;
+  v_id    uuid;
+  v_token text;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select id, token into strict v_id, v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  perform set_config('test.preview_joao', v_joao::text, true);
+  perform set_config('test.preview_link', v_id::text, true);
+  perform set_config('test.preview_token', v_token, true);
+end;
+$$;
+
+-- Asks for the status as `anon`.
+create function test_preview_as_anon(p_token text) returns text
+language plpgsql
+as $$
+declare
+  v_status text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_status := access_link_preview(p_token);
+  reset role;
+  return v_status;
+end;
+$$;
+
+-- Redeems the link of the group as `anon` and returns the answer.
+create function test_preview_redeem(p_whatsapp text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(current_setting('test.preview_token'), p_whatsapp, 'abcdefgh');
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+savepoint caso_da_previa;
+
+-- REQ-017: an active link asks for the data
+-- REQ-017: link ativo pede os dados
+do $$
+declare
+  v_status text;
+begin
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'active' then
+    raise exception 'FALHOU: o link recém-gerado devolveu %, e não active.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: link generated at 10:00 on 03/12, used at 15:00 and opened again at 16:00: 0 accesses saved
+-- REQ-017: link usado às 15h00 e aberto de novo às 16h00: 0 Acessos salvos
+do $$
+declare
+  v_status  text;
+  v_outcome text;
+  n         int;
+begin
+  v_outcome := test_preview_redeem('69966660501');
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o uso do link devolveu %, e não redeemed.', v_outcome;
+  end if;
+  -- `now()` stands for 16:00: generated six hours and used one hour before.
+  update access_link set created_at = now() - interval '6 hours', used_at = now() - interval '1 hour'
+   where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'used' then
+    raise exception 'FALHOU: o link usado devolveu %, e não used.', v_status;
+  end if;
+
+  v_outcome := test_preview_redeem('69966660502');
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o resgate do link usado devolveu %, e não link_not_valid.', v_outcome;
+  end if;
+
+  -- Only the access of the first use exists.
+  select count(*) into n from member_access where member_id = current_setting('test.preview_joao')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: o link usado aberto de novo deixou o João com % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660502@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link usado aberto de novo criou % contas.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: link generated at 10:00 on 03/12 and opened at 11:00 on 04/12: 0 accesses saved
+-- REQ-017: link vencido aberto às 11h00 de 04/12: 0 Acessos salvos
+do $$
+declare
+  v_status  text;
+  v_outcome text;
+  n         int;
+begin
+  update access_link set created_at = now() - interval '25 hours' where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'expired' then
+    raise exception 'FALHOU: o link vencido devolveu %, e não expired.', v_status;
+  end if;
+
+  v_outcome := test_preview_redeem('69966660502');
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o resgate do link vencido devolveu %, e não link_not_valid.', v_outcome;
+  end if;
+
+  select count(*) into n from member_access where member_id = current_setting('test.preview_joao')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o link vencido deixou o João com % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660502@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link vencido criou % contas.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-048: at the minute it completes 24 hours the link is already expired
+-- REQ-048: no minuto em que completa 24 horas já venceu
+do $$
+declare
+  v_status text;
+begin
+  update access_link set created_at = now() - interval '24 hours' where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'expired' then
+    raise exception 'FALHOU: o link com 24 horas devolveu %, e não expired.', v_status;
+  end if;
+
+  update access_link set created_at = now() - interval '23 hours 59 minutes' where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'active' then
+    raise exception 'FALHOU: o link com 23h59 devolveu %, e não active.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: link canceled by the board and opened 5 minutes later: 0 accesses saved
+-- REQ-017: link cancelado e aberto 5 minutos depois: 0 Acessos salvos
+do $$
+declare
+  v_status  text;
+  v_outcome text;
+  n         int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := revoke_access_link(current_setting('test.preview_link')::uuid);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  if v_outcome is distinct from 'revoked' then
+    raise exception 'FALHOU: o cancelamento devolveu %, e não revoked.', v_outcome;
+  end if;
+  update access_link set revoked_at = now() - interval '5 minutes' where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'revoked' then
+    raise exception 'FALHOU: o link cancelado devolveu %, e não revoked.', v_status;
+  end if;
+
+  v_outcome := test_preview_redeem('69966660502');
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o resgate do link cancelado devolveu %, e não link_not_valid.', v_outcome;
+  end if;
+
+  select count(*) into n from member_access where member_id = current_setting('test.preview_joao')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado deixou o João com % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660502@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado criou % contas.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: a link both used and expired is reported as used; canceled wins over expired
+-- usado vence as outras situações
+do $$
+declare
+  v_status text;
+begin
+  update access_link set created_at = now() - interval '25 hours', revoked_at = now() - interval '2 hours'
+   where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'revoked' then
+    raise exception 'FALHOU: o link cancelado e vencido devolveu %, e não revoked.', v_status;
+  end if;
+
+  update access_link set used_at = now() - interval '1 hour', used_whatsapp = '69966660501' where id = current_setting('test.preview_link')::uuid;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'used' then
+    raise exception 'FALHOU: o link usado, cancelado e vencido devolveu %, e não used.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: without the token an anonymous visitor finds out nothing
+-- anônimo sem o token não descobre nada
+do $$
+declare
+  v_token  text;
+  v_status text;
+begin
+  foreach v_token in array array['token-que-nao-existe', '', null]::text[] loop
+    v_status := test_preview_as_anon(v_token);
+    if v_status is not null then
+      raise exception 'FALHOU: o token "%" devolveu %, e não null.', v_token, v_status;
+    end if;
+  end loop;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: checking a link saves nothing
+-- a prévia só lê
+do $$
+declare
+  v_status   text;
+  v_before   jsonb;
+  v_after    jsonb;
+  n_accesses int;
+  n_users    int;
+  n          int;
+begin
+  select to_jsonb(l) into strict v_before from access_link l where l.id = current_setting('test.preview_link')::uuid;
+  select count(*) into n_accesses from member_access;
+  select count(*) into n_users from auth.users;
+
+  v_status := test_preview_as_anon(current_setting('test.preview_token'));
+  if v_status is distinct from 'active' then
+    raise exception 'FALHOU: a prévia devolveu %, e não active.', v_status;
+  end if;
+
+  select to_jsonb(l) into strict v_after from access_link l where l.id = current_setting('test.preview_link')::uuid;
+  if v_after is distinct from v_before then
+    raise exception 'FALHOU: a prévia mudou o link.';
+  end if;
+  select count(*) into n from member_access;
+  if n <> n_accesses then
+    raise exception 'FALHOU: a prévia mudou a quantidade de acessos de % para %.', n_accesses, n;
+  end if;
+  select count(*) into n from auth.users;
+  if n <> n_users then
+    raise exception 'FALHOU: a prévia mudou a quantidade de contas de % para %.', n_users, n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+savepoint caso_da_previa;
+
+-- REQ-017: the preview is open to `anon` only through the registered exception
+-- access_link_preview aberta a anon só pela exceção registrada
+do $$
+begin
+  if not has_function_privilege('anon', 'access_link_preview(text)', 'execute') then
+    raise exception 'FALHOU: `access_link_preview` está fechada a anônimo.';
+  end if;
+  if not has_function_privilege('authenticated', 'access_link_preview(text)', 'execute') then
+    raise exception 'FALHOU: `access_link_preview` está fechada a quem entrou.';
+  end if;
+  -- Grantee 0 is `PUBLIC`.
+  if exists (
+    select 1
+      from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+     where p.oid = 'access_link_preview(text)'::regprocedure
+       and a.grantee = 0
+       and a.privilege_type = 'EXECUTE'
+  ) then
+    raise exception 'FALHOU: `access_link_preview` ficou com `execute` para `public`.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_previa;
+
+rollback to savepoint antes_da_previa_do_link;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;

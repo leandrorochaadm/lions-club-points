@@ -27,4 +27,6 @@ abstract final class AccessLinkRedeemKeys {
   static const Key passwordConfirmation = Key('access-link-redeem-password-confirmation');
   static const Key togglePasswordConfirmation = Key('access-link-redeem-toggle-password-confirmation');
   static const Key submitBar = Key('access-link-redeem-submit-bar');
+  static const Key checking = Key('access-link-redeem-checking');
+  static const Key notValid = Key('access-link-redeem-not-valid');
 }

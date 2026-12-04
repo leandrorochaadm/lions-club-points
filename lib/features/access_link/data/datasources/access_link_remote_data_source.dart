@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/access_link/data/models/access_link_model.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_redeem_outcome.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_revoke_outcome.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link_status.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/issued_access_link.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,6 +19,7 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
   static const String passwordParam = 'p_password';
   static const String revokeFunction = 'revoke_access_link';
   static const String linkIdParam = 'p_link_id';
+  static const String previewFunction = 'access_link_preview';
 
   final SupabaseClient _client;
 
@@ -36,6 +38,11 @@ class AccessLinkRemoteDataSource with RemoteDataSource {
       await _client.rpc<String>(revokeFunction, params: {linkIdParam: linkId}),
     ),
   );
+
+  Future<AccessLinkStatus?> preview(String token) => run(() async {
+    final status = await _client.rpc<String?>(previewFunction, params: {tokenParam: token});
+    return status == null ? null : AccessLinkStatus.fromApi(status);
+  });
 
   Future<AccessLinkRedeemOutcome> redeem({required String token, required String whatsApp, required String password}) =>
       run(
