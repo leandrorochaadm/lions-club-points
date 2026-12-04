@@ -576,6 +576,25 @@ class DemoActivityPollRepository implements ActivityPollRepository {
     _store.activityPolls.add(poll);
     return _ok(poll);
   }
+
+  // REQ-059
+  @override
+  Future<Result<ActivityPoll?>> ofActivity(String activityId) =>
+      _ok<ActivityPoll?>(_store.activityPolls.where((poll) => poll.activityId == activityId).firstOrNull);
+
+  // REQ-059
+  @override
+  Future<Result<ActivityPoll>> restart({required String activityId, required DateTime deadline}) {
+    final index = _store.activityPolls.indexWhere((poll) => poll.activityId == activityId);
+    if (index < 0) return _fail(const PermissionDenied());
+    final restarted = ActivityPoll(
+      id: _store.activityPolls[index].id,
+      activityId: activityId,
+      deadline: deadline.toUtc(),
+    );
+    _store.activityPolls[index] = restarted;
+    return _ok(restarted);
+  }
 }
 
 class DemoRankingRepository implements RankingRepository {

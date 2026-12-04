@@ -47,4 +47,36 @@ void main() {
 
     expect(store.activityPolls.map((poll) => poll.id).toSet(), hasLength(2));
   });
+
+  // REQ-059: the poll of an activity is read; an activity without one answers nothing
+  test('should read the poll of the activity', () async {
+    await create('a1');
+
+    expect((await repository.ofActivity('a1')).valueOrNull, store.activityPolls.single);
+    expect(await repository.ofActivity('a2'), const Success<ActivityPoll?>(null));
+  });
+
+  // REQ-059: restarting stores the new deadline in the same poll
+  test('should replace the deadline of the poll', () async {
+    await create('a1');
+    await create('a2');
+    final before = store.activityPolls.firstWhere((poll) => poll.activityId == 'a1');
+    final deadline = DateTime.utc(2026, 12, 26, 22);
+
+    final result = await repository.restart(activityId: 'a1', deadline: deadline.toLocal());
+
+    final restarted = ActivityPoll(id: before.id, activityId: 'a1', deadline: deadline);
+    expect(result, Success(restarted));
+    expect(store.activityPolls, hasLength(2));
+    expect((await repository.ofActivity('a1')).valueOrNull, restarted);
+    expect((await repository.ofActivity('a2')).valueOrNull!.deadline, DateTime.utc(2026, 12, 19, 22));
+  });
+
+  // REQ-059: restarting an activity without a poll is refused and creates nothing
+  test('should refuse to restart an activity without a poll', () async {
+    final result = await repository.restart(activityId: 'a1', deadline: DateTime.utc(2026, 12, 26, 22));
+
+    expect(result.failureOrNull, isA<PermissionDenied>());
+    expect(store.activityPolls, isEmpty);
+  });
 }

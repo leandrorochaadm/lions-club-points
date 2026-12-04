@@ -12,6 +12,9 @@ class ActivityPollRemoteDataSource with RemoteDataSource {
   static const String clubIdColumn = 'club_id';
   static const String activityIdColumn = 'activity_id';
   static const String deadlineColumn = 'deadline';
+  static const String restartFunction = 'restart_activity_poll';
+  static const String activityIdParam = 'p_activity_id';
+  static const String deadlineParam = 'p_deadline';
 
   final SupabaseClient _client;
 
@@ -29,4 +32,19 @@ class ActivityPollRemoteDataSource with RemoteDataSource {
             .single();
         return ActivityPollModel.fromJson(row).toEntity();
       });
+
+  // REQ-059
+  Future<ActivityPoll?> ofActivity(String activityId) => run(() async {
+    final row = await _client.from(table).select(columns).eq(activityIdColumn, activityId).maybeSingle();
+    return row == null ? null : ActivityPollModel.fromJson(row).toEntity();
+  });
+
+  // REQ-059
+  Future<ActivityPoll> restart({required String activityId, required DateTime deadline}) => run(() async {
+    final row = await _client.rpc<Map<String, dynamic>>(
+      restartFunction,
+      params: {activityIdParam: activityId, deadlineParam: deadline.toUtc().toIso8601String()},
+    );
+    return ActivityPollModel.fromJson(row).toEntity();
+  });
 }

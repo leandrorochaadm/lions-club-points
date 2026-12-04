@@ -135,3 +135,127 @@ final class SaveActivityWithPollProvider
 }
 
 String _$saveActivityWithPollHash() => r'b7f06bd6880ab93bf9d5532b6d6940eb4c909bd3';
+
+/// Null means the activity has no poll.
+// REQ-059
+
+@ProviderFor(activityPoll)
+final activityPollProvider = ActivityPollFamily._();
+
+/// Null means the activity has no poll.
+// REQ-059
+
+final class ActivityPollProvider
+    extends $FunctionalProvider<AsyncValue<ActivityPoll?>, ActivityPoll?, FutureOr<ActivityPoll?>>
+    with $FutureModifier<ActivityPoll?>, $FutureProvider<ActivityPoll?> {
+  /// Null means the activity has no poll.
+  // REQ-059
+  ActivityPollProvider._({
+    required ActivityPollFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'activityPollProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activityPollHash();
+
+  @override
+  String toString() {
+    return r'activityPollProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ActivityPoll?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ActivityPoll?> create(Ref ref) {
+    final argument = this.argument as String;
+    return activityPoll(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActivityPollProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activityPollHash() => r'96794e05ab4534f77a45cd4aaae283ba3036462a';
+
+/// Null means the activity has no poll.
+// REQ-059
+
+final class ActivityPollFamily extends $Family with $FunctionalFamilyOverride<FutureOr<ActivityPoll?>, String> {
+  ActivityPollFamily._()
+    : super(
+        retry: null,
+        name: r'activityPollProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Null means the activity has no poll.
+  // REQ-059
+
+  ActivityPollProvider call(String activityId) => ActivityPollProvider._(argument: activityId, from: this);
+
+  @override
+  String toString() => r'activityPollProvider';
+}
+
+@ProviderFor(rescheduleActivityWithPoll)
+final rescheduleActivityWithPollProvider = RescheduleActivityWithPollProvider._();
+
+final class RescheduleActivityWithPollProvider
+    extends $FunctionalProvider<RescheduleActivityWithPoll, RescheduleActivityWithPoll, RescheduleActivityWithPoll>
+    with $Provider<RescheduleActivityWithPoll> {
+  RescheduleActivityWithPollProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rescheduleActivityWithPollProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rescheduleActivityWithPollHash();
+
+  @$internal
+  @override
+  $ProviderElement<RescheduleActivityWithPoll> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RescheduleActivityWithPoll create(Ref ref) {
+    return rescheduleActivityWithPoll(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RescheduleActivityWithPoll value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RescheduleActivityWithPoll>(value),
+    );
+  }
+}
+
+String _$rescheduleActivityWithPollHash() => r'a5548dc22a5a691e19fb3f6832d3c67fcfcb5cbe';

@@ -15,4 +15,11 @@ class ActivityPollRepositoryImpl implements ActivityPollRepository {
     required String activityId,
     required DateTime deadline,
   }) => guard(() => _remote.create(clubId: clubId, activityId: activityId, deadline: deadline));
+
+  @override
+  Future<Result<ActivityPoll?>> ofActivity(String activityId) => guard(() => _remote.ofActivity(activityId));
+
+  @override
+  Future<Result<ActivityPoll>> restart({required String activityId, required DateTime deadline}) =>
+      guard(() => _remote.restart(activityId: activityId, deadline: deadline));
 }

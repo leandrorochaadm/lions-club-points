@@ -9511,6 +9511,231 @@ rollback to savepoint caso_funcao_da_enquete_fechada;
 
 rollback to savepoint antes_da_enquete_do_evento;
 
+-- ---------------------------------------------------------------------------
+-- New poll deadline when the date of the activity changes (REQ-059)
+-- ---------------------------------------------------------------------------
+
+savepoint antes_do_novo_prazo_da_enquete;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_key text;
+  v_club uuid;
+  v_member uuid;
+  v_user uuid;
+  v_type uuid;
+  v_activity uuid;
+begin
+  foreach v_key in array array['a', 'b'] loop
+    v_user := gen_random_uuid();
+    insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                      secretary_name, secretary_whatsapp, slug)
+    values ('test.restart_club_' || v_key, 'Cidade Exemplo', 'RO', 'A', 'LD-4',
+            case v_key when 'a' then '33222111000301' else '33222111000302' end, 'Rua Um, 1',
+            'Lia Rocha', case v_key when 'a' then '69999990081' else '69999990083' end,
+            'Davi Melo', case v_key when 'a' then '69999990082' else '69999990084' end,
+            'test-poll-restart-' || v_key)
+    returning id into v_club;
+    insert into member (club_id, first_name, last_name) values (v_club, 'Lia', 'Rocha') returning id into v_member;
+    insert into auth.users (id, email) values (v_user, 'diretoria.rp.' || v_key || '@exemplo.test');
+    insert into club_access (club_id, role, member_id, auth_user_id) values (v_club, 'president', v_member, v_user);
+    perform set_config('test.rp_club_' || v_key, v_club::text, true);
+    perform set_config('test.rp_board_' || v_key, v_user::text, true);
+  end loop;
+
+  v_user := gen_random_uuid();
+  insert into auth.users (id, email) values (v_user, 'sem.clube.rp@exemplo.test');
+  perform set_config('test.rp_outsider', v_user::text, true);
+
+  v_club := current_setting('test.rp_club_a')::uuid;
+  select id into strict v_type from activity_type where club_id = v_club and archived_at is null limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, v_type, 'Jantar', date '2026-12-20', date '2026-12-20', 10)
+  returning id into v_activity;
+  perform set_config('test.rp_dinner_a', v_activity::text, true);
+
+  insert into activity_poll (club_id, activity_id, deadline, updated_at)
+  values (v_club, v_activity, timestamptz '2026-12-19 18:00 America/Porto_Velho', timestamptz '2026-01-01 00:00+00');
+  perform set_config('test.rp_poll_a', (select id::text from activity_poll where activity_id = v_activity), true);
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, v_type, 'Reunião ordinária', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_activity;
+  perform set_config('test.rp_without_poll', v_activity::text, true);
+end
+$$;
+
+savepoint caso_novo_prazo_da_enquete;
+-- REQ-059: the dinner moved to 27/12 gets the new deadline of 26/12 at 18h00 in Rondonia
+do $$
+declare
+  v_returned activity_poll;
+  v_stored activity_poll;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rp_board_a'))::text, true);
+  set local role authenticated;
+  select * into v_returned from restart_activity_poll(
+    current_setting('test.rp_dinner_a')::uuid, timestamptz '2026-12-26 18:00 America/Porto_Velho');
+  reset role;
+
+  select * into strict v_stored from activity_poll where activity_id = current_setting('test.rp_dinner_a')::uuid;
+  if v_stored.deadline is distinct from timestamptz '2026-12-26 22:00+00' then
+    raise exception 'FALHOU: new deadline stored as %', v_stored.deadline;
+  end if;
+  if v_stored.id::text is distinct from current_setting('test.rp_poll_a') then
+    raise exception 'FALHOU: the poll was replaced by another one';
+  end if;
+  if v_stored.updated_at = timestamptz '2026-01-01 00:00+00' then
+    raise exception 'FALHOU: updated_at did not change';
+  end if;
+  if v_returned.id is distinct from v_stored.id or v_returned.deadline is distinct from v_stored.deadline then
+    raise exception 'FALHOU: the function did not return the restarted poll';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_da_enquete;
+
+savepoint caso_novo_prazo_de_outro_clube;
+-- REQ-059: the board of another club cannot restart the poll
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rp_board_b'))::text, true);
+  set local role authenticated;
+  begin
+    perform restart_activity_poll(
+      current_setting('test.rp_dinner_a')::uuid, timestamptz '2026-12-26 18:00 America/Porto_Velho');
+    raise exception 'FALHOU: the board of club B restarted the poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  if (select deadline from activity_poll where activity_id = current_setting('test.rp_dinner_a')::uuid)
+     is distinct from timestamptz '2026-12-19 18:00 America/Porto_Velho' then
+    raise exception 'FALHOU: the deadline of club A changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_de_outro_clube;
+
+savepoint caso_novo_prazo_sem_clube;
+-- REQ-059: an account without a club cannot restart the poll
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rp_outsider'))::text, true);
+  set local role authenticated;
+  begin
+    perform restart_activity_poll(
+      current_setting('test.rp_dinner_a')::uuid, timestamptz '2026-12-26 18:00 America/Porto_Velho');
+    raise exception 'FALHOU: an account without a club restarted the poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  if (select deadline from activity_poll where activity_id = current_setting('test.rp_dinner_a')::uuid)
+     is distinct from timestamptz '2026-12-19 18:00 America/Porto_Velho' then
+    raise exception 'FALHOU: the deadline of club A changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_sem_clube;
+
+savepoint caso_novo_prazo_anonimo;
+-- REQ-059: nobody restarts a poll without login
+do $$
+begin
+  set local role anon;
+  begin
+    perform restart_activity_poll(
+      current_setting('test.rp_dinner_a')::uuid, timestamptz '2026-12-26 18:00 America/Porto_Velho');
+    raise exception 'FALHOU: an anonymous visitor restarted the poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  if (select deadline from activity_poll where activity_id = current_setting('test.rp_dinner_a')::uuid)
+     is distinct from timestamptz '2026-12-19 18:00 America/Porto_Velho' then
+    raise exception 'FALHOU: the deadline of club A changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_anonimo;
+
+savepoint caso_novo_prazo_sem_enquete;
+-- REQ-059: restarting an activity without a poll is refused and creates none
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rp_board_a'))::text, true);
+  set local role authenticated;
+  begin
+    perform restart_activity_poll(
+      current_setting('test.rp_without_poll')::uuid, timestamptz '2026-12-26 18:00 America/Porto_Velho');
+    raise exception 'FALHOU: restarted an activity without a poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  if exists (select 1 from activity_poll where activity_id = current_setting('test.rp_without_poll')::uuid) then
+    raise exception 'FALHOU: a poll was created';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_sem_enquete;
+
+savepoint caso_novo_prazo_em_branco;
+-- REQ-059: a blank new deadline is refused and the old one is kept
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rp_board_a'))::text, true);
+  set local role authenticated;
+  begin
+    perform restart_activity_poll(current_setting('test.rp_dinner_a')::uuid, null);
+    raise exception 'FALHOU: restarted the poll without a deadline';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+  if (select deadline from activity_poll where activity_id = current_setting('test.rp_dinner_a')::uuid)
+     is distinct from timestamptz '2026-12-19 18:00 America/Porto_Velho' then
+    raise exception 'FALHOU: the deadline of club A changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_novo_prazo_em_branco;
+
+savepoint caso_funcao_do_novo_prazo;
+-- REQ-059: only a logged in user may execute the restart function
+do $$
+begin
+  if has_function_privilege('anon', 'restart_activity_poll(uuid, timestamptz)', 'execute') then
+    raise exception 'FALHOU: anon may execute restart_activity_poll';
+  end if;
+  if not has_function_privilege('authenticated', 'restart_activity_poll(uuid, timestamptz)', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute restart_activity_poll';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_funcao_do_novo_prazo;
+
+rollback to savepoint antes_do_novo_prazo_da_enquete;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
