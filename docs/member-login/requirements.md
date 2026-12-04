@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.3 | Data: 04/12/2026
+Versão: 1.4 | Data: 04/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -992,6 +992,47 @@ esperando, confere com a ajuda da enquete e sente que fechou o trabalho.
   ano, só para falar com ela. Muda o R41.
   - Exemplo: associado de outro clube → não vê o WhatsApp da diretoria.
 
+### Gamificação: efeitos na tela
+
+**Para que serve:** cada mudança na gamificação aparece na tela com um efeito curto que
+explica o que mudou; o que não muda fica parado. Os efeitos e componentes vêm do
+tekton_core e seguem a skill flutter-ui-design. Com "reduzir movimento" ligado, o valor
+novo aparece no lugar, sem deslocamento; o texto sempre diz o que mudou, nunca só o
+movimento.
+
+**Como funciona:**
+
+- **R76** — Enquanto o ranking carrega, o lugar do Cartão Você mostra um esqueleto no
+  formato dele (`Skeleton`). Ao terminar, o cartão entra uma vez (`Reveal`). Ao atualizar o
+  ranking, a posição nova desliza para cima quando melhora e para baixo quando piora
+  (`ValueSwitcher`).
+  - Exemplo: o João passa de 3º para 2º → "2º lugar" entra subindo.
+- **R77, R78 e R79** — Ao atualizar o ranking, o número da frase conta do valor antigo até o
+  novo (`AnimatedCount`). Quando a frase muda de tipo (subir, empate, vantagem), a nova
+  entra deslizando (`ValueSwitcher`).
+  - Exemplo: "Faltam 9 pontos" passa a "Faltam 4 pontos" → o número conta de 9 até 4.
+  - Exemplo: "Faltam 2 pontos para você subir de posição" passa a "Você está empatado. 1
+    ponto e você passa." → a frase nova entra deslizando.
+- **R80** — O confete é o `CelebrationBurst` (a criar no tekton_core), "+X pontos" conta
+  de 0 até X (`AnimatedCount`) e a vibração vem no fim da contagem. Com "reduzir
+  movimento", a contagem curta dura 150 ms.
+- **R81** — Quando a sequência aumenta, o número conta do valor antigo até o novo
+  (`AnimatedCount`). Quando a sequência quebra, a frase sai do cartão sem comemoração.
+  - Exemplo: "2 reuniões seguidas" passa a "3 reuniões seguidas" → o número conta de 2 até 3.
+- **R82** — A marca "Conta na sequência" é um interruptor (`AppSwitchTile`), com vibração
+  leve ao tocar.
+- **R83** — As duas frases aparecem e somem crescendo (`ExpandReveal`), e o número de
+  associados conta até o novo valor (`AnimatedCount`) quando muda.
+  - Exemplo: a última presença pendente é aprovada → as duas frases somem.
+- **R84** — O confete é o `CelebrationBurst`, com o sinal de pronto (`SuccessCheck`) ao
+  lado de "Tudo em dia!" e vibração no fim. Com "reduzir movimento", o sinal aparece pronto.
+- **R85** — A marca "Disse que ia" / "Disse que não ia" é parada (a lista é conferida
+  muitas vezes ao dia), com ícone e cor do tema: sucesso para "Disse que ia", aviso para
+  "Disse que não ia".
+- **R86** — O aviso de espera aparece com o tom de aviso do tema. "Falar com a Diretoria"
+  é um botão do tekton_core (`AppButton`), e a escolha da pessoa da Diretoria abre numa
+  folha de baixo (`showAppBottomSheet`).
+
 ---
 
 ## PARTE 3 — O QUE APARECE EM CADA TELA
@@ -1213,7 +1254,7 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.3 |
+| Versão aprovada | 1.4 |
 | Data da aprovação | 04/12/2026 |
 | Aprovado por | Leandro |
 
@@ -1231,6 +1272,8 @@ Histórico de versões:
   aviso sobre quem está abaixo, primeiro lugar e empate (R76 a R79), comemoração da
   presença aprovada (R80), sequência de reuniões (R81, R82) e incentivo à diretoria (R83 a
   R87), com ajuste no R41.
+- 1.4 (04/12/2026) — efeitos na tela da gamificação, com componentes do tekton_core e a
+  skill flutter-ui-design (R76 a R86).
 
 ---
 
