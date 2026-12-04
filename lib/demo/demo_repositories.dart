@@ -628,6 +628,15 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
     return _ok<void>(null);
   }
 
+  // REQ-036: a rejected attendance leaves the pending list and never counts in the ranking.
+  @override
+  Future<Result<AttendanceApprovalError?>> reject(String attendanceId) {
+    final found = _store.pendingAttendances.where((item) => item.attendance.id == attendanceId).toList();
+    if (found.isEmpty) return _ok(AttendanceApprovalError.notPending);
+    found.forEach(_store.pendingAttendances.remove);
+    return _ok(null);
+  }
+
   void _approve(List<PendingAttendance> items) {
     for (final item in items) {
       _store.pendingAttendances.remove(item);

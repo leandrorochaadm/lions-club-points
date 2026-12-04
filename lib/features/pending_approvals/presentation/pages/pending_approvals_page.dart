@@ -39,18 +39,18 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   // Locks the whole screen, so that two decisions never run at once.
   bool _busy = false;
 
-  // The attendance button whose approval is being sent.
+  // The attendance button whose decision is being sent.
   Key? _actingKey;
 
   // REQ-035
-  Future<void> _approveAttendance(PendingAttendance item) => _approve(
+  Future<void> _approveAttendance(PendingAttendance item) => _decideAttendance(
     PendingApprovalsKeys.attendanceApprove(item.attendance.id),
     () => ref.read(approveAttendanceProvider)(item.attendance),
   );
 
   // REQ-035
   Future<void> _approveAll(PendingAttendanceGroup group) =>
-      _approve(PendingApprovalsKeys.approveAll(group.activity.id), () async {
+      _decideAttendance(PendingApprovalsKeys.approveAll(group.activity.id), () async {
         final result = await ref.read(approveActivityAttendancesProvider)(group.activity.id);
         return switch (result) {
           Success() => const Result<AttendanceApprovalError?>.success(null),
@@ -58,8 +58,14 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
         };
       });
 
-  // REQ-035: an approved attendance leaves the pending list and counts in the ranking.
-  Future<void> _approve(Key actingKey, Future<Result<AttendanceApprovalError?>> Function() send) async {
+  // REQ-036
+  Future<void> _rejectAttendance(PendingAttendance item) => _decideAttendance(
+    PendingApprovalsKeys.attendanceReject(item.attendance.id),
+    () => ref.read(rejectAttendanceProvider)(item.attendance),
+  );
+
+  // REQ-035, REQ-036: a decided attendance leaves the pending list; only an approved one counts in the ranking.
+  Future<void> _decideAttendance(Key actingKey, Future<Result<AttendanceApprovalError?>> Function() send) async {
     if (_busy) return;
     unawaited(HapticFeedback.lightImpact());
     setState(() {
@@ -152,6 +158,7 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
               enabled: !_busy,
               actingKey: _actingKey,
               onApprove: _approveAttendance,
+              onReject: _rejectAttendance,
               onApproveAll: () => _approveAll(group),
             ),
           ),
@@ -162,7 +169,7 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
       padding: const EdgeInsets.only(bottom: AppTheme.space16),
       children: [
         if (groups.isNotEmpty) SectionHeader(S.attendancesSection.toUpperCase()),
-        // The list closes the gap smoothly when an approved group leaves it. AnimatedSize takes no zero duration.
+        // The list closes the gap smoothly when a decided group leaves it. AnimatedSize takes no zero duration.
         if (context.reduceMotion)
           groupCards
         else

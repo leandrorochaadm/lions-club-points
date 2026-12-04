@@ -227,7 +227,7 @@ Cenários:
 ## REQ-036 Recusar Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R36 (H5).
-Implementado: não
+Implementado: sim (passo attendance/22, impressão f7de2b20b6f9)
 
 Quando a Diretoria recusar uma Presença, o sistema deve deixar de contar os Pontos dela e mostrá-la ao Associado como
 "recusada".

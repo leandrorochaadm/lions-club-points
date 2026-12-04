@@ -184,3 +184,42 @@ final class ApproveActivityAttendancesProvider
 }
 
 String _$approveActivityAttendancesHash() => r'cfc42b231cd5b736598d51c4dd9e7968e2e41151';
+
+@ProviderFor(rejectAttendance)
+final rejectAttendanceProvider = RejectAttendanceProvider._();
+
+final class RejectAttendanceProvider extends $FunctionalProvider<RejectAttendance, RejectAttendance, RejectAttendance>
+    with $Provider<RejectAttendance> {
+  RejectAttendanceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rejectAttendanceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rejectAttendanceHash();
+
+  @$internal
+  @override
+  $ProviderElement<RejectAttendance> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  RejectAttendance create(Ref ref) {
+    return rejectAttendance(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RejectAttendance value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RejectAttendance>(value),
+    );
+  }
+}
+
+String _$rejectAttendanceHash() => r'7c09b2388a5fd5c69b253e37c09340a261260daa';

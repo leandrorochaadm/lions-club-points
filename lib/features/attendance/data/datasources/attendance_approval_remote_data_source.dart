@@ -55,5 +55,17 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
         .select(idColumn);
   });
 
+  /// No row updated means the attendance is no longer pending.
+  // REQ-036
+  Future<AttendanceApprovalError?> reject(String attendanceId) => run(() async {
+    final rows = await _client
+        .from(table)
+        .update({statusColumn: AttendanceStatus.rejected.apiValue})
+        .eq(idColumn, attendanceId)
+        .eq(statusColumn, AttendanceStatus.pending.apiValue)
+        .select(idColumn);
+    return rows.isEmpty ? AttendanceApprovalError.notPending : null;
+  });
+
   Map<String, String> get _approved => {statusColumn: AttendanceStatus.approved.apiValue};
 }

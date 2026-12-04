@@ -30,5 +30,10 @@ void main() {
     test('should allow approving only a pending attendance', () {
       expect(AttendanceStatus.values.where((status) => status.canBeApproved), [AttendanceStatus.pending]);
     });
+
+    // REQ-036: the board rejects pending attendances
+    test('should allow rejecting only a pending attendance', () {
+      expect(AttendanceStatus.values.where((status) => status.canBeRejected), [AttendanceStatus.pending]);
+    });
   });
 }

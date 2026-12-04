@@ -4,6 +4,7 @@ import 'package:lions_club_points/features/attendance/data/repositories/attendan
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/usecases/approve_activity_attendances.dart';
 import 'package:lions_club_points/features/attendance/domain/usecases/approve_attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/usecases/reject_attendance.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'attendance_approval_providers.g.dart';
@@ -22,3 +23,6 @@ ApproveAttendance approveAttendance(Ref ref) => ApproveAttendance(ref.watch(atte
 @riverpod
 ApproveActivityAttendances approveActivityAttendances(Ref ref) =>
     ApproveActivityAttendances(ref.watch(attendanceApprovalRepositoryProvider));
+
+@riverpod
+RejectAttendance rejectAttendance(Ref ref) => RejectAttendance(ref.watch(attendanceApprovalRepositoryProvider));

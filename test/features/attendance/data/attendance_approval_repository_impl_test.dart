@@ -88,5 +88,34 @@ void main() {
       expect((await repository.approve('att-joao')).failureOrNull, isA<ValidationFailure>());
       expect((await repository.approveAllOf('act-meeting')).failureOrNull, isA<ValidationFailure>());
     });
+
+    // REQ-036: the board rejects João's attendance of 05/08, worth 10 points: 0 points for it, "recusada" for João
+    test('should return the answer of the data source when rejecting', () async {
+      when(() => remote.reject('att-joao')).thenAnswer((_) async => null);
+
+      final rejected = await repository.reject('att-joao');
+
+      expect(rejected.isSuccess, isTrue);
+      expect(rejected.valueOrNull, isNull);
+
+      when(() => remote.reject('att-joao')).thenAnswer((_) async => AttendanceApprovalError.notPending);
+
+      expect((await repository.reject('att-joao')).valueOrNull, AttendanceApprovalError.notPending);
+      verify(() => remote.reject('att-joao')).called(2);
+    });
+
+    // REQ-036: without connection the rejection fails instead of looking done
+    test('should map a network error to a failure when rejecting', () async {
+      when(() => remote.reject('att-joao')).thenAnswer((_) async => throw const NetworkException());
+
+      expect((await repository.reject('att-joao')).failureOrNull, isA<NetworkFailure>());
+    });
+
+    // REQ-036: the server refuses the rejection
+    test('should return a failure when the server refuses the rejection', () async {
+      when(() => remote.reject('att-joao')).thenAnswer((_) async => throw const ValidationException());
+
+      expect((await repository.reject('att-joao')).failureOrNull, isA<ValidationFailure>());
+    });
   });
 }

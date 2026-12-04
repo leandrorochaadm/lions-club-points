@@ -175,5 +175,40 @@ void main() {
       await expectLater(dataSource.approve('att-joao'), throwsA(isA<NetworkException>()));
       await expectLater(dataSource.approveAllOf('act-meeting'), throwsA(isA<NetworkException>()));
     });
+
+    // REQ-036: the board rejects João's attendance of 05/08, worth 10 points: 0 points for it, "recusada" for João
+    test('should reject only a pending attendance by id', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {'id': 'att-joao'},
+        ],
+      );
+
+      final error = await AttendanceApprovalRemoteDataSource(supabase.client).reject('att-joao');
+
+      expect(error, isNull);
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'PATCH');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(jsonDecode(supabase.bodies.single), {'status': 'rejected'});
+      expect(uri.queryParameters['id'], 'eq.att-joao');
+      expect(uri.queryParameters['status'], 'eq.pending');
+      expect(uri.queryParameters['select'], 'id');
+      expect(uri.queryParameters, isNot(contains('club_id')));
+    });
+
+    // REQ-036: the attendance was already decided: no row is rejected
+    test('should answer notPending when no row is rejected', () async {
+      final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase().client);
+
+      expect(await dataSource.reject('att-joao'), AttendanceApprovalError.notPending);
+    });
+
+    // REQ-036: without connection the rejection fails instead of looking done
+    test('should fail with NetworkFailure when rejecting offline', () async {
+      final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase(offline: true).client);
+
+      await expectLater(dataSource.reject('att-joao'), throwsA(isA<NetworkException>()));
+    });
   });
 }

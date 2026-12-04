@@ -82,6 +82,35 @@ void main() {
     });
   });
 
+  group('DemoAttendanceApprovalRepository rejection', () {
+    // REQ-036: the board rejects one attendance: it leaves the pending list and counts nothing in the ranking
+    test('should remove a rejected attendance without counting it', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final first = (await repository.pending()).valueOrNull!.first;
+      final attendedBefore = store.attendance[first.activity.id]?.contains(first.member.id) ?? false;
+      expect(attendedBefore, isFalse);
+
+      final result = await repository.reject(first.attendance.id);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      final pending = (await repository.pending()).valueOrNull!;
+      expect(pending, hasLength(2));
+      expect(pending.map((item) => item.attendance.id), isNot(contains(first.attendance.id)));
+      expect(store.attendance[first.activity.id]?.contains(first.member.id) ?? false, isFalse);
+    });
+
+    // REQ-036: an attendance that is not pending cannot be rejected
+    test('should answer notPending when rejecting an unknown attendance', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+
+      final result = await repository.reject('missing');
+
+      expect(result.valueOrNull, AttendanceApprovalError.notPending);
+      expect(store.pendingAttendances, hasLength(3));
+    });
+  });
+
   group('DemoMembershipDecisionRepository', () {
     const repository = DemoMembershipDecisionRepository();
 

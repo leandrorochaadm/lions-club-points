@@ -14465,6 +14465,309 @@ rollback to savepoint caso_transicao_proibida;
 
 rollback to savepoint antes_de_aprovar_presencas;
 
+savepoint antes_de_recusar_presenca;
+
+-- ═════ the board of the club rejects a pending attendance (REQ-036) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a    uuid;
+  v_club_b    uuid;
+  v_joao      uuid;
+  v_other     uuid;
+  v_board_a   uuid;
+  v_board_b   uuid;
+  v_type_a    uuid;
+  v_meeting   uuid;
+  v_joao_att  uuid;
+  v_other_att uuid;
+  v_user_joao uuid := gen_random_uuid();
+  v_user_a    uuid := gen_random_uuid();
+  v_user_b    uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_joao, 'reject-joao@example.test'),
+    (v_user_a, 'reject-board-a@example.test'),
+    (v_user_b, 'reject-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Recusa A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000361', 'Rua Um, 1',
+          'Pedro Lima', '69955786001', 'Marta Costa', '69955786002', 'test-reject-attendance-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Recusa B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000362', 'Rua Dois, 2',
+          'Paulo Reis', '92955786003', 'Rita Alves', '92955786004', 'test-reject-attendance-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Ana', 'Souza') returning id into v_other;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_board_b;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_a, v_joao, v_user_joao, '69955786005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  -- It ends today so that member_activities still lists it (self check-in deadline).
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', greatest(date '2026-08-05', current_date), 10)
+  returning id into v_meeting;
+
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (v_club_a, v_meeting, v_joao, date '2026-08-05', 'pending')
+  returning id into v_joao_att;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (v_club_a, v_meeting, v_other, date '2026-08-05', 'pending')
+  returning id into v_other_att;
+
+  perform set_config('test.rj_club', v_club_a::text, true);
+  perform set_config('test.rj_meeting', v_meeting::text, true);
+  perform set_config('test.rj_joao', v_joao::text, true);
+  perform set_config('test.rj_other', v_other::text, true);
+  perform set_config('test.rj_joao_att', v_joao_att::text, true);
+  perform set_config('test.rj_other_att', v_other_att::text, true);
+  perform set_config('test.rj_user_joao', v_user_joao::text, true);
+  perform set_config('test.rj_user_a', v_user_a::text, true);
+  perform set_config('test.rj_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_recusar_uma;
+-- REQ-036: the board rejects João's attendance of 05/08, worth 10 points: only it becomes rejected
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'FALHOU: the board rejected % attendance(s) instead of 1', v_rows;
+  end if;
+  select count(*) into v_count from attendance
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the attendance of João is not rejected';
+  end if;
+  select count(*) into v_count from attendance
+   where id = current_setting('test.rj_other_att')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the other attendance did not stay pending';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusar_uma;
+
+savepoint caso_recusada_sem_pontos;
+-- REQ-036: the board rejects João's attendance of 05/08, worth 10 points: 0 points of this attendance
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'FALHOU: the board rejected % attendance(s) instead of 1', v_rows;
+  end if;
+  update attendance set status = 'approved'
+   where id = current_setting('test.rj_other_att')::uuid and status = 'pending';
+  select count(*) into v_count
+    from club_ranking(current_setting('test.rj_club')::uuid, 2026)
+   where member_id = current_setting('test.rj_joao')::uuid and points <> 0;
+  if v_count <> 0 then
+    raise exception 'FALHOU: a rejected attendance counted points';
+  end if;
+  select count(*) into v_count
+    from club_ranking(current_setting('test.rj_club')::uuid, 2026)
+   where member_id = current_setting('test.rj_other')::uuid and points = 10;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the approved attendance did not count 10 points';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusada_sem_pontos;
+
+savepoint caso_recusada_para_o_associado;
+-- REQ-036: João's attendance of 05/08 is rejected: João sees it as "recusada"
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_joao'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0)
+   where id = current_setting('test.rj_joao_att')::uuid and day = date '2026-08-05'
+     and status = 'rejected' and points = 10;
+  if v_count <> 1 then
+    raise exception 'FALHOU: João does not see the rejected attendance in his attendances';
+  end if;
+  select count(*) into v_count
+    from member_activities() a, jsonb_array_elements(a.attendances) item
+   where a.id = current_setting('test.rj_meeting')::uuid
+     and item ->> 'day' = '2026-08-05' and item ->> 'status' = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: João does not see the rejected attendance in the activities';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusada_para_o_associado;
+
+savepoint caso_recusar_outro_clube;
+-- REQ-036: the board of Club B rejects 0 attendances of Club A
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_b'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: another board rejected % attendance(s)', v_rows;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the attendance of João did not stay pending';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusar_outro_clube;
+
+savepoint caso_recusar_associado;
+-- REQ-036: João, with member access only, rejects 0 attendances
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_joao'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: a member rejected % attendance(s)', v_rows;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the attendance of João did not stay pending';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusar_associado;
+
+savepoint caso_recusar_anonimo;
+-- REQ-036: an anonymous visitor rejects nothing
+do $$
+declare
+  v_rows  int;
+  v_count int;
+begin
+  set local role anon;
+  begin
+    update attendance set status = 'rejected'
+     where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+    get diagnostics v_rows = row_count;
+  exception when insufficient_privilege then
+    v_rows := 0;
+  end;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: an anonymous visitor rejected % attendance(s)', v_rows;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where id = current_setting('test.rj_joao_att')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the attendance of João did not stay pending';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusar_anonimo;
+
+savepoint caso_recusa_proibida;
+-- REQ-036: only a pending attendance is rejected: approved to rejected and rejected to pending are refused
+do $$
+declare
+  v_activity uuid;
+  v_approved uuid;
+  v_rejected uuid;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  select club_id, activity_type_id, 'Reunião de 12 de agosto', date '2026-08-12', date '2026-08-12', 10
+    from activity where id = current_setting('test.rj_meeting')::uuid
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rj_club')::uuid, v_activity, current_setting('test.rj_joao')::uuid,
+          date '2026-08-12', 'approved')
+  returning id into v_approved;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.rj_club')::uuid, v_activity, current_setting('test.rj_other')::uuid,
+          date '2026-08-12', 'rejected')
+  returning id into v_rejected;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rj_user_a'))::text, true);
+  set local role authenticated;
+  begin
+    update attendance set status = 'rejected' where id = v_approved;
+    raise exception 'FALHOU: an approved attendance was rejected';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    update attendance set status = 'pending' where id = v_rejected;
+    raise exception 'FALHOU: a rejected attendance went back to pending';
+  exception when check_violation then
+    null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusa_proibida;
+
+rollback to savepoint antes_de_recusar_presenca;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

@@ -13,4 +13,8 @@ abstract interface class AttendanceApprovalRepository {
 
   // REQ-035
   Future<Result<void>> approveAllOf(String activityId);
+
+  /// A null value means the attendance was rejected.
+  // REQ-036
+  Future<Result<AttendanceApprovalError?>> reject(String attendanceId);
 }

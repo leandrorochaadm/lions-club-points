@@ -49,6 +49,26 @@ class FakeAttendanceApprovalRepository implements AttendanceApprovalRepository {
   /// When set, [approveAllOf] only answers once it completes.
   Completer<Result<void>>? approveAllHeld;
 
+  /// How many times [reject] was called.
+  int rejectCalls = 0;
+
+  /// The attendance ids received by [reject].
+  List<String> rejectedIds = [];
+
+  /// The answer of [reject]; null means a success without refusal.
+  Result<AttendanceApprovalError?>? rejectResult;
+
+  /// When set, [reject] only answers once it completes.
+  Completer<Result<AttendanceApprovalError?>>? rejectHeld;
+
+  @override
+  Future<Result<AttendanceApprovalError?>> reject(String attendanceId) {
+    rejectCalls++;
+    rejectedIds.add(attendanceId);
+    if (rejectHeld case final held?) return held.future;
+    return Future.value(rejectResult ?? const Result<AttendanceApprovalError?>.success(null));
+  }
+
   @override
   Future<Result<AttendanceApprovalError?>> approve(String attendanceId) {
     approveCalls++;

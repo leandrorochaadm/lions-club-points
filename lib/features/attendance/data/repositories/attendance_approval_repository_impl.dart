@@ -18,4 +18,7 @@ class AttendanceApprovalRepositoryImpl implements AttendanceApprovalRepository {
 
   @override
   Future<Result<void>> approveAllOf(String activityId) => guard(() => _remote.approveAllOf(activityId));
+
+  @override
+  Future<Result<AttendanceApprovalError?>> reject(String attendanceId) => guard(() => _remote.reject(attendanceId));
 }
