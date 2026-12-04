@@ -6,25 +6,25 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---:|
 | feito | 16 |
 | em parte | 12 |
-| planejado | 0 |
-| esperando | 0 |
-| sem plano | 49 |
+| planejado | 9 |
+| esperando | 2 |
+| sem plano | 38 |
 
 ## activities
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-073 | Horário do clube nos prazos | sem plano | — | — |
-| REQ-051 | Data de início e Data de fim | sem plano | — | — |
-| REQ-055 | Campos do Cadastro de evento | sem plano | — | — |
-| REQ-056 | Aviso de Evento repetido | sem plano | — | — |
-| REQ-060 | Atalho Nova reunião | sem plano | — | — |
-| REQ-057 | Cancelar Evento | sem plano | — | — |
-| REQ-074 | Confirmar o cancelamento | sem plano | — | — |
-| REQ-075 | Data travada com Presenças | sem plano | — | — |
-| REQ-053 | Evento cancelado na lista do Associado | sem plano | — | — |
-| REQ-058 | Evento com Enquete e Prazo da enquete | sem plano | — | — |
-| REQ-059 | Mudar a data do Evento com Enquete | sem plano | — | — |
+| REQ-073 | Horário do clube nos prazos | planejado | activities/01 | `approval_notices`: Aviso de pendências (`ApprovalReminder`, REQ-039) para o cenário "aviso às 9h00 de Rondônia, 10h00 em Brasília" |
+| REQ-051 | Data de início e Data de fim | planejado | activities/02, activities/03, activities/04, activities/05 | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
+| REQ-055 | Campos do Cadastro de evento | planejado | activities/06 | — |
+| REQ-056 | Aviso de Evento repetido | planejado | activities/08 | — |
+| REQ-060 | Atalho Nova reunião | planejado | activities/07 | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
+| REQ-057 | Cancelar Evento | esperando | — | `attendance`: Situação da presença (`AttendanceStatus` com `pending`/`approved`/`rejected`/`canceled`, REQ-022/REQ-036) para mudar as Presenças do Evento cancelado para "cancelada" e manter a recusada, e as listas de Eventos do Associado (REQ-018) e de Aprovações pendentes de Presenças (REQ-034/REQ-054) de onde o Evento sai |
+| REQ-074 | Confirmar o cancelamento | planejado | activities/10 | — |
+| REQ-075 | Data travada com Presenças | planejado | activities/09 | `attendance`: Presença recusada (`AttendanceStatus.rejected`, REQ-036) para o cenário "reunião de 05/08 com 1 Presença recusada, mudar para 06/08: 0 alterações" (a trava conta qualquer Presença e fica no passo 09) |
+| REQ-053 | Evento cancelado na lista do Associado | esperando | — | `activity_poll`: Evento com Enquete na lista do Associado (REQ-052/REQ-066) para mantê-lo marcado "Cancelado" até o fim do primeiro dia |
+| REQ-058 | Evento com Enquete e Prazo da enquete | planejado | activities/11, activities/12 | `activity_poll`: tela Resultado da enquete (REQ-067) para abri-la depois de salvar o Evento com Enquete (até lá, o formulário volta como hoje) |
+| REQ-059 | Mudar a data do Evento com Enquete | planejado | activities/13 | `activity_poll`: Respostas da enquete (`PollResponse`, REQ-062) para apagá-las ao mudar a data ("30 respostas → 0", "30 respostas mantidas") e a tela da Enquete do Associado (REQ-052/REQ-063) para "Responda até 26/12 às 18h00" |
 
 ## activity_poll
 
