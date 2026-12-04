@@ -280,6 +280,10 @@ abstract final class S {
       'Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking.';
   static const String deleteMyAccessConfirm = 'Apagar';
 
+  // ── Tela — Eventos para marcar presença ──
+  static const String memberActivitiesTitle = 'Eventos para marcar presença';
+  static const String noOpenActivities = 'Nenhum evento aberto para marcar presença agora.'; // REQ-026 / REQ-018
+
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';
   static const String membershipRequestSent = 'Cadastro enviado. Agora é só esperar a diretoria do seu clube aprovar.';

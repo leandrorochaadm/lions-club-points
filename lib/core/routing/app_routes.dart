@@ -56,6 +56,10 @@ abstract final class Routes {
   /// Where the member deletes their own access or signs out.
   static const String myAccess = '/associado/meu-acesso';
 
+  // REQ-018
+  /// Where the member sees the activities of their club.
+  static const String memberActivities = '/associado/eventos';
+
   static const String club = '/clube';
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
@@ -182,6 +186,7 @@ abstract final class Routes {
     publicPointsTable,
     publicStatement,
     myAccess,
+    memberActivities,
     members,
     pasteMembers,
     memberStatement,

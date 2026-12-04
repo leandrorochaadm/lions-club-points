@@ -5,7 +5,7 @@ Origem: docs/member-login/requirements.md, v1.2, hash 673f4f43df0e
 ## REQ-018 Eventos do Clube para o Associado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R18 (H2).
-Implementado: não
+Implementado: sim (passo attendance/02, impressão 1c5a5c7f221e)
 
 O sistema deve mostrar ao Associado os Eventos que a Diretoria cadastrou no Clube dele, sem que ninguém precise
 liberar. O sistema não deve deixar o Associado criar nem alterar Evento: ele só marca a própria Presença.

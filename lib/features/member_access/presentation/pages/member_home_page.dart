@@ -29,6 +29,13 @@ class MemberHomePage extends ConsumerWidget {
       title: access.value?.clubName ?? '',
       showBack: false,
       actions: [
+        // REQ-018
+        IconButton(
+          key: MemberHomeKeys.activities,
+          icon: const Icon(Icons.event_available_outlined),
+          tooltip: S.memberActivitiesTitle,
+          onPressed: () => context.go(Routes.memberActivities),
+        ),
         // REQ-033
         IconButton(
           key: MemberHomeKeys.myAccess,
