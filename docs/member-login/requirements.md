@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.2 | Data: 03/12/2026
+Versão: 1.3 | Data: 04/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -677,7 +677,8 @@ decisão.
   - Exemplo: alguém da diretoria entra pela primeira vez pelo iPhone, vê o passo a passo
     e coloca o aplicativo na tela inicial → passa a receber "25 presenças para aprovar".
 - **R41** — O WhatsApp do associado só deve aparecer para ele mesmo e para a diretoria do
-  clube dele. Nunca no ranking nem no extrato aberto.
+  clube dele. Nunca no ranking nem no extrato aberto. Exceção: o WhatsApp de quem está na
+  diretoria do ano aparece aos associados do clube, para falar com ela (R87).
   - Exemplo: a Maria, associada do mesmo clube, abre o ranking e o extrato do João → não
     vê o WhatsApp dele; a diretoria vê.
 - **R54** — Se a diretoria cancelar um evento, então o aplicativo deve tirar daqui as
@@ -912,6 +913,85 @@ não respondeu e envia o link da enquete.
 | "Vou" / "Não vou", ao lado do nome | Guarda a resposta daquele associado (R69) |
 | "Copiar link" / "Enviar link" | Copia ou compartilha o link da enquete (R70) |
 
+### Gamificação: Cartão Você, comemoração e sequência
+
+**Para que serve:** dar ao associado um motivo para voltar: ver quanto falta para subir no
+ranking, comemorar a presença aprovada e manter a sequência de reuniões.
+
+**Quem abre esta tela:** o associado logado que concorre no ranking do ano.
+
+**Como funciona:**
+
+- **R76** — Quando o associado logado abrir o ranking do ano atual, o aplicativo deve
+  mostrar no topo o Cartão Você: a posição dele, quanto falta para subir, o aviso sobre
+  quem está abaixo e a sequência de reuniões. Só pontos, nunca o nome de outra pessoa.
+  Não aparece para a diretoria do ano, em ano passado nem para quem abriu pelo link.
+  O Cartão Você, a sequência e a comemoração de cada associado só aparecem para ele
+  mesmo: nem outro associado nem a diretoria veem.
+  - Exemplo: o João está em 3º → vê "3º lugar" no topo do ranking.
+- **R77** — O aplicativo deve mostrar "Faltam X pontos para você subir de posição", em
+  que X é a diferença para quem está logo acima, mais 1. O desempate não entra na conta.
+  - Exemplo: acima com 40 pontos, João com 32 → "Faltam 9 pontos para você subir de
+    posição".
+- **R78** — O aplicativo deve mostrar "Faltam X pontos para alguém te passar", em que X é
+  a diferença para quem está logo abaixo, mais 1. O último colocado não vê esse aviso.
+  - Exemplo: João com 32 pontos, abaixo com 25 → "Faltam 8 pontos para alguém te passar".
+- **R79** — Em 1º lugar sozinho, o aplicativo mostra só "Você tem X pontos de vantagem".
+  Empatado com outra pessoa, mostra "Você está empatado. 1 ponto e você passa." no lugar
+  de quanto falta para subir.
+  - Exemplo: João em 1º com 50, 2º com 42 → "Você tem 8 pontos de vantagem".
+  - Exemplo: João e Maria em 1º com 42 → "Você está empatado. 1 ponto e você passa."
+- **R80** — Quando o associado abrir o aplicativo, ou voltar a ele, com presenças aprovadas que ainda não viu
+  naquele aparelho, o aplicativo deve comemorar uma vez: confete leve, "+X pontos" subindo
+  e uma vibração curta. Na primeira vez que a pessoa entra no aparelho, não comemora as antigas. Com
+  "reduzir movimento" ligado, mostra "+X pontos" sem confete, com a contagem curta.
+  - Exemplo: presenças de 10 e 5 pontos aprovadas → uma comemoração com "+15 pontos".
+- **R81** — O Cartão Você deve mostrar "X reuniões seguidas": eventos seguidos, de tipo que
+  conta na sequência, com presença aprovada em ao menos um dia. Evento cancelado, presença pendente e prazo
+  ainda aberto não quebram; presença recusada ou falta com o prazo vencido quebram. Não
+  volta a zero na virada do ano.
+  - Exemplo: reuniões de 05/08 e 19/08 aprovadas, 12/08 cancelada → "2 reuniões
+    seguidas".
+- **R82** — O aplicativo deve deixar a diretoria marcar, em cada tipo de evento, se ele
+  conta na sequência. "Reunião ordinária" já vem marcado.
+  - Exemplo: clube novo → "Reunião ordinária" marcado, "Evento" e "Campanha" não.
+  - Exemplo: "Reunião ordinária" arquivado e ainda marcado → as reuniões dele continuam
+    contando.
+
+### Gamificação: incentivo à Diretoria
+
+**Para que serve:** a diretoria aprova as presenças mais rápido, porque vê quem está
+esperando, confere com a ajuda da enquete e sente que fechou o trabalho.
+
+**Quem abre esta tela:** a diretoria.
+
+**Como funciona:**
+
+- **R83** — Enquanto houver presenças pendentes, a tela inicial da diretoria deve mostrar,
+  abaixo do número de pendências (R38), quantos associados esperam e há quantos dias a
+  presença mais antiga espera. Cadastros não entram nessa conta.
+  - Exemplo: 25 presenças de 8 associados, a mais antiga de 05/08, hoje 11/08 → "8
+    associados esperam para ver os pontos" e "A mais antiga espera há 6 dias".
+- **R84** — Quando alguém da diretoria aprovar ou recusar a última pendência do clube
+  (presenças e cadastros), o aplicativo deve mostrar "Tudo em dia!" com confete leve. Abrir
+  a lista já vazia ou zerar por cancelamento de evento não comemora.
+  - Exemplo: a diretoria toca em "Aprovar todas" nas últimas 25 → "Tudo em dia!".
+- **R85** — Em evento com enquete, a diretoria deve ver, ao lado de cada presença pendente,
+  "Disse que ia" ou "Disse que não ia", conforme a resposta daquele dia. A marca só
+  informa; a enquete continua sem contar presença.
+  - Exemplo: o Carlos respondeu "Não vou" e marcou presença → "Disse que não ia".
+- **R86** — Quando a presença do associado estiver pendente há 3 dias ou mais, o aplicativo
+  deve mostrar a ele "Sua presença espera a aprovação há N dias" e o botão "Falar com a
+  Diretoria", que abre o WhatsApp de quem ele escolher da diretoria, com uma mensagem
+  amigável pronta, com o nome dele e o evento.
+  - Exemplo: presença de 05/08, hoje 08/08 → o João toca no botão, escolhe o Carlos e
+    a conversa abre com "Oi, Carlos! Aqui é o João Silva. Marquei presença em Reunião
+    ordinária de 05/08 e ela ainda está esperando aprovação. Quando puder, dá uma
+    olhadinha? Obrigado!".
+- **R87** — Os associados do clube passam a ver o WhatsApp de quem está na diretoria do
+  ano, só para falar com ela. Muda o R41.
+  - Exemplo: associado de outro clube → não vê o WhatsApp da diretoria.
+
 ---
 
 ## PARTE 3 — O QUE APARECE EM CADA TELA
@@ -1133,8 +1213,8 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.2 |
-| Data da aprovação | 03/12/2026 |
+| Versão aprovada | 1.3 |
+| Data da aprovação | 04/12/2026 |
 | Aprovado por | Leandro |
 
 Histórico de versões:
@@ -1147,6 +1227,10 @@ Histórico de versões:
   prazo da enquete com data e hora definidas pela diretoria (R58, R59, R63, R64, R69,
   R73), nome repetido (R11), presença recusada em evento cancelado (R57) e evento
   cancelado de vários dias (R53, R66).
+- 1.3 (04/12/2026) — gamificação: Cartão Você no ranking com quanto falta para subir,
+  aviso sobre quem está abaixo, primeiro lugar e empate (R76 a R79), comemoração da
+  presença aprovada (R80), sequência de reuniões (R81, R82) e incentivo à diretoria (R83 a
+  R87), com ajuste no R41.
 
 ---
 

@@ -1,6 +1,6 @@
 # Acesso do associado
 
-Origem: docs/member-login/requirements.md, v1.2, hash 673f4f43df0e
+Origem: docs/member-login/requirements.md, v1.3, hash e6623565b2d8
 
 ## REQ-001 Entrar com WhatsApp e senha [pronto]
 
@@ -284,9 +284,10 @@ Cenários:
 ## REQ-041 Quem vê o WhatsApp do Associado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R41 (H1).
-Implementado: sim (passo member_access/25, impressão 599ba060f9d9)
+Implementado: não
 
-O sistema deve mostrar o WhatsApp do Associado só a ele mesmo e à Diretoria do Clube dele. O sistema não deve
+O sistema deve mostrar o WhatsApp do Associado só a ele mesmo e à Diretoria do Clube dele. A exceção é quem está na
+Diretoria do ano, cujo WhatsApp os Associados do mesmo Clube veem para falar com ela (REQ-087). O sistema não deve
 mostrar o WhatsApp no ranking nem no extrato abertos pelo link do Clube.
 
 Cenários:
