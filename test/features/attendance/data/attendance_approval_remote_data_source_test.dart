@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/attendance_approval_remote_data_source.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeSupabase {
@@ -13,12 +14,14 @@ class _FakeSupabase {
   final Object answer;
   final bool offline;
   final List<(String, Uri)> calls = [];
+  final List<String> bodies = [];
 
   SupabaseClient get client => SupabaseClient(
     'https://exemplo.supabase.co',
     'chave-de-teste',
     httpClient: MockClient((request) async {
       calls.add((request.method, request.url));
+      bodies.add(request.body);
       if (offline) throw http.ClientException('Connection refused');
       return http.Response.bytes(
         utf8.encode(jsonEncode(answer)),
@@ -107,6 +110,70 @@ void main() {
       final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase(offline: true).client);
 
       await expectLater(dataSource.pending(), throwsA(isA<NetworkException>()));
+    });
+    // REQ-035: the board approves only João's attendance: 1 approved
+    test('should approve only the attendance with the id when it is still pending', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {'id': 'att-joao'},
+        ],
+      );
+
+      final error = await AttendanceApprovalRemoteDataSource(supabase.client).approve('att-joao');
+
+      expect(error, isNull);
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'PATCH');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(jsonDecode(supabase.bodies.single), {'status': 'approved'});
+      expect(AttendanceApprovalRemoteDataSource.idColumn, 'id');
+      expect(uri.queryParameters['id'], 'eq.att-joao');
+      expect(uri.queryParameters['status'], 'eq.pending');
+      expect(uri.queryParameters['select'], 'id');
+      expect(uri.queryParameters, isNot(contains('club_id')));
+    });
+
+    // REQ-035: 25 pending of the 05/08 meeting and the board taps "Aprovar todas": 25 approved, 0 pending of 05/08
+    test('should approve only pending attendances of the activity', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          for (var i = 0; i < 25; i++) {'id': 'att-$i'},
+        ],
+      );
+
+      await AttendanceApprovalRemoteDataSource(supabase.client).approveAllOf('act-meeting');
+
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'PATCH');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(jsonDecode(supabase.bodies.single), {'status': 'approved'});
+      expect(AttendanceApprovalRemoteDataSource.activityIdColumn, 'activity_id');
+      expect(uri.queryParameters['activity_id'], 'eq.act-meeting');
+      expect(uri.queryParameters['status'], 'eq.pending');
+      expect(uri.queryParameters, isNot(contains('id')));
+      expect(uri.queryParameters, isNot(contains('club_id')));
+    });
+
+    // REQ-035: the attendance was already decided: no row changes
+    test('should answer notPending when no row changes', () async {
+      final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase().client);
+
+      expect(await dataSource.approve('att-joao'), AttendanceApprovalError.notPending);
+    });
+
+    // REQ-035: approving all when nothing is left pending is not an error
+    test('should not fail when approving all changes no row', () async {
+      final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase().client);
+
+      await expectLater(dataSource.approveAllOf('act-meeting'), completes);
+    });
+
+    // REQ-035: without connection the approval fails instead of looking done
+    test('should fail with NetworkFailure when approving offline', () async {
+      final dataSource = AttendanceApprovalRemoteDataSource(_FakeSupabase(offline: true).client);
+
+      await expectLater(dataSource.approve('att-joao'), throwsA(isA<NetworkException>()));
+      await expectLater(dataSource.approveAllOf('act-meeting'), throwsA(isA<NetworkException>()));
     });
   });
 }

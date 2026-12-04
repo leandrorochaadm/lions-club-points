@@ -100,3 +100,87 @@ final class AttendanceApprovalRepositoryProvider
 }
 
 String _$attendanceApprovalRepositoryHash() => r'c905bb6302254a5ecdec2afe152002f9be48a89d';
+
+@ProviderFor(approveAttendance)
+final approveAttendanceProvider = ApproveAttendanceProvider._();
+
+final class ApproveAttendanceProvider
+    extends $FunctionalProvider<ApproveAttendance, ApproveAttendance, ApproveAttendance>
+    with $Provider<ApproveAttendance> {
+  ApproveAttendanceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'approveAttendanceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$approveAttendanceHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApproveAttendance> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ApproveAttendance create(Ref ref) {
+    return approveAttendance(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApproveAttendance value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApproveAttendance>(value),
+    );
+  }
+}
+
+String _$approveAttendanceHash() => r'732b276b16a0239da8319fdd69eedacc717469ef';
+
+@ProviderFor(approveActivityAttendances)
+final approveActivityAttendancesProvider = ApproveActivityAttendancesProvider._();
+
+final class ApproveActivityAttendancesProvider
+    extends $FunctionalProvider<ApproveActivityAttendances, ApproveActivityAttendances, ApproveActivityAttendances>
+    with $Provider<ApproveActivityAttendances> {
+  ApproveActivityAttendancesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'approveActivityAttendancesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$approveActivityAttendancesHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApproveActivityAttendances> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ApproveActivityAttendances create(Ref ref) {
+    return approveActivityAttendances(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApproveActivityAttendances value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApproveActivityAttendances>(value),
+    );
+  }
+}
+
+String _$approveActivityAttendancesHash() => r'cfc42b231cd5b736598d51c4dd9e7968e2e41151';

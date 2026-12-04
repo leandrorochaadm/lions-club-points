@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
@@ -610,6 +611,29 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
   // REQ-034
   @override
   Future<Result<List<PendingAttendance>>> pending() => _ok([..._store.pendingAttendances]);
+
+  // REQ-035
+  @override
+  Future<Result<AttendanceApprovalError?>> approve(String attendanceId) {
+    final found = _store.pendingAttendances.where((item) => item.attendance.id == attendanceId).toList();
+    if (found.isEmpty) return _ok(AttendanceApprovalError.notPending);
+    _approve(found);
+    return _ok(null);
+  }
+
+  // REQ-035
+  @override
+  Future<Result<void>> approveAllOf(String activityId) {
+    _approve(_store.pendingAttendances.where((item) => item.activity.id == activityId).toList());
+    return _ok<void>(null);
+  }
+
+  void _approve(List<PendingAttendance> items) {
+    for (final item in items) {
+      _store.pendingAttendances.remove(item);
+      _store.attendance.putIfAbsent(item.activity.id, () => {}).add(item.member.id);
+    }
+  }
 }
 
 /// The demo has no membership request to decide.

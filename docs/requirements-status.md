@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 34 |
+| feito | 35 |
 | em parte | 18 |
-| planejado | 9 |
+| planejado | 8 |
 | esperando | 2 |
 | sem plano | 14 |
 
@@ -70,7 +70,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-031 | Ranking e extrato só com aprovadas | feito | attendance/18 ✅ | — |
 | REQ-032 | Sem aviso no celular ao Associado | planejado | attendance/23 | — |
 | REQ-034 | Lista de Aprovações pendentes | feito | attendance/19 ✅, attendance/20 ✅ | — |
-| REQ-035 | Aprovar várias Presenças | planejado | attendance/21 | — |
+| REQ-035 | Aprovar várias Presenças | feito | attendance/21 ✅ | — |
 | REQ-036 | Recusar Presença | planejado | attendance/22 | — |
 | REQ-054 | Evento cancelado sai das Aprovações pendentes | planejado | attendance/24 | — |
 | REQ-042 | Diretoria lança Presença aprovada | planejado | attendance/25 | — |

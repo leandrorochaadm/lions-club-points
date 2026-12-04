@@ -1,5 +1,6 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/data/models/pending_attendance_model.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,8 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
   AttendanceApprovalRemoteDataSource(this._client);
 
   static const String table = 'attendance';
+  static const String idColumn = 'id';
+  static const String activityIdColumn = 'activity_id';
   static const String statusColumn = 'status';
   static const String memberRelation = 'member';
   static const String activityRelation = 'activity';
@@ -29,4 +32,28 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
           PendingAttendanceModel.fromJson(row).toEntity(),
     ];
   });
+
+  /// No row updated means the attendance is no longer pending.
+  // REQ-035
+  Future<AttendanceApprovalError?> approve(String attendanceId) => run(() async {
+    final rows = await _client
+        .from(table)
+        .update(_approved)
+        .eq(idColumn, attendanceId)
+        .eq(statusColumn, AttendanceStatus.pending.apiValue)
+        .select(idColumn);
+    return rows.isEmpty ? AttendanceApprovalError.notPending : null;
+  });
+
+  // REQ-035
+  Future<void> approveAllOf(String activityId) => run(() async {
+    await _client
+        .from(table)
+        .update(_approved)
+        .eq(activityIdColumn, activityId)
+        .eq(statusColumn, AttendanceStatus.pending.apiValue)
+        .select(idColumn);
+  });
+
+  Map<String, String> get _approved => {statusColumn: AttendanceStatus.approved.apiValue};
 }

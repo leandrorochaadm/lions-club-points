@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
 
@@ -22,5 +23,45 @@ class FakeAttendanceApprovalRepository implements AttendanceApprovalRepository {
     pendingCalls++;
     if (pendingHeld case final held?) return held.future;
     return Future.value(pendingResult ?? Result<List<PendingAttendance>>.success(pendingAttendances));
+  }
+
+  /// How many times [approve] was called.
+  int approveCalls = 0;
+
+  /// The attendance ids received by [approve].
+  List<String> approvedIds = [];
+
+  /// The answer of [approve]; null means a success without refusal.
+  Result<AttendanceApprovalError?>? approveResult;
+
+  /// When set, [approve] only answers once it completes.
+  Completer<Result<AttendanceApprovalError?>>? approveHeld;
+
+  /// How many times [approveAllOf] was called.
+  int approveAllCalls = 0;
+
+  /// The activity ids received by [approveAllOf].
+  List<String> approvedActivityIds = [];
+
+  /// The answer of [approveAllOf]; null means a success.
+  Result<void>? approveAllResult;
+
+  /// When set, [approveAllOf] only answers once it completes.
+  Completer<Result<void>>? approveAllHeld;
+
+  @override
+  Future<Result<AttendanceApprovalError?>> approve(String attendanceId) {
+    approveCalls++;
+    approvedIds.add(attendanceId);
+    if (approveHeld case final held?) return held.future;
+    return Future.value(approveResult ?? const Result<AttendanceApprovalError?>.success(null));
+  }
+
+  @override
+  Future<Result<void>> approveAllOf(String activityId) {
+    approveAllCalls++;
+    approvedActivityIds.add(activityId);
+    if (approveAllHeld case final held?) return held.future;
+    return Future.value(approveAllResult ?? const Result<void>.success(null));
   }
 }

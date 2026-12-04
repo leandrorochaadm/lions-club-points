@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/demo/demo_repositories.dart';
 import 'package:lions_club_points/demo/demo_store.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_decision_outcome.dart';
 
@@ -35,6 +36,49 @@ void main() {
       pending.clear();
 
       expect(store.pendingAttendances, hasLength(3));
+    });
+
+    // REQ-035: the board approves one attendance: it leaves the pending list and the member attends the activity
+    test('should move an approved attendance out of the pending list', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final first = (await repository.pending()).valueOrNull!.first;
+
+      final result = await repository.approve(first.attendance.id);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      final pending = (await repository.pending()).valueOrNull!;
+      expect(pending, hasLength(2));
+      expect(pending.map((item) => item.attendance.id), isNot(contains(first.attendance.id)));
+      expect(store.attendance[first.activity.id], contains(first.member.id));
+    });
+
+    // REQ-035: an attendance that is no longer pending cannot be approved again
+    test('should answer notPending for an attendance that is not pending', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+
+      final result = await repository.approve('missing');
+
+      expect(result.valueOrNull, AttendanceApprovalError.notPending);
+      expect(store.pendingAttendances, hasLength(3));
+    });
+
+    // REQ-035: "Aprovar todas" approves every pending attendance of that activity only
+    test('should approve all pending attendances of the activity', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final before = (await repository.pending()).valueOrNull!;
+      final activityId = before
+          .map((item) => item.activity.id)
+          .firstWhere((id) => before.where((item) => item.activity.id == id).length == 2);
+      final approved = before.where((item) => item.activity.id == activityId).toList();
+
+      final result = await repository.approveAllOf(activityId);
+
+      expect(result.isSuccess, isTrue);
+      final pending = (await repository.pending()).valueOrNull!;
+      expect(pending, hasLength(1));
+      expect(pending.single.activity.id, isNot(activityId));
+      expect(store.attendance[activityId], containsAll(approved.map((item) => item.member.id)));
     });
   });
 

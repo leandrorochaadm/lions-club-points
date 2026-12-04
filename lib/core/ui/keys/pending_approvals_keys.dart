@@ -12,6 +12,10 @@ abstract final class PendingApprovalsKeys {
 
   static Key attendance(String attendanceId) => Key('pending-approvals-attendance-$attendanceId');
 
+  static Key approveAll(String activityId) => Key('pending-approvals-approve-all-$activityId');
+
+  static Key attendanceApprove(String attendanceId) => Key('pending-approvals-attendance-approve-$attendanceId');
+
   static Key request(String id) => Key('pending-approvals-request-$id');
 
   static Key approve(String id) => Key('pending-approvals-approve-$id');

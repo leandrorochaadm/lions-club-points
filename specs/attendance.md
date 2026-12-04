@@ -215,7 +215,7 @@ Cenários:
 ## REQ-035 Aprovar várias Presenças [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R35 (H4).
-Implementado: não
+Implementado: sim (passo attendance/21, impressão 6ce126a6c6fe)
 
 O sistema deve deixar a Diretoria aprovar de uma vez todas as Presenças pendentes de um Evento ("Aprovar todas") ou
 uma só ("Aprovar").

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -8,15 +11,21 @@ import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_approval_error_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_decision_error_label.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
+import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/membership_request_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// The board's pending approvals: the pending attendances by activity and the membership requests of its club.
 class PendingApprovalsPage extends ConsumerStatefulWidget {
@@ -29,6 +38,57 @@ class PendingApprovalsPage extends ConsumerStatefulWidget {
 class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   // Locks the whole screen, so that two decisions never run at once.
   bool _busy = false;
+
+  // The attendance button whose approval is being sent.
+  Key? _actingKey;
+
+  // REQ-035
+  Future<void> _approveAttendance(PendingAttendance item) => _approve(
+    PendingApprovalsKeys.attendanceApprove(item.attendance.id),
+    () => ref.read(approveAttendanceProvider)(item.attendance),
+  );
+
+  // REQ-035
+  Future<void> _approveAll(PendingAttendanceGroup group) =>
+      _approve(PendingApprovalsKeys.approveAll(group.activity.id), () async {
+        final result = await ref.read(approveActivityAttendancesProvider)(group.activity.id);
+        return switch (result) {
+          Success() => const Result<AttendanceApprovalError?>.success(null),
+          Failed(:final failure) => Result<AttendanceApprovalError?>.failure(failure),
+        };
+      });
+
+  // REQ-035: an approved attendance leaves the pending list and counts in the ranking.
+  Future<void> _approve(Key actingKey, Future<Result<AttendanceApprovalError?>> Function() send) async {
+    if (_busy) return;
+    unawaited(HapticFeedback.lightImpact());
+    setState(() {
+      _busy = true;
+      _actingKey = actingKey;
+    });
+    try {
+      final result = await send();
+      if (!mounted) return;
+
+      switch (result) {
+        case Success(value: null):
+          ref.invalidate(pendingApprovalsProvider);
+          ref.invalidate(clubRankingProvider);
+        case Success(value: final error?):
+          showDone(context, error.label);
+          ref.invalidate(pendingApprovalsProvider);
+        case Failed(:final failure):
+          showDone(context, failure.message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _actingKey = null;
+        });
+      }
+    }
+  }
 
   // REQ-037: approving or rejecting takes the request out of the pending list.
   Future<void> _decide(MembershipRequest request, {required bool approve}) async {
@@ -68,22 +128,49 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   }
 
   // REQ-034: the attendance groups come before the membership requests, both in the order received.
-  Widget _buildApprovals(PendingApprovals approvals) {
-    if (approvals.isEmpty) return const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals);
+  Widget _buildApprovals(PendingApprovals approvals) => AnimatedSwitcher(
+    // The empty message fades in after the last decision.
+    duration: context.duration((motion) => motion.medium),
+    child: approvals.isEmpty
+        ? const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals)
+        : _buildList(approvals),
+  );
 
+  Widget _buildList(PendingApprovals approvals) {
     final groups = approvals.attendanceGroups;
     final requests = approvals.membershipRequests;
-    return ListView(
-      key: PendingApprovalsKeys.list,
-      padding: const EdgeInsets.only(bottom: AppTheme.space16),
+    final groupCards = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (groups.isNotEmpty) SectionHeader(S.attendancesSection.toUpperCase()),
         for (final (index, group) in groups.indexed)
           StaggeredEntrance(
             key: ValueKey(group.activity.id),
             index: index,
             enabled: true,
-            child: PendingAttendanceGroupCard(group: group),
+            child: PendingAttendanceGroupCard(
+              group: group,
+              enabled: !_busy,
+              actingKey: _actingKey,
+              onApprove: _approveAttendance,
+              onApproveAll: () => _approveAll(group),
+            ),
+          ),
+      ],
+    );
+    return ListView(
+      key: PendingApprovalsKeys.list,
+      padding: const EdgeInsets.only(bottom: AppTheme.space16),
+      children: [
+        if (groups.isNotEmpty) SectionHeader(S.attendancesSection.toUpperCase()),
+        // The list closes the gap smoothly when an approved group leaves it. AnimatedSize takes no zero duration.
+        if (context.reduceMotion)
+          groupCards
+        else
+          AnimatedSize(
+            duration: context.motion.medium,
+            curve: context.motion.standard,
+            alignment: Alignment.topCenter,
+            child: groupCards,
           ),
         if (requests.isNotEmpty) SectionHeader(S.membershipRequestsSection.toUpperCase()),
         for (final (index, request) in requests.indexed)

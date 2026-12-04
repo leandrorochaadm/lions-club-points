@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_approval_error_label.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
+import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -112,6 +118,24 @@ Future<void> _tapAndPump(WidgetTester tester, Key key) async {
   await tester.tap(find.byKey(key), warnIfMissed: false);
   await tester.pump(const Duration(milliseconds: 100));
 }
+
+const _joaoAttendanceId = 'att-joao';
+
+/// The 25 pending attendances of the 05/08 meeting, João's first.
+List<PendingAttendance> _meetingWithJoao() => [
+  pendingAttendanceOf(_joaoAttendanceId, activity: meeting, member: memberNamed('m-joao', 'João', 'Souza')),
+  ...pendingAttendancesOf(meeting, 24),
+];
+
+/// Pumps frames without settling, so that a running progress indicator does not hang the test.
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+final _approveAllMeeting = PendingApprovalsKeys.approveAll(meeting.id);
+final _approveJoao = PendingApprovalsKeys.attendanceApprove(_joaoAttendanceId);
 
 void main() {
   group('PendingApprovalsPage', () {
@@ -436,6 +460,229 @@ void main() {
           findsOneWidget,
         );
       }
+    });
+    // REQ-035: 25 pending of the 05/08 meeting and the board taps "Aprovar todas": 25 approved, 0 pending of 05/08
+    testWidgets('should approve all attendances of the activity when tapping approve all', (tester) async {
+      final attendances = _meetingAndCampaign();
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+      expect(
+        find.descendant(of: find.byKey(_approveAllMeeting), matching: find.text(S.approveAll)),
+        findsOneWidget,
+      );
+      expect(S.approveAll, 'Aprovar todas');
+
+      attendances.pendingAttendances = pendingAttendancesOf(campaign, 8);
+      await tester.tap(find.byKey(_approveAllMeeting));
+      await tester.pumpAndSettle();
+
+      expect(attendances.approvedActivityIds, [meeting.id]);
+      expect(attendances.approveCalls, 0);
+      expect(attendances.pendingCalls, 2);
+      expect(find.byKey(PendingApprovalsKeys.attendanceGroup(meeting.id)), findsNothing);
+      expect(find.byKey(PendingApprovalsKeys.attendanceGroup(campaign.id)), findsOneWidget);
+    });
+
+    // REQ-035: the board approves only João's: 1 approved, 24 pending
+    testWidgets('should approve only one attendance when tapping approve on it', (tester) async {
+      final attendances = _attendancesWith(_meetingWithJoao());
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+      expect(find.descendant(of: find.byKey(_approveJoao), matching: find.text(S.approve)), findsOneWidget);
+
+      attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
+      await tester.tap(find.byKey(_approveJoao));
+      await tester.pumpAndSettle();
+
+      expect(attendances.approvedIds, [_joaoAttendanceId]);
+      expect(attendances.approveAllCalls, 0);
+      expect(attendances.pendingCalls, 2);
+      expect(
+        tester.widget<Text>(find.byKey(PendingApprovalsKeys.attendanceGroupTitle(meeting.id))).data,
+        'Reunião de 5 de agosto (24)',
+      );
+      expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
+      expect(find.text('João Souza'), findsNothing);
+    });
+
+    // REQ-035: approved attendances count points, so the ranking is read again
+    testWidgets('should invalidate the ranking after approving', (tester) async {
+      const year = LionsYear(2026);
+      var rankingReads = 0;
+      final attendances = _attendancesWith(_meetingWithJoao());
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          membershipDecisionRepositoryProvider.overrideWithValue(FakeMembershipDecisionRepository()),
+          attendanceApprovalRepositoryProvider.overrideWithValue(attendances),
+          clubRankingProvider('club-a', year).overrideWith((ref) async {
+            rankingReads++;
+            return Ranking.from(year: year, scores: const [], status: YearStatus.open(year), hasActivity: true);
+          }),
+        ],
+      );
+      await pumpApp(tester, const PendingApprovalsPage(), size: _tallScreen, container: container);
+      await tester.pumpAndSettle();
+      final subscription = container.listen(clubRankingProvider('club-a', year), (_, _) {});
+      addTearDown(subscription.close);
+      await tester.pumpAndSettle();
+      expect(rankingReads, 1);
+
+      await tester.tap(find.byKey(_approveJoao));
+      await tester.pumpAndSettle();
+      expect(rankingReads, 2);
+
+      await tester.tap(find.byKey(_approveAllMeeting));
+      await tester.pumpAndSettle();
+      expect(rankingReads, 3);
+    });
+
+    // REQ-035: the attendance was decided meanwhile: the board is told and the list is read again
+    testWidgets('should show already decided and reload when the attendance was decided', (tester) async {
+      final attendances = _attendancesWith(_meetingWithJoao())
+        ..approveResult = const Result<AttendanceApprovalError?>.success(AttendanceApprovalError.notPending);
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
+      await tester.tap(find.byKey(_approveJoao));
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.attendanceAlreadyDecided), findsOneWidget);
+      expect(S.attendanceAlreadyDecided, 'Esta presença já foi decidida. A lista foi atualizada.');
+      expect(AttendanceApprovalError.notPending.label, S.attendanceAlreadyDecided);
+      expect(attendances.pendingCalls, 2);
+      expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
+    });
+
+    // REQ-035: without connection nothing is approved and the list stays
+    testWidgets('should show the failure message and keep the list when approving fails', (tester) async {
+      final attendances = _attendancesWith(_meetingWithJoao())
+        ..approveResult = const Result<AttendanceApprovalError?>.failure(NetworkFailure())
+        ..approveAllResult = const Result<void>.failure(NetworkFailure());
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      for (final key in [_approveJoao, _approveAllMeeting]) {
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+
+        expect(find.text(const NetworkFailure().message), findsOneWidget);
+        expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsOneWidget);
+        expect(_isEnabled(tester, _approveJoao), isTrue);
+        expect(_isEnabled(tester, _approveAllMeeting), isTrue);
+
+        // Lets the message leave before the next attempt.
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
+      }
+      expect(attendances.approveCalls, 1);
+      expect(attendances.approveAllCalls, 1);
+    });
+
+    testWidgets('should call approve all once on double tap', (tester) async {
+      final held = Completer<Result<void>>();
+      final attendances = _attendancesWith(_meetingWithJoao())..approveAllHeld = held;
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      await _tapAndPump(tester, _approveAllMeeting);
+      await _tapAndPump(tester, _approveAllMeeting);
+
+      expect(attendances.approveAllCalls, 1);
+      expect(
+        find.descendant(of: find.byKey(_approveAllMeeting), matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+      );
+
+      held.complete(const Result<void>.success(null));
+      await tester.pumpAndSettle();
+
+      expect(attendances.approveAllCalls, 1);
+    });
+
+    testWidgets('should call approve once on double tap', (tester) async {
+      final held = Completer<Result<AttendanceApprovalError?>>();
+      final attendances = _attendancesWith(_meetingWithJoao())..approveHeld = held;
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      await _tapAndPump(tester, _approveJoao);
+      await _tapAndPump(tester, _approveJoao);
+
+      expect(attendances.approveCalls, 1);
+      expect(
+        find.descendant(of: find.byKey(_approveJoao), matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+      );
+
+      held.complete(const Result<AttendanceApprovalError?>.success(null));
+      await tester.pumpAndSettle();
+
+      expect(attendances.approveCalls, 1);
+    });
+
+    testWidgets('should disable every button while approving', (tester) async {
+      final held = Completer<Result<AttendanceApprovalError?>>();
+      final attendances = _attendancesWith([
+        ..._meetingWithJoao(),
+        ...pendingAttendancesOf(campaign, 1),
+      ])..approveHeld = held;
+      final repository = _repositoryWith([_carlos]);
+      await _pumpPage(tester, repository, attendances: attendances, size: _tallScreen);
+
+      await _tapAndPump(tester, _approveJoao);
+
+      final others = [
+        _approveJoao,
+        _approveAllMeeting,
+        PendingApprovalsKeys.approveAll(campaign.id),
+        PendingApprovalsKeys.attendanceApprove('${meeting.id}-0'),
+        PendingApprovalsKeys.approve('r1'),
+        PendingApprovalsKeys.reject('r1'),
+      ];
+      for (final key in others) {
+        expect(_isEnabled(tester, key), isFalse, reason: '$key');
+        await _tapAndPump(tester, key);
+      }
+      expect(attendances.approveCalls, 1);
+      expect(attendances.approveAllCalls, 0);
+      expect(repository.approved, isEmpty);
+      expect(repository.rejected, isEmpty);
+
+      held.complete(const Result<AttendanceApprovalError?>.success(null));
+      await _pumpFrames(tester);
+      await tester.pumpAndSettle();
+
+      for (final key in others) {
+        expect(_isEnabled(tester, key), isTrue, reason: '$key');
+      }
+    });
+
+    testWidgets('should disable the attendance buttons while a membership request is decided', (tester) async {
+      final held = Completer<Result<MembershipDecisionOutcome>>();
+      final repository = _repositoryWith([_carlos])..held = held;
+      final attendances = _attendancesWith(_meetingWithJoao());
+      await _pumpPage(tester, repository, attendances: attendances, size: _tallScreen);
+
+      await _tapAndPump(tester, PendingApprovalsKeys.approve('r1'));
+
+      expect(_isEnabled(tester, _approveJoao), isFalse);
+      expect(_isEnabled(tester, _approveAllMeeting), isFalse);
+
+      held.complete(const Result.success(MembershipDecisionOutcome.decided));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('should remove an approved attendance without animation when motion is reduced', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final attendances = _attendancesWith(_meetingWithJoao());
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
+      await tester.tap(find.byKey(_approveJoao));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
+      await tester.pumpAndSettle();
     });
   });
 }

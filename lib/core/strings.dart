@@ -339,6 +339,8 @@ abstract final class S {
   static const String noPendingApprovals = 'Nenhuma aprovação pendente.';
   static const String approve = 'Aprovar';
   static const String reject = 'Recusar';
+  static const String approveAll = 'Aprovar todas'; // REQ-035
+  static const String attendanceAlreadyDecided = 'Esta presença já foi decidida. A lista foi atualizada.';
   static String whatsAppOf(String phone) => 'WhatsApp: $phone';
   static const String membershipRequestAlreadyDecided = 'Este pedido já foi decidido. A lista foi atualizada.';
 

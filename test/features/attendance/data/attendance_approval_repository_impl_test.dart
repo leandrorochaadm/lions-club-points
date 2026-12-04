@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/attendance_approval_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/data/repositories/attendance_approval_repository_impl.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -46,6 +47,46 @@ void main() {
 
       answer(() async => throw const PermissionDeniedException());
       expect((await repository.pending()).failureOrNull, isA<PermissionDenied>());
+    });
+    // REQ-035: the board approves only João's attendance: 1 approved
+    test('should return the answer of the data source when approving', () async {
+      when(() => remote.approve('att-joao')).thenAnswer((_) async => null);
+
+      final approved = await repository.approve('att-joao');
+
+      expect(approved.isSuccess, isTrue);
+      expect(approved.valueOrNull, isNull);
+
+      when(() => remote.approve('att-joao')).thenAnswer((_) async => AttendanceApprovalError.notPending);
+
+      expect((await repository.approve('att-joao')).valueOrNull, AttendanceApprovalError.notPending);
+      verify(() => remote.approve('att-joao')).called(2);
+    });
+
+    // REQ-035: the board taps "Aprovar todas" on the 05/08 meeting
+    test('should approve all through the data source', () async {
+      when(() => remote.approveAllOf('act-meeting')).thenAnswer((_) async {});
+
+      expect((await repository.approveAllOf('act-meeting')).isSuccess, isTrue);
+      verify(() => remote.approveAllOf('act-meeting')).called(1);
+    });
+
+    // REQ-035: without connection the approval fails instead of looking done
+    test('should map a network error to a failure', () async {
+      when(() => remote.approve('att-joao')).thenAnswer((_) async => throw const NetworkException());
+      when(() => remote.approveAllOf('act-meeting')).thenAnswer((_) async => throw const NetworkException());
+
+      expect((await repository.approve('att-joao')).failureOrNull, isA<NetworkFailure>());
+      expect((await repository.approveAllOf('act-meeting')).failureOrNull, isA<NetworkFailure>());
+    });
+
+    // REQ-035: the server refuses the approval
+    test('should return a failure when the server refuses the approval', () async {
+      when(() => remote.approve('att-joao')).thenAnswer((_) async => throw const ValidationException());
+      when(() => remote.approveAllOf('act-meeting')).thenAnswer((_) async => throw const ValidationException());
+
+      expect((await repository.approve('att-joao')).failureOrNull, isA<ValidationFailure>());
+      expect((await repository.approveAllOf('act-meeting')).failureOrNull, isA<ValidationFailure>());
     });
   });
 }
