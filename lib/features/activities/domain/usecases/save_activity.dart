@@ -172,6 +172,7 @@ class SaveActivity {
           );
   }
 
+  // REQ-043: the board saves attendances of any activity, even after Activity.selfCheckInDeadline.
   Future<Result<String>> _saveAttendance(ActivityDraft draft, String id) async {
     final attendance = await _repository.saveAttendance(
       clubId: draft.clubId,

@@ -111,6 +111,7 @@ class Activity extends Equatable {
 
   /// Last day, without time of day, on which the member may mark their own attendance; open until it ends.
   /// Only binds the member: the board may still register attendances afterwards (REQ-043).
+  // REQ-043: only the member's own marking; the board registers attendances after it.
   // REQ-020: built from calendar fields, not by adding a Duration
   DateTime get selfCheckInDeadline => DateTime(endDate.year, endDate.month, endDate.day + selfCheckInWindowDays);
 

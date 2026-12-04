@@ -261,7 +261,7 @@ Cenários:
 ## REQ-043 Diretoria lança depois do Prazo para marcar [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Lista de presença do evento, R43 (H6).
-Implementado: não
+Implementado: sim (passo attendance/26, impressão 577ec512f3fe)
 
 O sistema deve deixar a Diretoria lançar a Presença mesmo depois do Prazo para marcar do Associado (REQ-020).
 
