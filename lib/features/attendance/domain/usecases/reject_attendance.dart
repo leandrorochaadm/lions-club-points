@@ -10,6 +10,7 @@ class RejectAttendance {
   final AttendanceApprovalRepository _repository;
 
   // REQ-036: only a pending attendance is rejected, and then it counts no points; the database repeats the rule.
+  // REQ-032: rejecting does not notify the member on the phone; the member sees it in My attendances.
   Future<Result<AttendanceApprovalError?>> call(Attendance attendance) async {
     if (!attendance.status.canBeRejected) return const Result.success(AttendanceApprovalError.notPending);
     return _repository.reject(attendance.id);

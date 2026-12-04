@@ -8,5 +8,6 @@ class ApproveActivityAttendances {
   final AttendanceApprovalRepository _repository;
 
   // REQ-035
+  // REQ-032: approving all does not notify any member on the phone.
   Future<Result<void>> call(String activityId) => _repository.approveAllOf(activityId);
 }

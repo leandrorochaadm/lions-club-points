@@ -189,7 +189,7 @@ Cenários:
 ## REQ-032 Sem aviso no celular ao Associado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R32 (H3).
-Implementado: não
+Implementado: sim (passo attendance/23, impressão c8a7947bf4b6)
 
 O sistema não deve mandar aviso no celular ao Associado quando a Presença for aprovada, recusada ou cancelada.
 

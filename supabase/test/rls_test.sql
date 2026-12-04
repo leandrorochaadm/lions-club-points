@@ -14768,6 +14768,297 @@ rollback to savepoint caso_recusa_proibida;
 
 rollback to savepoint antes_de_recusar_presenca;
 
+savepoint antes_do_sem_aviso_ao_associado;
+
+-- ═════ deciding an attendance sends no notice to the member (REQ-032) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a     uuid;
+  v_club_b     uuid;
+  v_joao       uuid;
+  v_board_a    uuid;
+  v_board_b    uuid;
+  v_type_a     uuid;
+  v_meeting_05 uuid;
+  v_meeting_12 uuid;
+  v_att_05     uuid;
+  v_att_12     uuid;
+  v_user_joao  uuid := gen_random_uuid();
+  v_user_a     uuid := gen_random_uuid();
+  v_user_b     uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_joao, 'no-notice-joao@example.test'),
+    (v_user_a, 'no-notice-board-a@example.test'),
+    (v_user_b, 'no-notice-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sem Aviso A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000461', 'Rua Um, 1',
+          'Pedro Lima', '69955787001', 'Marta Costa', '69955787002', 'test-no-notice-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sem Aviso B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000462', 'Rua Dois, 2',
+          'Paulo Reis', '92955787003', 'Rita Alves', '92955787004', 'test-no-notice-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_board_b;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_a, v_joao, v_user_joao, '69955787005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  -- They end today or later so that the member still sees them (self check-in deadline).
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', greatest(date '2026-08-05', current_date), 10)
+  returning id into v_meeting_05;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 12 de agosto', date '2026-08-12', greatest(date '2026-08-12', current_date),
+          10)
+  returning id into v_meeting_12;
+
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (v_club_a, v_meeting_05, v_joao, date '2026-08-05', 'pending')
+  returning id into v_att_05;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (v_club_a, v_meeting_12, v_joao, date '2026-08-12', 'pending')
+  returning id into v_att_12;
+
+  perform set_config('test.na_meeting_05', v_meeting_05::text, true);
+  perform set_config('test.na_meeting_12', v_meeting_12::text, true);
+  perform set_config('test.na_joao_att_05', v_att_05::text, true);
+  perform set_config('test.na_joao_att_12', v_att_12::text, true);
+  perform set_config('test.na_user_joao', v_user_joao::text, true);
+  perform set_config('test.na_user_a', v_user_a::text, true);
+  perform set_config('test.na_user_b', v_user_b::text, true);
+end
+$$;
+
+-- Row count of every table a decision must not write to: all of public but attendance and audit_log, plus the
+-- history of other entities. Taken as superuser, so that RLS hides no row.
+create function pg_temp.na_snapshot()
+returns jsonb
+language plpgsql
+as $$
+declare
+  v_table    text;
+  v_count    bigint;
+  v_snapshot jsonb := '{}'::jsonb;
+begin
+  for v_table in
+    select table_name from information_schema.tables
+     where table_schema = 'public' and table_type = 'BASE TABLE' and table_name not in ('attendance', 'audit_log')
+     order by table_name
+  loop
+    execute format('select count(*) from public.%I', v_table) into v_count;
+    v_snapshot := v_snapshot || jsonb_build_object(v_table, v_count);
+  end loop;
+  select count(*) into v_count from audit_log where entity <> 'attendance';
+  return v_snapshot || jsonb_build_object('audit_log (other entities)', v_count);
+end
+$$;
+
+create function pg_temp.na_attendance_audit()
+returns bigint
+language sql
+as $$ select count(*) from audit_log where entity = 'attendance' $$;
+
+create function pg_temp.na_expect_unchanged(p_before jsonb)
+returns void
+language plpgsql
+as $$
+declare
+  v_after   jsonb := pg_temp.na_snapshot();
+  v_changed text;
+begin
+  select string_agg(format('%s: %s -> %s', key, value, v_after -> key), ', ') into v_changed
+    from jsonb_each(p_before)
+   where value is distinct from v_after -> key;
+  if v_changed is not null then
+    raise exception 'FALHOU: deciding an attendance wrote outside of it (%)', v_changed;
+  end if;
+end
+$$;
+
+savepoint caso_recusa_sem_aviso;
+-- REQ-032: the board rejects João's attendance of 05/08: 0 notices to João, "recusada" in My attendances
+do $$
+declare
+  v_rows   int;
+  v_before jsonb;
+  v_audit  bigint;
+  v_count  int;
+begin
+  v_before := pg_temp.na_snapshot();
+  v_audit := pg_temp.na_attendance_audit();
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.na_joao_att_05')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'FALHOU: the board changed % attendance(s) instead of 1', v_rows;
+  end if;
+  reset role;
+  perform pg_temp.na_expect_unchanged(v_before);
+  if pg_temp.na_attendance_audit() - v_audit <> 1 then
+    raise exception 'FALHOU: the attendance history grew by % instead of 1', pg_temp.na_attendance_audit() - v_audit;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_joao'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0)
+   where id = current_setting('test.na_joao_att_05')::uuid and day = date '2026-08-05' and status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: João does not see the rejected attendance in his attendances';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_recusa_sem_aviso;
+
+savepoint caso_aprovacao_sem_aviso;
+-- REQ-032: the board approves João's attendance of 12/08: 0 notices to João
+do $$
+declare
+  v_rows   int;
+  v_before jsonb;
+  v_audit  bigint;
+  v_count  int;
+begin
+  v_before := pg_temp.na_snapshot();
+  v_audit := pg_temp.na_attendance_audit();
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'approved'
+   where id = current_setting('test.na_joao_att_12')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'FALHOU: the board changed % attendance(s) instead of 1', v_rows;
+  end if;
+  reset role;
+  perform pg_temp.na_expect_unchanged(v_before);
+  if pg_temp.na_attendance_audit() - v_audit <> 1 then
+    raise exception 'FALHOU: the attendance history grew by % instead of 1', pg_temp.na_attendance_audit() - v_audit;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_joao'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0)
+   where id = current_setting('test.na_joao_att_12')::uuid and day = date '2026-08-12' and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: João does not see the approved attendance in his attendances';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aprovacao_sem_aviso;
+
+savepoint caso_aprovar_todas_sem_aviso;
+-- REQ-032: the board approves all the pending attendances of both meetings at once: 0 notices
+do $$
+declare
+  v_rows   int;
+  v_before jsonb;
+  v_audit  bigint;
+begin
+  v_before := pg_temp.na_snapshot();
+  v_audit := pg_temp.na_attendance_audit();
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_a'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'approved'
+   where activity_id in (current_setting('test.na_meeting_05')::uuid, current_setting('test.na_meeting_12')::uuid)
+     and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 2 then
+    raise exception 'FALHOU: the board changed % attendance(s) instead of 2', v_rows;
+  end if;
+  reset role;
+  perform pg_temp.na_expect_unchanged(v_before);
+  if pg_temp.na_attendance_audit() - v_audit <> 2 then
+    raise exception 'FALHOU: the attendance history grew by % instead of 2', pg_temp.na_attendance_audit() - v_audit;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aprovar_todas_sem_aviso;
+
+savepoint caso_sem_aviso_outro_clube;
+-- REQ-032: the board of Club B tries to reject João's attendance: 0 rows and nothing written
+do $$
+declare
+  v_rows   int;
+  v_before jsonb;
+  v_audit  bigint;
+begin
+  v_before := pg_temp.na_snapshot();
+  v_audit := pg_temp.na_attendance_audit();
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.na_user_b'))::text, true);
+  set local role authenticated;
+  update attendance set status = 'rejected'
+   where id = current_setting('test.na_joao_att_05')::uuid and status = 'pending';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: the board changed % attendance(s) instead of 0', v_rows;
+  end if;
+  reset role;
+  perform pg_temp.na_expect_unchanged(v_before);
+  if pg_temp.na_attendance_audit() - v_audit <> 0 then
+    raise exception 'FALHOU: the attendance history grew by % instead of 0', pg_temp.na_attendance_audit() - v_audit;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_aviso_outro_clube;
+
+savepoint caso_sem_aviso_anonimo;
+-- REQ-032: an anonymous visitor tries to approve: nothing changes
+do $$
+declare
+  v_rows   int;
+  v_before jsonb;
+  v_audit  bigint;
+begin
+  v_before := pg_temp.na_snapshot();
+  v_audit := pg_temp.na_attendance_audit();
+  set local role anon;
+  begin
+    update attendance set status = 'approved'
+     where id = current_setting('test.na_joao_att_05')::uuid and status = 'pending';
+    get diagnostics v_rows = row_count;
+  exception when insufficient_privilege then
+    v_rows := 0;
+  end;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: an anonymous visitor approved % attendance(s)', v_rows;
+  end if;
+  reset role;
+  perform pg_temp.na_expect_unchanged(v_before);
+  if pg_temp.na_attendance_audit() <> v_audit then
+    raise exception 'FALHOU: an anonymous visitor wrote to the attendance history';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_aviso_anonimo;
+
+rollback to savepoint antes_do_sem_aviso_ao_associado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

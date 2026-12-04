@@ -4,11 +4,11 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 36 |
+| feito | 37 |
 | em parte | 18 |
-| planejado | 7 |
+| planejado | 6 |
 | esperando | 2 |
-| sem plano | 14 |
+| sem plano | 26 |
 
 ## activities
 
@@ -68,7 +68,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-029 | Dados de cada Presença | feito | attendance/16 ✅ | — |
 | REQ-030 | Desfazer em Minhas presenças | feito | attendance/17 ✅ | — |
 | REQ-031 | Ranking e extrato só com aprovadas | feito | attendance/18 ✅ | — |
-| REQ-032 | Sem aviso no celular ao Associado | planejado | attendance/23 | — |
+| REQ-032 | Sem aviso no celular ao Associado | feito | attendance/23 ✅ | — |
 | REQ-034 | Lista de Aprovações pendentes | feito | attendance/19 ✅, attendance/20 ✅ | — |
 | REQ-035 | Aprovar várias Presenças | feito | attendance/21 ✅ | — |
 | REQ-036 | Recusar Presença | feito | attendance/22 ✅ | — |
@@ -88,6 +88,23 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-007 | CEP não encontrado | em parte | club_lookup/03 ✅ | `zip_code_api`: as 2 listas de Estado e Cidade do IBGE (REQ-103/REQ-104, rascunho) para escolher "Rondônia" e "Ji-Paraná" depois do aviso (o aviso fica no passo 03) |
 | REQ-008 | Clubes da Cidade | em parte | club_lookup/04 ✅, club_lookup/05 ✅ | `member_access`: botão "Enviar cadastro" e o Pedido de cadastro, para o cenário "envia sem escolher o Clube: 0 pedidos" (o aviso fica no passo 05) |
 | REQ-009 | Cidade sem Clube | feito | club_lookup/06 ✅ | — |
+
+## gamification
+
+| Requisito | Título | Situação | Passos | Esperando |
+|---|---|---|---|---|
+| REQ-076 | Cartão Você no ranking | sem plano | — | — |
+| REQ-077 | Quanto falta para passar quem está acima | sem plano | — | — |
+| REQ-078 | Aviso sobre quem está abaixo | sem plano | — | — |
+| REQ-079 | Primeiro lugar e empate | sem plano | — | — |
+| REQ-080 | Comemoração da Presença aprovada | sem plano | — | — |
+| REQ-081 | Sequência de reuniões | sem plano | — | — |
+| REQ-082 | Tipo de evento que conta na sequência | sem plano | — | — |
+| REQ-083 | Associados esperando a aprovação | sem plano | — | — |
+| REQ-084 | Comemoração da fila zerada | sem plano | — | — |
+| REQ-085 | Resposta da Enquete na conferência | sem plano | — | — |
+| REQ-086 | Associado vê a espera e fala com a Diretoria | sem plano | — | — |
+| REQ-087 | WhatsApp da Diretoria para os Associados do Clube | sem plano | — | — |
 
 ## member_access
 
