@@ -1,9 +1,13 @@
+import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/access_link/data/datasources/access_link_remote_data_source.dart';
+import 'package:lions_club_points/features/access_link/data/repositories/access_link_history_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_preview_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_redemption_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_repository_impl.dart';
 import 'package:lions_club_points/features/access_link/data/repositories/access_link_revocation_repository_impl.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
+import 'package:lions_club_points/features/access_link/domain/repositories/access_link_history_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_preview_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_redemption_repository.dart';
 import 'package:lions_club_points/features/access_link/domain/repositories/access_link_repository.dart';
@@ -11,6 +15,7 @@ import 'package:lions_club_points/features/access_link/domain/repositories/acces
 import 'package:lions_club_points/features/access_link/domain/usecases/issue_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/preview_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/redeem_access_link.dart';
+import 'package:lions_club_points/features/access_link/domain/usecases/remove_member_access.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/revoke_access_link.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -47,3 +52,16 @@ AccessLinkPreviewRepository accessLinkPreviewRepository(Ref ref) =>
 
 @riverpod
 PreviewAccessLink previewAccessLink(Ref ref) => PreviewAccessLink(ref.watch(accessLinkPreviewRepositoryProvider));
+
+@Riverpod(keepAlive: true)
+AccessLinkHistoryRepository accessLinkHistoryRepository(Ref ref) =>
+    AccessLinkHistoryRepositoryImpl(ref.watch(accessLinkRemoteDataSourceProvider));
+
+@riverpod
+Future<List<AccessLinkHistoryEntry>> accessLinkHistory(Ref ref, String memberId) async {
+  // Watched inside the async body: a failure to build the repository becomes the error of this provider.
+  return ref.watch(accessLinkHistoryRepositoryProvider).ofMember(memberId).unwrap();
+}
+
+@riverpod
+RemoveMemberAccess removeMemberAccess(Ref ref) => RemoveMemberAccess(ref.watch(accessLinkHistoryRepositoryProvider));

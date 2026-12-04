@@ -16,6 +16,11 @@ abstract final class AccessLinkKeys {
   static const Key sendButton = Key('access-link-send-button');
   static const Key revokeButton = Key('access-link-revoke-button');
   static const Key memberNotFound = Key('access-link-member-not-found');
+  static const Key historySection = Key('access-link-history-section');
+  static const Key historyFailed = Key('access-link-history-failed');
+  static const Key historyRetry = Key('access-link-history-retry');
+  static Key historyItem(String linkId) => Key('access-link-history-$linkId');
+  static Key removeAccessButton(String linkId) => Key('access-link-remove-access-$linkId');
 }
 
 /// Keys of the page that creates the access through the link (`AccessLinkRedeemPage`).

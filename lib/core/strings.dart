@@ -305,6 +305,23 @@ abstract final class S {
   static const String revokingAccessLink = 'Cancelando...';
   static const String accessLinkRevoked = 'Link cancelado. Ele não vale mais.';
   static const String accessLinkNotActive = 'Este link já foi usado ou venceu. Não dá mais para cancelar.';
+  static const String accessLinkHistoryTitle = 'Links anteriores';
+  static String accessLinkIssuedOn(String when) => 'Gerado em $when';
+  static String accessLinkUsedOn(String when) => 'Usado em $when';
+  static String accessLinkUsedWhatsApp(String phone) => 'WhatsApp: $phone';
+  static const String accessLinkStatusActive = 'Ainda vale';
+  static const String accessLinkStatusUsed = 'Usado';
+  static const String accessLinkStatusExpired = 'Venceu sem uso';
+  static const String accessLinkStatusRevoked = 'Cancelado';
+  static const String accessLinkHistoryFailed = 'Não foi possível carregar os links anteriores.';
+  static const String removeAccess = 'Tirar acesso';
+  static const String removingAccess = 'Tirando...';
+  static const String removeAccessConfirmTitle = 'Tirar este acesso?';
+  static String removeAccessConfirmMessage(String phone) =>
+      'O WhatsApp $phone e a senha deixam de valer, e quem entrou com eles sai do aplicativo. '
+      'Os pontos do associado continuam.';
+  static const String accessRemoved = 'Acesso tirado. Gere um link novo para o associado.';
+  static const String accessAlreadyRemoved = 'Este acesso já foi tirado ou trocado por um link mais novo.';
 
   // ── Tela — Criar senha pelo link ─────────────────────────────────────────
   static const String accessLinkRedeemTitle = 'Criar senha pelo link';

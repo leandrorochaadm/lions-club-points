@@ -391,3 +391,161 @@ final class PreviewAccessLinkProvider
 }
 
 String _$previewAccessLinkHash() => r'3cd449b2ee5f04b92036a2a904285cbbe9415b5d';
+
+@ProviderFor(accessLinkHistoryRepository)
+final accessLinkHistoryRepositoryProvider = AccessLinkHistoryRepositoryProvider._();
+
+final class AccessLinkHistoryRepositoryProvider
+    extends $FunctionalProvider<AccessLinkHistoryRepository, AccessLinkHistoryRepository, AccessLinkHistoryRepository>
+    with $Provider<AccessLinkHistoryRepository> {
+  AccessLinkHistoryRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessLinkHistoryRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessLinkHistoryRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AccessLinkHistoryRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AccessLinkHistoryRepository create(Ref ref) {
+    return accessLinkHistoryRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccessLinkHistoryRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccessLinkHistoryRepository>(value),
+    );
+  }
+}
+
+String _$accessLinkHistoryRepositoryHash() => r'4fdaf89dbdeb13024284952841784f8fd48bbe22';
+
+@ProviderFor(accessLinkHistory)
+final accessLinkHistoryProvider = AccessLinkHistoryFamily._();
+
+final class AccessLinkHistoryProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<AccessLinkHistoryEntry>>,
+          List<AccessLinkHistoryEntry>,
+          FutureOr<List<AccessLinkHistoryEntry>>
+        >
+    with $FutureModifier<List<AccessLinkHistoryEntry>>, $FutureProvider<List<AccessLinkHistoryEntry>> {
+  AccessLinkHistoryProvider._({
+    required AccessLinkHistoryFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'accessLinkHistoryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessLinkHistoryHash();
+
+  @override
+  String toString() {
+    return r'accessLinkHistoryProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<AccessLinkHistoryEntry>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<AccessLinkHistoryEntry>> create(Ref ref) {
+    final argument = this.argument as String;
+    return accessLinkHistory(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AccessLinkHistoryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$accessLinkHistoryHash() => r'b2c03683f3e86bfc4e8c183b243cdae02a47ebd0';
+
+final class AccessLinkHistoryFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<AccessLinkHistoryEntry>>, String> {
+  AccessLinkHistoryFamily._()
+    : super(
+        retry: null,
+        name: r'accessLinkHistoryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  AccessLinkHistoryProvider call(String memberId) => AccessLinkHistoryProvider._(argument: memberId, from: this);
+
+  @override
+  String toString() => r'accessLinkHistoryProvider';
+}
+
+@ProviderFor(removeMemberAccess)
+final removeMemberAccessProvider = RemoveMemberAccessProvider._();
+
+final class RemoveMemberAccessProvider
+    extends $FunctionalProvider<RemoveMemberAccess, RemoveMemberAccess, RemoveMemberAccess>
+    with $Provider<RemoveMemberAccess> {
+  RemoveMemberAccessProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'removeMemberAccessProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$removeMemberAccessHash();
+
+  @$internal
+  @override
+  $ProviderElement<RemoveMemberAccess> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RemoveMemberAccess create(Ref ref) {
+    return removeMemberAccess(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RemoveMemberAccess value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RemoveMemberAccess>(value),
+    );
+  }
+}
+
+String _$removeMemberAccessHash() => r'e2e5dac9dececf9738c80f48b0c89d6b7eaf76c4';

@@ -14,6 +14,7 @@ class AccessLinkCard extends StatelessWidget {
     required this.onSend,
     this.onRevoke,
     this.revoking = false,
+    this.busy = false,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class AccessLinkCard extends StatelessWidget {
   /// `null` when the link can no longer be canceled: no button then.
   final VoidCallback? onRevoke;
   final bool revoking;
+
+  /// Another action of the page is running: canceling waits for it.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -78,7 +82,7 @@ class AccessLinkCard extends StatelessWidget {
             const SizedBox(height: AppTheme.space8),
             TextButton.icon(
               key: AccessLinkKeys.revokeButton,
-              onPressed: revoking ? null : onRevoke,
+              onPressed: revoking || busy ? null : onRevoke,
               style: TextButton.styleFrom(foregroundColor: context.colors.error),
               icon: const Icon(Icons.link_off),
               label: AnimatedSwitcher(

@@ -13,13 +13,17 @@ import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/whatsapp_share.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/issued_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/build_access_link_message.dart';
 import 'package:lions_club_points/features/access_link/presentation/access_link_revoke_error_label.dart';
+import 'package:lions_club_points/features/access_link/presentation/access_removal_error_label.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/access_link/presentation/widgets/access_link_card.dart';
+import 'package:lions_club_points/features/access_link/presentation/widgets/access_link_history_section.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
@@ -39,11 +43,12 @@ class AccessLinkPage extends ConsumerStatefulWidget {
 class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
   bool _issuing = false;
   bool _revoking = false;
+  String? _removingLinkId;
   IssuedAccessLink? _issued;
 
   // REQ-047: the board issues an active access link for the member.
   Future<void> _issue() async {
-    if (_issuing) return;
+    if (_issuing || _removingLinkId != null) return;
     setState(() => _issuing = true);
     try {
       final result = await ref.read(issueAccessLinkProvider)(widget.memberId);
@@ -52,6 +57,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       switch (result) {
         case Success(:final value):
           setState(() => _issued = value);
+          ref.invalidate(accessLinkHistoryProvider(widget.memberId));
         case Failed(:final failure):
           showDone(context, failure.message);
       }
@@ -62,7 +68,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
 
   // REQ-049: the board cancels the active link.
   Future<void> _revoke(AccessLink link) async {
-    if (_revoking || _issuing) return;
+    if (_revoking || _issuing || _removingLinkId != null) return;
     setState(() => _revoking = true);
     try {
       final result = await ref.read(revokeAccessLinkProvider)(link, ref.read(nowProvider));
@@ -71,12 +77,42 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       switch (result) {
         case Success(:final value):
           setState(() => _issued = null);
+          ref.invalidate(accessLinkHistoryProvider(widget.memberId));
           showDone(context, value?.label ?? S.accessLinkRevoked);
         case Failed(:final failure):
           showDone(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _revoking = false);
+    }
+  }
+
+  // REQ-050: the board removes the access created by a used link.
+  Future<void> _removeAccess(AccessLinkHistoryEntry entry) async {
+    if (_removingLinkId != null || _issuing || _revoking) return;
+    final confirmed = await confirmAction(
+      context,
+      title: S.removeAccessConfirmTitle,
+      message: S.removeAccessConfirmMessage(Fmt.phone(entry.link.usedWhatsApp!)),
+      confirmLabel: S.removeAccess,
+      destructive: true,
+    );
+    if (!confirmed || !mounted || _removingLinkId != null || _issuing || _revoking) return;
+
+    setState(() => _removingLinkId = entry.link.id);
+    try {
+      final result = await ref.read(removeMemberAccessProvider)(entry);
+      if (!mounted) return;
+
+      switch (result) {
+        case Success(:final value):
+          showDone(context, value?.label ?? S.accessRemoved);
+          ref.invalidate(accessLinkHistoryProvider(widget.memberId));
+        case Failed(:final failure):
+          showDone(context, failure.message);
+      }
+    } finally {
+      if (mounted) setState(() => _removingLinkId = null);
     }
   }
 
@@ -139,7 +175,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           enabled: true,
           child: ElevatedButton.icon(
             key: AccessLinkKeys.issueButton,
-            onPressed: _issuing || _revoking ? null : _issue,
+            onPressed: _issuing || _revoking || _removingLinkId != null ? null : _issue,
             icon: const Icon(Icons.add_link),
             label: AnimatedSwitcher(
               duration: context.duration((motion) => motion.fast),
@@ -153,6 +189,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
         ),
         const SizedBox(height: AppTheme.space16),
         _buildCard(club, member),
+        _buildHistory(),
       ],
     );
   }
@@ -172,6 +209,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
         // REQ-049
         onRevoke: issued.link.canRevokeAt(ref.watch(nowProvider)) ? () => _revoke(issued.link) : null,
         revoking: _revoking,
+        busy: _removingLinkId != null,
       );
     }
 
@@ -183,4 +221,28 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       child: card,
     );
   }
+
+  // REQ-050: the previous links of the member, without the one shown in the card.
+  Widget _buildHistory() => switch (ref.watch(accessLinkHistoryProvider(widget.memberId))) {
+    AsyncValue(isLoading: false, hasError: true) => Column(
+      key: AccessLinkKeys.historyFailed,
+      children: [
+        const SizedBox(height: AppTheme.space24),
+        // Fixed text: the failure message may already be on the screen.
+        Text(S.accessLinkHistoryFailed, textAlign: TextAlign.center, style: context.text.bodyMedium),
+        TextButton(
+          key: AccessLinkKeys.historyRetry,
+          onPressed: () => ref.invalidate(accessLinkHistoryProvider(widget.memberId)),
+          child: const Text(S.tryAgain),
+        ),
+      ],
+    ),
+    AsyncValue(:final value?) => AccessLinkHistorySection(
+      entries: value.where((entry) => entry.link.id != _issued?.link.id).toList(),
+      now: ref.watch(nowProvider),
+      removingLinkId: _removingLinkId,
+      onRemoveAccess: _removeAccess,
+    ),
+    _ => const SizedBox.shrink(),
+  };
 }
