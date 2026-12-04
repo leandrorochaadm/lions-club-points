@@ -1,0 +1,32 @@
+import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/features/attendance/data/models/pending_attendance_model.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Supabase access of the board to the attendances of the club.
+class AttendanceApprovalRemoteDataSource with RemoteDataSource {
+  AttendanceApprovalRemoteDataSource(this._client);
+
+  static const String table = 'attendance';
+  static const String statusColumn = 'status';
+  static const String memberRelation = 'member';
+  static const String activityRelation = 'activity';
+  static const String pendingColumns =
+      'id, activity_id, member_id, day, status, member:member_id(id, club_id, first_name, last_name, active), '
+      'activity:activity_id(id, club_id, activity_type_id, name, date, end_date, points, canceled_at, '
+      'activity_type:activity_type_id(name))';
+
+  final SupabaseClient _client;
+
+  /// The row level security restricts the rows to the club of the board.
+  // REQ-034
+  Future<List<PendingAttendance>> pending() => run(() async {
+    final rows = await _client.from(table).select(pendingColumns).eq(statusColumn, AttendanceStatus.pending.apiValue);
+    return [
+      for (final row in rows)
+        if (row[memberRelation] != null && row[activityRelation] != null)
+          PendingAttendanceModel.fromJson(row).toEntity(),
+    ];
+  });
+}

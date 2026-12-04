@@ -12,9 +12,11 @@ import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -71,6 +73,12 @@ Future<void> main() async {
         ),
         activityRepositoryProvider.overrideWithValue(
           DemoActivityRepository(store),
+        ),
+        attendanceApprovalRepositoryProvider.overrideWithValue(
+          DemoAttendanceApprovalRepository(store),
+        ),
+        membershipDecisionRepositoryProvider.overrideWithValue(
+          const DemoMembershipDecisionRepository(),
         ),
         activityPollRepositoryProvider.overrideWithValue(
           DemoActivityPollRepository(store),

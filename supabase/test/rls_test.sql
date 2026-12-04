@@ -14023,6 +14023,163 @@ rollback to savepoint caso_extrato_slug_errado;
 
 rollback to savepoint antes_do_extrato_so_aprovadas;
 
+savepoint antes_das_presencas_pendentes;
+
+-- ═════ only the board of the club reads its pending attendances (REQ-034) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a      uuid;
+  v_club_b      uuid;
+  v_joao        uuid;
+  v_maria       uuid;
+  v_board_a     uuid;
+  v_board_b     uuid;
+  v_type_a      uuid;
+  v_meeting     uuid;
+  v_campaign    uuid;
+  v_user_joao   uuid := gen_random_uuid();
+  v_user_a      uuid := gen_random_uuid();
+  v_user_b      uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_joao, 'pa-joao@example.test'),
+    (v_user_a, 'pa-board-a@example.test'),
+    (v_user_b, 'pa-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Pendências A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000301', 'Rua Um, 1',
+          'Pedro Lima', '69955784001', 'Marta Costa', '69955784002', 'test-pending-approvals-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Pendências B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000302', 'Rua Dois, 2',
+          'Paulo Reis', '92955784003', 'Rita Alves', '92955784004', 'test-pending-approvals-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Rocha') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_board_b;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_a, v_joao, v_user_joao, '69955784005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_meeting;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Campanha de 9 de agosto', date '2026-08-09', date '2026-08-09', 10)
+  returning id into v_campaign;
+
+  insert into attendance (club_id, activity_id, member_id, day, status) values
+    (v_club_a, v_meeting, v_joao, date '2026-08-05', 'pending'),
+    (v_club_a, v_campaign, v_joao, date '2026-08-09', 'pending'),
+    (v_club_a, v_meeting, v_maria, date '2026-08-05', 'approved');
+
+  perform set_config('test.pa_club', v_club_a::text, true);
+  perform set_config('test.pa_user_joao', v_user_joao::text, true);
+  perform set_config('test.pa_user_a', v_user_a::text, true);
+  perform set_config('test.pa_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_pendentes_diretoria;
+-- REQ-034: the board of Club A reads its 2 pending attendances with member and activity; the approved one is out
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pa_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count
+    from attendance a
+    join member m on m.id = a.member_id
+    join activity v on v.id = a.activity_id
+   where a.status = 'pending';
+  if v_count <> 2 then
+    raise exception 'FALHOU: the board read % pending attendance(s) instead of 2', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendentes_diretoria;
+
+savepoint caso_pendentes_outro_clube;
+-- REQ-034: the board of Club B reads 0 pending attendances of Club A
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pa_user_b'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count
+    from attendance a
+    join member m on m.id = a.member_id
+    join activity v on v.id = a.activity_id
+   where a.status = 'pending'
+     and a.club_id = current_setting('test.pa_club')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: another board read % attendance(s) of Club A', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendentes_outro_clube;
+
+savepoint caso_pendentes_associado;
+-- REQ-034: João, with member access only, reads 0 rows of the attendance table
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pa_user_joao'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from attendance;
+  if v_count <> 0 then
+    raise exception 'FALHOU: a member read % row(s) of attendance', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendentes_associado;
+
+savepoint caso_pendentes_anonimo;
+-- REQ-034: an anonymous visitor reads no pending attendance
+do $$
+declare
+  v_count int;
+begin
+  set local role anon;
+  begin
+    select count(*) into v_count from attendance where status = 'pending';
+  exception when insufficient_privilege then
+    v_count := 0;
+  end;
+  if v_count <> 0 then
+    raise exception 'FALHOU: an anonymous visitor read % pending attendance(s)', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendentes_anonimo;
+
+rollback to savepoint antes_das_presencas_pendentes;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

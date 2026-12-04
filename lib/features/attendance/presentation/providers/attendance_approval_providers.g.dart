@@ -1,0 +1,102 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'attendance_approval_providers.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(attendanceApprovalRemoteDataSource)
+final attendanceApprovalRemoteDataSourceProvider = AttendanceApprovalRemoteDataSourceProvider._();
+
+final class AttendanceApprovalRemoteDataSourceProvider
+    extends
+        $FunctionalProvider<
+          AttendanceApprovalRemoteDataSource,
+          AttendanceApprovalRemoteDataSource,
+          AttendanceApprovalRemoteDataSource
+        >
+    with $Provider<AttendanceApprovalRemoteDataSource> {
+  AttendanceApprovalRemoteDataSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'attendanceApprovalRemoteDataSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$attendanceApprovalRemoteDataSourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<AttendanceApprovalRemoteDataSource> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AttendanceApprovalRemoteDataSource create(Ref ref) {
+    return attendanceApprovalRemoteDataSource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AttendanceApprovalRemoteDataSource value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AttendanceApprovalRemoteDataSource>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$attendanceApprovalRemoteDataSourceHash() => r'2083429654c3c39f7790ca4e00d07959a7881e4b';
+
+@ProviderFor(attendanceApprovalRepository)
+final attendanceApprovalRepositoryProvider = AttendanceApprovalRepositoryProvider._();
+
+final class AttendanceApprovalRepositoryProvider
+    extends
+        $FunctionalProvider<AttendanceApprovalRepository, AttendanceApprovalRepository, AttendanceApprovalRepository>
+    with $Provider<AttendanceApprovalRepository> {
+  AttendanceApprovalRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'attendanceApprovalRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$attendanceApprovalRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AttendanceApprovalRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AttendanceApprovalRepository create(Ref ref) {
+    return attendanceApprovalRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AttendanceApprovalRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AttendanceApprovalRepository>(value),
+    );
+  }
+}
+
+String _$attendanceApprovalRepositoryHash() => r'c905bb6302254a5ecdec2afe152002f9be48a89d';

@@ -8,6 +8,8 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
@@ -27,6 +29,9 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
+import 'package:lions_club_points/features/membership_request/domain/entities/membership_decision_outcome.dart';
+import 'package:lions_club_points/features/membership_request/domain/entities/membership_request.dart';
+import 'package:lions_club_points/features/membership_request/domain/repositories/membership_decision_repository.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
@@ -595,6 +600,30 @@ class DemoActivityPollRepository implements ActivityPollRepository {
     _store.activityPolls[index] = restarted;
     return _ok(restarted);
   }
+}
+
+class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
+  DemoAttendanceApprovalRepository(this._store);
+
+  final DemoStore _store;
+
+  // REQ-034
+  @override
+  Future<Result<List<PendingAttendance>>> pending() => _ok([..._store.pendingAttendances]);
+}
+
+/// The demo has no membership request to decide.
+class DemoMembershipDecisionRepository implements MembershipDecisionRepository {
+  const DemoMembershipDecisionRepository();
+
+  @override
+  Future<Result<List<MembershipRequest>>> pending() => _ok(<MembershipRequest>[]);
+
+  @override
+  Future<Result<MembershipDecisionOutcome>> approve(String requestId) => _ok(MembershipDecisionOutcome.decided);
+
+  @override
+  Future<Result<MembershipDecisionOutcome>> reject(String requestId) => _ok(MembershipDecisionOutcome.decided);
 }
 
 class DemoRankingRepository implements RankingRepository {

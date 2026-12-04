@@ -2,6 +2,9 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -75,6 +78,9 @@ class DemoStore {
   final List<Activity> activities = [];
   final List<ActivityPoll> activityPolls = [];
   final List<ClubAccess> accesses = [];
+
+  /// Attendances waiting for the decision of the board.
+  final List<PendingAttendance> pendingAttendances = [];
 
   /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz
   /// o cartão da tela de acessos ter os três estados na vitrine.
@@ -391,6 +397,7 @@ class DemoStore {
     // No máximo 12: `monthsFrom + i` passa de 12 e o `DateTime` rola para o ano
     // civil seguinte — que é o certo para julho–junho, mas só até junho.
     _seedYear(previous, monthsFrom: 7, count: 12);
+    _seedPendingAttendances(current);
 
     // Ano anterior encerrado: o ranking dele é resultado oficial e a escrita
     // está travada.
@@ -473,6 +480,26 @@ class DemoStore {
       );
       activities.add(activity);
       attendance[activity.id] = {member.id};
+    }
+  }
+
+  /// Three attendances of two members in two activities of [year].
+  void _seedPendingAttendances(LionsYear year) {
+    final open = activities.where((activity) => activity.lionsYear == year && !activity.isCanceled).toList();
+    for (final (activity, member) in [(open[0], members[4]), (open[0], members[5]), (open[1], members[4])]) {
+      pendingAttendances.add(
+        PendingAttendance(
+          attendance: Attendance(
+            id: nextId('presenca'),
+            activityId: activity.id,
+            memberId: member.id,
+            day: activity.startDate,
+            status: AttendanceStatus.pending,
+          ),
+          member: member,
+          activity: activity,
+        ),
+      );
     }
   }
 
