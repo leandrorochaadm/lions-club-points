@@ -12,7 +12,11 @@
    código é esperado. Ao terminar, rode dart format, flutter analyze e flutter test
    só nos arquivos alterados, com fvm na frente quando houver .fvmrc.
 6. Na sessão de código, nunca altere um teste. Se achar que o teste está
-   errado, pare e pergunte com AskUserQuestion.
+   errado, pare e pergunte com AskUserQuestion. Exceção: quando o run_plans
+   roda com --allow-spec-test-edits (o prompt da sessão avisa), as duas sessões
+   podem alterar ou remover teste existente que a spec contradiz, ou que tem
+   erro próprio. Nunca mudar o valor esperado só para o código passar, nem
+   afrouxar teste que a spec não contradiz.
 7. Regras de negócio ficam só na camada de domínio, sem dependência
    de banco, API ou interface.
 8. Autorização não é regra de negócio e fica no servidor, mesmo sem requisito:
