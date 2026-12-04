@@ -200,7 +200,7 @@ Cenários:
 ## REQ-034 Lista de Aprovações pendentes [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R34 (H4, H1).
-Implementado: não
+Implementado: sim (passo attendance/20, impressão e32325b8b6a4)
 
 O sistema deve mostrar à Diretoria, numa lista única, as Presenças pendentes do Clube agrupadas por Evento, do
 Evento mais antigo para o mais recente, com o número de cada grupo, e depois os Pedidos de cadastro, do mais antigo

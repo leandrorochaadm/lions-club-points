@@ -12,10 +12,13 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_decision_error_label.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
+import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/membership_request_card.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
-/// The board's pending approvals: for now, the membership requests of its club.
+/// The board's pending approvals: the pending attendances by activity and the membership requests of its club.
 class PendingApprovalsPage extends ConsumerStatefulWidget {
   const PendingApprovalsPage({super.key});
 
@@ -39,11 +42,11 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
 
       switch (result) {
         case Success(value: null):
-          ref.invalidate(pendingMembershipRequestsProvider);
+          ref.invalidate(pendingApprovalsProvider);
           if (approve) ref.invalidate(clubMembersProvider);
         case Success(value: final error?):
           showDone(context, error.label);
-          ref.invalidate(pendingMembershipRequestsProvider);
+          ref.invalidate(pendingApprovalsProvider);
         case Failed(:final failure):
           showDone(context, failure.message);
       }
@@ -56,28 +59,39 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: S.pendingApprovalsTitle,
-      body: AsyncView<List<MembershipRequest>>(
-        value: ref.watch(pendingMembershipRequestsProvider),
-        onRetry: () => ref.invalidate(pendingMembershipRequestsProvider),
-        data: _buildRequests,
+      body: AsyncView<PendingApprovals>(
+        value: ref.watch(pendingApprovalsProvider),
+        onRetry: () => ref.invalidate(pendingApprovalsProvider),
+        data: _buildApprovals,
       ),
     );
   }
 
-  // REQ-037: the requests keep the order received, oldest first.
-  Widget _buildRequests(List<MembershipRequest> requests) {
-    if (requests.isEmpty) return const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals);
+  // REQ-034: the attendance groups come before the membership requests, both in the order received.
+  Widget _buildApprovals(PendingApprovals approvals) {
+    if (approvals.isEmpty) return const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals);
 
+    final groups = approvals.attendanceGroups;
+    final requests = approvals.membershipRequests;
     return ListView(
       key: PendingApprovalsKeys.list,
       padding: const EdgeInsets.only(bottom: AppTheme.space16),
       children: [
-        SectionHeader(S.membershipRequestsSection.toUpperCase()),
+        if (groups.isNotEmpty) SectionHeader(S.attendancesSection.toUpperCase()),
+        for (final (index, group) in groups.indexed)
+          StaggeredEntrance(
+            key: ValueKey(group.activity.id),
+            index: index,
+            enabled: true,
+            child: PendingAttendanceGroupCard(group: group),
+          ),
+        if (requests.isNotEmpty) SectionHeader(S.membershipRequestsSection.toUpperCase()),
         for (final (index, request) in requests.indexed)
           StaggeredEntrance(
             // Keeps each card's state with its request when one leaves the list.
             key: ValueKey(request.id),
-            index: index,
+            // The entrance continues from the last attendance group.
+            index: groups.length + index,
             enabled: true,
             child: MembershipRequestCard(
               request: request,

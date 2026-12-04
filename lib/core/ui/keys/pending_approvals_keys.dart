@@ -6,6 +6,12 @@ import 'package:flutter/widgets.dart';
 abstract final class PendingApprovalsKeys {
   static const Key list = Key('pending-approvals-list');
 
+  static Key attendanceGroup(String activityId) => Key('pending-approvals-attendance-group-$activityId');
+
+  static Key attendanceGroupTitle(String activityId) => Key('pending-approvals-attendance-group-title-$activityId');
+
+  static Key attendance(String attendanceId) => Key('pending-approvals-attendance-$attendanceId');
+
   static Key request(String id) => Key('pending-approvals-request-$id');
 
   static Key approve(String id) => Key('pending-approvals-approve-$id');

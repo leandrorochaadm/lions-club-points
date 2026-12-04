@@ -333,6 +333,8 @@ abstract final class S {
 
   // ── Tela — Aprovações pendentes ──────────────────────────────────────────
   static const String pendingApprovalsTitle = 'Aprovações pendentes';
+  static const String attendancesSection = 'Presenças'; // REQ-034
+  static String pendingAttendanceGroup(String name, int count) => '$name ($count)'; // REQ-034
   static const String membershipRequestsSection = 'Cadastros';
   static const String noPendingApprovals = 'Nenhuma aprovação pendente.';
   static const String approve = 'Aprovar';
