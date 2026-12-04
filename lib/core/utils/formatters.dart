@@ -14,10 +14,12 @@ abstract final class Fmt {
   /// `05/08` — data curta, usada nas listas onde o ano já está no contexto.
   static String dayMonth(DateTime value) => DateFormat('dd/MM', locale).format(value);
 
+  /// `18h00` — time of day.
+  static String time(DateTime value) =>
+      '${DateFormat('HH', locale).format(value)}h${DateFormat('mm', locale).format(value)}';
+
   /// `28/07 às 21h14` — carimbo de atualização do ranking.
-  static String dateTime(DateTime value) =>
-      '${dayMonth(value)} às ${DateFormat('HH', locale).format(value)}h'
-      '${DateFormat('mm', locale).format(value)}';
+  static String dateTime(DateTime value) => '${dayMonth(value)} às ${time(value)}';
 
   /// `1º`, `2º`, `48º` — posição no ranking.
   static String ordinal(int position) => '$positionº';

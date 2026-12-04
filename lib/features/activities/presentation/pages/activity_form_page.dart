@@ -21,6 +21,10 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll_error.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/activity_poll_error_label.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
@@ -76,6 +80,7 @@ class ActivityFormPage extends ConsumerWidget {
                     types: types,
                     members: members,
                     causes: causes,
+                    timeZone: club.timeZone,
                   );
                 }
 
@@ -93,6 +98,7 @@ class ActivityFormPage extends ConsumerWidget {
                       types: types,
                       members: members,
                       causes: causes,
+                      timeZone: club.timeZone,
                       initial: activity,
                       initialParticipants: present,
                     ),
@@ -113,6 +119,7 @@ class _ActivityForm extends ConsumerStatefulWidget {
     required this.types,
     required this.members,
     required this.causes,
+    required this.timeZone,
     this.initial,
     this.initialParticipants = const {},
   });
@@ -121,6 +128,7 @@ class _ActivityForm extends ConsumerStatefulWidget {
   final List<ActivityType> types;
   final List<Member> members;
   final List<GlobalCause> causes;
+  final ClubTimeZone timeZone;
   final Activity? initial;
   final Set<String> initialParticipants;
 
@@ -129,6 +137,12 @@ class _ActivityForm extends ConsumerStatefulWidget {
 }
 
 class _ActivityFormState extends ConsumerState<_ActivityForm> {
+  static const String _pollDeadlineField = 'pollDeadline';
+
+  // REQ-058: the deadline has no date limit, but the picker demands a range
+  static final DateTime _pollDeadlineFirstDate = DateTime(2000);
+  static final DateTime _pollDeadlineLastDate = DateTime(2100);
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _note;
@@ -139,6 +153,15 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   String? _endDateError;
   late String? _causeId;
   late Set<String> _participants;
+
+  // REQ-058: without the choice, the activity has no poll
+  bool _hasPoll = false;
+  DateTime? _pollDeadlineDate;
+  TimeOfDay? _pollDeadlineTime;
+  String? _pollDeadlineError;
+
+  /// Activity already stored whose poll failed: sending again updates it.
+  String? _savedActivityId;
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
@@ -225,10 +248,65 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     return picked == null ? null : DateUtils.dateOnly(picked);
   }
 
+  /// Deadline as shown by the club clock. Null while the date or the time is missing.
+  // REQ-058
+  DateTime? get _pollDeadline {
+    final date = _pollDeadlineDate;
+    final time = _pollDeadlineTime;
+    if (date == null || time == null) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+
+  // REQ-058
+  Future<void> _pickPollDeadlineDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _pollDeadlineDate ?? _startDate,
+      firstDate: _pollDeadlineFirstDate,
+      lastDate: _pollDeadlineLastDate,
+      locale: const Locale('pt', 'BR'),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _pollDeadlineDate = DateUtils.dateOnly(picked);
+      _pollDeadlineError = null;
+    });
+  }
+
+  // REQ-058
+  Future<void> _pickPollDeadlineTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _pollDeadlineTime ?? TimeOfDay.fromDateTime(widget.timeZone.localDateTimeOf(ref.read(nowProvider))),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _pollDeadlineTime = picked;
+      _pollDeadlineError = null;
+    });
+  }
+
+  /// The chosen deadline is kept, so that turning the poll on again shows it.
+  void _setHasPoll(bool value) => setState(() {
+    _hasPoll = value;
+    _pollDeadlineError = null;
+  });
+
   bool _showFieldError(FieldFailure failure) {
-    // REQ-051: an end before the start is shown on the end date field.
-    if (failure.field != ActivityDraft.endDateField) return false;
-    setState(() => _endDateError = failure.message);
+    switch (failure.field) {
+      // REQ-051: an end before the start is shown on the end date field.
+      case ActivityDraft.endDateField:
+        setState(() => _endDateError = failure.message);
+      // REQ-058
+      case _pollDeadlineField:
+        setState(() => _pollDeadlineError = failure.message);
+      default:
+        return false;
+    }
     return true;
   }
 
@@ -260,44 +338,62 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
 
   Future<bool> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return false;
+    // REQ-058: a blank deadline is refused before any question or write.
+    if (_hasPoll && _pollDeadline == null) {
+      setState(() => _pollDeadlineError = ActivityPollError.deadlineMissing.label);
+      return false;
+    }
     // Before touching `_submitting`: going back to data after a refusal would read as a successful save.
-    if (!await _confirmDuplicate() || !mounted) return false;
+    // An activity already stored by this form is not a duplicate of itself.
+    if (_savedActivityId == null && !await _confirmDuplicate()) return false;
+    if (!mounted) return false;
 
     setState(() {
       _endDateError = null;
+      _pollDeadlineError = null;
       _submitting = const AsyncLoading();
     });
 
-    final save = ref.read(saveActivityProvider);
+    final draft = ActivityDraft(
+      id: widget.initial?.id ?? _savedActivityId,
+      clubId: widget.clubId,
+      activityTypeId: _typeId!,
+      name: _name.text,
+      // REQ-051
+      startDate: _startDate,
+      endDate: _endDate,
+      points: _points!,
+      participantIds: _participants,
+      note: _note.text,
+      globalCauseId: _causeId,
+      // REQ-075
+      original: widget.initial,
+    );
+    String? activityWithoutPoll;
 
     final state = await AsyncValue.guard(() async {
-      await save(
-        ActivityDraft(
-          id: widget.initial?.id,
-          clubId: widget.clubId,
-          activityTypeId: _typeId!,
-          name: _name.text,
-          // REQ-051
-          startDate: _startDate,
-          endDate: _endDate,
-          points: _points!,
-          participantIds: _participants,
-          note: _note.text,
-          globalCauseId: _causeId,
-          // REQ-075
-          original: widget.initial,
-        ),
-      ).unwrap();
+      if (!_hasPoll) {
+        await ref.read(saveActivityProvider)(draft).unwrap();
+        _invalidateSaved();
+        return;
+      }
 
-      ref
-        ..invalidate(clubActivitiesProvider)
-        ..invalidate(clubRankingProvider);
-      // O provider da participação editada também: sem isto, voltar para a lista
-      // e reabrir a edição semearia o formulário com o valor antigo.
-      if (widget.initial case final initial?) {
-        ref
-          ..invalidate(activityByIdProvider(initial.id))
-          ..invalidate(activityAttendanceProvider(initial.id));
+      // REQ-058
+      final outcome = await ref
+          .read(saveActivityWithPollProvider)(
+            draft,
+            hasPoll: true,
+            timeZone: widget.timeZone,
+            deadline: _pollDeadline,
+          )
+          .unwrap();
+      if (outcome.error case final error?) {
+        throw ValidationFailure(error.label, field: _pollDeadlineField);
+      }
+      _invalidateSaved();
+      if (outcome.pollFailure case final failure?) {
+        activityWithoutPoll = outcome.activityId;
+        throw failure;
       }
     });
 
@@ -305,8 +401,26 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
     // Perder um evento é o preço certo — telemetria nunca derruba a tela.
     if (mounted) _report(state);
-    if (mounted) setState(() => _submitting = state);
+    if (mounted) {
+      setState(() {
+        _savedActivityId = activityWithoutPoll ?? _savedActivityId;
+        _submitting = state;
+      });
+    }
     return true;
+  }
+
+  void _invalidateSaved() {
+    ref
+      ..invalidate(clubActivitiesProvider)
+      ..invalidate(clubRankingProvider);
+    // O provider da participação editada também: sem isto, voltar para a lista
+    // e reabrir a edição semearia o formulário com o valor antigo.
+    if (widget.initial case final initial?) {
+      ref
+        ..invalidate(activityByIdProvider(initial.id))
+        ..invalidate(activityAttendanceProvider(initial.id));
+    }
   }
 
   /// Fecha o funil: o que se consumou, ou a etapa em que se perdeu.
@@ -488,6 +602,17 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         onTap: _pickEndDate,
         enabled: !_datesLocked,
       ),
+      // REQ-058: the poll is chosen only when the activity is registered
+      if (!_isEditing)
+        _PollSection(
+          hasPoll: _hasPoll,
+          deadlineDate: _pollDeadlineDate,
+          deadlineTime: _pollDeadlineTime,
+          errorText: _pollDeadlineError,
+          onChanged: _setHasPoll,
+          onPickDate: _pickPollDeadlineDate,
+          onPickTime: _pickPollDeadlineTime,
+        ),
       // REQ-075
       if (_datesLocked) const _DatesLockedNotice(),
     ];
@@ -568,6 +693,7 @@ class _DateField extends StatelessWidget {
     required this.onTap,
     this.errorText,
     this.enabled = true,
+    this.icon = Icons.calendar_today_outlined,
   });
 
   static const double _iconSize = 20;
@@ -580,9 +706,12 @@ class _DateField extends StatelessWidget {
   final VoidCallback onTap;
   final bool enabled;
 
+  /// Icon of the enabled field.
+  final IconData icon;
+
   @override
   Widget build(BuildContext context) {
-    final icon = enabled ? Icons.calendar_today_outlined : Icons.lock_outline;
+    final shownIcon = enabled ? icon : Icons.lock_outline;
 
     return InputDecorator(
       decoration: InputDecoration(
@@ -611,12 +740,92 @@ class _DateField extends StatelessWidget {
               AnimatedSwitcher(
                 duration: context.duration((motion) => motion.medium),
                 switchInCurve: context.motion.enter,
-                child: Icon(icon, key: ValueKey(icon), size: _iconSize),
+                child: Icon(shownIcon, key: ValueKey(shownIcon), size: _iconSize),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Poll choice of a new activity; the deadline fields only exist while the poll is on.
+// REQ-058
+class _PollSection extends StatelessWidget {
+  const _PollSection({
+    required this.hasPoll,
+    required this.deadlineDate,
+    required this.deadlineTime,
+    required this.errorText,
+    required this.onChanged,
+    required this.onPickDate,
+    required this.onPickTime,
+  });
+
+  final bool hasPoll;
+  final DateTime? deadlineDate;
+  final TimeOfDay? deadlineTime;
+  final String? errorText;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onPickDate;
+  final VoidCallback onPickTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = deadlineDate;
+    final time = deadlineTime;
+    final deadlineFields = !hasPoll
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            // Room for the floating label, which `AnimatedSize` would clip.
+            padding: const EdgeInsets.only(top: AppTheme.space8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppTheme.space16,
+              children: [
+                _DateField(
+                  tapKey: ActivityFormKeys.pollDeadlineDateField,
+                  label: S.pollDeadlineDate,
+                  value: date == null ? S.pollDeadlineChoose : Fmt.date(date),
+                  errorText: date == null ? errorText : null,
+                  onTap: onPickDate,
+                ),
+                _DateField(
+                  tapKey: ActivityFormKeys.pollDeadlineTimeField,
+                  label: S.pollDeadlineTime,
+                  icon: Icons.schedule,
+                  // Only the clock numbers matter: the date part is a placeholder.
+                  value: time == null ? S.pollDeadlineChoose : Fmt.time(DateTime(0, 1, 1, time.hour, time.minute)),
+                  errorText: date == null ? null : errorText,
+                  onTap: onPickTime,
+                ),
+              ],
+            ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          key: ActivityFormKeys.pollSwitch,
+          title: const Text(S.activityHasPoll),
+          subtitle: const Text(S.activityHasPollHint),
+          contentPadding: EdgeInsets.zero,
+          value: hasPoll,
+          onChanged: onChanged,
+        ),
+        // `AnimatedSize` does not accept a zero duration, so reduced motion skips it.
+        if (context.reduceMotion)
+          deadlineFields
+        else
+          AnimatedSize(
+            duration: context.duration((motion) => motion.medium),
+            curve: context.motion.enter,
+            alignment: Alignment.topCenter,
+            child: deadlineFields,
+          ),
+      ],
     );
   }
 }

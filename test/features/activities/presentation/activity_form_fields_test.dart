@@ -251,12 +251,12 @@ void main() {
     expect(find.descendant(of: points, matching: find.text(S.activityPointsFromType)), findsOneWidget);
   });
 
-  // REQ-055: the seven fields enter in a cascade and all of them end fully shown
+  // REQ-058: the new activity form adds the poll choice to the cascade, and every block ends fully shown
   testWidgets('should finish the staggered entrance with every field shown', (tester) async {
     await _openForm(tester, _container(_FieldsActivityRepository()), size: _tallScreen);
 
-    expect(find.byType(StaggeredEntrance), findsNWidgets(_fieldKeys.length));
-    for (final key in _fieldKeys) {
+    expect(find.byType(StaggeredEntrance), findsNWidgets(_fieldKeys.length + 1));
+    for (final key in [..._fieldKeys, ActivityFormKeys.pollSwitch]) {
       expect(find.ancestor(of: find.byKey(key), matching: find.byType(StaggeredEntrance)), findsOneWidget);
       final fades = tester.widgetList<FadeTransition>(
         find.ancestor(of: find.byKey(key), matching: find.byType(FadeTransition)),

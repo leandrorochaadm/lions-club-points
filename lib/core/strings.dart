@@ -520,6 +520,11 @@ abstract final class S {
   static const String duplicateActivityTitle = 'Evento repetido';
   static const String duplicateActivityWarning = 'Já existe um evento desse tipo neste dia'; // REQ-056
   static const String saveAnyway = 'Salvar mesmo assim';
+  static const String activityHasPoll = 'Este evento tem enquete'; // REQ-058
+  static const String activityHasPollHint = 'Os associados respondem se vão participar.';
+  static const String pollDeadlineDate = 'Data do prazo da enquete';
+  static const String pollDeadlineTime = 'Hora do prazo da enquete';
+  static const String pollDeadlineChoose = 'Toque para escolher';
 
   /// Aviso abaixo do campo de observação.
   ///

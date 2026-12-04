@@ -96,6 +96,15 @@ abstract final class ActivityFormKeys {
   /// Campo/gatilho de escolha da Data de fim.
   static const Key endDateField = Key('activity-form-end-date-field');
 
+  /// Switch that gives a new activity a poll.
+  static const Key pollSwitch = Key('activity-form-poll-switch');
+
+  /// Date of the poll deadline; only exists while the switch is on.
+  static const Key pollDeadlineDateField = Key('activity-form-poll-deadline-date-field');
+
+  /// Time of the poll deadline; only exists while the switch is on.
+  static const Key pollDeadlineTimeField = Key('activity-form-poll-deadline-time-field');
+
   /// Notice explaining why the dates are locked.
   static const Key datesLockedNotice = Key('activity-form-dates-locked-notice');
 

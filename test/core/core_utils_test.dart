@@ -70,6 +70,12 @@ void main() {
       expect(Fmt.dateTime(DateTime(2026, 7, 28, 21, 14)), '28/07 às 21h14');
     });
 
+    // REQ-058: the poll deadline time is shown as 18h00
+    test('should format the time as 18h00', () {
+      expect(Fmt.time(DateTime(2026, 12, 19, 18)), '18h00');
+      expect(Fmt.time(DateTime(2026, 12, 21, 9, 5)), '09h05');
+    });
+
     test('posição no ranking', () {
       expect(Fmt.ordinal(1), '1º');
       expect(Fmt.ordinal(48), '48º');
