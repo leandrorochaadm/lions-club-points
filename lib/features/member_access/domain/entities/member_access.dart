@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
 part 'member_access.freezed.dart';
 
@@ -14,5 +15,7 @@ abstract class MemberAccess with _$MemberAccess {
     String? clubName,
     String? clubSlug,
     String? memberName,
+    // REQ-019: the club clock that tells which day it is
+    @Default(ClubTimeZone.saoPaulo) ClubTimeZone timeZone,
   }) = _MemberAccess;
 }

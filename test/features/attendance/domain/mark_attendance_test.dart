@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/domain/usecases/mark_attendance.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
 import '../../../helpers/member_attendance_fakes.dart';
 
@@ -33,7 +34,7 @@ void main() {
 
     // REQ-022: João marks the meeting of 08/05 worth 10 points: 1 pending attendance, 0 points in the ranking
     test('should mark the day of the activity and return no error when the repository saves it', () async {
-      final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5));
+      final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: DateTime(2026, 8, 5));
 
       expect(repository.calls, 1);
       expect(repository.marked, [(activityId: 'act-1', day: DateTime(2026, 8, 5))]);
@@ -43,7 +44,7 @@ void main() {
 
     // REQ-022: the attendance refers to a day of the activity, whatever the time it was marked
     test('should send the day without time', () async {
-      await markAttendance(activity: meeting, day: DateTime(2026, 8, 5, 23, 59));
+      await markAttendance(activity: meeting, day: DateTime(2026, 8, 5, 23, 59), today: DateTime(2026, 8, 5));
 
       expect(repository.marked.single.day, DateTime(2026, 8, 5));
     });
@@ -58,8 +59,54 @@ void main() {
       for (final answer in answers) {
         repository.result = answer;
 
-        expect(await markAttendance(activity: meeting, day: DateTime(2026, 8, 5)), answer);
+        expect(await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: DateTime(2026, 8, 5)), answer);
       }
+    });
+
+    // REQ-019: "Campanha do agasalho" of 20/12 registered on 02/12: João tries to mark on 02/12 and is refused
+    test('should refuse without calling the repository when the activity day has not come', () async {
+      final campaign = MemberActivity(
+        activity: Activity(
+          id: 'act-2',
+          clubId: '',
+          activityTypeId: '',
+          typeName: 'Campanha',
+          name: 'Campanha do agasalho',
+          startDate: DateTime(2026, 12, 20),
+          endDate: DateTime(2026, 12, 20),
+          points: 10,
+        ),
+      );
+
+      final result = await markAttendance(
+        activity: campaign,
+        day: DateTime(2026, 12, 20),
+        today: DateTime(2026, 12, 2),
+      );
+
+      expect(result.valueOrNull, AttendanceMarkError.notOpenYet);
+      expect(repository.calls, 0);
+    });
+
+    // REQ-019: meeting of 05/08: at 23h59 of 04/08 on the club clock (Rondônia) the mark is refused
+    test('should refuse at 23h59 of the day before on the club clock', () async {
+      final today = ClubTimeZone.portoVelho.localDateOf(DateTime.utc(2026, 8, 5, 3, 59));
+
+      final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: today);
+
+      expect(result.valueOrNull, AttendanceMarkError.notOpenYet);
+      expect(repository.calls, 0);
+    });
+
+    // REQ-019: meeting of 05/08: at 0h00 of 05/08 on the club clock (Rondônia) João marks 1 pending attendance
+    test('should mark at 0h00 of the activity day on the club clock', () async {
+      final today = ClubTimeZone.portoVelho.localDateOf(DateTime.utc(2026, 8, 5, 4));
+
+      final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: today);
+
+      expect(result.valueOrNull, isNull);
+      expect(repository.calls, 1);
+      expect(repository.marked, [(activityId: 'act-1', day: DateTime(2026, 8, 5))]);
     });
   });
 }

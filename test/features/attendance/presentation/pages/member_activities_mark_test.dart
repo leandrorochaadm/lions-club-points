@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
@@ -14,7 +15,11 @@ import 'package:lions_club_points/features/attendance/domain/entities/member_act
 import 'package:lions_club_points/features/attendance/presentation/pages/member_activities_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
+import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
+import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
 import '../../../../helpers/pump_app.dart';
@@ -23,8 +28,21 @@ const _markLabel = 'Marcar presença';
 const _markingLabel = 'Marcando...';
 const _pendingLabel = 'pendente';
 const _notFoundMessage = 'Este evento não está mais disponível. A lista foi atualizada.';
+const _notOpenYetMessage = 'A presença só abre no dia do evento.';
 
 final _meetingDay = DateTime(2026, 8, 5);
+
+/// After every activity day used here.
+final _afterActivities = DateTime.utc(2026, 12, 21, 15);
+
+final _portoVelhoAccess = MemberAccess(
+  id: 'a1',
+  clubId: 'club-modelo',
+  memberId: 'mem-1',
+  whatsApp: '69999990001',
+  createdAt: DateTime.utc(2026, 7),
+  timeZone: ClubTimeZone.portoVelho,
+);
 
 MemberActivity _item(
   String id,
@@ -54,8 +72,10 @@ MemberActivity _meeting({AttendanceStatus? status}) =>
 Future<void> _pumpPage(
   WidgetTester tester,
   FakeMemberActivityRepository activities,
-  FakeMemberAttendanceRepository attendances,
-) async {
+  FakeMemberAttendanceRepository attendances, {
+  DateTime? now,
+  Result<MemberAccess?> access = const Result.success(null),
+}) async {
   await pumpApp(
     tester,
     const MemberActivitiesPage(),
@@ -64,6 +84,8 @@ Future<void> _pumpPage(
       overrides: [
         memberActivityRepositoryProvider.overrideWithValue(activities),
         memberAttendanceRepositoryProvider.overrideWithValue(attendances),
+        nowProvider.overrideWithValue(now ?? _afterActivities),
+        memberAccessRepositoryProvider.overrideWithValue(FakeMemberAccessRepository()..mineResult = access),
       ],
     ),
   );
@@ -257,4 +279,73 @@ void main() {
       expect(activities.calls, 1);
     });
   }
+
+  // REQ-019: meeting of 05/08: at 23h59 of 04/08 on the club clock (Rondônia) there is nothing to mark
+  testWidgets('should not offer the mark button before the activity day on the club clock', (tester) async {
+    final attendances = FakeMemberAttendanceRepository();
+    await _pumpPage(
+      tester,
+      FakeMemberActivityRepository()..activities = [_meeting()],
+      attendances,
+      now: DateTime.utc(2026, 8, 5, 3, 59),
+      access: Result.success(_portoVelhoAccess),
+    );
+
+    expect(find.byKey(MemberActivitiesKeys.tile('a1')), findsOneWidget);
+    expect(_markButton('a1', _meetingDay), findsNothing);
+    expect(find.text(_markLabel), findsNothing);
+    expect(attendances.calls, 0);
+  });
+
+  // REQ-019: meeting of 05/08: at 0h00 of 05/08 on the club clock (Rondônia) João marks 1 pending attendance
+  testWidgets('should mark at 0h00 of the activity day on the club clock', (tester) async {
+    final activities = FakeMemberActivityRepository()..activities = [_meeting()];
+    final attendances = FakeMemberAttendanceRepository();
+    await _pumpPage(
+      tester,
+      activities,
+      attendances,
+      now: DateTime.utc(2026, 8, 5, 4),
+      access: Result.success(_portoVelhoAccess),
+    );
+
+    activities.activities = [_meeting(status: AttendanceStatus.pending)];
+    await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+
+    expect(attendances.marked, [(activityId: 'a1', day: _meetingDay)]);
+    expect(find.descendant(of: _status('a1', _meetingDay), matching: find.text(_pendingLabel)), findsOneWidget);
+  });
+
+  // REQ-019: the server refuses the mark because the day has not come: message and reloaded list
+  testWidgets('should show the refusal message when the day has not come', (tester) async {
+    final activities = FakeMemberActivityRepository()..activities = [_meeting()];
+    final attendances = FakeMemberAttendanceRepository()
+      ..result = const Result<AttendanceMarkError?>.success(AttendanceMarkError.notOpenYet);
+    await _pumpPage(tester, activities, attendances);
+
+    await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+
+    expect(attendances.calls, 1);
+    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_notOpenYetMessage)), findsOneWidget);
+    expect(activities.calls, 2);
+    expect(find.text(_pendingLabel), findsNothing);
+  });
+
+  // REQ-019: while the club day is unknown no attendance is offered
+  testWidgets('should not offer the mark button while the club day is unknown', (tester) async {
+    final attendances = FakeMemberAttendanceRepository();
+    await _pumpPage(
+      tester,
+      FakeMemberActivityRepository()..activities = [_meeting()],
+      attendances,
+      access: const Result.failure(NetworkFailure()),
+    );
+
+    expect(find.byKey(MemberActivitiesKeys.tile('a1')), findsOneWidget);
+    expect(_markButton('a1', _meetingDay), findsNothing);
+    expect(find.text(_markLabel), findsNothing);
+    expect(attendances.calls, 0);
+  });
 }

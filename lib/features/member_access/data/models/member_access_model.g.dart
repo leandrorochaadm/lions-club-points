@@ -15,4 +15,5 @@ MemberAccessModel _$MemberAccessModelFromJson(Map<String, dynamic> json) => Memb
   clubName: json['club_name'] as String?,
   clubSlug: json['club_slug'] as String?,
   memberName: json['member_name'] as String?,
+  clubTimeZone: json['club_time_zone'] as String?,
 );

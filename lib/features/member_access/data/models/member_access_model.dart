@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 
 part 'member_access_model.g.dart';
@@ -16,6 +17,7 @@ class MemberAccessModel extends Equatable {
     this.clubName,
     this.clubSlug,
     this.memberName,
+    this.clubTimeZone,
   });
 
   factory MemberAccessModel.fromJson(Map<String, dynamic> json) => _$MemberAccessModelFromJson(json);
@@ -43,8 +45,11 @@ class MemberAccessModel extends Equatable {
   @JsonKey(name: 'member_name')
   final String? memberName;
 
+  @JsonKey(name: 'club_time_zone')
+  final String? clubTimeZone;
+
   @override
-  List<Object?> get props => [id, clubId, memberId, whatsApp, createdAt, clubName, clubSlug, memberName];
+  List<Object?> get props => [id, clubId, memberId, whatsApp, createdAt, clubName, clubSlug, memberName, clubTimeZone];
 
   MemberAccess toEntity() => MemberAccess(
     id: id,
@@ -55,5 +60,10 @@ class MemberAccessModel extends Equatable {
     clubName: clubName,
     clubSlug: clubSlug,
     memberName: memberName,
+    // REQ-019
+    timeZone: switch (clubTimeZone) {
+      null => ClubTimeZone.saoPaulo,
+      final value => ClubTimeZone.fromApi(value),
+    },
   );
 }

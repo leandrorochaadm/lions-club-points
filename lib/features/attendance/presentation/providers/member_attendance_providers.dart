@@ -3,6 +3,8 @@ import 'package:lions_club_points/features/attendance/data/datasources/member_at
 import 'package:lions_club_points/features/attendance/data/repositories/member_attendance_repository_impl.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/usecases/mark_attendance.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
+import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'member_attendance_providers.g.dart';
@@ -17,3 +19,12 @@ MemberAttendanceRepository memberAttendanceRepository(Ref ref) =>
 
 @riverpod
 MarkAttendance markAttendance(Ref ref) => MarkAttendance(ref.watch(memberAttendanceRepositoryProvider));
+
+/// Today on the clock of the member's club.
+// REQ-019
+@riverpod
+Future<DateTime> memberToday(Ref ref) async {
+  final now = ref.watch(nowProvider);
+  final access = await ref.watch(myMemberAccessProvider.future);
+  return (access?.timeZone ?? ClubTimeZone.saoPaulo).localDateOf(now);
+}

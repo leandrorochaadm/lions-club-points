@@ -18,7 +18,7 @@ Cenários:
 ## REQ-019 Presença só a partir do dia do Evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R19 (H2).
-Implementado: não
+Implementado: sim (passo attendance/05, impressão d56a2207f2d3)
 
 Enquanto não chegar o dia do Evento no Horário do clube (REQ-073), o sistema não deve deixar o Associado marcar
 Presença nele.

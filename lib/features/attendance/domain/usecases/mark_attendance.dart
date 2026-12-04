@@ -9,7 +9,17 @@ class MarkAttendance {
 
   final MemberAttendanceRepository _repository;
 
+  /// [today] is the day on the club clock.
   // REQ-022: the pending status is saved by the server
-  Future<Result<AttendanceMarkError?>> call({required MemberActivity activity, required DateTime day}) =>
-      _repository.mark(activityId: activity.activity.id, day: DateTime(day.year, day.month, day.day));
+  Future<Result<AttendanceMarkError?>> call({
+    required MemberActivity activity,
+    required DateTime day,
+    required DateTime today,
+  }) async {
+    // REQ-019
+    if (!activity.activity.isSelfCheckInOpenOn(day, today)) {
+      return const Result.success(AttendanceMarkError.notOpenYet);
+    }
+    return _repository.mark(activityId: activity.activity.id, day: DateTime(day.year, day.month, day.day));
+  }
 }

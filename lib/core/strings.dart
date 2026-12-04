@@ -290,6 +290,7 @@ abstract final class S {
   static const String attendanceRejected = 'recusada';
   static const String attendanceCanceled = 'cancelada';
   static const String attendanceActivityNotFound = 'Este evento não está mais disponível. A lista foi atualizada.';
+  static const String attendanceNotOpenYet = 'A presença só abre no dia do evento.'; // REQ-019
 
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';

@@ -65,6 +65,11 @@ void main() {
       expect(await mark(_FakeSupabase(answer: 'activity_not_found')), AttendanceMarkError.activityNotFound);
     });
 
+    // REQ-019: the server refuses a day that has not come on the club clock
+    test('should map not_open_yet to the error', () async {
+      expect(await mark(_FakeSupabase(answer: 'not_open_yet')), AttendanceMarkError.notOpenYet);
+    });
+
     // REQ-022: an unknown answer is a failure, never a saved attendance
     test('should fail when the function returns an unknown result', () async {
       await expectLater(mark(_FakeSupabase(answer: 'something_else')), throwsA(isA<UnexpectedException>()));

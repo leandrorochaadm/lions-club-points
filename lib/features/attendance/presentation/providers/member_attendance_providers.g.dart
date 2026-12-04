@@ -138,3 +138,42 @@ final class MarkAttendanceProvider extends $FunctionalProvider<MarkAttendance, M
 }
 
 String _$markAttendanceHash() => r'171dd29721fd3c067c895d55c6cfee70ccc5c804';
+
+/// Today on the clock of the member's club.
+// REQ-019
+
+@ProviderFor(memberToday)
+final memberTodayProvider = MemberTodayProvider._();
+
+/// Today on the clock of the member's club.
+// REQ-019
+
+final class MemberTodayProvider extends $FunctionalProvider<AsyncValue<DateTime>, DateTime, FutureOr<DateTime>>
+    with $FutureModifier<DateTime>, $FutureProvider<DateTime> {
+  /// Today on the clock of the member's club.
+  // REQ-019
+  MemberTodayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberTodayProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberTodayHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<DateTime> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<DateTime> create(Ref ref) {
+    return memberToday(ref);
+  }
+}
+
+String _$memberTodayHash() => r'a0c0387c14af690cf1f946cb548ebbff89d8c0e2';

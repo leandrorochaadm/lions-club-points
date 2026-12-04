@@ -100,6 +100,11 @@ class Activity extends Equatable {
       !_dayOf(this.startDate).isAfter(_dayOf(endDate)) &&
       !_dayOf(startDate).isAfter(_dayOf(this.endDate));
 
+  /// Whether the member may already mark their own attendance of [day]. [today] is the
+  /// day on the club clock. The time of both is ignored.
+  // REQ-019
+  bool isSelfCheckInOpenOn(DateTime day, DateTime today) => !_dayOf(day).isAfter(_dayOf(today));
+
   /// Whether the dates may still be changed: any attendance locks them.
   // REQ-075
   bool get canChangeDates => attendanceCount == 0;

@@ -5,5 +5,6 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 extension AttendanceMarkErrorLabel on AttendanceMarkError {
   String get label => switch (this) {
     AttendanceMarkError.activityNotFound => S.attendanceActivityNotFound,
+    AttendanceMarkError.notOpenYet => S.attendanceNotOpenYet,
   };
 }

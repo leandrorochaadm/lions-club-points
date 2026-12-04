@@ -110,7 +110,7 @@ class _MemberActivityTile extends StatelessWidget {
   }
 }
 
-/// The member's action on an activity: the mark button, or the status of a pending attendance.
+/// The member's action on an activity: the mark button once its day has come, or the status of a pending attendance.
 class _AttendanceAction extends ConsumerStatefulWidget {
   const _AttendanceAction({required this.item});
 
@@ -131,7 +131,8 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
     unawaited(HapticFeedback.lightImpact());
     setState(() => _marking = true);
     try {
-      final result = await ref.read(markAttendanceProvider)(activity: widget.item, day: _day);
+      final today = ref.read(memberTodayProvider).requireValue;
+      final result = await ref.read(markAttendanceProvider)(activity: widget.item, day: _day, today: today);
       if (!mounted) return;
       switch (result) {
         case Success(value: null):
@@ -159,6 +160,11 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
     final activityId = widget.item.activity.id;
     final attendance = widget.item.attendanceOn(_day);
     if (attendance == null) {
+      // REQ-019: nothing to mark before the activity day, nor while the club day is unknown
+      final today = ref.watch(memberTodayProvider).value;
+      if (today == null || !widget.item.activity.isSelfCheckInOpenOn(_day, today)) {
+        return const SizedBox.shrink(key: ValueKey(false));
+      }
       return Align(
         key: const ValueKey(true),
         alignment: Alignment.centerRight,

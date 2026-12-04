@@ -1,7 +1,10 @@
 /// Why an attendance mark was refused.
 // REQ-022
 enum AttendanceMarkError {
-  activityNotFound('activity_not_found');
+  activityNotFound('activity_not_found'),
+
+  // REQ-019
+  notOpenYet('not_open_yet');
 
   const AttendanceMarkError(this.apiValue);
 

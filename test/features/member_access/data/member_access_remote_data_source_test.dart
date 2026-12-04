@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/member_access/data/datasources/member_access_remote_data_source.dart';
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -72,6 +73,26 @@ void main() {
           memberName: 'João Silva',
         ),
       );
+    });
+
+    // REQ-019: the own access brings the clock of the Club
+    test('should read the club time zone', () async {
+      final fake = _FakeSupabase(
+        answer: const [
+          {
+            'id': 'a1',
+            'club_id': 'club-modelo',
+            'member_id': 'm1',
+            'whatsapp': '69999990001',
+            'created_at': '2026-12-03T23:00:00.000Z',
+            'club_time_zone': 'America/Porto_Velho',
+          },
+        ],
+      );
+
+      final access = await fake.dataSource.mine();
+
+      expect(access?.timeZone, ClubTimeZone.portoVelho);
     });
 
     // REQ-001: a board account has no member access: the list comes empty and the result is null

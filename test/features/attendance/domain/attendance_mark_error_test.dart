@@ -8,6 +8,12 @@ void main() {
       expect(AttendanceMarkError.activityNotFound.apiValue, 'activity_not_found');
     });
 
+    // REQ-019: the refusal of a day that has not come keeps its value from the server
+    test('should convert not_open_yet from and to its api value', () {
+      expect(AttendanceMarkError.fromApi('not_open_yet'), AttendanceMarkError.notOpenYet);
+      expect(AttendanceMarkError.notOpenYet.apiValue, 'not_open_yet');
+    });
+
     test('should throw for an unknown value', () {
       expect(() => AttendanceMarkError.fromApi('unknown'), throwsFormatException);
     });

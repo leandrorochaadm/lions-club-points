@@ -10,4 +10,9 @@ void main() {
       'Este evento não está mais disponível. A lista foi atualizada.',
     );
   });
+
+  // REQ-019: a refused mark before the activity day tells the member when the attendance opens
+  test('should explain that the attendance opens on the activity day', () {
+    expect(AttendanceMarkError.notOpenYet.label, 'A presença só abre no dia do evento.');
+  });
 }
