@@ -9736,6 +9736,412 @@ rollback to savepoint caso_funcao_do_novo_prazo;
 
 rollback to savepoint antes_do_novo_prazo_da_enquete;
 
+savepoint antes_dos_eventos_do_associado;
+
+-- ═════ member activities (REQ-018) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_member_a uuid;
+  v_member_b uuid;
+  v_board    uuid;
+  v_type_a   uuid;
+  v_type_b   uuid;
+  v_activity uuid;
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+  v_user_n   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'ma-joao@example.test'),
+    (v_user_b, 'ma-ana@example.test'),
+    (v_user_p, 'ma-board@example.test'),
+    (v_user_n, 'ma-no-club@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Eventos A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '77111000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955550001', 'Maria Costa', '69955550002', 'test-member-activities-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Eventos B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '77111000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955550003', 'Rita Alves', '69955550004', 'test-member-activities-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_member_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_member_b;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_member_a, v_user_a, '69955550005'),
+    (v_club_b, v_member_b, v_user_b, '69955550006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', 10)
+  returning id into v_activity;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_b, v_type_b, 'Reunião do clube B', date '2026-08-05', 10);
+
+  perform set_config('test.ma_club', v_club_a::text, true);
+  perform set_config('test.ma_member', v_member_a::text, true);
+  perform set_config('test.ma_board_member', v_board::text, true);
+  perform set_config('test.ma_type', v_type_a::text, true);
+  perform set_config('test.ma_activity', v_activity::text, true);
+  perform set_config('test.ma_user_a', v_user_a::text, true);
+  perform set_config('test.ma_user_b', v_user_b::text, true);
+  perform set_config('test.ma_user_p', v_user_p::text, true);
+  perform set_config('test.ma_user_n', v_user_n::text, true);
+end
+$$;
+
+savepoint caso_evento_do_clube;
+-- REQ-018: the board registers the "Reunião de 5 de agosto" on 08/05: 1 Activity in João's list on 08/05
+do $$
+declare
+  v_count     int;
+  v_type_name text;
+begin
+  select name into strict v_type_name from activity_type where id = current_setting('test.ma_type')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities();
+  if v_count <> 1 then
+    raise exception 'FALHOU: member sees % activities instead of 1', v_count;
+  end if;
+  select count(*) into v_count
+    from member_activities() m
+   where m.id = current_setting('test.ma_activity')::uuid
+     and m.name = 'Reunião de 5 de agosto'
+     and m.date = date '2026-08-05'
+     and m.points = 10
+     and m.canceled_at is null
+     and m.type_name = v_type_name;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the activity of 08/05 does not come with its values';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_evento_do_clube;
+
+savepoint caso_evento_de_outro_clube;
+-- REQ-018: an activity of another club on 08/05: 0 of its activities in João's list
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities() where name = 'Reunião do clube B';
+  if v_count <> 0 then
+    raise exception 'FALHOU: member sees the activity of another club';
+  end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_b'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities();
+  if v_count <> 1 or exists (select 1 from member_activities() where name = 'Reunião de 5 de agosto') then
+    raise exception 'FALHOU: member of club B sees the activities of club A';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_evento_de_outro_clube;
+
+savepoint caso_ordem_dos_eventos;
+insert into activity (club_id, activity_type_id, name, date, points)
+values (current_setting('test.ma_club')::uuid, current_setting('test.ma_type')::uuid,
+        'Reunião de 12 de agosto', date '2026-08-12', 10);
+-- REQ-018: the member's list shows the newest activity first
+do $$
+declare
+  v_names text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  select array_agg(m.name order by m.position) into v_names
+    from member_activities() with ordinality
+      as m (id, name, type_name, date, end_date, points, canceled_at, position);
+  if v_names is distinct from array['Reunião de 12 de agosto', 'Reunião de 5 de agosto'] then
+    raise exception 'FALHOU: wrong order: %', v_names;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_ordem_dos_eventos;
+
+savepoint caso_periodo_e_cancelado;
+insert into activity (club_id, activity_type_id, name, date, end_date, points)
+values (current_setting('test.ma_club')::uuid, current_setting('test.ma_type')::uuid,
+        'Campanha de dezembro', date '2026-12-20', date '2026-12-22', 10);
+update activity set canceled_at = now() where id = current_setting('test.ma_activity')::uuid;
+-- REQ-018: an activity of several days keeps both dates, and a canceled activity stays in the member's list
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  if not exists (select 1 from member_activities()
+                  where name = 'Campanha de dezembro' and date = date '2026-12-20'
+                    and end_date = date '2026-12-22') then
+    raise exception 'FALHOU: the activity of several days lost its dates';
+  end if;
+  if not exists (select 1 from member_activities()
+                  where name = 'Reunião de 5 de agosto' and canceled_at is not null) then
+    raise exception 'FALHOU: the canceled activity left the list';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_periodo_e_cancelado;
+
+savepoint caso_associado_nao_altera_evento;
+-- REQ-018: João tries to change the name of the meeting of 08/05: 0 changes saved
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  begin
+    update activity set name = 'Nome trocado' where id = current_setting('test.ma_activity')::uuid;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FALHOU: member changed % activities', v_count;
+    end if;
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  reset role;
+  if (select name from activity where id = current_setting('test.ma_activity')::uuid)
+     is distinct from 'Reunião de 5 de agosto' then
+    raise exception 'FALHOU: the name of the meeting changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_altera_evento;
+
+savepoint caso_associado_nao_apaga_evento;
+-- REQ-018: João tries to delete the meeting of 08/05: nothing is deleted
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  begin
+    delete from activity where id = current_setting('test.ma_activity')::uuid;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FALHOU: member deleted % activities', v_count;
+    end if;
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  reset role;
+  if not exists (select 1 from activity where id = current_setting('test.ma_activity')::uuid) then
+    raise exception 'FALHOU: the meeting is gone';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_apaga_evento;
+
+savepoint caso_associado_nao_cria_evento;
+-- REQ-018: João tries to register an activity: nothing is saved
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  begin
+    insert into activity (club_id, activity_type_id, name, date, points)
+    values (current_setting('test.ma_club')::uuid, current_setting('test.ma_type')::uuid,
+            'Evento do associado', date '2026-08-06', 10);
+    raise exception 'FALHOU: member created an activity';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  reset role;
+  if exists (select 1 from activity where name = 'Evento do associado') then
+    raise exception 'FALHOU: the activity of the member was saved';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_cria_evento;
+
+savepoint caso_associado_nao_cria_presenca;
+-- REQ-018: João tries to register his own attendance: nothing is saved
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  begin
+    insert into attendance (club_id, activity_id, member_id)
+    values (current_setting('test.ma_club')::uuid, current_setting('test.ma_activity')::uuid,
+            current_setting('test.ma_member')::uuid);
+    raise exception 'FALHOU: member created an attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  reset role;
+  if exists (select 1 from attendance where activity_id = current_setting('test.ma_activity')::uuid) then
+    raise exception 'FALHOU: the attendance of the member was saved';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_cria_presenca;
+
+savepoint caso_associado_nao_mexe_em_presenca;
+insert into attendance (club_id, activity_id, member_id)
+values (current_setting('test.ma_club')::uuid, current_setting('test.ma_activity')::uuid,
+        current_setting('test.ma_board_member')::uuid);
+-- REQ-018: João tries to change or delete an attendance: nothing changes
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
+  set local role authenticated;
+
+  begin
+    update attendance set member_id = current_setting('test.ma_member')::uuid
+     where activity_id = current_setting('test.ma_activity')::uuid;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FALHOU: member changed % attendances', v_count;
+    end if;
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    delete from attendance where activity_id = current_setting('test.ma_activity')::uuid;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FALHOU: member deleted % attendances', v_count;
+    end if;
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.ma_activity')::uuid
+     and member_id = current_setting('test.ma_board_member')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the attendance changed';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_mexe_em_presenca;
+
+savepoint caso_diretoria_sem_acesso_de_associado;
+-- REQ-018: a board account without member access gets 0 rows from the member function
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_p'))::text, true);
+  set local role authenticated;
+
+  if exists (select 1 from member_activities()) then
+    raise exception 'FALHOU: board account sees activities';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_sem_acesso_de_associado;
+
+savepoint caso_conta_sem_clube;
+-- REQ-018: an account without a club gets 0 rows
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_n'))::text, true);
+  set local role authenticated;
+
+  if exists (select 1 from member_activities()) then
+    raise exception 'FALHOU: account without club sees activities';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_conta_sem_clube;
+
+savepoint caso_anonimo_sem_eventos;
+-- REQ-018: without login the member function is refused
+do $$
+begin
+  set local role anon;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon executed member_activities';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_sem_eventos;
+
+savepoint caso_funcao_dos_eventos_do_associado;
+-- REQ-018: only a logged in user may execute the member function
+do $$
+begin
+  if has_function_privilege('anon', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: anon may execute member_activities';
+  end if;
+  if not has_function_privilege('authenticated', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute member_activities';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_funcao_dos_eventos_do_associado;
+
+rollback to savepoint antes_dos_eventos_do_associado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
