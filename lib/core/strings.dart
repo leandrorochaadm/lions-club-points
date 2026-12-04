@@ -506,6 +506,10 @@ abstract final class S {
   static const String unmarkAll = 'Desmarcar';
   static const String saveActivity = 'Salvar participação';
   static const String activitySaved = 'Participação salva.';
+  static const String startDate = 'Data de início';
+  static const String endDate = 'Data de fim';
+  static const String endDateSameDay = 'Mesmo dia do início';
+  static String activityDateRange(String start, String end) => '$start a $end'; // '20/12 a 22/12'
   static const String participants = 'PARTICIPANTES';
   static const String activityNote = 'O que aconteceu?';
 

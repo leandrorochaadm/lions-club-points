@@ -90,8 +90,11 @@ abstract final class ActivityFormKeys {
   /// Campo do nome da participação.
   static const Key nameField = Key('activity-form-name-field');
 
-  /// Campo/gatilho de escolha da data.
-  static const Key dateField = Key('activity-form-date-field');
+  /// Campo/gatilho de escolha da Data de início.
+  static const Key startDateField = Key('activity-form-start-date-field');
+
+  /// Campo/gatilho de escolha da Data de fim.
+  static const Key endDateField = Key('activity-form-end-date-field');
 
   /// Campo dos pontos da participação.
   static const Key pointsField = Key('activity-form-points-field');
