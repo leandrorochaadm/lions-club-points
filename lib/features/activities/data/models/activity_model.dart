@@ -75,6 +75,7 @@ class ActivityModel {
     required this.activityTypeId,
     required this.name,
     required this.date,
+    this.endDate,
     required this.points,
     this.canceledAt,
     this.note,
@@ -90,7 +91,12 @@ class ActivityModel {
   final String clubId;
   final String activityTypeId;
   final String name;
+
+  /// Column `date`: the start date of the activity.
   final DateTime date;
+
+  /// Column `end_date`. Null when the row does not bring it.
+  final DateTime? endDate;
   final int points;
   final DateTime? canceledAt;
   final String? note;
@@ -117,7 +123,8 @@ class ActivityModel {
     typeName: (activityType?['name'] as String?) ?? '',
     name: name,
     startDate: date,
-    endDate: date,
+    // REQ-051: without an end date, the activity lasts a single day.
+    endDate: endDate ?? date,
     points: points,
     canceledAt: canceledAt,
     note: note,

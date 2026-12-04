@@ -15,7 +15,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
 | REQ-073 | Horário do clube nos prazos | em parte | activities/01 ✅ | `approval_notices`: Aviso de pendências (`ApprovalReminder`, REQ-039) para o cenário "aviso às 9h00 de Rondônia, 10h00 em Brasília" |
-| REQ-051 | Data de início e Data de fim | em parte | activities/02 ✅, activities/03, activities/04, activities/05 | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
+| REQ-051 | Data de início e Data de fim | em parte | activities/02 ✅, activities/03 ✅, activities/04, activities/05 | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
 | REQ-055 | Campos do Cadastro de evento | planejado | activities/06 | — |
 | REQ-056 | Aviso de Evento repetido | planejado | activities/08 | — |
 | REQ-060 | Atalho Nova reunião | planejado | activities/07 | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |

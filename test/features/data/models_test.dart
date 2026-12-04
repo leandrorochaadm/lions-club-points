@@ -255,6 +255,24 @@ void main() {
       expect(activity.isCanceled, isTrue);
       expect(activity.canBeCanceled, isFalse);
     });
+
+    // REQ-051: reading a campaign from 20/12 to 22/12 gives 3 days of the activity
+    test('should read endDate from end_date when the row has it', () {
+      final activity = ActivityModel.fromJson({...json, 'date': '2026-12-20', 'end_date': '2026-12-22'}).toEntity();
+
+      expect(activity.startDate, DateTime(2026, 12, 20));
+      expect(activity.endDate, DateTime(2026, 12, 22));
+      expect(activity.days.length, 3);
+    });
+
+    // REQ-051: a response without end_date (old JSON) is a single-day activity on 05/08
+    test('should use the start date as endDate when end_date is missing', () {
+      final activity = ActivityModel.fromJson(json).toEntity();
+
+      expect(activity.endDate, activity.startDate);
+      expect(activity.endDate, DateTime(2026, 8, 5));
+      expect(activity.days.length, 1);
+    });
   });
 
   group('ranking', () {

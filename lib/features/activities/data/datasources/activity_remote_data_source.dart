@@ -12,7 +12,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
   static const String _typeColumns = 'id, club_id, name, description, default_points, archived_at';
 
   static const String _activityColumns =
-      'id, club_id, activity_type_id, name, date, points, canceled_at, note, '
+      'id, club_id, activity_type_id, name, date, end_date, points, canceled_at, note, '
       'global_cause_id, activity_type:activity_type_id(name), '
       'global_cause:global_cause_id(name), attendance(count)';
 

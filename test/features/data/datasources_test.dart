@@ -397,6 +397,38 @@ void main() {
       expect(body['activity_type_id'], 't2');
       expect(fake.lastCall.uri.query, contains('id=eq.a1'));
     });
+
+    // REQ-051: listing the year requests the end date column
+    test('should request end_date when listing the year', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).listByYear('c1', 2026);
+
+      expect(fake.lastCall.select, contains('end_date'));
+    });
+
+    // REQ-051: loading one campaign from 20/12 to 22/12 reads its end date
+    test('should read endDate when loading one activity', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Campanha',
+            'date': '2026-12-20',
+            'end_date': '2026-12-22',
+            'points': 10,
+            'canceled_at': null,
+          },
+        ],
+      );
+
+      final activity = await ActivityRemoteDataSource(fake.client).byId('a1');
+
+      expect(activity.toEntity().endDate, DateTime(2026, 12, 22));
+      expect(fake.lastCall.select, contains('end_date'));
+    });
   });
 
   group('presentes por atividade (planilha)', () {

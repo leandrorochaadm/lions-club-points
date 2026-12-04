@@ -8735,6 +8735,209 @@ rollback to savepoint caso_das_funcoes_fechadas;
 
 rollback to savepoint antes_do_horario_do_clube;
 
+-- ============================================================================
+-- Activity end date
+-- ============================================================================
+
+savepoint antes_da_data_de_fim;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Own data of this group: one club, its president and the first default activity type.
+do $$
+declare
+  v_club   uuid;
+  v_member uuid;
+  v_type   uuid;
+  v_user   uuid := gen_random_uuid();
+begin
+  insert into club (
+    name, city, state, division, district, cnpj, address,
+    president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
+  ) values (
+    'test.end_date_club', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '44333222000101', 'Rua Um, 1',
+    'Rosa Dias', '69999990051', 'Caio Nunes', '69999990052', 'test-end-date'
+  ) returning id into v_club;
+
+  insert into member (club_id, first_name, last_name) values (v_club, 'Rosa', 'Dias') returning id into v_member;
+  insert into auth.users (id, email) values (v_user, 'diretoria.ed@exemplo.test');
+  insert into club_access (club_id, role, member_id, auth_user_id) values (v_club, 'president', v_member, v_user);
+  select id into strict v_type from activity_type where club_id = v_club and archived_at is null limit 1;
+
+  perform set_config('test.ed_club', v_club::text, true);
+  perform set_config('test.ed_type', v_type::text, true);
+  perform set_config('test.ed_board', v_user::text, true);
+end;
+$$;
+
+savepoint caso_sem_data_de_fim;
+
+-- REQ-051: a meeting of 05/08 inserted without end_date is saved with end_date = date (1 day)
+do $$
+declare
+  v_activity uuid;
+  v_end      date;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.ed_club')::uuid, current_setting('test.ed_type')::uuid, 'Reunião de agosto',
+          date '2026-08-05', 10)
+  returning id into v_activity;
+
+  select end_date into strict v_end from activity where id = v_activity;
+  if v_end is distinct from date '2026-08-05' then
+    raise exception 'FALHOU: a reunião sem data de fim ficou com o fim em %.', v_end;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_sem_data_de_fim;
+
+savepoint caso_campanha_de_tres_dias;
+
+-- REQ-051: a campaign from 20/12 to 22/12 inserted by the board is saved as 1 activity
+do $$
+declare
+  v_club uuid := current_setting('test.ed_club')::uuid;
+  n      int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ed_board'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.ed_type')::uuid, 'Campanha de dezembro', date '2026-12-20',
+          date '2026-12-22', 10);
+  reset role;
+
+  select count(*) into n from activity
+   where club_id = v_club and name = 'Campanha de dezembro'
+     and date = date '2026-12-20' and end_date = date '2026-12-22';
+  if n <> 1 then
+    raise exception 'FALHOU: a campanha de 20/12 a 22/12 ficou salva % vezes.', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_campanha_de_tres_dias;
+
+savepoint caso_inicio_igual_ao_fim;
+
+-- REQ-051: a meeting with start and end on 05/08 is saved as 1 activity
+do $$
+declare
+  v_club uuid := current_setting('test.ed_club')::uuid;
+  n      int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.ed_type')::uuid, 'Reunião de um dia', date '2026-08-05',
+          date '2026-08-05', 10);
+
+  select count(*) into n from activity
+   where club_id = v_club and name = 'Reunião de um dia'
+     and date = date '2026-08-05' and end_date = date '2026-08-05';
+  if n <> 1 then
+    raise exception 'FALHOU: a reunião com início e fim em 05/08 ficou salva % vezes.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_inicio_igual_ao_fim;
+
+savepoint caso_fim_antes_do_inicio;
+
+-- REQ-051: start 22/12 and end 20/12 inserted by the board: refused, 0 activities saved
+do $$
+declare
+  v_club uuid := current_setting('test.ed_club')::uuid;
+  n      int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ed_board'))::text, true);
+  begin
+    set local role authenticated;
+    insert into activity (club_id, activity_type_id, name, date, end_date, points)
+    values (v_club, current_setting('test.ed_type')::uuid, 'Campanha invertida', date '2026-12-22',
+            date '2026-12-20', 10);
+    raise exception 'FALHOU: o banco aceitou a data de fim antes da data de início.';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  select count(*) into n from activity where club_id = v_club and name = 'Campanha invertida';
+  if n <> 0 then
+    raise exception 'FALHOU: ficaram % eventos com a data de fim antes do início.', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_fim_antes_do_inicio;
+
+savepoint caso_alteracao_com_fim_antes_do_inicio;
+
+-- REQ-051: an activity from 20/12 to 22/12 changed to end on 19/12: refused, the end stays 22/12
+do $$
+declare
+  v_activity uuid;
+  v_end      date;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ed_board'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ed_club')::uuid, current_setting('test.ed_type')::uuid, 'Campanha alterada',
+          date '2026-12-20', date '2026-12-22', 10)
+  returning id into v_activity;
+  begin
+    update activity set end_date = date '2026-12-19' where id = v_activity;
+    raise exception 'FALHOU: o banco aceitou alterar a data de fim para antes do início.';
+  exception
+    when check_violation then null;
+  end;
+  reset role;
+
+  select end_date into strict v_end from activity where id = v_activity;
+  if v_end is distinct from date '2026-12-22' then
+    raise exception 'FALHOU: depois da recusa a data de fim ficou %.', v_end;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_alteracao_com_fim_antes_do_inicio;
+
+savepoint caso_coluna_e_funcao_fechada;
+
+-- REQ-051: the end_date column takes no nulls, and neither anonymous nor a signed-in account runs its trigger function
+do $$
+declare
+  v_nullable text;
+  v_role     text;
+begin
+  select is_nullable into v_nullable
+    from information_schema.columns
+   where table_schema = 'public' and table_name = 'activity' and column_name = 'end_date';
+  if v_nullable is distinct from 'NO' then
+    raise exception 'FALHOU: a coluna end_date não existe ou aceita nulo (%).', v_nullable;
+  end if;
+
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if has_function_privilege(v_role, 'fill_activity_end_date()', 'execute') then
+      raise exception 'FALHOU: o papel % executa fill_activity_end_date().', v_role;
+    end if;
+  end loop;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_coluna_e_funcao_fechada;
+
+rollback to savepoint antes_da_data_de_fim;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
