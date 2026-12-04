@@ -226,8 +226,16 @@ void main() {
       // registro original da correção.
       final fake = _FakeSupabase(
         rows: const [
-          {'member_id': 'm1'},
-          {'member_id': 'm2'},
+          {
+            'member_id': 'm1',
+            'day': '2026-08-05',
+            'activity': {'date': '2026-08-05'},
+          },
+          {
+            'member_id': 'm2',
+            'day': '2026-08-05',
+            'activity': {'date': '2026-08-05'},
+          },
         ],
       );
 
@@ -253,7 +261,11 @@ void main() {
     test('sem mudança nenhuma, nada é escrito', () async {
       final fake = _FakeSupabase(
         rows: const [
-          {'member_id': 'm1'},
+          {
+            'member_id': 'm1',
+            'day': '2026-08-05',
+            'activity': {'date': '2026-08-05'},
+          },
         ],
       );
 
@@ -264,6 +276,84 @@ void main() {
       );
 
       expect(fake.calls.map((call) => call.method), ['GET']);
+    });
+
+    // REQ-021: the board list of a multi-day activity reads only the start date
+    test('ler a presença olha só o dia de início do evento', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'member_id': 'm1',
+            'day': '2026-12-20',
+            'activity': {'date': '2026-12-20'},
+          },
+          {
+            'member_id': 'm2',
+            'day': '2026-12-21',
+            'activity': {'date': '2026-12-20'},
+          },
+          {'member_id': 'm3', 'day': '2026-12-20'},
+        ],
+      );
+
+      final present = await ActivityRemoteDataSource(fake.client).attendanceOf('a1');
+
+      expect(present, {'m1'});
+      expect(fake.lastCall.select, contains('day'));
+      expect(fake.lastCall.select, contains('activity:activity_id(date)'));
+      expect(fake.lastCall.uri.query, contains('activity_id=eq.a1'));
+    });
+
+    // REQ-021: unmarking on the board list never removes the attendance of another day
+    test('desmarcar apaga só a presença do dia de início', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'member_id': 'm1',
+            'day': '2026-12-20',
+            'activity': {'date': '2026-12-20'},
+          },
+          {
+            'member_id': 'm2',
+            'day': '2026-12-21',
+            'activity': {'date': '2026-12-20'},
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {});
+
+      final delete = fake.calls.singleWhere((call) => call.method == 'DELETE');
+      expect(delete.uri.queryParameters['day'], 'eq.2026-12-20');
+      expect(delete.uri.queryParameters['activity_id'], 'eq.a1');
+      expect(delete.uri.queryParameters['member_id'], contains('m1'));
+      expect(delete.uri.queryParameters['member_id'], isNot(contains('m2')));
+    });
+
+    // REQ-021: an attendance on another day does not count as present on the start date
+    test('quem só tem presença em outro dia ganha a do dia de início', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'member_id': 'm2',
+            'day': '2026-12-21',
+            'activity': {'date': '2026-12-20'},
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {'m2'});
+
+      final insert = fake.calls.singleWhere((call) => call.method == 'POST');
+      final inserted = (insert.body! as List<dynamic>).single as Map<String, dynamic>;
+      expect(inserted['member_id'], 'm2');
+      expect(inserted.containsKey('day'), isFalse);
+      expect(inserted.containsKey('status'), isFalse);
+      expect(fake.calls.where((call) => call.method == 'DELETE'), isEmpty);
     });
 
     test('o tipo de atividade só oferece o que não foi arquivado', () async {

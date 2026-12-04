@@ -20,4 +20,9 @@ void main() {
   test('should explain that the deadline has passed', () {
     expect(AttendanceMarkError.deadlinePassed.label, 'O prazo para marcar esta presença acabou. Fale com a diretoria.');
   });
+
+  // REQ-021: a refused mark of a day outside the activity tells the member why
+  test('should explain that the day is not part of the activity', () {
+    expect(AttendanceMarkError.notActivityDay.label, 'Este dia não faz parte do evento.');
+  });
 }

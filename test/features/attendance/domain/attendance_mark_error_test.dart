@@ -20,6 +20,12 @@ void main() {
       expect(AttendanceMarkError.deadlinePassed.apiValue, 'deadline_passed');
     });
 
+    // REQ-021: the refusal of a day outside the activity keeps its value from the server
+    test('should convert not_activity_day from and to its api value', () {
+      expect(AttendanceMarkError.fromApi('not_activity_day'), AttendanceMarkError.notActivityDay);
+      expect(AttendanceMarkError.notActivityDay.apiValue, 'not_activity_day');
+    });
+
     test('should throw for an unknown value', () {
       expect(() => AttendanceMarkError.fromApi('unknown'), throwsFormatException);
     });

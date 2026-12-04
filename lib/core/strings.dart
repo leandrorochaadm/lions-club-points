@@ -293,6 +293,7 @@ abstract final class S {
   static const String attendanceNotOpenYet = 'A presença só abre no dia do evento.'; // REQ-019
   static const String attendanceDeadlinePassed =
       'O prazo para marcar esta presença acabou. Fale com a diretoria.'; // REQ-020
+  static const String attendanceNotActivityDay = 'Este dia não faz parte do evento.'; // REQ-021
 
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';

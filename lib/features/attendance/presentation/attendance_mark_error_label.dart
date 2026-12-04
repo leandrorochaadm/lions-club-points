@@ -7,5 +7,6 @@ extension AttendanceMarkErrorLabel on AttendanceMarkError {
     AttendanceMarkError.activityNotFound => S.attendanceActivityNotFound,
     AttendanceMarkError.notOpenYet => S.attendanceNotOpenYet,
     AttendanceMarkError.deadlinePassed => S.attendanceDeadlinePassed,
+    AttendanceMarkError.notActivityDay => S.attendanceNotActivityDay,
   };
 }

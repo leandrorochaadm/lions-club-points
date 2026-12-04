@@ -16,14 +16,21 @@ class MarkAttendance {
     required DateTime day,
     required DateTime today,
   }) async {
+    final markedDay = DateTime(day.year, day.month, day.day);
+    // REQ-021
+    if (!activity.activity.days.contains(markedDay)) {
+      return const Result.success(AttendanceMarkError.notActivityDay);
+    }
     // REQ-019
-    if (!activity.activity.isSelfCheckInOpenOn(day, today)) {
+    // REQ-021: each day opens on its own date
+    if (!activity.activity.isSelfCheckInOpenOn(markedDay, today)) {
       return const Result.success(AttendanceMarkError.notOpenYet);
     }
     // REQ-020
+    // REQ-021: all days close together, counted from the end date
     if (activity.activity.isSelfCheckInDeadlinePassedOn(today)) {
       return const Result.success(AttendanceMarkError.deadlinePassed);
     }
-    return _repository.mark(activityId: activity.activity.id, day: DateTime(day.year, day.month, day.day));
+    return _repository.mark(activityId: activity.activity.id, day: markedDay);
   }
 }
