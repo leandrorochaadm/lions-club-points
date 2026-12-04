@@ -15,3 +15,14 @@ abstract final class AccessLinkKeys {
   static const Key sendButton = Key('access-link-send-button');
   static const Key memberNotFound = Key('access-link-member-not-found');
 }
+
+/// Keys of the page that creates the access through the link (`AccessLinkRedeemPage`).
+abstract final class AccessLinkRedeemKeys {
+  static const Key form = Key('access-link-redeem-form');
+  static const Key whatsApp = Key('access-link-redeem-whatsapp');
+  static const Key password = Key('access-link-redeem-password');
+  static const Key togglePassword = Key('access-link-redeem-toggle-password');
+  static const Key passwordConfirmation = Key('access-link-redeem-password-confirmation');
+  static const Key togglePasswordConfirmation = Key('access-link-redeem-toggle-password-confirmation');
+  static const Key submitBar = Key('access-link-redeem-submit-bar');
+}

@@ -316,4 +316,22 @@ void main() {
       expect(asMember('/c/ji-parana/2026-2027'), isNull);
     });
   });
+
+  group('link de acesso', () {
+    // REQ-015: a visitor without a session opens the access link
+    test('should open the access link without a session', () {
+      expect(go('${Routes.accessLink}?link=abc'), isNull);
+    });
+
+    // REQ-015: a signed-in member or board officer stays on the access link while signing in
+    test('should not redirect the access link when signed in', () {
+      final uri = Uri.parse('${Routes.accessLink}?link=abc');
+
+      expect(
+        redirectFor(requested: uri, signedIn: true, mustChangePassword: false, isMember: true),
+        isNull,
+      );
+      expect(go(uri.toString(), signedIn: true), isNull);
+    });
+  });
 }

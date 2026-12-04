@@ -301,6 +301,10 @@ abstract final class S {
   static const String accessLinkSendFailed = 'Não foi possível abrir o WhatsApp. Toque em Copiar e cole a mensagem.';
   static const String accessLinkMemberNotFound = 'Associado não encontrado.';
 
+  // ── Tela — Criar senha pelo link ─────────────────────────────────────────
+  static const String accessLinkRedeemTitle = 'Criar senha pelo link';
+  static const String accessLinkNotValid = 'Este link não vale mais. Peça um novo à diretoria.';
+
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';
   static const String inviteCodeLabel = 'Convite';

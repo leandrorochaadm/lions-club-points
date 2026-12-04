@@ -42,8 +42,13 @@ String? redirectFor({
   // **`/cadastrar-clube` saiu daqui.** Enquanto era público, qualquer pessoa
   // na internet cadastrava um clube. Agora só chega lá quem já entrou pelo
   // convite, e é o convite reivindicado que o banco cobra.
+  // REQ-015: the access link opens without a session.
   final isPublic =
-      path == Routes.home || path == Routes.invite || path == Routes.membershipRequest || path.startsWith('/c/');
+      path == Routes.home ||
+      path == Routes.invite ||
+      path == Routes.membershipRequest ||
+      path == Routes.accessLink ||
+      path.startsWith('/c/');
 
   // Rota logada sem sessão volta para a entrada guardando o destino, para
   // retomar depois de entrar.

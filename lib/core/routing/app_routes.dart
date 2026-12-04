@@ -24,6 +24,10 @@ abstract final class Routes {
   /// Pedido de cadastro. Pública porque quem abre ainda não tem conta.
   static const String membershipRequest = '/criar-cadastro';
 
+  // REQ-015
+  /// Access link of a member: `/acesso?link=<token>`. Public: whoever opens it has no access yet.
+  static const String accessLink = '/acesso';
+
   /// Cadastro do clube. **Deixou de ser público**: só quem já entrou pelo
   /// convite chega aqui.
   static const String registerClub = '/cadastrar-clube';
@@ -155,6 +159,7 @@ abstract final class Routes {
     newPassword,
     invite,
     membershipRequest,
+    accessLink,
     registerClub,
     publicRanking,
   ];

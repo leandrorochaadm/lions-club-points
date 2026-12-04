@@ -13,6 +13,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/access_link/presentation/pages/access_link_page.dart';
+import 'package:lions_club_points/features/access_link/presentation/pages/access_link_redeem_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
@@ -103,6 +104,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.membershipRequest,
         builder: (context, state) => const MembershipRequestPage(),
+      ),
+      // REQ-015: the token comes in the query, not in the path: it is the format of
+      // the link sent on WhatsApp, and it has to survive being pasted whole.
+      GoRoute(
+        path: Routes.accessLink,
+        builder: (context, state) => AccessLinkRedeemPage(token: state.uri.queryParameters['link']),
       ),
       GoRoute(
         path: Routes.registerClub,
