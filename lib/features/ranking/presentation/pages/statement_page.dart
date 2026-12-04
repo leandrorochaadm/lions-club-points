@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/statement_view.dart';
 
@@ -44,6 +48,17 @@ class StatementPage extends ConsumerWidget {
 
     return AppScaffold(
       title: statement.value?.memberName ?? '',
+      // REQ-047: only the signed-in statement leads to the access link.
+      actions: slug != null
+          ? null
+          : [
+              IconButton(
+                key: AccessLinkKeys.statementButton,
+                icon: const Icon(Icons.link),
+                tooltip: S.accessLinkTitle,
+                onPressed: () => context.go(Routes.toMemberAccessLink(memberId)),
+              ),
+            ],
       body: AsyncView(
         value: statement,
         onRetry: () => ref.invalidate(provider),

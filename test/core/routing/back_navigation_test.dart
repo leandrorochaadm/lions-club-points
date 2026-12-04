@@ -55,6 +55,7 @@ const Map<String, String> _telasInternas = {
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
+  '/clube/associados/m1/link-de-acesso': '/clube/associados/m1',
   '/clube/participacoes': '/clube',
   '/clube/participacoes/nova': '/clube/participacoes',
   '/clube/participacoes/a1/editar': '/clube/participacoes',

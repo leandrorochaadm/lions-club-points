@@ -57,9 +57,7 @@ final appRouterProvider = AppRouterProvider._();
 /// `refreshListenable` faz o que se queria desde o começo: reavalia o
 /// [redirectFor] sem recriar coisa alguma.
 
-final class AppRouterProvider
-    extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
-    with $Provider<GoRouter> {
+final class AppRouterProvider extends $FunctionalProvider<GoRouter, GoRouter, GoRouter> with $Provider<GoRouter> {
   /// Roteador do aplicativo.
   ///
   /// Duas famílias de endereço, e a separação é de segurança, não de estilo: o
@@ -98,8 +96,7 @@ final class AppRouterProvider
 
   @$internal
   @override
-  $ProviderElement<GoRouter> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<GoRouter> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   GoRouter create(Ref ref) {
@@ -115,4 +112,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'3b92c926a08a85dafc3990d63616f03308dbcaf5';
+String _$appRouterHash() => r'c77e39a3111a851f09755f7bd8db443d7e3b59d5';

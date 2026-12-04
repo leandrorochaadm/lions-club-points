@@ -291,6 +291,16 @@ abstract final class S {
   static String whatsAppOf(String phone) => 'WhatsApp: $phone';
   static const String membershipRequestAlreadyDecided = 'Este pedido já foi decidido. A lista foi atualizada.';
 
+  // ── Tela — Link de acesso ────────────────────────────────────────────────
+  static const String accessLinkTitle = 'Link de acesso';
+  static const String issueAccessLink = 'Gerar link de acesso';
+  static const String issuingAccessLink = 'Gerando...';
+  static const String sendAccessLink = 'Enviar';
+  static const String accessLinkReady = 'Link pronto. Copie ou envie para o associado.';
+  static const String accessLinkCopied = 'Mensagem copiada. Abra o WhatsApp e cole na conversa do associado.';
+  static const String accessLinkSendFailed = 'Não foi possível abrir o WhatsApp. Toque em Copiar e cole a mensagem.';
+  static const String accessLinkMemberNotFound = 'Associado não encontrado.';
+
   // ── Tela — Criar meu acesso (convite) ────────────────────────────────────
   static const String inviteTitle = 'Criar meu acesso';
   static const String inviteCodeLabel = 'Convite';

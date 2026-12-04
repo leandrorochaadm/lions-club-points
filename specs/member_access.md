@@ -214,7 +214,7 @@ Cenários:
 ## REQ-047 Gerar Link de acesso [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Link de acesso, R47 (H1).
-Implementado: não
+Implementado: sim (passo member_access/15, impressão b4e80031338f)
 
 Quando a Diretoria pedir o Link de acesso de um Associado do Clube dela, o sistema deve gerar um link ativo e
 oferecer copiar ou enviar.

@@ -12,6 +12,7 @@ import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/features/access_link/presentation/pages/access_link_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
@@ -186,6 +187,13 @@ GoRouter appRouter(Ref ref) {
                   memberId: state.pathParameters['id']!,
                   year: _yearOrCurrent(state.uri.queryParameters['ano']),
                 ),
+                routes: [
+                  // REQ-047
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.memberStatement, Routes.memberAccessLink),
+                    builder: (context, state) => AccessLinkPage(memberId: state.pathParameters['id']!),
+                  ),
+                ],
               ),
             ],
           ),

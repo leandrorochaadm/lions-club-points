@@ -52,6 +52,11 @@ abstract final class Routes {
   static const String members = '/clube/associados';
   static const String pasteMembers = '/clube/associados/colar';
   static const String memberStatement = '/clube/associados/:id';
+
+  // REQ-047
+  /// Where the board issues the access link of a member.
+  static const String memberAccessLink = '/clube/associados/:id/link-de-acesso';
+
   // As constantes Dart seguem `activity`, e os caminhos, `participacoes`: o
   // glossário do projeto mapeia Participação→`Activity`, e a interface é em
   // português. Não é divergência — é a mesma tradução que `Club`/`clube` e
@@ -93,6 +98,9 @@ abstract final class Routes {
   static String toPublicStatement(String slug, String year, String memberId) => '/c/$slug/$year/associado/$memberId';
 
   static String toMemberStatement(String memberId) => '/clube/associados/$memberId';
+
+  // REQ-047
+  static String toMemberAccessLink(String memberId) => '/clube/associados/$memberId/link-de-acesso';
 
   static String toEditActivity(String activityId) => '/clube/participacoes/$activityId/editar';
 
@@ -167,6 +175,7 @@ abstract final class Routes {
     members,
     pasteMembers,
     memberStatement,
+    memberAccessLink,
     activities,
     newActivity,
     editActivity,
