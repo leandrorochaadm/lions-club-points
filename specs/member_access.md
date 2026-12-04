@@ -284,7 +284,7 @@ Cenários:
 ## REQ-041 Quem vê o WhatsApp do Associado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R41 (H1).
-Implementado: não
+Implementado: sim (passo member_access/25, impressão 599ba060f9d9)
 
 O sistema deve mostrar o WhatsApp do Associado só a ele mesmo e à Diretoria do Clube dele. O sistema não deve
 mostrar o WhatsApp no ranking nem no extrato abertos pelo link do Clube.

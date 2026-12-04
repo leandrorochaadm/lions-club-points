@@ -12,12 +12,24 @@ class MemberAccessRemoteDataSource with RemoteDataSource {
 
   static const String deleteMineFunction = 'delete_my_member_access';
 
+  static const String memberAccessTable = 'member_access';
+
+  static const String memberIdColumn = 'member_id';
+
+  static const String whatsAppColumn = 'whatsapp';
+
   final SupabaseClient _client;
 
   Future<MemberAccess?> mine() => run(() async {
     final rows = await _client.rpc<List<dynamic>>(myAccessFunction);
     if (rows.isEmpty) return null;
     return MemberAccessModel.fromJson(rows.first as Map<String, dynamic>).toEntity();
+  });
+
+  // REQ-041: row level security decides who receives the row.
+  Future<String?> whatsAppOf(String memberId) => run(() async {
+    final row = await _client.from(memberAccessTable).select(whatsAppColumn).eq(memberIdColumn, memberId).maybeSingle();
+    return row?[whatsAppColumn] as String?;
   });
 
   // REQ-033

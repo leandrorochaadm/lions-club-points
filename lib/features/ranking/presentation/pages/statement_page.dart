@@ -7,6 +7,8 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/member_access/presentation/widgets/member_whatsapp_tile.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/statement_view.dart';
 
@@ -46,6 +48,10 @@ class StatementPage extends ConsumerWidget {
 
     final statement = ref.watch(provider);
 
+    // REQ-041: only the signed-in statement reads the WhatsApp; while loading or
+    // on error there is no value, and no line.
+    final whatsApp = slug == null ? ref.watch(memberWhatsAppProvider(memberId)).value : null;
+
     return AppScaffold(
       title: statement.value?.memberName ?? '',
       // REQ-047: only the signed-in statement leads to the access link.
@@ -62,7 +68,14 @@ class StatementPage extends ConsumerWidget {
       body: AsyncView(
         value: statement,
         onRetry: () => ref.invalidate(provider),
-        data: (statement) => StatementView(statement: statement),
+        data: (statement) => slug != null
+            ? StatementView(statement: statement)
+            : Column(
+                children: [
+                  MemberWhatsAppTile(whatsApp: whatsApp),
+                  Expanded(child: StatementView(statement: statement)),
+                ],
+              ),
       ),
     );
   }

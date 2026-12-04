@@ -12,4 +12,10 @@ abstract final class MyAccessKeys {
   static const Key page = Key('my-access-page');
   static const Key delete = Key('my-access-delete');
   static const Key signOut = Key('my-access-sign-out');
+  static const Key whatsApp = Key('my-access-whatsapp');
+}
+
+/// Keys of the line that shows the WhatsApp of a member.
+abstract final class MemberWhatsAppKeys {
+  static const Key tile = Key('member-whatsapp-tile');
 }

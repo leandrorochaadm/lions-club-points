@@ -8,6 +8,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/member_access/presentation/widgets/member_whatsapp_tile.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// The signed-in member deletes their own access or signs out.
@@ -75,9 +76,18 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
             enabled: true,
             child: Text(S.myAccessHint, textAlign: TextAlign.center, style: context.text.bodyLarge),
           ),
-          const SizedBox(height: AppTheme.space32),
+          // REQ-041: the member sees their own WhatsApp.
           StaggeredEntrance(
             index: 2,
+            enabled: true,
+            child: KeyedSubtree(
+              key: MyAccessKeys.whatsApp,
+              child: MemberWhatsAppTile(whatsApp: ref.watch(myMemberAccessProvider).value?.whatsApp),
+            ),
+          ),
+          const SizedBox(height: AppTheme.space32),
+          StaggeredEntrance(
+            index: 3,
             enabled: true,
             child: FilledButton.icon(
               key: MyAccessKeys.delete,
@@ -99,7 +109,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
           ),
           const SizedBox(height: AppTheme.space12),
           StaggeredEntrance(
-            index: 3,
+            index: 4,
             enabled: true,
             child: OutlinedButton.icon(
               key: MyAccessKeys.signOut,

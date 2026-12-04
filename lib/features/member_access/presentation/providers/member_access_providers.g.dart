@@ -218,3 +218,110 @@ final class DeleteMyMemberAccessProvider
 }
 
 String _$deleteMyMemberAccessHash() => r'06e01f47165cb1c7e84990fb100b11828256c55f';
+
+@ProviderFor(memberWhatsAppRepository)
+final memberWhatsAppRepositoryProvider = MemberWhatsAppRepositoryProvider._();
+
+final class MemberWhatsAppRepositoryProvider
+    extends $FunctionalProvider<MemberWhatsAppRepository, MemberWhatsAppRepository, MemberWhatsAppRepository>
+    with $Provider<MemberWhatsAppRepository> {
+  MemberWhatsAppRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberWhatsAppRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberWhatsAppRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MemberWhatsAppRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MemberWhatsAppRepository create(Ref ref) {
+    return memberWhatsAppRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MemberWhatsAppRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MemberWhatsAppRepository>(value),
+    );
+  }
+}
+
+String _$memberWhatsAppRepositoryHash() => r'48d298816df6bcd603ab6bb4f6ea5b31a0a7e590';
+
+@ProviderFor(memberWhatsApp)
+final memberWhatsAppProvider = MemberWhatsAppFamily._();
+
+final class MemberWhatsAppProvider extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  MemberWhatsAppProvider._({
+    required MemberWhatsAppFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'memberWhatsAppProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberWhatsAppHash();
+
+  @override
+  String toString() {
+    return r'memberWhatsAppProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String?> create(Ref ref) {
+    final argument = this.argument as String;
+    return memberWhatsApp(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberWhatsAppProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$memberWhatsAppHash() => r'41f54b9f81c89fc6d9ee2eebad5bf53458bf3ca1';
+
+final class MemberWhatsAppFamily extends $Family with $FunctionalFamilyOverride<FutureOr<String?>, String> {
+  MemberWhatsAppFamily._()
+    : super(
+        retry: null,
+        name: r'memberWhatsAppProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  MemberWhatsAppProvider call(String memberId) => MemberWhatsAppProvider._(argument: memberId, from: this);
+
+  @override
+  String toString() => r'memberWhatsAppProvider';
+}
