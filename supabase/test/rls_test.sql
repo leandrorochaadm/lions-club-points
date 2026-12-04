@@ -13777,6 +13777,252 @@ rollback to savepoint caso_diretoria_sem_acesso_filtra;
 
 rollback to savepoint antes_do_filtro_das_presencas;
 
+savepoint antes_do_extrato_so_aprovadas;
+
+-- ═════ the open statement and ranking list only approved attendances (REQ-031) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_ana      uuid;
+  v_type_a   uuid;
+  v_activity uuid;
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'sa-joao@example.test'),
+    (v_user_b, 'sa-ana@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Extrato A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000121', 'Rua Um, 1',
+          'Pedro Lima', '69955783001', 'Marta Costa', '69955783002', 'test-statement-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Extrato B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000122', 'Rua Dois, 2',
+          'Paulo Reis', '92955783003', 'Rita Alves', '92955783004', 'test-statement-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955783005'),
+    (v_club_b, v_ana, v_user_b, '92955783006');
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_activity;
+
+  perform set_config('test.sa_club', v_club_a::text, true);
+  perform set_config('test.sa_joao', v_joao::text, true);
+  perform set_config('test.sa_activity', v_activity::text, true);
+  perform set_config('test.sa_year', lions_year(date '2026-08-05')::text, true);
+  perform set_config('test.sa_user_a', v_user_a::text, true);
+  perform set_config('test.sa_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_extrato_pendente;
+-- REQ-031: João's attendance on 08/05 is pending: 1 item in "My attendances", 0 items in the open statement
+do $$
+declare
+  v_count          int;
+  v_points         int;
+  v_participations int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'pending');
+  set local role anon;
+  select count(*) into v_count
+    from public_statement('test-statement-a', current_setting('test.sa_year')::int, current_setting('test.sa_joao')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: public_statement returned % row(s) instead of 0', v_count;
+  end if;
+  select points, participations into strict v_points, v_participations
+    from public_ranking('test-statement-a', current_setting('test.sa_year')::int)
+   where member_id = current_setting('test.sa_joao')::uuid;
+  if v_points <> 0 or v_participations <> 0 then
+    raise exception 'FALHOU: ranking gave % points and % participations instead of 0 and 0',
+      v_points, v_participations;
+  end if;
+  reset role;
+  select count(*) into v_count
+    from member_statement(current_setting('test.sa_joao')::uuid, current_setting('test.sa_year')::int);
+  if v_count <> 0 then
+    raise exception 'FALHOU: member_statement returned % row(s) instead of 0', v_count;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sa_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(20, 0);
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) instead of 1', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(20, 0) where status = 'pending' and day = date '2026-08-05';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the pending attendance of 08/05 is missing';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_pendente;
+
+savepoint caso_extrato_recusada;
+-- REQ-031: a rejected attendance of an active activity is out of the open statement and ranking
+do $$
+declare
+  v_count          int;
+  v_points         int;
+  v_participations int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'pending');
+  update attendance set status = 'rejected'
+   where member_id = current_setting('test.sa_joao')::uuid;
+  set local role anon;
+  select count(*) into v_count
+    from public_statement('test-statement-a', current_setting('test.sa_year')::int, current_setting('test.sa_joao')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: public_statement returned % row(s) instead of 0', v_count;
+  end if;
+  select points, participations into strict v_points, v_participations
+    from public_ranking('test-statement-a', current_setting('test.sa_year')::int)
+   where member_id = current_setting('test.sa_joao')::uuid;
+  if v_points <> 0 or v_participations <> 0 then
+    raise exception 'FALHOU: ranking gave % points and % participations instead of 0 and 0',
+      v_points, v_participations;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_recusada;
+
+savepoint caso_extrato_cancelada;
+-- REQ-031: a canceled attendance of an active activity is out of the open statement and ranking
+do $$
+declare
+  v_count          int;
+  v_points         int;
+  v_participations int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'pending');
+  update attendance set status = 'canceled'
+   where member_id = current_setting('test.sa_joao')::uuid;
+  set local role anon;
+  select count(*) into v_count
+    from public_statement('test-statement-a', current_setting('test.sa_year')::int, current_setting('test.sa_joao')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: public_statement returned % row(s) instead of 0', v_count;
+  end if;
+  select points, participations into strict v_points, v_participations
+    from public_ranking('test-statement-a', current_setting('test.sa_year')::int)
+   where member_id = current_setting('test.sa_joao')::uuid;
+  if v_points <> 0 or v_participations <> 0 then
+    raise exception 'FALHOU: ranking gave % points and % participations instead of 0 and 0',
+      v_points, v_participations;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_cancelada;
+
+savepoint caso_extrato_aprovada;
+-- REQ-031: João's attendance on 08/05 is approved, worth 10 points: 1 item in the open statement, 10 points
+do $$
+declare
+  v_count          int;
+  v_points         int;
+  v_participations int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'approved');
+  set local role anon;
+  select count(*) into v_count
+    from public_statement('test-statement-a', current_setting('test.sa_year')::int, current_setting('test.sa_joao')::uuid);
+  if v_count <> 1 then
+    raise exception 'FALHOU: public_statement returned % row(s) instead of 1', v_count;
+  end if;
+  select points into strict v_points
+    from public_statement('test-statement-a', current_setting('test.sa_year')::int,
+                          current_setting('test.sa_joao')::uuid);
+  if v_points <> 10 then
+    raise exception 'FALHOU: statement gave % points instead of 10', v_points;
+  end if;
+  select points, participations into strict v_points, v_participations
+    from public_ranking('test-statement-a', current_setting('test.sa_year')::int)
+   where member_id = current_setting('test.sa_joao')::uuid;
+  if v_points <> 10 or v_participations <> 1 then
+    raise exception 'FALHOU: ranking gave % points and % participations instead of 10 and 1',
+      v_points, v_participations;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_aprovada;
+
+savepoint caso_extrato_outro_clube;
+-- REQ-031: a member of another club does not read João's attendance
+do $$
+declare
+  v_count int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'pending');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sa_user_b'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(20, 0);
+  if v_count <> 0 then
+    raise exception 'FALHOU: another club read % attendance(s) of João', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_outro_clube;
+
+savepoint caso_extrato_slug_errado;
+-- REQ-031: an anonymous visitor with a wrong slug gets an empty statement
+do $$
+declare
+  v_count int;
+begin
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.sa_club')::uuid, current_setting('test.sa_activity')::uuid,
+          current_setting('test.sa_joao')::uuid, date '2026-08-05', 'approved');
+  set local role anon;
+  select count(*) into v_count
+    from public_statement('test-statement-unknown', current_setting('test.sa_year')::int, current_setting('test.sa_joao')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: public_statement returned % row(s) instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_extrato_slug_errado;
+
+rollback to savepoint antes_do_extrato_so_aprovadas;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
