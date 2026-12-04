@@ -294,6 +294,8 @@ abstract final class S {
   static const String attendanceDeadlinePassed =
       'O prazo para marcar esta presença acabou. Fale com a diretoria.'; // REQ-020
   static const String attendanceNotActivityDay = 'Este dia não faz parte do evento.'; // REQ-021
+  static const String attendanceAlreadyMarked =
+      'Sua presença neste dia já foi registrada. A lista foi atualizada.'; // REQ-024
   static const String undoAttendance = 'Desfazer'; // REQ-023
   static const String undoingAttendance = 'Desfazendo...';
   static const String attendanceNotPending = 'Esta presença não pode mais ser desfeita. A lista foi atualizada.';

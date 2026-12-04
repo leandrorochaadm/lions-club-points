@@ -26,6 +26,12 @@ void main() {
       expect(AttendanceMarkError.notActivityDay.apiValue, 'not_activity_day');
     });
 
+    // REQ-024: the refusal of a day that already has an attendance keeps its value from the server
+    test('should convert already_marked from and to its api value', () {
+      expect(AttendanceMarkError.fromApi('already_marked'), AttendanceMarkError.alreadyMarked);
+      expect(AttendanceMarkError.alreadyMarked.apiValue, 'already_marked');
+    });
+
     test('should throw for an unknown value', () {
       expect(() => AttendanceMarkError.fromApi('unknown'), throwsFormatException);
     });

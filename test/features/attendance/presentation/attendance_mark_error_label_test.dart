@@ -25,4 +25,12 @@ void main() {
   test('should explain that the day is not part of the activity', () {
     expect(AttendanceMarkError.notActivityDay.label, 'Este dia não faz parte do evento.');
   });
+
+  // REQ-024: a refused mark of a day that already has an attendance tells the member it is registered
+  test('should explain that the day already has an attendance', () {
+    expect(
+      AttendanceMarkError.alreadyMarked.label,
+      'Sua presença neste dia já foi registrada. A lista foi atualizada.',
+    );
+  });
 }

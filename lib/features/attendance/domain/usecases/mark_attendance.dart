@@ -31,6 +31,10 @@ class MarkAttendance {
     if (activity.activity.isSelfCheckInDeadlinePassedOn(today)) {
       return const Result.success(AttendanceMarkError.deadlinePassed);
     }
+    // REQ-024
+    if (activity.attendanceOn(markedDay) != null) {
+      return const Result.success(AttendanceMarkError.alreadyMarked);
+    }
     return _repository.mark(activityId: activity.activity.id, day: markedDay);
   }
 }

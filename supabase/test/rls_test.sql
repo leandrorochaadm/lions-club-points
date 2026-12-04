@@ -12178,6 +12178,321 @@ rollback to savepoint caso_anonimo;
 
 rollback to savepoint antes_do_desfazer_presenca;
 
+savepoint antes_da_presenca_por_dia;
+
+-- ═════ one attendance per activity day (REQ-024) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_maria  uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_m uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'ud-joao@example.test'),
+    (v_user_m, 'ud-maria@example.test'),
+    (v_user_b, 'ud-ana@example.test'),
+    (v_user_p, 'ud-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Um Por Dia A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80241000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955660001', 'Marta Costa', '69955660002', 'test-one-day-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Um Por Dia B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80241000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955660003', 'Rita Alves', '92955660004', 'test-one-day-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Rocha') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955660005'),
+    (v_club_a, v_maria, v_user_m, '69955660006'),
+    (v_club_b, v_ana, v_user_b, '92955660007');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.ud_club', v_club_a::text, true);
+  perform set_config('test.ud_joao', v_joao::text, true);
+  perform set_config('test.ud_ana', v_ana::text, true);
+  perform set_config('test.ud_type', v_type_a::text, true);
+  perform set_config('test.ud_user_a', v_user_a::text, true);
+  perform set_config('test.ud_user_m', v_user_m::text, true);
+  perform set_config('test.ud_user_b', v_user_b::text, true);
+  perform set_config('test.ud_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_diretoria_ja_lancou;
+-- REQ-024: the board already registered João in the meeting, João tries to mark it: 1 attendance, no new one
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.ud_club')::uuid, v_activity, current_setting('test.ud_joao')::uuid, v_today - 1,
+          'approved');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'already_marked' then
+    raise exception 'FALHOU: mark answered % instead of already_marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 1 and member_id = current_setting('test.ud_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 1 and member_id = current_setting('test.ud_joao')::uuid and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_ja_lancou;
+
+savepoint caso_um_por_dia_da_campanha;
+-- REQ-024: three-day campaign, the board registered João on the first day, João marks the other two: 3 attendances, 1 per day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Campanha do agasalho', v_today - 2, v_today, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.ud_club')::uuid, v_activity, current_setting('test.ud_joao')::uuid, v_today - 2,
+          'approved');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.ud_joao')::uuid;
+  if v_count <> 3 then
+    raise exception 'FALHOU: % instead of 3', v_count;
+  end if;
+  select count(distinct day) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.ud_joao')::uuid;
+  if v_count <> 3 then
+    raise exception 'FALHOU: % instead of 3', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_um_por_dia_da_campanha;
+
+savepoint caso_pendente_repetida;
+-- REQ-024: João already marked the day and it is pending, he tries to mark it again: 1 attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_a'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'already_marked' then
+    raise exception 'FALHOU: mark answered % instead of already_marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.ud_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.ud_joao')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendente_repetida;
+
+savepoint caso_outro_associado;
+-- REQ-024: João's attendance does not stop Maria, of the same Club, from marking the same day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.ud_club')::uuid, v_activity, current_setting('test.ud_joao')::uuid, v_today - 1,
+          'approved');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_m'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 1;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % instead of 2', v_count;
+  end if;
+  select count(distinct member_id) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 1;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % instead of 2', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_associado;
+
+savepoint caso_outro_clube;
+-- REQ-024: a member of another Club gets no hint of João's attendance and saves nothing
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.ud_club')::uuid, v_activity, current_setting('test.ud_joao')::uuid, v_today - 1,
+          'approved');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ud_user_b'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(v_activity, v_today - 1);
+  if v_result is distinct from 'activity_not_found' then
+    raise exception 'FALHOU: mark answered % instead of activity_not_found', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.ud_ana')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_anonimo;
+-- REQ-024: without login no attendance may be marked
+do $$
+declare
+  v_today    date := club_today(current_setting('test.ud_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ud_club')::uuid, current_setting('test.ud_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  set local role anon;
+  begin
+    perform mark_my_attendance(v_activity, v_today - 1);
+    raise exception 'FALHOU: anon executed mark_my_attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo;
+
+rollback to savepoint antes_da_presenca_por_dia;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

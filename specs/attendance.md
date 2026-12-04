@@ -86,7 +86,7 @@ Cenários:
 ## REQ-024 Uma Presença por dia do Evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R24 (H5).
-Implementado: não
+Implementado: sim (passo attendance/10, impressão cfa3c6ac385d)
 
 Se já existir uma Presença do Associado naquele dia do Evento, lançada por ele ou pela Diretoria, então o sistema não
 deve deixar marcar outra.
