@@ -1,6 +1,7 @@
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -72,6 +73,7 @@ class DemoStore {
   final List<Member> members = [];
   final List<ActivityType> activityTypes = [];
   final List<Activity> activities = [];
+  final List<ActivityPoll> activityPolls = [];
   final List<ClubAccess> accesses = [];
 
   /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz

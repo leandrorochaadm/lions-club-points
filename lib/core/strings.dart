@@ -793,4 +793,6 @@ abstract final class S {
   // REQ-075
   static const String activityDatesLocked =
       'Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo.';
+  // REQ-058
+  static const String pollDeadlineMissing = 'Informe a data e a hora do prazo da enquete.';
 }

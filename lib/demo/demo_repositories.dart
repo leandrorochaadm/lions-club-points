@@ -6,6 +6,8 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_club_detail.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
@@ -548,6 +550,31 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
   Failure? _closedYearOf(DateTime date) {
     final year = LionsYear.fromDate(date);
     return _store.statusOf(year).blocksWriting ? YearClosed(year.label) : null;
+  }
+}
+
+class DemoActivityPollRepository implements ActivityPollRepository {
+  DemoActivityPollRepository(this._store);
+
+  final DemoStore _store;
+
+  // REQ-058: an activity has a single poll
+  @override
+  Future<Result<ActivityPoll>> create({
+    required String clubId,
+    required String activityId,
+    required DateTime deadline,
+  }) {
+    if (_store.activityPolls.any((poll) => poll.activityId == activityId)) {
+      return _fail(const Duplicate('Este dado já está cadastrado.'));
+    }
+    final poll = ActivityPoll(
+      id: 'poll-${_store.activityPolls.length + 1}',
+      activityId: activityId,
+      deadline: deadline.toUtc(),
+    );
+    _store.activityPolls.add(poll);
+    return _ok(poll);
   }
 }
 

@@ -9129,6 +9129,388 @@ rollback to savepoint caso_funcao_fechada;
 
 rollback to savepoint antes_da_data_travada;
 
+savepoint antes_da_enquete_do_evento;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Own data of this group: two clubs with their presidents, one account without club and, in club A, one dinner
+-- with a poll plus one activity without a poll.
+do $$
+declare
+  v_club     uuid;
+  v_member   uuid;
+  v_type     uuid;
+  v_user     uuid;
+  v_activity uuid;
+  v_poll     uuid;
+  v_key      text;
+begin
+  foreach v_key in array array['a', 'b'] loop
+    v_user := gen_random_uuid();
+    insert into club (
+      name, city, state, division, district, cnpj, address,
+      president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug
+    ) values (
+      'test.poll_club_' || v_key, 'Cidade Exemplo', 'RO', 'A', 'LD-4',
+      case v_key when 'a' then '33222111000201' else '33222111000202' end, 'Rua Um, 1',
+      'Lia Rocha', case v_key when 'a' then '69999990071' else '69999990073' end,
+      'Davi Melo', case v_key when 'a' then '69999990072' else '69999990074' end, 'test-poll-' || v_key
+    ) returning id into v_club;
+
+    insert into member (club_id, first_name, last_name) values (v_club, 'Lia', 'Rocha') returning id into v_member;
+    insert into auth.users (id, email) values (v_user, 'diretoria.ap.' || v_key || '@exemplo.test');
+    insert into club_access (club_id, role, member_id, auth_user_id) values (v_club, 'president', v_member, v_user);
+    select id into strict v_type from activity_type where club_id = v_club and archived_at is null limit 1;
+
+    perform set_config('test.ap_club_' || v_key, v_club::text, true);
+    perform set_config('test.ap_type_' || v_key, v_type::text, true);
+    perform set_config('test.ap_board_' || v_key, v_user::text, true);
+  end loop;
+
+  v_user := gen_random_uuid();
+  insert into auth.users (id, email) values (v_user, 'sem.clube.ap@exemplo.test');
+  perform set_config('test.ap_outsider', v_user::text, true);
+
+  v_club := current_setting('test.ap_club_a')::uuid;
+  v_type := current_setting('test.ap_type_a')::uuid;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, v_type, 'Jantar com enquete', date '2026-12-20', date '2026-12-20', 10)
+  returning id into v_activity;
+  insert into activity_poll (club_id, activity_id, deadline, updated_at)
+  values (v_club, v_activity, timestamptz '2026-12-19 18:00 America/Porto_Velho', timestamptz '2026-01-01 00:00+00')
+  returning id into v_poll;
+  perform set_config('test.ap_activity', v_activity::text, true);
+  perform set_config('test.ap_poll', v_poll::text, true);
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, v_type, 'Evento sem enquete', date '2026-12-22', date '2026-12-22', 10)
+  returning id into v_activity;
+  perform set_config('test.ap_free', v_activity::text, true);
+end;
+$$;
+
+savepoint caso_prazo_da_enquete;
+
+-- REQ-058: dinner of 12/20 with a poll and deadline 12/19 at 18:00: 1 activity with a poll
+do $$
+declare
+  v_club     uuid := current_setting('test.ap_club_a')::uuid;
+  v_activity uuid;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.ap_type_a')::uuid, 'Jantar', date '2026-12-20', date '2026-12-20', 10)
+  returning id into v_activity;
+  insert into activity_poll (club_id, activity_id, deadline)
+  values (v_club, v_activity, timestamptz '2026-12-19 18:00 America/Porto_Velho');
+
+  select count(*) into n from activity_poll
+   where activity_id = v_activity and deadline = timestamptz '2026-12-19 22:00+00';
+  if n <> 1 then
+    raise exception 'FALHOU: a enquete com prazo 2026-12-19 18:00 não foi gravada (% linhas).', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_prazo_da_enquete;
+
+savepoint caso_prazo_depois_do_evento;
+
+-- REQ-058: dinner of 12/20 with a poll and deadline 12/21 at 10:00, after the activity: 1 activity saved
+do $$
+declare
+  v_club     uuid := current_setting('test.ap_club_a')::uuid;
+  v_activity uuid;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.ap_type_a')::uuid, 'Jantar', date '2026-12-20', date '2026-12-20', 10)
+  returning id into v_activity;
+  insert into activity_poll (club_id, activity_id, deadline)
+  values (v_club, v_activity, timestamptz '2026-12-21 10:00 America/Porto_Velho');
+
+  select count(*) into n from activity_poll
+   where activity_id = v_activity and deadline = timestamptz '2026-12-21 14:00+00';
+  if n <> 1 then
+    raise exception 'FALHOU: a enquete com prazo 2026-12-21 10:00 não foi gravada (% linhas).', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_prazo_depois_do_evento;
+
+savepoint caso_reuniao_sem_enquete;
+
+-- REQ-058: regular meeting of 08/05 without a poll: 1 activity saved, 0 polls
+do $$
+declare
+  v_activity uuid;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_type_a')::uuid, 'Reunião ordinária',
+          date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_activity;
+
+  select count(*) into n from activity where id = v_activity;
+  if n <> 1 then
+    raise exception 'FALHOU: a reunião sem enquete não foi gravada.';
+  end if;
+  select count(*) into n from activity_poll where activity_id = v_activity;
+  if n <> 0 then
+    raise exception 'FALHOU: a reunião sem enquete ganhou % enquetes.', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_reuniao_sem_enquete;
+
+savepoint caso_prazo_em_branco;
+
+-- REQ-058: a poll without deadline is refused
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_free')::uuid, null);
+    raise exception 'FALHOU: o banco gravou uma enquete sem prazo.';
+  exception
+    when not_null_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_prazo_em_branco;
+
+savepoint caso_segunda_enquete;
+
+-- REQ-058: a double tap does not create a second poll for the same activity
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_activity')::uuid, now());
+    raise exception 'FALHOU: o evento ganhou uma segunda enquete.';
+  exception
+    when unique_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_segunda_enquete;
+
+savepoint caso_enquete_anonimo;
+
+-- REQ-058: without sign in, the poll is neither read nor created
+do $$
+declare
+  n int;
+begin
+  set local role anon;
+  begin
+    select count(*) into n from activity_poll;
+    if n <> 0 then
+      raise exception 'FALHOU: sem login leu % enquetes.', n;
+    end if;
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_free')::uuid, now());
+    raise exception 'FALHOU: sem login criou uma enquete.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_anonimo;
+
+savepoint caso_enquete_sem_clube;
+
+-- REQ-058: a signed-in account without club neither reads nor creates polls
+do $$
+declare
+  n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_outsider'))::text, true);
+  set local role authenticated;
+  select count(*) into n from activity_poll;
+  if n <> 0 then
+    raise exception 'FALHOU: uma conta sem clube leu % enquetes.', n;
+  end if;
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_free')::uuid, now());
+    raise exception 'FALHOU: uma conta sem clube criou uma enquete.';
+  exception
+    when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_sem_clube;
+
+savepoint caso_enquete_de_outro_clube;
+
+-- REQ-058: the board of club B does not read, create, change, delete or link to polls of club A
+do $$
+declare
+  v_poll uuid := current_setting('test.ap_poll')::uuid;
+  n      int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_b'))::text, true);
+  set local role authenticated;
+  select count(*) into n from activity_poll where id = v_poll;
+  if n <> 0 then
+    raise exception 'FALHOU: a Diretoria B leu a enquete de A.';
+  end if;
+
+  update activity_poll set deadline = timestamptz '2027-01-01 00:00+00' where id = v_poll;
+  get diagnostics n = row_count;
+  if n <> 0 then
+    raise exception 'FALHOU: a Diretoria B alterou a enquete de A.';
+  end if;
+
+  delete from activity_poll where id = v_poll;
+  get diagnostics n = row_count;
+  if n <> 0 then
+    raise exception 'FALHOU: a Diretoria B apagou a enquete de A.';
+  end if;
+
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_a')::uuid, current_setting('test.ap_free')::uuid, now());
+    raise exception 'FALHOU: a Diretoria B criou uma enquete no clube A.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    insert into activity_poll (club_id, activity_id, deadline)
+    values (current_setting('test.ap_club_b')::uuid, current_setting('test.ap_free')::uuid, now());
+    raise exception 'FALHOU: a Diretoria B ligou uma enquete a um evento de A.';
+  exception
+    when foreign_key_violation then null;
+  end;
+
+  reset role;
+  select count(*) into n from activity_poll
+   where id = v_poll and deadline = timestamptz '2026-12-19 22:00+00';
+  if n <> 1 then
+    raise exception 'FALHOU: a enquete de A mudou ou sumiu depois das tentativas da Diretoria B.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_de_outro_clube;
+
+savepoint caso_enquete_presa_ao_evento;
+
+-- REQ-058: the board changes only the deadline; the activity and the club of the poll are fixed
+do $$
+declare
+  v_poll uuid := current_setting('test.ap_poll')::uuid;
+  n      int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ap_board_a'))::text, true);
+  set local role authenticated;
+  begin
+    update activity_poll set activity_id = current_setting('test.ap_free')::uuid where id = v_poll;
+    raise exception 'FALHOU: a enquete mudou de evento.';
+  exception
+    when check_violation then null;
+  end;
+  begin
+    update activity_poll set club_id = current_setting('test.ap_club_b')::uuid where id = v_poll;
+    raise exception 'FALHOU: a enquete mudou de clube.';
+  exception
+    when check_violation then null;
+  end;
+
+  update activity_poll set deadline = timestamptz '2026-12-18 22:00+00' where id = v_poll;
+  select count(*) into n from activity_poll
+   where id = v_poll and deadline = timestamptz '2026-12-18 22:00+00'
+     and updated_at <> timestamptz '2026-01-01 00:00+00';
+  if n <> 1 then
+    raise exception 'FALHOU: o prazo não mudou ou updated_at ficou parado.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_presa_ao_evento;
+
+savepoint caso_enquete_apagada_com_evento;
+
+-- REQ-058: deleting the activity deletes its poll
+do $$
+declare
+  n int;
+begin
+  delete from activity where id = current_setting('test.ap_activity')::uuid;
+
+  select count(*) into n from activity_poll where id = current_setting('test.ap_poll')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: a enquete ficou depois de apagar o evento.';
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_apagada_com_evento;
+
+savepoint caso_funcao_da_enquete_fechada;
+
+-- REQ-058: neither anonymous nor a signed-in account runs the poll trigger function
+do $$
+declare
+  v_role text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if has_function_privilege(v_role, 'guard_activity_poll_update()', 'execute') then
+      raise exception 'FALHOU: o papel % executa guard_activity_poll_update().', v_role;
+    end if;
+  end loop;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_funcao_da_enquete_fechada;
+
+rollback to savepoint antes_da_enquete_do_evento;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
