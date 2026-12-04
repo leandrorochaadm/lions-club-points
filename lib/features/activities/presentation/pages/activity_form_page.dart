@@ -14,6 +14,7 @@ import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys/activity_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -228,8 +229,36 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     return true;
   }
 
+  /// Asks before saving an activity that repeats another one. True means it may be saved.
+  // REQ-056
+  Future<bool> _confirmDuplicate() async {
+    // The provider is read inside the guard: failing to build it is a failed search too.
+    final search = await AsyncValue.guard(
+      () => ref
+          .read(findDuplicateActivityProvider)(
+            clubId: widget.clubId,
+            activityTypeId: _typeId!,
+            startDate: _startDate,
+            endDate: _endDate,
+            original: widget.initial,
+          )
+          .unwrap(),
+    );
+    if (!mounted) return false;
+    // A failed search does not block saving: this is only a warning, and a connection problem shows up on submit.
+    if (search.value == null) return true;
+    return confirmAction(
+      context,
+      title: S.duplicateActivityTitle,
+      message: S.duplicateActivityWarning,
+      confirmLabel: S.saveAnyway,
+    );
+  }
+
   Future<bool> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return false;
+    // Before touching `_submitting`: going back to data after a refusal would read as a successful save.
+    if (!await _confirmDuplicate() || !mounted) return false;
 
     setState(() {
       _endDateError = null;

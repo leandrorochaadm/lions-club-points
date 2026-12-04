@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/create_activity_type.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/find_duplicate_activity.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/get_activity_participants.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
@@ -51,6 +52,9 @@ StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
 
 @riverpod
 CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));
+
+@riverpod
+FindDuplicateActivity findDuplicateActivity(Ref ref) => FindDuplicateActivity(ref.watch(activityRepositoryProvider));
 
 /// Tipos oferecidos — os que aparecem no lançamento de uma participação nova.
 @riverpod

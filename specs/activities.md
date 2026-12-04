@@ -48,7 +48,7 @@ Cenários:
 ## REQ-056 Aviso de Evento repetido [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R56 (H7).
-Implementado: não
+Implementado: sim (passo activities/08, impressão 2058f7e8dbb9)
 
 Se já existir outro Evento não cancelado do mesmo Tipo de evento em algum dos dias, então o sistema deve avisar "Já
 existe um evento desse tipo neste dia" e o sistema só deve salvar se a Diretoria confirmar. Vale no cadastro, na

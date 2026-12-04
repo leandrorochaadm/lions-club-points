@@ -518,6 +518,9 @@ abstract final class S {
   static String activityDateRange(String start, String end) => '$start a $end'; // '20/12 a 22/12'
   static const String participants = 'PARTICIPANTES';
   static const String activityNote = 'O que aconteceu?';
+  static const String duplicateActivityTitle = 'Evento repetido';
+  static const String duplicateActivityWarning = 'Já existe um evento desse tipo neste dia'; // REQ-056
+  static const String saveAnyway = 'Salvar mesmo assim';
 
   /// Aviso abaixo do campo de observação.
   ///

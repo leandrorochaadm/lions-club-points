@@ -413,9 +413,13 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
         final type = await _chooseMeetingType(context, value);
         if (type == null || !mounted) return;
 
+        // Read once, so the day checked for duplicates is the day saved.
+        final now = ref.read(nowProvider);
+        if (!await _confirmDuplicateMeeting(type, now) || !mounted) return;
+
         final result = await ref
             .read(startQuickMeetingProvider)
-            .forType(clubId: widget.club.id, type: type, now: ref.read(nowProvider), timeZone: widget.club.timeZone);
+            .forType(clubId: widget.club.id, type: type, now: now, timeZone: widget.club.timeZone);
         if (!mounted) return;
         switch (result) {
           case Success():
@@ -426,6 +430,27 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
             showDone(context, failure.message);
         }
     }
+  }
+
+  /// Asks before repeating a meeting of the same type today. True means it may be created.
+  // REQ-056
+  Future<bool> _confirmDuplicateMeeting(ActivityType type, DateTime now) async {
+    final today = widget.club.timeZone.localDateOf(now);
+    final search = await ref.read(findDuplicateActivityProvider)(
+      clubId: widget.club.id,
+      activityTypeId: type.id,
+      startDate: today,
+      endDate: today,
+    );
+    if (!mounted) return false;
+    // A failed search does not block creating: this is only a warning.
+    if (search.valueOrNull == null) return true;
+    return confirmAction(
+      context,
+      title: S.duplicateActivityTitle,
+      message: S.duplicateActivityWarning,
+      confirmLabel: S.saveAnyway,
+    );
   }
 
   @override

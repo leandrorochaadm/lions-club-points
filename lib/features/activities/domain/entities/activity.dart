@@ -92,6 +92,14 @@ class Activity extends Equatable {
   // REQ-051
   static bool isValidDateRange(DateTime startDate, DateTime endDate) => !_dayOf(endDate).isBefore(_dayOf(startDate));
 
+  /// Whether this activity takes any day from [startDate] to [endDate], both included.
+  /// False for an invalid range.
+  // REQ-056
+  bool sharesDayWith(DateTime startDate, DateTime endDate) =>
+      isValidDateRange(startDate, endDate) &&
+      !_dayOf(this.startDate).isAfter(_dayOf(endDate)) &&
+      !_dayOf(startDate).isAfter(_dayOf(this.endDate));
+
   static DateTime _dayOf(DateTime date) => DateTime(date.year, date.month, date.day);
 
   /// Quanto vale uma participação do [type] — o valor que a tela mostra e grava.
