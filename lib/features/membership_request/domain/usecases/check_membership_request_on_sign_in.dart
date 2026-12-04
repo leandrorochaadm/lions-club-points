@@ -13,16 +13,24 @@ class CheckMembershipRequestOnSignIn {
   static MembershipRequestSignInNotice? noticeFor(MembershipRequestStatus? status) => switch (status) {
     MembershipRequestStatus.pending => MembershipRequestSignInNotice.pending,
     MembershipRequestStatus.approved => null,
-    // The REQ-003 notice is not implemented yet.
+    // The REQ-003 notice comes from `rejectedNoticeFor`.
     MembershipRequestStatus.rejected => null,
     null => null,
   };
 
-  // REQ-002
+  // REQ-003
+  static MembershipRequestSignInNotice? rejectedNoticeFor(MembershipRequestStatus? status) => switch (status) {
+    MembershipRequestStatus.rejected => MembershipRequestSignInNotice.rejected,
+    MembershipRequestStatus.pending => null,
+    MembershipRequestStatus.approved => null,
+    null => null,
+  };
+
+  // REQ-002, REQ-003
   Future<Result<MembershipRequestSignInNotice?>> call({required String whatsApp, required String password}) async {
     final result = await _repository.signInStatus(whatsApp: whatsApp, password: password);
     return switch (result) {
-      Success(:final value) => Result.success(noticeFor(value)),
+      Success(:final value) => Result.success(noticeFor(value) ?? rejectedNoticeFor(value)),
       Failed(:final failure) => Result.failure(failure),
     };
   }

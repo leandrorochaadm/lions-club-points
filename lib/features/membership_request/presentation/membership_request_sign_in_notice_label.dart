@@ -4,5 +4,6 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 extension MembershipRequestSignInNoticeLabel on MembershipRequestSignInNotice {
   String get label => switch (this) {
     MembershipRequestSignInNotice.pending => S.signInRequestPending,
+    MembershipRequestSignInNotice.rejected => S.signInRequestRejected,
   };
 }

@@ -86,8 +86,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (state.hasError) resetAutofillForm();
     // REQ-004: a refused credential gets this screen's own notice; telemetry above keeps the original failure.
     final rejection = SignInCheck.rejection(state.error);
-    // REQ-002: a refused credential may belong to a request still awaiting approval. Asked before `shown` is set, so
-    // the button stays locked until the answer.
+    // REQ-002, REQ-003: a refused credential may belong to a request awaiting approval or rejected. Asked before `shown`
+    // is set, so the button stays locked until the answer.
     final notice = rejection == SignInError.credentialsRejected && mounted ? await _requestNotice() : null;
     final shown = rejection == null
         ? state

@@ -48,7 +48,7 @@ Cenários:
 ## REQ-003 Pedido de cadastro recusado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Entrar, R03 (H1).
-Implementado: não
+Implementado: sim (passo member_access/13, impressão c0d70d27c22c)
 
 Se o Pedido de cadastro foi recusado, então o sistema deve avisar "Seu cadastro foi recusado. Fale com a diretoria do
 seu clube." e o sistema não deve deixar entrar.

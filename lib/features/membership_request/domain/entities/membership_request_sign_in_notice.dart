@@ -1,3 +1,7 @@
 /// Notice the sign in screen gives because of a membership request.
-// REQ-002
-enum MembershipRequestSignInNotice { pending }
+enum MembershipRequestSignInNotice {
+  // REQ-002
+  pending,
+  // REQ-003
+  rejected,
+}

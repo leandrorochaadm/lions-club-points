@@ -258,6 +258,7 @@ abstract final class S {
   static const String signInPasswordMissing = 'Informe a sua senha.';
   static const String signInRejected = 'WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.';
   static const String signInRequestPending = 'Seu cadastro ainda está aguardando a aprovação da diretoria.';
+  static const String signInRequestRejected = 'Seu cadastro foi recusado. Fale com a diretoria do seu clube.';
 
   // ── Tela — Início do associado ───────────────────────────────────────────
   static const String memberHomeNoAccessTitle = 'Acesso não encontrado';

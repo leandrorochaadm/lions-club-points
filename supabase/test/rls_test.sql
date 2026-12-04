@@ -4717,6 +4717,122 @@ reset role;
 
 rollback to savepoint antes_do_aviso_de_pedido_aguardando;
 
+savepoint antes_do_aviso_de_pedido_recusado;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the requests below exist inside this group.
+delete from membership_request;
+
+do $$
+declare
+  v_id uuid;
+begin
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, status, created_at)
+  values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004',
+          extensions.crypt('abcdefgh', extensions.gen_salt('bf')), 'pending', '2026-12-03 10:00-03')
+  returning id into v_id;
+  perform set_config('test.req_carlos_rejected', v_id::text, true);
+end;
+$$;
+
+-- REQ-003: Carlos, rejected, signs in with WhatsApp (69) 99999-0004 and the right password: stays on the sign in
+-- screen, 0 sign-ins, rejected request notice
+-- a Diretoria recusa o pedido
+do $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := reject_membership_request(current_setting('test.req_carlos_rejected')::uuid);
+  reset role;
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a recusa do pedido devolveu %.', v_outcome;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- REQ-003: Carlos, rejected, signs in with WhatsApp (69) 99999-0004 and the right password: stays on the sign in
+-- screen, 0 sign-ins, rejected request notice
+-- pedido recusado e senha certa devolvem rejected, sem conta criada
+do $$
+declare
+  v_status text;
+  n        int;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('(69) 99999-0004', 'abcdefgh');
+  reset role;
+  if v_status is distinct from 'rejected' then
+    raise exception 'FALHOU: o pedido recusado, com a senha certa: devolveu %.', v_status;
+  end if;
+
+  select count(*) into n from auth.users where email = '69999990004@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o pedido recusado tem % conta(s), e não 0.', n;
+  end if;
+
+  select count(*) into n from member_access where whatsapp = '69999990004';
+  if n <> 0 then
+    raise exception 'FALHOU: o pedido recusado tem % acesso(s), e não 0.', n;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- REQ-003: wrong password for the rejected request answers nothing
+-- senha errada
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('(69) 99999-0004', 'abcdefgx');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: a senha errada do pedido recusado: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+
+-- An older rejected request of the same number, with another password.
+insert into membership_request (club_id, full_name, whatsapp, password_hash, status, created_at, decided_at)
+values (current_setting('test.club_a')::uuid, 'Carlos Pereira', '69999990004',
+        extensions.crypt('antiga123', extensions.gen_salt('bf')), 'rejected',
+        '2026-11-30 10:00-03', '2026-11-30 12:00-03');
+
+-- REQ-003: two rejected requests of the same number: only the latest one counts
+-- o pedido mais recente vence
+do $$
+declare
+  v_status text;
+begin
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990004', 'abcdefgh');
+  reset role;
+  if v_status is distinct from 'rejected' then
+    raise exception 'FALHOU: o pedido recusado mais recente: devolveu %.', v_status;
+  end if;
+  set local role anon;
+  v_status := membership_request_sign_in_status('69999990004', 'antiga123');
+  reset role;
+  if v_status is not null then
+    raise exception 'FALHOU: a senha de um pedido recusado antigo: devolveu %.', v_status;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint antes_do_aviso_de_pedido_recusado;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
