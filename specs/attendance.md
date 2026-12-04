@@ -249,7 +249,7 @@ Cenários:
 ## REQ-042 Diretoria lança Presença aprovada [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Lista de presença do evento, R42 (H6).
-Implementado: não
+Implementado: sim (passo attendance/25, impressão 546ac3beade8)
 
 O sistema deve deixar a Diretoria lançar Presença de qualquer Associado do Clube, e a Presença lançada por ela deve
 entrar aprovada, contando no ranking sem passar por aprovação.

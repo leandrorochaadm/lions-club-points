@@ -15059,6 +15059,308 @@ rollback to savepoint caso_sem_aviso_anonimo;
 
 rollback to savepoint antes_do_sem_aviso_ao_associado;
 
+savepoint antes_do_lancamento_da_diretoria;
+
+-- ═════ the board registers an approved attendance (REQ-042) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a    uuid;
+  v_club_b    uuid;
+  v_joao      uuid;
+  v_antonio   uuid;
+  v_board_a   uuid;
+  v_board_b   uuid;
+  v_type_a    uuid;
+  v_meeting   uuid;
+  v_recent    uuid;
+  v_day       date;
+  v_user_joao uuid := gen_random_uuid();
+  v_user_a    uuid := gen_random_uuid();
+  v_user_b    uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_joao, 'board-launch-joao@example.test'),
+    (v_user_a, 'board-launch-a@example.test'),
+    (v_user_b, 'board-launch-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Lançamento A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000551', 'Rua Um, 1',
+          'Pedro Lima', '69955787001', 'Marta Costa', '69955787002', 'test-board-launch-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Lançamento B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000552', 'Rua Dois, 2',
+          'Paulo Reis', '92955787003', 'Rita Alves', '92955787004', 'test-board-launch-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Antônio', 'Souza')
+  returning id into v_antonio;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_board_b;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_a, v_joao, v_user_joao, '69955787005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_meeting;
+  -- Yesterday on the club's clock: inside the member's deadline whenever the test runs.
+  v_day := club_today(v_club_a) - 1;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de ontem', v_day, v_day, 10)
+  returning id into v_recent;
+
+  perform set_config('test.bl_club_a', v_club_a::text, true);
+  perform set_config('test.bl_meeting', v_meeting::text, true);
+  perform set_config('test.bl_recent', v_recent::text, true);
+  perform set_config('test.bl_recent_day', v_day::text, true);
+  perform set_config('test.bl_joao', v_joao::text, true);
+  perform set_config('test.bl_antonio', v_antonio::text, true);
+  perform set_config('test.bl_user_joao', v_user_joao::text, true);
+  perform set_config('test.bl_user_a', v_user_a::text, true);
+  perform set_config('test.bl_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_lancamento_aprovado;
+-- REQ-042: on 20/10 the board registers João at the 05/08 meeting worth 10 points: 1 approved attendance, 10 points in
+-- the ranking
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_a'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, created_by)
+  values (current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+          current_setting('test.bl_joao')::uuid, current_setting('test.bl_user_a')::uuid);
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.bl_meeting')::uuid
+     and member_id = current_setting('test.bl_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.bl_meeting')::uuid
+     and member_id = current_setting('test.bl_joao')::uuid
+     and day = date '2026-08-05' and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the board attendance is not approved on 05/08';
+  end if;
+  select count(*) into v_count
+    from club_ranking(current_setting('test.bl_club_a')::uuid, 2026)
+   where member_id = current_setting('test.bl_joao')::uuid and points = 10;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the member did not get 10 points';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_lancamento_aprovado;
+
+savepoint caso_pendente_vira_aprovada;
+-- REQ-042: the board's attendance enters approved even when the request sends another status
+do $$
+declare
+  v_status text;
+  v_count  int;
+begin
+  foreach v_status in array array['pending', 'rejected', 'canceled'] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_a'))::text, true);
+    set local role authenticated;
+    execute 'insert into attendance (club_id, activity_id, member_id, created_by, status) values ($1, $2, $3, $4, '
+            || quote_literal(v_status) || ')'
+      using current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+            current_setting('test.bl_joao')::uuid, current_setting('test.bl_user_a')::uuid;
+    select count(*) into v_count from attendance
+     where activity_id = current_setting('test.bl_meeting')::uuid
+       and member_id = current_setting('test.bl_joao')::uuid and status = 'approved';
+    if v_count <> 1 then
+      raise exception 'FALHOU: the board attendance sent as % was not stored as approved', v_status;
+    end if;
+    select count(*) into v_count
+      from club_ranking(current_setting('test.bl_club_a')::uuid, 2026)
+     where member_id = current_setting('test.bl_joao')::uuid and points = 10;
+    if v_count <> 1 then
+      raise exception 'FALHOU: João did not get 10 points for the attendance sent as %', v_status;
+    end if;
+    reset role;
+    delete from attendance
+     where activity_id = current_setting('test.bl_meeting')::uuid
+       and member_id = current_setting('test.bl_joao')::uuid;
+  end loop;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendente_vira_aprovada;
+
+savepoint caso_sem_acesso;
+-- REQ-042: Antônio, without a phone, registered by the board at the 05/08 meeting: 1 approved attendance
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_a'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, created_by)
+  values (current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+          current_setting('test.bl_antonio')::uuid, current_setting('test.bl_user_a')::uuid);
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.bl_meeting')::uuid
+     and member_id = current_setting('test.bl_antonio')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.bl_meeting')::uuid
+     and member_id = current_setting('test.bl_antonio')::uuid
+     and day = date '2026-08-05' and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the board attendance is not approved on 05/08';
+  end if;
+  select count(*) into v_count
+    from club_ranking(current_setting('test.bl_club_a')::uuid, 2026)
+   where member_id = current_setting('test.bl_antonio')::uuid and points = 10;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the member did not get 10 points';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_acesso;
+
+savepoint caso_marcacao_continua_pendente;
+-- REQ-022: the attendance the member marks on their own still enters pending
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_joao'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(current_setting('test.bl_recent')::uuid, current_setting('test.bl_recent_day')::date);
+  if v_result <> 'marked' then
+    raise exception 'FALHOU: mark_my_attendance answered % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.bl_recent')::uuid
+     and member_id = current_setting('test.bl_joao')::uuid and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: the member attendance is not pending';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_continua_pendente;
+
+savepoint caso_outro_clube;
+-- REQ-042: only the board of the club registers; the board of Club B is refused
+do $$
+declare
+  v_count   int;
+  v_refused boolean := false;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_b'))::text, true);
+  set local role authenticated;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+            current_setting('test.bl_joao')::uuid, current_setting('test.bl_user_b')::uuid);
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: the board of another club registered an attendance';
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = current_setting('test.bl_meeting')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % new attendance(s) instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_associado_direto;
+-- REQ-042: a member cannot write an approved attendance straight into the table
+do $$
+declare
+  v_count   int;
+  v_refused boolean := false;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bl_user_joao'))::text, true);
+  set local role authenticated;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by, status)
+    values (current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+            current_setting('test.bl_joao')::uuid, current_setting('test.bl_user_joao')::uuid, 'approved');
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: a member registered an attendance';
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = current_setting('test.bl_meeting')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % new attendance(s) instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_direto;
+
+savepoint caso_anonimo;
+-- REQ-042: an anonymous visitor cannot register an attendance
+do $$
+declare
+  v_count   int;
+  v_refused boolean := false;
+begin
+  set local role anon;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.bl_club_a')::uuid, current_setting('test.bl_meeting')::uuid,
+            current_setting('test.bl_joao')::uuid, null);
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: an anonymous visitor registered an attendance';
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = current_setting('test.bl_meeting')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % new attendance(s) instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo;
+
+rollback to savepoint antes_do_lancamento_da_diretoria;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

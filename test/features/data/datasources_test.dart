@@ -258,6 +258,45 @@ void main() {
       expect((inserted.first as Map)['member_id'], 'm3');
     });
 
+    // REQ-042: on 20/10 the board registers João at the 05/08 meeting worth 10 points: 1 approved attendance, 10 points
+    // in the ranking
+    test('should not send status when the board registers attendance', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {'m1'});
+
+      final insert = fake.calls.firstWhere((call) => call.method == 'POST');
+      final inserted = (insert.body! as List<dynamic>).cast<Map<String, dynamic>>();
+      expect(inserted, hasLength(1));
+      expect(inserted.single.keys, isNot(contains('status')));
+      expect(inserted.single['member_id'], 'm1');
+    });
+
+    // REQ-042: Antônio, without a phone, registered by the board at the 05/08 meeting: 1 approved attendance
+    test('should insert one attendance without status when the board adds a member without access', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'member_id': 'joao',
+            'day': '2026-08-05',
+            'activity': {'date': '2026-08-05'},
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {'joao', 'antonio'});
+
+      final insert = fake.calls.firstWhere((call) => call.method == 'POST');
+      final inserted = (insert.body! as List<dynamic>).cast<Map<String, dynamic>>();
+      expect(inserted, hasLength(1));
+      expect(inserted.single.keys, isNot(contains('status')));
+      expect(inserted.single['member_id'], 'antonio');
+    });
+
     test('sem mudança nenhuma, nada é escrito', () async {
       final fake = _FakeSupabase(
         rows: const [

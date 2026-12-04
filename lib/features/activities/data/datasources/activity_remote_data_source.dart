@@ -220,6 +220,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     }
 
     if (toAdd.isNotEmpty) {
+      // REQ-042: the board's attendance is saved without status; the database stores it as approved
       await _client.from('attendance').insert([
         for (final memberId in toAdd)
           {
