@@ -226,8 +226,28 @@ void main() {
     expect(find.descendant(of: row, matching: find.byKey(MemberActivitiesKeys.markButton('a1', day))), findsOneWidget);
   });
 
-  // REQ-021: a day with a decided attendance (approved or canceled) offers nothing, the other days go on
-  for (final status in [AttendanceStatus.approved, AttendanceStatus.canceled]) {
+  // REQ-026: campaign from 20 to 22/12, on 21/12 the 20th is approved: it shows "aprovada", the other days go on
+  testWidgets('should show approved on the decided day and keep the other days open', (tester) async {
+    await _pumpPage(
+      tester,
+      FakeMemberActivityRepository()
+        ..activities = [
+          _campaign(attendances: [_attendance(_day20, AttendanceStatus.approved)]),
+        ],
+      FakeMemberAttendanceRepository(),
+      now: _on21st,
+    );
+
+    expect(find.descendant(of: _status(_day20), matching: find.text('aprovada')), findsOneWidget);
+    expect(_markButton(_day20), findsNothing);
+    expect(_markButton(_day21), findsOneWidget);
+    expect(_markButton(_day22), findsNothing);
+    expect(_status(_day21), findsNothing);
+    expect(_status(_day22), findsNothing);
+  });
+
+  // REQ-021: a day with a canceled attendance offers nothing, the other days go on
+  for (final status in [AttendanceStatus.canceled]) {
     testWidgets('should leave a day with a decided attendance without button (${status.name})', (tester) async {
       await _pumpPage(
         tester,

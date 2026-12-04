@@ -151,8 +151,25 @@ void main() {
     expect(attendances.calls, 0);
   });
 
-  // REQ-022: a day that already has an attendance (approved or canceled) offers no button and no label
-  for (final status in [AttendanceStatus.approved, AttendanceStatus.canceled]) {
+  // REQ-026: João's 05/08 attendance is approved: the 05/08 activity shows "aprovada"
+  testWidgets('should show approved instead of the button when the attendance is approved', (tester) async {
+    await _pumpPage(
+      tester,
+      FakeMemberActivityRepository()..activities = [_meeting(status: AttendanceStatus.approved)],
+      FakeMemberAttendanceRepository(),
+    );
+
+    expect(find.byKey(MemberActivitiesKeys.tile('a1')), findsOneWidget);
+    expect(_markButton('a1', _meetingDay), findsNothing);
+    expect(find.text(_markLabel), findsNothing);
+    expect(find.descendant(of: _status('a1', _meetingDay), matching: find.text('aprovada')), findsOneWidget);
+    for (final label in [_pendingLabel, 'recusada', 'cancelada']) {
+      expect(find.text(label), findsNothing);
+    }
+  });
+
+  // REQ-022: a day that already has a canceled attendance offers no button and no label
+  for (final status in [AttendanceStatus.canceled]) {
     testWidgets('should not offer the mark button when the day already has an attendance (${status.name})', (
       tester,
     ) async {

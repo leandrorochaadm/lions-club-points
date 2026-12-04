@@ -110,7 +110,7 @@ Cenários:
 ## REQ-026 Situação da Presença no Evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R26 (H3).
-Implementado: não
+Implementado: sim (passo attendance/12, impressão d956a1543b94)
 
 O sistema deve mostrar em cada Evento da lista a Situação da presença do Associado: pendente, aprovada ou recusada.
 

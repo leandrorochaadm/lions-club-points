@@ -17,10 +17,10 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
-import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_undo_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
+import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Activities of the signed-in member's club. The member only marks their own attendance in them.
@@ -137,8 +137,8 @@ class _AttendanceDayRow extends StatelessWidget {
   );
 }
 
-/// The member's action on one day of an activity: the mark button once the day has come, the pending status with
-/// the undo button, or the rejection notice.
+/// The member's action on one day of an activity: the mark button once the day has come, or the status of the
+/// attendance, with the undo button while pending and the notice when rejected.
 class _AttendanceAction extends ConsumerStatefulWidget {
   const _AttendanceAction({super.key, required this.item, required this.day});
 
@@ -234,46 +234,69 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         ),
       );
     }
-    // REQ-025: a rejected day shows the notice in place of the button
-    if (attendance.status == AttendanceStatus.rejected) {
-      return Align(
-        key: MemberActivitiesKeys.rejectedNotice(activityId, widget.day),
+    // Keyed by status so a status change fades, while the keys below stay the same for the day.
+    return KeyedSubtree(key: ValueKey(attendance.status), child: _statusContent(context, attendance));
+  }
+
+  // REQ-026: each day with an attendance shows its status
+  Widget _statusContent(BuildContext context, Attendance attendance) {
+    final activityId = widget.item.activity.id;
+    final badge = AttendanceStatusBadge(status: attendance.status);
+    return switch (attendance.status) {
+      AttendanceStatus.pending => Align(
+        key: MemberActivitiesKeys.status(activityId, widget.day),
         alignment: Alignment.centerRight,
-        child: Text(
-          S.attendanceRejectedNotice,
-          textAlign: TextAlign.end,
-          style: context.text.bodyMedium?.copyWith(color: context.colors.error),
-        ),
-      );
-    }
-    // An approved or canceled day offers neither a button nor a label yet.
-    // REQ-023: only a pending attendance may be undone
-    if (!attendance.canBeUndone) return const SizedBox.shrink();
-    return Align(
-      alignment: Alignment.centerRight,
-      key: MemberActivitiesKeys.status(activityId, widget.day),
-      // Wraps instead of overflowing with a large system font.
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppTheme.space8,
-        children: [
-          Text(attendance.status.label, style: context.text.labelLarge?.copyWith(color: context.colors.primary)),
-          TextButton(
-            key: MemberActivitiesKeys.undoButton(activityId, widget.day),
-            onPressed: _undoing ? null : () => _undo(attendance),
-            child: AnimatedSwitcher(
-              duration: context.duration((motion) => motion.fast),
-              child: Text(
-                _undoing ? S.undoingAttendance : S.undoAttendance,
-                key: ValueKey(_undoing),
-                textAlign: TextAlign.center,
+        // Wraps instead of overflowing with a large system font.
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppTheme.space8,
+          children: [
+            badge,
+            // REQ-023: only a pending attendance may be undone
+            if (attendance.canBeUndone)
+              TextButton(
+                key: MemberActivitiesKeys.undoButton(activityId, widget.day),
+                onPressed: _undoing ? null : () => _undo(attendance),
+                child: AnimatedSwitcher(
+                  duration: context.duration((motion) => motion.fast),
+                  child: Text(
+                    _undoing ? S.undoingAttendance : S.undoAttendance,
+                    key: ValueKey(_undoing),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
+          ],
+        ),
+      ),
+      AttendanceStatus.approved => Align(
+        key: MemberActivitiesKeys.status(activityId, widget.day),
+        alignment: Alignment.centerRight,
+        child: badge,
+      ),
+      // REQ-025: a rejected day shows the notice in place of the button
+      AttendanceStatus.rejected => Column(
+        key: MemberActivitiesKeys.status(activityId, widget.day),
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          badge,
+          const SizedBox(height: AppTheme.space4),
+          Align(
+            key: MemberActivitiesKeys.rejectedNotice(activityId, widget.day),
+            alignment: Alignment.centerRight,
+            child: Text(
+              S.attendanceRejectedNotice,
+              textAlign: TextAlign.end,
+              style: context.text.bodyMedium?.copyWith(color: context.colors.error),
             ),
           ),
         ],
       ),
-    );
+      // A canceled day offers neither a button nor a status.
+      AttendanceStatus.canceled => const SizedBox.shrink(),
+    };
   }
 }
 
