@@ -9895,7 +9895,8 @@ rollback to savepoint caso_ordem_dos_eventos;
 savepoint caso_periodo_e_cancelado;
 insert into activity (club_id, activity_type_id, name, date, end_date, points)
 values (current_setting('test.ma_club')::uuid, current_setting('test.ma_type')::uuid,
-        'Campanha de dezembro', date '2026-12-20', date '2026-12-22', 10);
+        'Campanha de dezembro', club_today(current_setting('test.ma_club')::uuid) - 1,
+        club_today(current_setting('test.ma_club')::uuid) + 1, 10);
 update activity set canceled_at = now() where id = current_setting('test.ma_activity')::uuid;
 -- REQ-018: an activity of several days keeps both dates, and a canceled activity stays in the member's list
 do $$
@@ -9904,8 +9905,7 @@ begin
   set local role authenticated;
 
   if not exists (select 1 from member_activities()
-                  where name = 'Campanha de dezembro' and date = date '2026-12-20'
-                    and end_date = date '2026-12-22') then
+                  where name = 'Campanha de dezembro' and end_date - date = 2) then
     raise exception 'FALHOU: the activity of several days lost its dates';
   end if;
   if not exists (select 1 from member_activities()
@@ -10560,6 +10560,387 @@ select set_config('request.jwt.claims', null, true);
 rollback to savepoint caso_lista_com_as_minhas_presencas;
 
 rollback to savepoint antes_da_presenca_pendente;
+
+savepoint antes_do_dia_do_evento;
+
+-- ═════ self check-in opens on the activity day (REQ-019) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+  v_user_n uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'od-joao@example.test'),
+    (v_user_b, 'od-ana@example.test'),
+    (v_user_p, 'od-board@example.test'),
+    (v_user_n, 'od-no-club@example.test');
+
+  -- The time zone of a Club comes from its state: RO is America/Porto_Velho, AM is America/Manaus.
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Dia A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '79111000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955570001', 'Marta Costa', '69955570002', 'test-activity-day-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Dia B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '79111000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955570003', 'Rita Alves', '92955570004', 'test-activity-day-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955570005'),
+    (v_club_b, v_ana, v_user_b, '92955570006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.od_club', v_club_a::text, true);
+  perform set_config('test.od_joao', v_joao::text, true);
+  perform set_config('test.od_type', v_type_a::text, true);
+  perform set_config('test.od_user_a', v_user_a::text, true);
+  perform set_config('test.od_user_b', v_user_b::text, true);
+  perform set_config('test.od_user_n', v_user_n::text, true);
+end
+$$;
+
+savepoint caso_campanha_do_agasalho;
+-- REQ-019: "Campanha do agasalho" of 20/12 registered on 02/12 (18 days ahead): João tries to mark: 0 attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Campanha do agasalho', v_today + 18, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today + 18);
+  if v_result is distinct from 'not_open_yet' then
+    raise exception 'FALHOU: mark before the day answered % instead of not_open_yet', v_result;
+  end if;
+  if exists (select 1 from member_activities() where name = 'Campanha do agasalho') then
+    raise exception 'FALHOU: the member list shows an activity that has not come';
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_campanha_do_agasalho;
+
+savepoint caso_virada_do_dia;
+-- REQ-019: the day of the Club turns at midnight on the club clock (Rondônia), 04/08 23h59 and 05/08 0h00
+do $$
+declare
+  v_club uuid := current_setting('test.od_club')::uuid;
+  v_day  date;
+begin
+  v_day := club_today(v_club, timestamptz '2026-08-04 23:59 America/Porto_Velho');
+  if v_day is distinct from date '2026-08-04' then
+    raise exception 'FALHOU: at 23h59 of 04/08 the club day is %', v_day;
+  end if;
+  v_day := club_today(v_club, timestamptz '2026-08-05 00:00 America/Porto_Velho');
+  if v_day is distinct from date '2026-08-05' then
+    raise exception 'FALHOU: at 0h00 of 05/08 the club day is %', v_day;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_virada_do_dia;
+
+savepoint caso_vespera;
+-- REQ-019: on the eve of the meeting João cannot mark: 0 attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Reunião de amanhã', v_today + 1, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today + 1);
+  if v_result is distinct from 'not_open_yet' then
+    raise exception 'FALHOU: mark before the day answered % instead of not_open_yet', v_result;
+  end if;
+  if exists (select 1 from member_activities() where name = 'Reunião de amanhã') then
+    raise exception 'FALHOU: the member list shows an activity that has not come';
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vespera;
+
+savepoint caso_dia_do_evento;
+-- REQ-019: on the meeting day João marks: 1 pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+  v_pending  int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Reunião de hoje', v_today, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  if not exists (select 1 from member_activities() where name = 'Reunião de hoje') then
+    raise exception 'FALHOU: the activity of the day is not in the member list';
+  end if;
+  v_result := mark_my_attendance(v_activity, v_today);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark on the day answered % instead of marked', v_result;
+  end if;
+
+  reset role;
+  select count(*), count(*) filter (where status = 'pending' and day = v_today
+                                      and member_id = current_setting('test.od_joao')::uuid)
+    into v_count, v_pending
+    from attendance where activity_id = v_activity;
+  if v_count <> 1 or v_pending <> 1 then
+    raise exception 'FALHOU: % attendances and % pending instead of 1 and 1', v_count, v_pending;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_dia_do_evento;
+
+savepoint caso_dia_pedido_no_futuro;
+-- REQ-019: asking for tomorrow on an activity of today is refused: 0 attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Campanha de dois dias', v_today, v_today + 1, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today + 1);
+  if v_result is distinct from 'not_open_yet' then
+    raise exception 'FALHOU: mark of a future day answered % instead of not_open_yet', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_dia_pedido_no_futuro;
+
+savepoint caso_dia_nulo;
+-- REQ-019: without a day the mark is of the activity day, and it also opens only on that day
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_current  uuid;
+  v_future   uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Reunião de hoje', v_today, 10)
+  returning id into v_current;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Reunião de amanhã', v_today + 1, 10)
+  returning id into v_future;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_current, null);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark without day answered % instead of marked', v_result;
+  end if;
+  v_result := mark_my_attendance(v_future, null);
+  if v_result is distinct from 'not_open_yet' then
+    raise exception 'FALHOU: mark without day of tomorrow answered % instead of not_open_yet', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_current and day = v_today;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendances on the activity day instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance where activity_id = v_future;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances on the future activity instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_dia_nulo;
+
+savepoint caso_outro_clube;
+-- REQ-019: a member of another Club does not learn that the future activity exists: 0 attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.od_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (current_setting('test.od_club')::uuid, current_setting('test.od_type')::uuid,
+          'Reunião de amanhã', v_today + 1, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_b'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today + 1);
+  if v_result is distinct from 'activity_not_found' then
+    raise exception 'FALHOU: mark of another club answered % instead of activity_not_found', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_permissoes;
+-- REQ-019: without login nothing runs, and nobody calls club_today directly
+do $$
+begin
+  if has_function_privilege('anon', 'club_today(uuid, timestamptz)', 'execute') then
+    raise exception 'FALHOU: anon may execute club_today';
+  end if;
+  if has_function_privilege('authenticated', 'club_today(uuid, timestamptz)', 'execute') then
+    raise exception 'FALHOU: authenticated may execute club_today';
+  end if;
+  if not has_function_privilege('authenticated', 'my_member_access()', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute my_member_access';
+  end if;
+
+  set local role anon;
+  begin
+    perform mark_my_attendance(gen_random_uuid(), date '2026-08-05');
+    raise exception 'FALHOU: anon executed mark_my_attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon executed member_activities';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform my_member_access();
+    raise exception 'FALHOU: anon executed my_member_access';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_permissoes;
+
+savepoint caso_horario_no_acesso;
+-- REQ-019: the own access brings the clock of the own Club, and only the own access
+do $$
+declare
+  v_count int;
+  v_zone  text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*), min(club_time_zone) into v_count, v_zone from my_member_access();
+  if v_count <> 1 or v_zone is distinct from 'America/Porto_Velho' then
+    raise exception 'FALHOU: João reads % accesses with time zone %', v_count, v_zone;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_b'))::text, true);
+  set local role authenticated;
+
+  select count(*), min(club_time_zone) into v_count, v_zone from my_member_access();
+  if v_count <> 1 or v_zone is distinct from 'America/Manaus' then
+    raise exception 'FALHOU: Ana reads % accesses with time zone %', v_count, v_zone;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.od_user_n'))::text, true);
+  set local role authenticated;
+
+  if exists (select 1 from my_member_access()) then
+    raise exception 'FALHOU: account without member access reads an access';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_horario_no_acesso;
+
+rollback to savepoint antes_do_dia_do_evento;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
