@@ -141,3 +141,101 @@ final class SubmitMembershipRequestProvider
 }
 
 String _$submitMembershipRequestHash() => r'c26f0c34ea3763967fb43b74ab6c9fc7397f6a3a';
+
+@ProviderFor(membershipRequestSignInRepository)
+final membershipRequestSignInRepositoryProvider = MembershipRequestSignInRepositoryProvider._();
+
+final class MembershipRequestSignInRepositoryProvider
+    extends
+        $FunctionalProvider<
+          MembershipRequestSignInRepository,
+          MembershipRequestSignInRepository,
+          MembershipRequestSignInRepository
+        >
+    with $Provider<MembershipRequestSignInRepository> {
+  MembershipRequestSignInRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'membershipRequestSignInRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$membershipRequestSignInRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MembershipRequestSignInRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MembershipRequestSignInRepository create(Ref ref) {
+    return membershipRequestSignInRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MembershipRequestSignInRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MembershipRequestSignInRepository>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$membershipRequestSignInRepositoryHash() => r'7d27d9cdff4952d6bffe3b82394ae1d4c330a01b';
+
+@ProviderFor(checkMembershipRequestOnSignIn)
+final checkMembershipRequestOnSignInProvider = CheckMembershipRequestOnSignInProvider._();
+
+final class CheckMembershipRequestOnSignInProvider
+    extends
+        $FunctionalProvider<
+          CheckMembershipRequestOnSignIn,
+          CheckMembershipRequestOnSignIn,
+          CheckMembershipRequestOnSignIn
+        >
+    with $Provider<CheckMembershipRequestOnSignIn> {
+  CheckMembershipRequestOnSignInProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'checkMembershipRequestOnSignInProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$checkMembershipRequestOnSignInHash();
+
+  @$internal
+  @override
+  $ProviderElement<CheckMembershipRequestOnSignIn> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CheckMembershipRequestOnSignIn create(Ref ref) {
+    return checkMembershipRequestOnSignIn(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CheckMembershipRequestOnSignIn value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CheckMembershipRequestOnSignIn>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$checkMembershipRequestOnSignInHash() => r'ddb41b39a128fd06e671dbb1e981cdbbe070e04a';

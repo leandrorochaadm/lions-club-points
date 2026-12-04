@@ -257,6 +257,7 @@ abstract final class S {
   static const String signInWhatsAppWithoutAreaCode = 'Informe o seu WhatsApp com DDD.';
   static const String signInPasswordMissing = 'Informe a sua senha.';
   static const String signInRejected = 'WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.';
+  static const String signInRequestPending = 'Seu cadastro ainda está aguardando a aprovação da diretoria.';
 
   // ── Tela — Início do associado ───────────────────────────────────────────
   static const String memberHomeNoAccessTitle = 'Acesso não encontrado';
