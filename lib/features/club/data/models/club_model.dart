@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_draft.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
 part 'club_model.g.dart';
 
@@ -27,6 +28,7 @@ class ClubModel {
     required this.secretaryWhatsapp,
     required this.slug,
     this.blockedAt,
+    this.timeZone = ClubTimeZone.saoPaulo,
   });
 
   factory ClubModel.fromJson(Map<String, dynamic> json) => _$ClubModelFromJson(json);
@@ -68,12 +70,16 @@ class ClubModel {
   final String slug;
   final DateTime? blockedAt;
 
+  @JsonKey(fromJson: _timeZoneFromApi, toJson: _timeZoneToApi)
+  final ClubTimeZone timeZone;
+
   Map<String, dynamic> toJson() => _$ClubModelToJson(this);
 
   /// Corpo do `insert`, sem as colunas que o banco preenche.
   Map<String, dynamic> toInsertJson() => toJson()
     ..remove('id')
-    ..remove('blocked_at');
+    ..remove('blocked_at')
+    ..remove('time_zone');
 
   Club toEntity() => Club(
     id: id,
@@ -90,5 +96,11 @@ class ClubModel {
     secretaryWhatsApp: secretaryWhatsapp,
     slug: slug,
     blockedAt: blockedAt,
+    timeZone: timeZone,
   );
 }
+
+/// A row without the column (`public_club`) counts the default time zone.
+ClubTimeZone _timeZoneFromApi(String? value) => value == null ? ClubTimeZone.saoPaulo : ClubTimeZone.fromApi(value);
+
+String _timeZoneToApi(ClubTimeZone value) => value.apiValue;

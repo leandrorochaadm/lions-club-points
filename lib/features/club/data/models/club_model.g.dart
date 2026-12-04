@@ -20,9 +20,8 @@ ClubModel _$ClubModelFromJson(Map<String, dynamic> json) => ClubModel(
   secretaryName: json['secretary_name'] as String,
   secretaryWhatsapp: json['secretary_whatsapp'] as String,
   slug: json['slug'] as String,
-  blockedAt: json['blocked_at'] == null
-      ? null
-      : DateTime.parse(json['blocked_at'] as String),
+  blockedAt: json['blocked_at'] == null ? null : DateTime.parse(json['blocked_at'] as String),
+  timeZone: json['time_zone'] == null ? ClubTimeZone.saoPaulo : _timeZoneFromApi(json['time_zone'] as String?),
 );
 
 Map<String, dynamic> _$ClubModelToJson(ClubModel instance) => <String, dynamic>{
@@ -40,4 +39,5 @@ Map<String, dynamic> _$ClubModelToJson(ClubModel instance) => <String, dynamic>{
   'secretary_whatsapp': instance.secretaryWhatsapp,
   'slug': instance.slug,
   'blocked_at': instance.blockedAt?.toIso8601String(),
+  'time_zone': _timeZoneToApi(instance.timeZone),
 };

@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
 part 'club.freezed.dart';
 
@@ -30,6 +31,9 @@ abstract class Club with _$Club {
 
     /// Preenchido quando o administrador da plataforma bloqueia o clube.
     DateTime? blockedAt,
+
+    /// Horário do clube: conta todo prazo e todo horário (REQ-073). Calculado pelo banco.
+    @Default(ClubTimeZone.saoPaulo) ClubTimeZone timeZone,
   }) = _Club;
 
   const Club._();

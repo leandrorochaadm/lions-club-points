@@ -8528,6 +8528,213 @@ rollback to savepoint caso_do_whatsapp;
 
 rollback to savepoint antes_da_visibilidade_do_whatsapp;
 
+-- ============================================================================
+-- Club time zone
+-- ============================================================================
+
+savepoint antes_do_horario_do_clube;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Inserts a club of this group, with no session, and returns its id.
+create function test_tz_club(p_slug text, p_cnpj text, p_state text, p_city_ibge_code text) returns uuid
+language sql as $$
+  insert into club (
+    name, city, state, division, district, cnpj, address,
+    president_name, president_whatsapp, secretary_name, secretary_whatsapp, slug, city_ibge_code
+  ) values (
+    replace(p_slug, '-', '_'), 'Cidade Exemplo', p_state, 'A', 'LD-4', p_cnpj, 'Rua Um, 1',
+    'Rosa Dias', '69999990041', 'Caio Nunes', '69999990042', p_slug, p_city_ibge_code
+  ) returning id;
+$$;
+
+savepoint caso_de_rondonia;
+
+-- REQ-073: a club of Rondônia with no city counts the time of Rondônia
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-ro', '55444333000101', 'RO', null);
+  v_zone text;
+begin
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Porto_Velho' then
+    raise exception 'FALHOU: o clube ficou com o fuso %, e não America/Porto_Velho.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_de_rondonia;
+
+savepoint caso_de_sao_paulo;
+
+-- REQ-073: a club of São Paulo counts the time of Brasília
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-sp', '55444333000102', 'SP', null);
+  v_zone text;
+begin
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Sao_Paulo' then
+    raise exception 'FALHOU: o clube ficou com o fuso %, e não America/Sao_Paulo.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_de_sao_paulo;
+
+savepoint caso_do_acre;
+
+-- REQ-073: a club of Acre counts the time of Acre
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-ac', '55444333000103', 'AC', null);
+  v_zone text;
+begin
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Rio_Branco' then
+    raise exception 'FALHOU: o clube ficou com o fuso %, e não America/Rio_Branco.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acre;
+
+savepoint caso_de_noronha;
+
+-- REQ-073: a club of Fernando de Noronha (PE) counts the time of the island
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-noronha', '55444333000104', 'PE', '2605459');
+  v_zone text;
+begin
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Noronha' then
+    raise exception 'FALHOU: o clube ficou com o fuso %, e não America/Noronha.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_de_noronha;
+
+savepoint caso_da_cidade_vence_a_uf;
+
+-- REQ-073: a club with state SP and the city Ji-Paraná: the city wins
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-city', '55444333000105', 'SP', '1100122');
+  v_zone text;
+begin
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Porto_Velho' then
+    raise exception 'FALHOU: o clube ficou com o fuso %, e não America/Porto_Velho.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_cidade_vence_a_uf;
+
+savepoint caso_da_troca_de_uf;
+
+-- REQ-073: a club of São Paulo with no city moves to Mato Grosso: the time follows
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-move', '55444333000106', 'SP', null);
+  v_zone text;
+begin
+  update club set state = 'MT' where id = v_club;
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Cuiaba' then
+    raise exception 'FALHOU: depois da troca para MT o fuso ficou %.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_troca_de_uf;
+
+savepoint caso_da_diretoria_nao_escolhe_o_fuso;
+
+-- REQ-073: permission: the board of a club of São Paulo writes the time of Acre: the time does not change
+do $$
+declare
+  v_club   uuid := test_tz_club('test-tz-board', '55444333000107', 'SP', null);
+  v_member uuid;
+  v_user   uuid := gen_random_uuid();
+  v_zone   text;
+  n        int;
+begin
+  insert into member (club_id, first_name, last_name) values (v_club, 'Rosa', 'Dias') returning id into v_member;
+  insert into auth.users (id, email) values (v_user, 'diretoria.tz@exemplo.test');
+  insert into club_access (club_id, role, member_id, auth_user_id) values (v_club, 'president', v_member, v_user);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+  set local role authenticated;
+  update club set time_zone = 'America/Rio_Branco' where id = v_club;
+  get diagnostics n = row_count;
+  reset role;
+
+  -- Positive control: the board did reach the row of its club.
+  if n <> 1 then
+    raise exception 'FALHOU: a Diretoria alterou % linhas do próprio clube.', n;
+  end if;
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Sao_Paulo' then
+    raise exception 'FALHOU: a Diretoria escolheu o fuso %.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_diretoria_nao_escolhe_o_fuso;
+
+savepoint caso_do_fuso_fora_da_lista;
+
+-- REQ-073: a time zone outside the list, written with no session, is overwritten
+do $$
+declare
+  v_club uuid := test_tz_club('test-tz-unknown', '55444333000108', 'SP', null);
+  v_zone text;
+begin
+  update club set time_zone = 'Europe/Lisbon' where id = v_club;
+  select time_zone into strict v_zone from club where id = v_club;
+  if v_zone is distinct from 'America/Sao_Paulo' then
+    raise exception 'FALHOU: o fuso fora da lista ficou %.', v_zone;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_fuso_fora_da_lista;
+
+savepoint caso_das_funcoes_fechadas;
+
+-- REQ-073: permission: neither anonymous nor a signed-in account runs the time zone functions
+do $$
+declare
+  v_role     text;
+  v_function text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    foreach v_function in array array['club_time_zone_of(text, text)', 'set_club_time_zone()'] loop
+      if has_function_privilege(v_role, v_function, 'execute') then
+        raise exception 'FALHOU: o papel % executa %.', v_role, v_function;
+      end if;
+    end loop;
+  end loop;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_das_funcoes_fechadas;
+
+rollback to savepoint antes_do_horario_do_clube;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
