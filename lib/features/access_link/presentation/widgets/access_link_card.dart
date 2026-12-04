@@ -12,6 +12,8 @@ class AccessLinkCard extends StatelessWidget {
     required this.expiresAt,
     required this.onCopy,
     required this.onSend,
+    this.onRevoke,
+    this.revoking = false,
     super.key,
   });
 
@@ -19,6 +21,10 @@ class AccessLinkCard extends StatelessWidget {
   final DateTime expiresAt;
   final VoidCallback onCopy;
   final VoidCallback onSend;
+
+  /// `null` when the link can no longer be canceled: no button then.
+  final VoidCallback? onRevoke;
+  final bool revoking;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -67,6 +73,24 @@ class AccessLinkCard extends StatelessWidget {
             icon: const Icon(Icons.copy),
             label: const Text(S.copyShort),
           ),
+          // REQ-049
+          if (onRevoke != null) ...[
+            const SizedBox(height: AppTheme.space8),
+            TextButton.icon(
+              key: AccessLinkKeys.revokeButton,
+              onPressed: revoking ? null : onRevoke,
+              style: TextButton.styleFrom(foregroundColor: context.colors.error),
+              icon: const Icon(Icons.link_off),
+              label: AnimatedSwitcher(
+                duration: context.duration((motion) => motion.fast),
+                child: Text(
+                  revoking ? S.revokingAccessLink : S.revokeAccessLink,
+                  key: ValueKey(revoking),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     ),

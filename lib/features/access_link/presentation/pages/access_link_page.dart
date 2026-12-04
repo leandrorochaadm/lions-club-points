@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -13,8 +14,10 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/whatsapp_share.dart';
+import 'package:lions_club_points/features/access_link/domain/entities/access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/issued_access_link.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/build_access_link_message.dart';
+import 'package:lions_club_points/features/access_link/presentation/access_link_revoke_error_label.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/access_link/presentation/widgets/access_link_card.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -35,6 +38,7 @@ class AccessLinkPage extends ConsumerStatefulWidget {
 
 class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
   bool _issuing = false;
+  bool _revoking = false;
   IssuedAccessLink? _issued;
 
   // REQ-047: the board issues an active access link for the member.
@@ -53,6 +57,26 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       }
     } finally {
       if (mounted) setState(() => _issuing = false);
+    }
+  }
+
+  // REQ-049: the board cancels the active link.
+  Future<void> _revoke(AccessLink link) async {
+    if (_revoking || _issuing) return;
+    setState(() => _revoking = true);
+    try {
+      final result = await ref.read(revokeAccessLinkProvider)(link, ref.read(nowProvider));
+      if (!mounted) return;
+
+      switch (result) {
+        case Success(:final value):
+          setState(() => _issued = null);
+          showDone(context, value?.label ?? S.accessLinkRevoked);
+        case Failed(:final failure):
+          showDone(context, failure.message);
+      }
+    } finally {
+      if (mounted) setState(() => _revoking = false);
     }
   }
 
@@ -115,7 +139,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           enabled: true,
           child: ElevatedButton.icon(
             key: AccessLinkKeys.issueButton,
-            onPressed: _issuing ? null : _issue,
+            onPressed: _issuing || _revoking ? null : _issue,
             icon: const Icon(Icons.add_link),
             label: AnimatedSwitcher(
               duration: context.duration((motion) => motion.fast),
@@ -145,6 +169,9 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
         expiresAt: issued.link.expiresAt,
         onCopy: () => _copy(message),
         onSend: () => _send(message),
+        // REQ-049
+        onRevoke: issued.link.canRevokeAt(ref.watch(nowProvider)) ? () => _revoke(issued.link) : null,
+        revoking: _revoking,
       );
     }
 

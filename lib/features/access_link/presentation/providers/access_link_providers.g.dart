@@ -219,3 +219,91 @@ final class RedeemAccessLinkProvider extends $FunctionalProvider<RedeemAccessLin
 }
 
 String _$redeemAccessLinkHash() => r'6b9313af2679a5938f1de79906fe785619d1b14f';
+
+@ProviderFor(accessLinkRevocationRepository)
+final accessLinkRevocationRepositoryProvider = AccessLinkRevocationRepositoryProvider._();
+
+final class AccessLinkRevocationRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AccessLinkRevocationRepository,
+          AccessLinkRevocationRepository,
+          AccessLinkRevocationRepository
+        >
+    with $Provider<AccessLinkRevocationRepository> {
+  AccessLinkRevocationRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessLinkRevocationRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accessLinkRevocationRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AccessLinkRevocationRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AccessLinkRevocationRepository create(Ref ref) {
+    return accessLinkRevocationRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccessLinkRevocationRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccessLinkRevocationRepository>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$accessLinkRevocationRepositoryHash() => r'6d6e08f1176739621bb149d530fe49a8cbd519d8';
+
+@ProviderFor(revokeAccessLink)
+final revokeAccessLinkProvider = RevokeAccessLinkProvider._();
+
+final class RevokeAccessLinkProvider extends $FunctionalProvider<RevokeAccessLink, RevokeAccessLink, RevokeAccessLink>
+    with $Provider<RevokeAccessLink> {
+  RevokeAccessLinkProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'revokeAccessLinkProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$revokeAccessLinkHash();
+
+  @$internal
+  @override
+  $ProviderElement<RevokeAccessLink> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  RevokeAccessLink create(Ref ref) {
+    return revokeAccessLink(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RevokeAccessLink value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RevokeAccessLink>(value),
+    );
+  }
+}
+
+String _$revokeAccessLinkHash() => r'ab027e9c8bdcc700dcdf8d1bcffd64de7f8e5d4e';

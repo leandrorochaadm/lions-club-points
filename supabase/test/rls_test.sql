@@ -5880,6 +5880,317 @@ rollback to savepoint caso_da_validade;
 
 rollback to savepoint antes_da_validade_do_link;
 
+-- ============================================================================
+-- Access link revocation (0031)
+-- ============================================================================
+
+savepoint antes_do_cancelamento_do_link;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+delete from membership_request;
+
+-- A new "João Silva" in Club A and the access link the board issued for him.
+do $$
+declare
+  v_joao  uuid;
+  v_id    uuid;
+  v_token text;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (current_setting('test.club_a')::uuid, 'João', 'Silva', true)
+  returning id into v_joao;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select id, token into strict v_id, v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  perform set_config('test.revoke_joao', v_joao::text, true);
+  perform set_config('test.revoke_link', v_id::text, true);
+  perform set_config('test.revoke_token', v_token, true);
+end;
+$$;
+
+-- Cancels as the signed-in `p_user` and returns the answer.
+create function test_revoke_as(p_user text, p_link uuid) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user)::text, true);
+  set local role authenticated;
+  v_outcome := revoke_access_link(p_link);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_outcome;
+end;
+$$;
+
+-- Redeems as `anon` and returns the answer.
+create function test_revoke_redeem(p_token text) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  v_outcome := redeem_access_link(p_token, '69966660491', 'abcdefgh');
+  reset role;
+  return v_outcome;
+end;
+$$;
+
+create function test_revoke_by_board(p_case text, p_expected text) returns void
+language plpgsql
+as $$
+declare
+  v_outcome text := test_revoke_as(current_setting('test.user_a'), current_setting('test.revoke_link')::uuid);
+begin
+  if v_outcome is distinct from p_expected then
+    raise exception 'FALHOU: % devolveu %, e não %.', p_case, v_outcome, p_expected;
+  end if;
+end;
+$$;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: João's link sent to the group by mistake, active, and the board cancels it: link canceled
+-- REQ-049: link do João enviado por engano no grupo, ativo, e a Diretoria cancela
+-- cancelamento pela Diretoria
+do $$
+declare
+  n int;
+begin
+  perform test_revoke_by_board('o cancelamento', 'revoked');
+
+  select count(*) into n from access_link
+   where id = current_setting('test.revoke_link')::uuid and revoked_at is not null and used_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o link cancelado ficou sem `revoked_at`.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: link canceled, 0 accesses possible through it
+-- REQ-049: link cancelado, 0 Acessos possíveis por ele
+-- resgate do link cancelado
+do $$
+declare
+  v_outcome text;
+  n         int;
+begin
+  perform test_revoke_by_board('o cancelamento', 'revoked');
+
+  v_outcome := test_revoke_redeem(current_setting('test.revoke_token'));
+  if v_outcome is distinct from 'link_not_valid' then
+    raise exception 'FALHOU: o link cancelado devolveu %, e não link_not_valid.', v_outcome;
+  end if;
+  select count(*) into n from member_access where member_id = current_setting('test.revoke_joao')::uuid;
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado criou % acessos.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69966660491@clube.invalid';
+  if n <> 0 then
+    raise exception 'FALHOU: o link cancelado criou % contas.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: the board generates another link only for João after canceling: 1 active link of João
+-- REQ-049: Diretoria gera outro link só para o João depois de cancelar: 1 link ativo
+-- link novo depois de cancelar
+do $$
+declare
+  v_joao    uuid := current_setting('test.revoke_joao')::uuid;
+  v_token   text;
+  v_outcome text;
+  n         int;
+begin
+  perform test_revoke_by_board('o cancelamento', 'revoked');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_joao);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  select count(*) into n from access_link where member_id = v_joao;
+  if n <> 2 then
+    raise exception 'FALHOU: o João ficou com % links.', n;
+  end if;
+  select count(*) into n from access_link where member_id = v_joao and used_at is null and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % links ativos.', n;
+  end if;
+
+  v_outcome := test_revoke_redeem(v_token);
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o link novo devolveu %, e não redeemed.', v_outcome;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: João's link already used: it is not canceled
+-- REQ-049: link do João já usado: não cancela
+-- link já usado
+do $$
+declare
+  v_outcome text;
+  n         int;
+begin
+  v_outcome := test_revoke_redeem(current_setting('test.revoke_token'));
+  if v_outcome is distinct from 'redeemed' then
+    raise exception 'FALHOU: o uso do link devolveu %, e não redeemed.', v_outcome;
+  end if;
+
+  perform test_revoke_by_board('o cancelamento do link usado', 'not_active');
+
+  select count(*) into n from access_link
+   where id = current_setting('test.revoke_link')::uuid and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o link usado ganhou `revoked_at`.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: a canceled or expired link is not canceled again, nothing is written
+-- REQ-049: link cancelado ou vencido não cancela de novo
+-- link cancelado ou vencido
+do $$
+declare
+  v_link uuid := current_setting('test.revoke_link')::uuid;
+  n      int;
+begin
+  perform test_revoke_by_board('o primeiro cancelamento', 'revoked');
+  -- `now()` is fixed inside the transaction: an older date shows any rewrite.
+  update access_link set revoked_at = now() - interval '1 hour' where id = v_link;
+
+  perform test_revoke_by_board('o segundo cancelamento', 'not_active');
+
+  select count(*) into n from access_link where id = v_link and revoked_at = now() - interval '1 hour';
+  if n <> 1 then
+    raise exception 'FALHOU: cancelar de novo mudou o `revoked_at`.';
+  end if;
+
+  update access_link set revoked_at = null, created_at = now() - interval '24 hours' where id = v_link;
+
+  perform test_revoke_by_board('o cancelamento do link vencido', 'not_active');
+
+  select count(*) into n from access_link where id = v_link and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: o link vencido ganhou `revoked_at`.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: only the board of the club of the link cancels it
+-- Clube B não cancela link do Clube A
+-- outra Diretoria, conta sem Diretoria e link inexistente
+do $$
+declare
+  v_link uuid := current_setting('test.revoke_link')::uuid;
+  n      int;
+begin
+  begin
+    perform test_revoke_as(current_setting('test.user_b'), v_link);
+    raise exception 'FALHOU: a Diretoria do clube B cancelou um link do clube A.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  begin
+    perform test_revoke_as(current_setting('test.user_b'), gen_random_uuid());
+    raise exception 'FALHOU: cancelar um link que não existe não foi recusado.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  begin
+    perform test_revoke_as(gen_random_uuid()::text, v_link);
+    raise exception 'FALHOU: uma conta sem Diretoria cancelou um link.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into n from access_link where id = v_link and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: a recusa gravou `revoked_at` no link do clube A.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+savepoint caso_do_cancelamento;
+
+-- REQ-049: without sign-in nobody cancels a link
+-- anônimo não cancela link
+-- anônimo
+do $$
+declare
+  v_link uuid := current_setting('test.revoke_link')::uuid;
+  n      int;
+begin
+  if has_function_privilege('anon', 'revoke_access_link(uuid)', 'execute') then
+    raise exception 'FALHOU: `revoke_access_link` está aberta a anônimo.';
+  end if;
+
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    set local role anon;
+    perform revoke_access_link(v_link);
+    raise exception 'FALHOU: anônimo cancelou um link de acesso.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into n from access_link where id = v_link and revoked_at is null;
+  if n <> 1 then
+    raise exception 'FALHOU: a recusa ao anônimo gravou `revoked_at`.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_cancelamento;
+
+rollback to savepoint antes_do_cancelamento_do_link;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

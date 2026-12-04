@@ -29,4 +29,7 @@ abstract class AccessLink with _$AccessLink {
     if (revokedAt != null) return AccessLinkStatus.revoked;
     return now.isBefore(expiresAt) ? AccessLinkStatus.active : AccessLinkStatus.expired;
   }
+
+  /// REQ-049: only an active link can be canceled.
+  bool canRevokeAt(DateTime now) => statusAt(now) == AccessLinkStatus.active;
 }

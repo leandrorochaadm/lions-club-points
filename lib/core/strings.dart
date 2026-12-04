@@ -301,6 +301,10 @@ abstract final class S {
   static const String accessLinkSendFailed = 'Não foi possível abrir o WhatsApp. Toque em Copiar e cole a mensagem.';
   static const String accessLinkMemberNotFound = 'Associado não encontrado.';
   static String accessLinkValidUntil(String when) => 'Vale até $when';
+  static const String revokeAccessLink = 'Cancelar link';
+  static const String revokingAccessLink = 'Cancelando...';
+  static const String accessLinkRevoked = 'Link cancelado. Ele não vale mais.';
+  static const String accessLinkNotActive = 'Este link já foi usado ou venceu. Não dá mais para cancelar.';
 
   // ── Tela — Criar senha pelo link ─────────────────────────────────────────
   static const String accessLinkRedeemTitle = 'Criar senha pelo link';

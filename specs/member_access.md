@@ -240,7 +240,7 @@ Cenários:
 ## REQ-049 Cancelar Link de acesso [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Link de acesso, R49 (H1).
-Implementado: não
+Implementado: sim (passo member_access/19, impressão ef8b41b9e12d)
 
 Enquanto o Link de acesso estiver ativo, o sistema deve deixar a Diretoria cancelá-lo.
 
