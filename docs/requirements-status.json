@@ -336,7 +336,7 @@
       "steps": [
         {
           "step": "attendance/15",
-          "done_at": null
+          "done_at": "2026-12-04 16:31:00"
         }
       ],
       "waiting": null

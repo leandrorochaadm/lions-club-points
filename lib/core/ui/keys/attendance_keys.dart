@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
 
 /// Keys of the screen with the activities of the member's club.
 abstract final class MemberActivitiesKeys {
@@ -27,5 +28,8 @@ abstract final class MyAttendancesKeys {
   static const Key list = Key('my-attendances-list');
   static const Key empty = Key('my-attendances-empty');
   static const Key seeMore = Key('my-attendances-see-more');
+  static const Key filterBar = Key('my-attendances-filter-bar');
+  static const Key emptyInFilter = Key('my-attendances-empty-in-filter');
+  static Key filter(AttendanceFilter filter) => Key('my-attendances-filter-${filter.name}');
   static Key item(String attendanceId) => Key('my-attendances-item-$attendanceId');
 }

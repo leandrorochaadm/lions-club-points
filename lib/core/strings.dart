@@ -306,6 +306,12 @@ abstract final class S {
   static const String noAttendancesYet = 'Você ainda não tem presenças.'; // REQ-027
   static const String seeMore = 'Ver mais'; // REQ-027
   static const String loadingMore = 'Carregando...';
+  static const String filterAll = 'Todas'; // REQ-028
+  static const String filterPending = 'Pendentes'; // REQ-028
+  static const String filterApproved = 'Aprovadas'; // REQ-028
+  static const String filterRejected = 'Recusadas'; // REQ-028
+  static const String filterCanceled = 'Canceladas'; // REQ-028
+  static const String noAttendancesInFilter = 'Nenhuma presença nesta situação.'; // REQ-028
 
   // ── Tela — Criar cadastro ────────────────────────────────────────────────
   static const String membershipRequestTitle = 'Criar cadastro';

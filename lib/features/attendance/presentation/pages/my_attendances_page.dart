@@ -13,34 +13,102 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_page.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_filter_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
 // REQ-027
-class MyAttendancesPage extends ConsumerWidget {
+// REQ-028
+class MyAttendancesPage extends ConsumerStatefulWidget {
   const MyAttendancesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
-    key: MyAttendancesKeys.page,
-    title: S.myAttendancesTitle,
-    body: AsyncView(
-      value: ref.watch(myAttendancesProvider),
-      onRetry: () => ref.invalidate(myAttendancesProvider),
-      data: (page) => page.items.isEmpty
-          ? const StaggeredEntrance(
-              index: 0,
-              enabled: true,
-              child: EmptyView(
-                key: MyAttendancesKeys.empty,
-                icon: Icons.event_note_outlined,
-                title: S.noAttendancesYet,
+  ConsumerState<MyAttendancesPage> createState() => _MyAttendancesPageState();
+}
+
+class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
+  AttendanceFilter _filter = AttendanceFilter.all;
+
+  // REQ-028
+  void _choose(AttendanceFilter filter) {
+    if (filter == _filter) return;
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _filter = filter);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = myAttendancesProvider(status: _filter.status);
+    return AppScaffold(
+      key: MyAttendancesKeys.page,
+      title: S.myAttendancesTitle,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _FilterBar(selected: _filter, onSelected: _choose),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: context.duration((motion) => motion.medium),
+              child: KeyedSubtree(
+                key: ValueKey(_filter),
+                child: AsyncView(
+                  value: ref.watch(provider),
+                  onRetry: () => ref.invalidate(provider),
+                  data: (page) => page.items.isEmpty
+                      ? _emptyView()
+                      // Keyed by the page object so the list starts over when the provider reloads.
+                      : _MyAttendanceList(key: ObjectKey(page), firstPage: page, status: _filter.status),
+                ),
               ),
-            )
-          // Keyed by the page object so the list starts over when the provider reloads.
-          : _MyAttendanceList(key: ObjectKey(page), firstPage: page),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // REQ-027
+  // REQ-028
+  Widget _emptyView() => StaggeredEntrance(
+    index: 0,
+    enabled: true,
+    child: _filter == AttendanceFilter.all
+        ? const EmptyView(key: MyAttendancesKeys.empty, icon: Icons.event_note_outlined, title: S.noAttendancesYet)
+        : const EmptyView(
+            key: MyAttendancesKeys.emptyInFilter,
+            icon: Icons.filter_alt_off_outlined,
+            title: S.noAttendancesInFilter,
+          ),
+  );
+}
+
+// REQ-028
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.selected, required this.onSelected});
+
+  final AttendanceFilter selected;
+  final ValueChanged<AttendanceFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: MyAttendancesKeys.filterBar,
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding, vertical: AppTheme.space8),
+    child: Row(
+      spacing: AppTheme.space8,
+      children: [
+        for (final filter in AttendanceFilter.values)
+          ChoiceChip(
+            key: MyAttendancesKeys.filter(filter),
+            label: Text(filter.label),
+            selected: filter == selected,
+            onSelected: (_) => onSelected(filter),
+          ),
+      ],
     ),
   );
 }
@@ -48,9 +116,10 @@ class MyAttendancesPage extends ConsumerWidget {
 const ValueKey<String> _seeMoreRowKey = ValueKey('my-attendances-see-more-row');
 
 class _MyAttendanceList extends ConsumerStatefulWidget {
-  const _MyAttendanceList({super.key, required this.firstPage});
+  const _MyAttendanceList({super.key, required this.firstPage, required this.status});
 
   final AttendancePage firstPage;
+  final AttendanceStatus? status;
 
   @override
   ConsumerState<_MyAttendanceList> createState() => _MyAttendanceListState();
@@ -78,7 +147,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
     unawaited(HapticFeedback.lightImpact());
     setState(() => _loadingMore = true);
     try {
-      final result = await ref.read(listMyAttendancesProvider)(offset: _items.length);
+      final result = await ref.read(listMyAttendancesProvider)(offset: _items.length, status: widget.status);
       if (!mounted) return;
       switch (result) {
         case Success(value: final page):

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 
@@ -51,6 +52,9 @@ class FakeMemberAttendanceRepository implements MemberAttendanceRepository {
   /// Every limit and offset received by [listMine].
   final List<({int limit, int offset})> listed = [];
 
+  /// Every status filter received by [listMine], one per call; null means every status.
+  final List<AttendanceStatus?> listedStatuses = [];
+
   /// The attendances of the member, newest first, paged by [listMine].
   List<Attendance> attendances = [];
 
@@ -61,10 +65,13 @@ class FakeMemberAttendanceRepository implements MemberAttendanceRepository {
   Completer<Result<List<Attendance>>>? listHeld;
 
   @override
-  Future<Result<List<Attendance>>> listMine({required int limit, required int offset}) {
+  Future<Result<List<Attendance>>> listMine({required int limit, required int offset, AttendanceStatus? status}) {
     listCalls++;
     listed.add((limit: limit, offset: offset));
-    return listHeld?.future ??
-        Future.value(listResult ?? Result<List<Attendance>>.success(attendances.skip(offset).take(limit).toList()));
+    listedStatuses.add(status);
+    if (listHeld case final held?) return held.future;
+    if (listResult case final answer?) return Future.value(answer);
+    final matching = attendances.where((attendance) => status == null || attendance.status == status);
+    return Future.value(Result<List<Attendance>>.success(matching.skip(offset).take(limit).toList()));
   }
 }

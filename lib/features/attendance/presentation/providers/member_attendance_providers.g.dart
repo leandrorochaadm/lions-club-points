@@ -220,33 +220,43 @@ final class ListMyAttendancesProvider
 
 String _$listMyAttendancesHash() => r'7b9bb6144b6b33d732a393b80b2d1256b4ba724a';
 
-/// First page of the attendances of the signed-in member.
+/// First page of the attendances of the signed-in member; a null [status] means every status.
 // REQ-027
+// REQ-028
 
 @ProviderFor(myAttendances)
-final myAttendancesProvider = MyAttendancesProvider._();
+final myAttendancesProvider = MyAttendancesFamily._();
 
-/// First page of the attendances of the signed-in member.
+/// First page of the attendances of the signed-in member; a null [status] means every status.
 // REQ-027
+// REQ-028
 
 final class MyAttendancesProvider
     extends $FunctionalProvider<AsyncValue<AttendancePage>, AttendancePage, FutureOr<AttendancePage>>
     with $FutureModifier<AttendancePage>, $FutureProvider<AttendancePage> {
-  /// First page of the attendances of the signed-in member.
+  /// First page of the attendances of the signed-in member; a null [status] means every status.
   // REQ-027
-  MyAttendancesProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'myAttendancesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  // REQ-028
+  MyAttendancesProvider._({
+    required MyAttendancesFamily super.from,
+    required AttendanceStatus? super.argument,
+  }) : super(
+         retry: null,
+         name: r'myAttendancesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$myAttendancesHash();
+
+  @override
+  String toString() {
+    return r'myAttendancesProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -256,11 +266,47 @@ final class MyAttendancesProvider
 
   @override
   FutureOr<AttendancePage> create(Ref ref) {
-    return myAttendances(ref);
+    final argument = this.argument as AttendanceStatus?;
+    return myAttendances(ref, status: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MyAttendancesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$myAttendancesHash() => r'a74951e2cb3f64ea1c968751ed370782d25354ea';
+String _$myAttendancesHash() => r'1006836c4cb0ae56a4ce748f9f76d43f2fd95e9c';
+
+/// First page of the attendances of the signed-in member; a null [status] means every status.
+// REQ-027
+// REQ-028
+
+final class MyAttendancesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<AttendancePage>, AttendanceStatus?> {
+  MyAttendancesFamily._()
+    : super(
+        retry: null,
+        name: r'myAttendancesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// First page of the attendances of the signed-in member; a null [status] means every status.
+  // REQ-027
+  // REQ-028
+
+  MyAttendancesProvider call({AttendanceStatus? status}) => MyAttendancesProvider._(argument: status, from: this);
+
+  @override
+  String toString() => r'myAttendancesProvider';
+}
 
 /// Today on the clock of the member's club.
 // REQ-019

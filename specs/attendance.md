@@ -140,7 +140,7 @@ Cenários:
 ## REQ-028 Filtro por situação [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R28 (H3).
-Implementado: não
+Implementado: sim (passo attendance/15, impressão bd17eaf38c87)
 
 O sistema deve oferecer o filtro Todas, Pendentes, Aprovadas, Recusadas e Canceladas. Se o filtro não encontrar
 nada, então o sistema deve mostrar "Nenhuma presença nesta situação.".

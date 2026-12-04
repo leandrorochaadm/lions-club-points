@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
 
@@ -19,6 +20,6 @@ class MemberAttendanceRepositoryImpl implements MemberAttendanceRepository {
   Future<Result<AttendanceUndoError?>> undo(String attendanceId) => guard(() => _remote.undo(attendanceId));
 
   @override
-  Future<Result<List<Attendance>>> listMine({required int limit, required int offset}) =>
-      guard(() => _remote.listMine(limit: limit, offset: offset));
+  Future<Result<List<Attendance>>> listMine({required int limit, required int offset, AttendanceStatus? status}) =>
+      guard(() => _remote.listMine(limit: limit, offset: offset, status: status));
 }
