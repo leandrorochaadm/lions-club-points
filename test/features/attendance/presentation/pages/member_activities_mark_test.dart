@@ -32,8 +32,8 @@ const _notOpenYetMessage = 'A presença só abre no dia do evento.';
 
 final _meetingDay = DateTime(2026, 8, 5);
 
-/// After every activity day used here.
-final _afterActivities = DateTime.utc(2026, 12, 21, 15);
+/// Inside the open window of the 05/08 and 09/08 activities.
+final _withinDeadline = DateTime.utc(2026, 8, 20, 15);
 
 final _portoVelhoAccess = MemberAccess(
   id: 'a1',
@@ -84,7 +84,7 @@ Future<void> _pumpPage(
       overrides: [
         memberActivityRepositoryProvider.overrideWithValue(activities),
         memberAttendanceRepositoryProvider.overrideWithValue(attendances),
-        nowProvider.overrideWithValue(now ?? _afterActivities),
+        nowProvider.overrideWithValue(now ?? _withinDeadline),
         memberAccessRepositoryProvider.overrideWithValue(FakeMemberAccessRepository()..mineResult = access),
       ],
     ),
@@ -181,6 +181,7 @@ void main() {
       FakeMemberActivityRepository()
         ..activities = [_item('a2', 'Campanha do agasalho', startDay, endDate: DateTime(2026, 12, 22))],
       attendances,
+      now: DateTime.utc(2026, 12, 21, 15),
     );
 
     expect(find.text(_markLabel), findsOneWidget);

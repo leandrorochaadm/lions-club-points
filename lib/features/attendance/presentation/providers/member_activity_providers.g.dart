@@ -174,4 +174,4 @@ final class MemberActivitiesProvider
   }
 }
 
-String _$memberActivitiesHash() => r'a643811cfa902385bb74e92d177c66c0345a9d11';
+String _$memberActivitiesHash() => r'5e1ade4f7a423a71de5e0503f8531f5afa4987fb';

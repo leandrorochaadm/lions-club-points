@@ -4,7 +4,10 @@ enum AttendanceMarkError {
   activityNotFound('activity_not_found'),
 
   // REQ-019
-  notOpenYet('not_open_yet');
+  notOpenYet('not_open_yet'),
+
+  // REQ-020
+  deadlinePassed('deadline_passed');
 
   const AttendanceMarkError(this.apiValue);
 

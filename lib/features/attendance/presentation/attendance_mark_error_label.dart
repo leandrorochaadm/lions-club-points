@@ -6,5 +6,6 @@ extension AttendanceMarkErrorLabel on AttendanceMarkError {
   String get label => switch (this) {
     AttendanceMarkError.activityNotFound => S.attendanceActivityNotFound,
     AttendanceMarkError.notOpenYet => S.attendanceNotOpenYet,
+    AttendanceMarkError.deadlinePassed => S.attendanceDeadlinePassed,
   };
 }

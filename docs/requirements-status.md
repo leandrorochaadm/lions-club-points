@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 22 |
+| feito | 23 |
 | em parte | 18 |
-| planejado | 21 |
+| planejado | 20 |
 | esperando | 2 |
 | sem plano | 14 |
 
@@ -56,7 +56,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---|---|---|---|
 | REQ-018 | Eventos do Clube para o Associado | feito | attendance/01 ✅, attendance/02 ✅ | — |
 | REQ-019 | Presença só a partir do dia do Evento | feito | attendance/05 ✅ | — |
-| REQ-020 | Prazo para marcar a Presença | planejado | attendance/06 | — |
+| REQ-020 | Prazo para marcar a Presença | feito | attendance/06 ✅ | — |
 | REQ-021 | Evento de vários dias | planejado | attendance/07, attendance/08 | — |
 | REQ-022 | Presença marcada fica pendente | feito | attendance/03 ✅, attendance/04 ✅ | — |
 | REQ-023 | Desfazer Presença pendente | planejado | attendance/09 | — |

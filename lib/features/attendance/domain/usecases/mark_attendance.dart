@@ -20,6 +20,10 @@ class MarkAttendance {
     if (!activity.activity.isSelfCheckInOpenOn(day, today)) {
       return const Result.success(AttendanceMarkError.notOpenYet);
     }
+    // REQ-020
+    if (activity.activity.isSelfCheckInDeadlinePassedOn(today)) {
+      return const Result.success(AttendanceMarkError.deadlinePassed);
+    }
     return _repository.mark(activityId: activity.activity.id, day: DateTime(day.year, day.month, day.day));
   }
 }

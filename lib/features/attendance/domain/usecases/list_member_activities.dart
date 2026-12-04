@@ -10,5 +10,17 @@ class ListMemberActivities {
 
   final MemberActivityRepository _repository;
 
-  Future<Result<List<MemberActivity>>> call() => _repository.list();
+  /// [today] is the day on the club clock. While it is unknown the server list is kept as it came.
+  Future<Result<List<MemberActivity>>> call({DateTime? today}) async {
+    final result = await _repository.list();
+    if (today == null) return result;
+    return switch (result) {
+      // REQ-020: an activity whose deadline has passed leaves the member list
+      Success(:final value) => Result.success([
+        for (final item in value)
+          if (!item.activity.isSelfCheckInDeadlinePassedOn(today)) item,
+      ]),
+      Failed() => result,
+    };
+  }
 }

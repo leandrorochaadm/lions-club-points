@@ -105,6 +105,19 @@ class Activity extends Equatable {
   // REQ-019
   bool isSelfCheckInOpenOn(DateTime day, DateTime today) => !_dayOf(day).isAfter(_dayOf(today));
 
+  /// Days after [endDate] in which the member may still mark their own attendance.
+  // REQ-020
+  static const int selfCheckInWindowDays = 30;
+
+  /// Last day, without time of day, on which the member may mark their own attendance; open until it ends.
+  /// Only binds the member: the board may still register attendances afterwards (REQ-043).
+  // REQ-020: built from calendar fields, not by adding a Duration
+  DateTime get selfCheckInDeadline => DateTime(endDate.year, endDate.month, endDate.day + selfCheckInWindowDays);
+
+  /// Whether [selfCheckInDeadline] is over on [today], the day on the club clock. The time is ignored.
+  // REQ-020
+  bool isSelfCheckInDeadlinePassedOn(DateTime today) => _dayOf(today).isAfter(selfCheckInDeadline);
+
   /// Whether the dates may still be changed: any attendance locks them.
   // REQ-075
   bool get canChangeDates => attendanceCount == 0;

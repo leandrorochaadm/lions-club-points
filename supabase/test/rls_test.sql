@@ -9791,16 +9791,17 @@ begin
    order by name limit 1;
 
   insert into activity (club_id, activity_type_id, name, date, points)
-  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', 10)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', club_today(v_club_a) - 2, 10)
   returning id into v_activity;
   insert into activity (club_id, activity_type_id, name, date, points)
-  values (v_club_b, v_type_b, 'Reunião do clube B', date '2026-08-05', 10);
+  values (v_club_b, v_type_b, 'Reunião do clube B', club_today(v_club_b) - 2, 10);
 
   perform set_config('test.ma_club', v_club_a::text, true);
   perform set_config('test.ma_member', v_member_a::text, true);
   perform set_config('test.ma_board_member', v_board::text, true);
   perform set_config('test.ma_type', v_type_a::text, true);
   perform set_config('test.ma_activity', v_activity::text, true);
+  perform set_config('test.ma_day', (club_today(v_club_a) - 2)::text, true);
   perform set_config('test.ma_user_a', v_user_a::text, true);
   perform set_config('test.ma_user_b', v_user_b::text, true);
   perform set_config('test.ma_user_p', v_user_p::text, true);
@@ -9827,7 +9828,7 @@ begin
     from member_activities() m
    where m.id = current_setting('test.ma_activity')::uuid
      and m.name = 'Reunião de 5 de agosto'
-     and m.date = date '2026-08-05'
+     and m.date = current_setting('test.ma_day')::date
      and m.points = 10
      and m.canceled_at is null
      and m.type_name = v_type_name;
@@ -9871,7 +9872,7 @@ rollback to savepoint caso_evento_de_outro_clube;
 savepoint caso_ordem_dos_eventos;
 insert into activity (club_id, activity_type_id, name, date, points)
 values (current_setting('test.ma_club')::uuid, current_setting('test.ma_type')::uuid,
-        'Reunião de 12 de agosto', date '2026-08-12', 10);
+        'Reunião de 12 de agosto', club_today(current_setting('test.ma_club')::uuid) - 1, 10);
 -- REQ-018: the member's list shows the newest activity first
 do $$
 declare
@@ -10196,7 +10197,7 @@ begin
    order by name limit 1;
 
   insert into activity (club_id, activity_type_id, name, date, points)
-  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', 10)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', club_today(v_club_a) - 2, 10)
   returning id into v_activity;
 
   perform set_config('test.pp_club', v_club_a::text, true);
@@ -10204,6 +10205,7 @@ begin
   perform set_config('test.pp_maria', v_maria::text, true);
   perform set_config('test.pp_type', v_type_a::text, true);
   perform set_config('test.pp_activity', v_activity::text, true);
+  perform set_config('test.pp_day', (club_today(v_club_a) - 2)::text, true);
   perform set_config('test.pp_user_a', v_user_a::text, true);
   perform set_config('test.pp_user_b', v_user_b::text, true);
   perform set_config('test.pp_user_p', v_user_p::text, true);
@@ -10223,7 +10225,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_a'))::text, true);
   set local role authenticated;
 
-  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
   if v_result is distinct from 'marked' then
     raise exception 'FALHOU: mark answered % instead of marked', v_result;
   end if;
@@ -10239,13 +10241,13 @@ begin
      and member_id = current_setting('test.pp_joao')::uuid
      and club_id = current_setting('test.pp_club')::uuid
      and status = 'pending'
-     and day = date '2026-08-05'
+     and day = current_setting('test.pp_day')::date
      and created_by = current_setting('test.pp_user_a')::uuid;
   if v_count <> 1 then
     raise exception 'FALHOU: the attendance does not come with its values';
   end if;
   select r.points, r.participations into strict v_points, v_participations
-    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(date '2026-08-05')) r
+    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(current_setting('test.pp_day')::date)) r
    where r.member_id = current_setting('test.pp_joao')::uuid;
   if v_points <> 0 or v_participations <> 0 then
     raise exception 'FALHOU: pending attendance counts % points and % participations', v_points, v_participations;
@@ -10266,7 +10268,7 @@ declare
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_a'))::text, true);
   set local role authenticated;
-  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
 
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_p'))::text, true);
@@ -10286,7 +10288,7 @@ begin
     raise exception 'FALHOU: % approved attendances instead of 1', v_count;
   end if;
   select r.points, r.participations into strict v_points, v_participations
-    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(date '2026-08-05')) r
+    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(current_setting('test.pp_day')::date)) r
    where r.member_id = current_setting('test.pp_joao')::uuid;
   if v_points <> 10 or v_participations <> 1 then
     raise exception 'FALHOU: approved attendance counts % points and % participations', v_points, v_participations;
@@ -10307,7 +10309,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_b'))::text, true);
   set local role authenticated;
 
-  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
   if v_result is distinct from 'activity_not_found' then
     raise exception 'FALHOU: member of another club got %', v_result;
   end if;
@@ -10334,7 +10336,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_p'))::text, true);
   set local role authenticated;
 
-  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
   if v_result is distinct from 'activity_not_found' then
     raise exception 'FALHOU: board account without member access got %', v_result;
   end if;
@@ -10343,7 +10345,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_n'))::text, true);
   set local role authenticated;
 
-  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  v_result := mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
   if v_result is distinct from 'activity_not_found' then
     raise exception 'FALHOU: account without club got %', v_result;
   end if;
@@ -10369,7 +10371,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_a'))::text, true);
   set local role authenticated;
 
-  v_result := mark_my_attendance(gen_random_uuid(), date '2026-08-05');
+  v_result := mark_my_attendance(gen_random_uuid(), current_setting('test.pp_day')::date);
   if v_result is distinct from 'activity_not_found' then
     raise exception 'FALHOU: unknown activity answered %', v_result;
   end if;
@@ -10390,7 +10392,7 @@ do $$
 begin
   set local role anon;
   begin
-    perform mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+    perform mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
     raise exception 'FALHOU: anon executed mark_my_attendance';
   exception when insufficient_privilege then
     null;
@@ -10429,13 +10431,13 @@ begin
   begin
     insert into attendance (club_id, activity_id, member_id, day, status)
     values (current_setting('test.pp_club')::uuid, current_setting('test.pp_activity')::uuid,
-            current_setting('test.pp_joao')::uuid, date '2026-08-05', 'approved');
+            current_setting('test.pp_joao')::uuid, current_setting('test.pp_day')::date, 'approved');
     raise exception 'FALHOU: member inserted an approved attendance';
   exception when insufficient_privilege then
     null;
   end;
 
-  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
 
   begin
     update attendance set status = 'approved' where activity_id = current_setting('test.pp_activity')::uuid;
@@ -10477,13 +10479,13 @@ begin
   reset role;
   select count(*) into v_count from attendance
    where activity_id = current_setting('test.pp_activity')::uuid
-     and day = date '2026-08-05'
+     and day = current_setting('test.pp_day')::date
      and status = 'approved';
   if v_count <> 1 then
     raise exception 'FALHOU: attendance of the board without the default day and status';
   end if;
   select r.points, r.participations into strict v_points, v_participations
-    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(date '2026-08-05')) r
+    from club_ranking(current_setting('test.pp_club')::uuid, lions_year(current_setting('test.pp_day')::date)) r
    where r.member_id = current_setting('test.pp_joao')::uuid;
   if v_points <> 10 or v_participations <> 1 then
     raise exception 'FALHOU: attendance of the board counts % points and % participations', v_points, v_participations;
@@ -10515,7 +10517,7 @@ rollback to savepoint caso_situacao_invalida;
 savepoint caso_lista_com_as_minhas_presencas;
 insert into activity (club_id, activity_type_id, name, date, points)
 values (current_setting('test.pp_club')::uuid, current_setting('test.pp_type')::uuid,
-        'Reunião de 12 de agosto', date '2026-08-12', 10);
+        'Reunião de 12 de agosto', club_today(current_setting('test.pp_club')::uuid) - 1, 10);
 -- REQ-022: João's list brings only his own attendances in each activity
 do $$
 declare
@@ -10524,12 +10526,12 @@ declare
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pp_user_a'))::text, true);
   set local role authenticated;
-  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, date '2026-08-05');
+  perform mark_my_attendance(current_setting('test.pp_activity')::uuid, current_setting('test.pp_day')::date);
 
   reset role;
   insert into attendance (club_id, activity_id, member_id, day, status)
   values (current_setting('test.pp_club')::uuid, current_setting('test.pp_activity')::uuid,
-          current_setting('test.pp_maria')::uuid, date '2026-08-05', 'approved');
+          current_setting('test.pp_maria')::uuid, current_setting('test.pp_day')::date, 'approved');
   select id into strict v_id from attendance
    where activity_id = current_setting('test.pp_activity')::uuid
      and member_id = current_setting('test.pp_joao')::uuid;
@@ -10544,7 +10546,7 @@ begin
   if (v_list -> 0 ->> 'id')::uuid is distinct from v_id
      or (v_list -> 0 ->> 'activity_id')::uuid is distinct from current_setting('test.pp_activity')::uuid
      or (v_list -> 0 ->> 'member_id')::uuid is distinct from current_setting('test.pp_joao')::uuid
-     or v_list -> 0 ->> 'day' is distinct from '2026-08-05'
+     or v_list -> 0 ->> 'day' is distinct from current_setting('test.pp_day')
      or v_list -> 0 ->> 'status' is distinct from 'pending' then
     raise exception 'FALHOU: wrong attendance in the list: %', v_list;
   end if;
@@ -10941,6 +10943,355 @@ select set_config('request.jwt.claims', null, true);
 rollback to savepoint caso_horario_no_acesso;
 
 rollback to savepoint antes_do_dia_do_evento;
+
+savepoint antes_do_prazo_para_marcar;
+
+-- ═════ self check-in deadline (REQ-020) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+  v_user_n uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'pd-joao@example.test'),
+    (v_user_b, 'pd-ana@example.test'),
+    (v_user_p, 'pd-board@example.test'),
+    (v_user_n, 'pd-no-club@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Prazo A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80111000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955580001', 'Marta Costa', '69955580002', 'test-check-in-deadline-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Prazo B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80111000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955580003', 'Rita Alves', '92955580004', 'test-check-in-deadline-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955580005'),
+    (v_club_b, v_ana, v_user_b, '92955580006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.pd_club', v_club_a::text, true);
+  perform set_config('test.pd_joao', v_joao::text, true);
+  perform set_config('test.pd_type', v_type_a::text, true);
+  perform set_config('test.pd_user_a', v_user_a::text, true);
+  perform set_config('test.pd_user_b', v_user_b::text, true);
+  perform set_config('test.pd_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_vinte_e_nove_dias;
+-- REQ-020: meeting of 08/05, João marks on 09/03 (29 days later): 1 pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião do prazo', v_today - 29, v_today - 29, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_a'))::text, true);
+  set local role authenticated;
+
+  if not exists (select 1 from member_activities() where id = v_activity) then
+    raise exception 'FALHOU: the open activity is not in the member list';
+  end if;
+  v_result := mark_my_attendance(v_activity, v_today - 29);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark within the deadline answered % instead of marked', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 29 and status = 'pending'
+     and member_id = current_setting('test.pd_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % pending attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vinte_e_nove_dias;
+
+savepoint caso_ultimo_dia_do_prazo;
+-- REQ-020: on the 30th day after the activity João still marks: 1 pending attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião do prazo', v_today - 30, v_today - 30, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_a'))::text, true);
+  set local role authenticated;
+
+  if not exists (select 1 from member_activities() where id = v_activity) then
+    raise exception 'FALHOU: the open activity is not in the member list';
+  end if;
+  v_result := mark_my_attendance(v_activity, v_today - 30);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark within the deadline answered % instead of marked', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 30 and status = 'pending'
+     and member_id = current_setting('test.pd_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % pending attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_ultimo_dia_do_prazo;
+
+savepoint caso_trinta_e_um_dias;
+-- REQ-020: meeting of 08/05, on 09/05 (31 days later): refused and out of the member list
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião vencida', v_today - 31, v_today - 31, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_a'))::text, true);
+  set local role authenticated;
+
+  if exists (select 1 from member_activities() where id = v_activity) then
+    raise exception 'FALHOU: the member list shows an activity after the deadline';
+  end if;
+  v_result := mark_my_attendance(v_activity, v_today - 31);
+  if v_result is distinct from 'deadline_passed' then
+    raise exception 'FALHOU: mark answered % instead of deadline_passed', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_trinta_e_um_dias;
+
+savepoint caso_virada_do_prazo;
+-- REQ-020: meeting of 08/05: open at 23h59 of 09/04 and closed at 0h00 of 09/05 on the club clock
+do $$
+declare
+  v_club uuid := current_setting('test.pd_club')::uuid;
+begin
+  if self_check_in_deadline(date '2026-08-05') is distinct from date '2026-09-04' then
+    raise exception 'FALHOU: wrong deadline: %', self_check_in_deadline(date '2026-08-05');
+  end if;
+  if not (club_today(v_club, timestamptz '2026-09-04 23:59 America/Porto_Velho')
+          <= self_check_in_deadline(date '2026-08-05')) then
+    raise exception 'FALHOU: the deadline is closed at 23h59 of 04/09';
+  end if;
+  if not (club_today(v_club, timestamptz '2026-09-05 00:00 America/Porto_Velho')
+          > self_check_in_deadline(date '2026-08-05')) then
+    raise exception 'FALHOU: the deadline is open at 0h00 of 05/09';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_virada_do_prazo;
+
+savepoint caso_prazo_conta_da_data_de_fim;
+-- REQ-020: the deadline counts from the end date of an activity of several days
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião do prazo', v_today - 40, v_today - 10, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_a'))::text, true);
+  set local role authenticated;
+
+  if not exists (select 1 from member_activities() where id = v_activity) then
+    raise exception 'FALHOU: the open activity is not in the member list';
+  end if;
+  v_result := mark_my_attendance(v_activity, v_today - 40);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: mark within the deadline answered % instead of marked', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and day = v_today - 40 and status = 'pending'
+     and member_id = current_setting('test.pd_joao')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % pending attendances instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_prazo_conta_da_data_de_fim;
+
+savepoint caso_diretoria_lanca_depois_do_prazo;
+-- REQ-020: João remembers 76 days later: he is refused, and the board still registers an approved attendance
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião antiga', v_today - 76, v_today - 76, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today - 76);
+  if v_result is distinct from 'deadline_passed' then
+    raise exception 'FALHOU: mark answered % instead of deadline_passed', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id)
+  values (current_setting('test.pd_club')::uuid, v_activity, current_setting('test.pd_joao')::uuid);
+
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = v_activity and member_id = current_setting('test.pd_joao')::uuid
+     and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % approved attendances of the board instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_lanca_depois_do_prazo;
+
+savepoint caso_outro_clube_depois_do_prazo;
+-- REQ-020: a member of another Club does not learn that the expired activity exists
+do $$
+declare
+  v_today    date := club_today(current_setting('test.pd_club')::uuid);
+  v_activity uuid;
+  v_result   text;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.pd_club')::uuid, current_setting('test.pd_type')::uuid,
+          'Reunião vencida', v_today - 31, v_today - 31, 10)
+  returning id into v_activity;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pd_user_b'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_activity, v_today - 31);
+  if v_result is distinct from 'activity_not_found' then
+    raise exception 'FALHOU: mark answered % instead of activity_not_found', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube_depois_do_prazo;
+
+savepoint caso_permissoes_do_prazo;
+-- REQ-020: without login nothing runs, and nobody calls the deadline function directly
+do $$
+begin
+  if has_function_privilege('anon', 'self_check_in_deadline(date)', 'execute') then
+    raise exception 'FALHOU: anon may execute self_check_in_deadline';
+  end if;
+  if has_function_privilege('authenticated', 'self_check_in_deadline(date)', 'execute') then
+    raise exception 'FALHOU: authenticated may execute self_check_in_deadline';
+  end if;
+  if not has_function_privilege('authenticated', 'mark_my_attendance(uuid, date)', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute mark_my_attendance';
+  end if;
+  if not has_function_privilege('authenticated', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute member_activities';
+  end if;
+
+  set local role anon;
+  begin
+    perform mark_my_attendance(gen_random_uuid(), date '2026-08-05');
+    raise exception 'FALHOU: anon executed mark_my_attendance';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon executed member_activities';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_permissoes_do_prazo;
+
+rollback to savepoint antes_do_prazo_para_marcar;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;

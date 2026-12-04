@@ -108,5 +108,37 @@ void main() {
       expect(repository.calls, 1);
       expect(repository.marked, [(activityId: 'act-1', day: DateTime(2026, 8, 5))]);
     });
+
+    // REQ-020: meeting of 08/05, João marks on 09/03 (29 days later): 1 pending attendance
+    test('should mark 29 days after the activity', () async {
+      final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: DateTime(2026, 9, 3));
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      expect(repository.marked, [(activityId: 'act-1', day: DateTime(2026, 8, 5))]);
+    });
+
+    // REQ-020: meeting of 08/05, João marks at 23h59 of 09/04 on the club clock (Rondônia): 1 pending attendance
+    test('should mark at 23h59 of the last day on the club clock', () async {
+      final result = await markAttendance(
+        activity: meeting,
+        day: DateTime(2026, 8, 5),
+        today: ClubTimeZone.portoVelho.localDateOf(DateTime.utc(2026, 9, 5, 3, 59)),
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      expect(repository.marked, [(activityId: 'act-1', day: DateTime(2026, 8, 5))]);
+    });
+
+    // REQ-020: meeting of 08/05, João remembers on 10/20 (76 days later): refused, only the board registers it
+    test('should refuse without calling the repository when the deadline has passed', () async {
+      for (final today in [DateTime(2026, 9, 5), DateTime(2026, 10, 20)]) {
+        final result = await markAttendance(activity: meeting, day: DateTime(2026, 8, 5), today: today);
+
+        expect(result.valueOrNull, AttendanceMarkError.deadlinePassed);
+      }
+      expect(repository.calls, 0);
+    });
   });
 }

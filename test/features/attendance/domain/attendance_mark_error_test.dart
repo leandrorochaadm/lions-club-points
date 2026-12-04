@@ -14,6 +14,12 @@ void main() {
       expect(AttendanceMarkError.notOpenYet.apiValue, 'not_open_yet');
     });
 
+    // REQ-020: the refusal after the deadline keeps its value from the server
+    test('should convert deadline_passed from and to its api value', () {
+      expect(AttendanceMarkError.fromApi('deadline_passed'), AttendanceMarkError.deadlinePassed);
+      expect(AttendanceMarkError.deadlinePassed.apiValue, 'deadline_passed');
+    });
+
     test('should throw for an unknown value', () {
       expect(() => AttendanceMarkError.fromApi('unknown'), throwsFormatException);
     });

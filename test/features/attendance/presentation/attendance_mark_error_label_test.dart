@@ -15,4 +15,9 @@ void main() {
   test('should explain that the attendance opens on the activity day', () {
     expect(AttendanceMarkError.notOpenYet.label, 'A presença só abre no dia do evento.');
   });
+
+  // REQ-020: a refused mark after the deadline sends the member to the board
+  test('should explain that the deadline has passed', () {
+    expect(AttendanceMarkError.deadlinePassed.label, 'O prazo para marcar esta presença acabou. Fale com a diretoria.');
+  });
 }

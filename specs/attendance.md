@@ -31,7 +31,7 @@ Cenários:
 ## REQ-020 Prazo para marcar a Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R20 (H2, H6).
-Implementado: não
+Implementado: sim (passo attendance/06, impressão 7a40fb0d2698)
 
 O sistema deve deixar o Associado marcar Presença até o fim do 30º dia depois do último dia do Evento, no Horário do
 clube (REQ-073). Quando passarem esses 30 dias, o sistema deve tirar o Evento da lista do Associado; depois disso,

@@ -161,8 +161,12 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
     final attendance = widget.item.attendanceOn(_day);
     if (attendance == null) {
       // REQ-019: nothing to mark before the activity day, nor while the club day is unknown
+      // REQ-020: nor after the deadline
       final today = ref.watch(memberTodayProvider).value;
-      if (today == null || !widget.item.activity.isSelfCheckInOpenOn(_day, today)) {
+      final activity = widget.item.activity;
+      if (today == null ||
+          !activity.isSelfCheckInOpenOn(_day, today) ||
+          activity.isSelfCheckInDeadlinePassedOn(today)) {
         return const SizedBox.shrink(key: ValueKey(false));
       }
       return Align(
