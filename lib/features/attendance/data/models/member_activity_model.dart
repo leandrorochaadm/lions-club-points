@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/attendance/data/models/attendance_model.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 
 part 'member_activity_model.g.dart';
@@ -16,6 +17,7 @@ class MemberActivityModel extends Equatable {
     this.endDate,
     required this.points,
     this.canceledAt,
+    this.attendances = const [],
   });
 
   factory MemberActivityModel.fromJson(Map<String, dynamic> json) => _$MemberActivityModelFromJson(json);
@@ -28,9 +30,13 @@ class MemberActivityModel extends Equatable {
   final int points;
   final DateTime? canceledAt;
 
+  @JsonKey(defaultValue: <AttendanceModel>[])
+  final List<AttendanceModel> attendances;
+
   /// The function returns neither the club nor the activity type id: the
   /// member's screens do not use them.
   // REQ-018
+  // REQ-022
   MemberActivity toEntity() => MemberActivity(
     activity: Activity(
       id: id,
@@ -43,8 +49,9 @@ class MemberActivityModel extends Equatable {
       points: points,
       canceledAt: canceledAt,
     ),
+    attendances: [for (final attendance in attendances) attendance.toEntity()],
   );
 
   @override
-  List<Object?> get props => [id, name, typeName, date, endDate, points, canceledAt];
+  List<Object?> get props => [id, name, typeName, date, endDate, points, canceledAt, attendances];
 }

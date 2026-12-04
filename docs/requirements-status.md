@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 20 |
-| em parte | 18 |
-| planejado | 23 |
+| em parte | 19 |
+| planejado | 22 |
 | esperando | 2 |
 | sem plano | 14 |
 
@@ -58,7 +58,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-019 | Presença só a partir do dia do Evento | planejado | attendance/05 | — |
 | REQ-020 | Prazo para marcar a Presença | planejado | attendance/06 | — |
 | REQ-021 | Evento de vários dias | planejado | attendance/07, attendance/08 | — |
-| REQ-022 | Presença marcada fica pendente | planejado | attendance/03, attendance/04 | — |
+| REQ-022 | Presença marcada fica pendente | em parte | attendance/03 ✅, attendance/04 | — |
 | REQ-023 | Desfazer Presença pendente | planejado | attendance/09 | — |
 | REQ-024 | Uma Presença por dia do Evento | planejado | attendance/10 | — |
 | REQ-025 | Presença recusada não volta | planejado | attendance/11 | — |

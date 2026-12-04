@@ -1,0 +1,140 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'member_attendance_providers.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(memberAttendanceRemoteDataSource)
+final memberAttendanceRemoteDataSourceProvider = MemberAttendanceRemoteDataSourceProvider._();
+
+final class MemberAttendanceRemoteDataSourceProvider
+    extends
+        $FunctionalProvider<
+          MemberAttendanceRemoteDataSource,
+          MemberAttendanceRemoteDataSource,
+          MemberAttendanceRemoteDataSource
+        >
+    with $Provider<MemberAttendanceRemoteDataSource> {
+  MemberAttendanceRemoteDataSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberAttendanceRemoteDataSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberAttendanceRemoteDataSourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<MemberAttendanceRemoteDataSource> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MemberAttendanceRemoteDataSource create(Ref ref) {
+    return memberAttendanceRemoteDataSource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MemberAttendanceRemoteDataSource value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MemberAttendanceRemoteDataSource>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$memberAttendanceRemoteDataSourceHash() => r'97d9572c6b8060c2ae87f8d3eaa02689dfa4e347';
+
+@ProviderFor(memberAttendanceRepository)
+final memberAttendanceRepositoryProvider = MemberAttendanceRepositoryProvider._();
+
+final class MemberAttendanceRepositoryProvider
+    extends $FunctionalProvider<MemberAttendanceRepository, MemberAttendanceRepository, MemberAttendanceRepository>
+    with $Provider<MemberAttendanceRepository> {
+  MemberAttendanceRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberAttendanceRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberAttendanceRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MemberAttendanceRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MemberAttendanceRepository create(Ref ref) {
+    return memberAttendanceRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MemberAttendanceRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MemberAttendanceRepository>(value),
+    );
+  }
+}
+
+String _$memberAttendanceRepositoryHash() => r'1f5ba72eaad0d6ca4c39797b052ff91e5fe0d14f';
+
+@ProviderFor(markAttendance)
+final markAttendanceProvider = MarkAttendanceProvider._();
+
+final class MarkAttendanceProvider extends $FunctionalProvider<MarkAttendance, MarkAttendance, MarkAttendance>
+    with $Provider<MarkAttendance> {
+  MarkAttendanceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'markAttendanceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$markAttendanceHash();
+
+  @$internal
+  @override
+  $ProviderElement<MarkAttendance> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  MarkAttendance create(Ref ref) {
+    return markAttendance(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MarkAttendance value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MarkAttendance>(value),
+    );
+  }
+}
+
+String _$markAttendanceHash() => r'171dd29721fd3c067c895d55c6cfee70ccc5c804';

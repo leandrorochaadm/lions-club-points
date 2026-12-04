@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/features/attendance/data/models/member_activity_model.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 
 void main() {
   Map<String, dynamic> row() => {
@@ -56,6 +58,29 @@ void main() {
       expect(model().toEntity().activity.isCanceled, isFalse);
     });
 
+    // REQ-022: João marks the meeting of 08/05: 1 pending attendance in the activity of his list
+    test('should map the attendances of the member', () {
+      final activity = model({
+        'attendances': [
+          {'id': 'att-1', 'activity_id': 'act-1', 'member_id': 'mem-1', 'day': '2026-08-05', 'status': 'pending'},
+        ],
+      }).toEntity();
+
+      expect(activity.attendances, [
+        Attendance(
+          id: 'att-1',
+          activityId: 'act-1',
+          memberId: 'mem-1',
+          day: DateTime(2026, 8, 5),
+          status: AttendanceStatus.pending,
+        ),
+      ]);
+    });
+
+    test('should default to no attendances when the key is missing', () {
+      expect(model().toEntity().attendances, isEmpty);
+    });
+
     test('should be equal when every field is equal', () {
       expect(model(), model());
       expect(model().hashCode, model().hashCode);
@@ -70,6 +95,11 @@ void main() {
         {'end_date': '2026-08-07'},
         {'points': 20},
         {'canceled_at': '2026-08-01T12:00:00Z'},
+        {
+          'attendances': [
+            {'id': 'att-1', 'activity_id': 'act-1', 'member_id': 'mem-1', 'day': '2026-08-05', 'status': 'pending'},
+          ],
+        },
       ];
 
       for (final change in changes) {

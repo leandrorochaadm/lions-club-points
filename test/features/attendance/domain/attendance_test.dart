@@ -1,0 +1,35 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+
+void main() {
+  Attendance attendance({
+    String id = 'att-1',
+    String activityId = 'act-1',
+    String memberId = 'mem-1',
+    DateTime? day,
+    AttendanceStatus status = AttendanceStatus.pending,
+  }) =>
+      Attendance(id: id, activityId: activityId, memberId: memberId, day: day ?? DateTime(2026, 8, 5), status: status);
+
+  group('Attendance', () {
+    test('should be equal when every field is equal', () {
+      expect(attendance(), attendance());
+      expect(attendance().hashCode, attendance().hashCode);
+    });
+
+    test('should differ when any field changes', () {
+      final changed = [
+        attendance(id: 'att-2'),
+        attendance(activityId: 'act-2'),
+        attendance(memberId: 'mem-2'),
+        attendance(day: DateTime(2026, 8, 6)),
+        attendance(status: AttendanceStatus.approved),
+      ];
+
+      for (final other in changed) {
+        expect(other, isNot(attendance()), reason: '$other');
+      }
+    });
+  });
+}

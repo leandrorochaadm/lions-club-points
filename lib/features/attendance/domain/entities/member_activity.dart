@@ -1,13 +1,18 @@
 import 'package:equatable/equatable.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 
 /// An activity as the member sees it in their own list.
 // REQ-018
 class MemberActivity extends Equatable {
-  const MemberActivity({required this.activity});
+  const MemberActivity({required this.activity, this.attendances = const []});
 
   final Activity activity;
 
+  /// The member's own attendances in this activity.
+  // REQ-022
+  final List<Attendance> attendances;
+
   @override
-  List<Object?> get props => [activity];
+  List<Object?> get props => [activity, attendances];
 }

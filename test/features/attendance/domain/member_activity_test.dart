@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 
 void main() {
@@ -25,6 +27,24 @@ void main() {
 
     test('should differ when the activity changes', () {
       expect(MemberActivity(activity: activity()), isNot(MemberActivity(activity: activity(id: 'act-2'))));
+    });
+
+    test('should have no attendances by default', () {
+      expect(MemberActivity(activity: activity()).attendances, isEmpty);
+    });
+
+    test('should differ when the attendances change', () {
+      MemberActivity withStatus(AttendanceStatus status) => MemberActivity(
+        activity: activity(),
+        attendances: [
+          Attendance(id: 'att-1', activityId: 'act-1', memberId: 'mem-1', day: DateTime(2026, 8, 5), status: status),
+        ],
+      );
+
+      expect(withStatus(AttendanceStatus.pending), withStatus(AttendanceStatus.pending));
+      expect(withStatus(AttendanceStatus.pending).hashCode, withStatus(AttendanceStatus.pending).hashCode);
+      expect(withStatus(AttendanceStatus.pending), isNot(MemberActivity(activity: activity())));
+      expect(withStatus(AttendanceStatus.pending), isNot(withStatus(AttendanceStatus.approved)));
     });
   });
 }

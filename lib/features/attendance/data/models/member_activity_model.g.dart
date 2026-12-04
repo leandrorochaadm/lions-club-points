@@ -14,4 +14,9 @@ MemberActivityModel _$MemberActivityModelFromJson(Map<String, dynamic> json) => 
   endDate: json['end_date'] == null ? null : DateTime.parse(json['end_date'] as String),
   points: (json['points'] as num).toInt(),
   canceledAt: json['canceled_at'] == null ? null : DateTime.parse(json['canceled_at'] as String),
+  attendances:
+      (json['attendances'] as List<dynamic>?)
+          ?.map((e) => AttendanceModel.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      [],
 );
