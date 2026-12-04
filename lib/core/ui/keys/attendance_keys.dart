@@ -34,4 +34,5 @@ abstract final class MyAttendancesKeys {
   static Key item(String attendanceId) => Key('my-attendances-item-$attendanceId');
   static Key date(String attendanceId) => Key('my-attendances-date-$attendanceId');
   static Key points(String attendanceId) => Key('my-attendances-points-$attendanceId');
+  static Key undoButton(String attendanceId) => Key('my-attendances-undo-$attendanceId');
 }

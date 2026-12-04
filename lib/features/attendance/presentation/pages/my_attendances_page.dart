@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_fi
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_tile.dart';
+import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_undo_button.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
@@ -59,10 +60,17 @@ class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
                 child: AsyncView(
                   value: ref.watch(provider),
                   onRetry: () => ref.invalidate(provider),
-                  data: (page) => page.items.isEmpty
-                      ? _emptyView()
-                      // Keyed by the page object so the list starts over when the provider reloads.
-                      : _MyAttendanceList(key: ObjectKey(page), firstPage: page, status: _filter.status),
+                  // REQ-030: undoing the last item fades the list into the empty notice.
+                  data: (page) => AnimatedSwitcher(
+                    duration: context.duration((motion) => motion.medium),
+                    child: KeyedSubtree(
+                      key: ValueKey(page.items.isEmpty),
+                      child: page.items.isEmpty
+                          ? _emptyView()
+                          // Keyed by the page object so the list starts over when the provider reloads.
+                          : _MyAttendanceList(key: ObjectKey(page), firstPage: page, status: _filter.status),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -185,7 +193,22 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
         key: ValueKey(attendance.id),
         index: appended ? index - appendedFrom : index,
         enabled: _firstLoad || appended,
-        child: MyAttendanceTile(attendance: attendance),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MyAttendanceTile(attendance: attendance),
+            // REQ-030: only a pending attendance gets the undo button
+            if (attendance.canBeUndone)
+              Padding(
+                padding: const EdgeInsets.only(right: AppTheme.screenPadding, bottom: AppTheme.space8),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: MyAttendanceUndoButton(attendance: attendance),
+                ),
+              ),
+          ],
+        ),
       );
     },
   );

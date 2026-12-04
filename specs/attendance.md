@@ -166,7 +166,7 @@ Cenários:
 ## REQ-030 Desfazer em Minhas presenças [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Minhas presenças, R30 (H3).
-Implementado: não
+Implementado: sim (passo attendance/17, impressão 2886ea3f3279)
 
 Enquanto a Presença estiver pendente, o sistema deve deixar o Associado desfazê-la também em Minhas presenças (ver
 REQ-023).

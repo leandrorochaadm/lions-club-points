@@ -43,7 +43,16 @@ class FakeMemberAttendanceRepository implements MemberAttendanceRepository {
   Future<Result<AttendanceUndoError?>> undo(String attendanceId) {
     undoCalls++;
     undone.add(attendanceId);
-    return undoHeld?.future ?? Future.value(undoResult ?? const Result<AttendanceUndoError?>.success(null));
+    if (undoHeld case final held?) return held.future.then((answer) => _applyUndo(attendanceId, answer));
+    return Future.value(_applyUndo(attendanceId, undoResult ?? const Result<AttendanceUndoError?>.success(null)));
+  }
+
+  /// A successful undo without a refusal deletes the attendance, so the next [listMine] no longer returns it.
+  Result<AttendanceUndoError?> _applyUndo(String attendanceId, Result<AttendanceUndoError?> answer) {
+    if (answer case Success(value: null)) {
+      attendances = [...attendances.where((attendance) => attendance.id != attendanceId)];
+    }
+    return answer;
   }
 
   /// How many times [listMine] was called.
