@@ -525,6 +525,7 @@ abstract final class S {
   static const String pollDeadlineDate = 'Data do prazo da enquete';
   static const String pollDeadlineTime = 'Hora do prazo da enquete';
   static const String pollDeadlineChoose = 'Toque para escolher';
+  static const String pollRestartHint = 'A nova data recomeça a enquete. Informe o novo prazo.'; // REQ-059
 
   /// Aviso abaixo do campo de observação.
   ///

@@ -105,6 +105,9 @@ abstract final class ActivityFormKeys {
   /// Time of the poll deadline; only exists while the switch is on.
   static const Key pollDeadlineTimeField = Key('activity-form-poll-deadline-time-field');
 
+  /// New poll deadline, asked when the dates of an activity with a poll change.
+  static const Key pollRestartSection = Key('activity-form-poll-restart-section');
+
   /// Notice explaining why the dates are locked.
   static const Key datesLockedNotice = Key('activity-form-dates-locked-notice');
 

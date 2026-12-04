@@ -14,12 +14,14 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../helpers/activity_poll_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -144,6 +146,7 @@ ProviderContainer _container(_RecordingRepository repository, {Activity? edited,
           yearStatusProvider('c1', year).overrideWith((ref) async => YearStatus.open(year)),
         activityRepositoryProvider.overrideWithValue(repository),
         saveActivityProvider.overrideWithValue(save ?? SaveActivity(repository)),
+        activityPollRepositoryProvider.overrideWithValue(FakeActivityPollRepository()),
       ],
     );
 

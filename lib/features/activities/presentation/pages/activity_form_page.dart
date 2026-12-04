@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll_error.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/activity_poll_error_label.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
@@ -170,12 +171,32 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   // REQ-075
   bool get _datesLocked => !(widget.initial?.canChangeDates ?? true);
 
+  /// The activity as the form opened it. `widget.initial` is read again after a save, and would hide from a retry
+  /// that the dates moved while the poll was not restarted.
+  // REQ-059
+  Activity? _original;
+
+  // REQ-059
+  bool get _datesChanged {
+    final original = _original;
+    return original != null && !original.isSameDateRange(_startDate, _endDate);
+  }
+
+  /// Poll that starts over with this edit. Read only when the dates change; null while it is not known.
+  // REQ-059
+  ActivityPoll? _restartPoll() {
+    final original = _original;
+    if (original == null || !_datesChanged) return null;
+    return ref.watch(activityPollProvider(original.id)).value;
+  }
+
   @override
   void initState() {
     super.initState();
     // Copia a semente uma vez. Daqui em diante o formulário é dono do estado e
     // não volta a ler provider nenhum.
     final initial = widget.initial;
+    _original = initial;
     _name = TextEditingController(text: initial?.name ?? '');
     _note = TextEditingController(text: initial?.note ?? '');
     _typeId = initial?.activityTypeId ?? (widget.types.isEmpty ? null : widget.types.first.id);
@@ -343,6 +364,16 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
       setState(() => _pollDeadlineError = ActivityPollError.deadlineMissing.label);
       return false;
     }
+    final original = _original;
+    final datesChanged = _datesChanged;
+    // REQ-059
+    if (original != null &&
+        datesChanged &&
+        _pollDeadline == null &&
+        ref.read(activityPollProvider(original.id)).value != null) {
+      setState(() => _pollDeadlineError = ActivityPollError.deadlineMissing.label);
+      return false;
+    }
     // Before touching `_submitting`: going back to data after a refusal would read as a successful save.
     // An activity already stored by this form is not a duplicate of itself.
     if (_savedActivityId == null && !await _confirmDuplicate()) return false;
@@ -367,11 +398,27 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
       note: _note.text,
       globalCauseId: _causeId,
       // REQ-075
-      original: widget.initial,
+      original: original,
     );
     String? activityWithoutPoll;
 
     final state = await AsyncValue.guard(() async {
+      // REQ-059
+      if (original != null && datesChanged) {
+        final outcome = await ref
+            .read(rescheduleActivityWithPollProvider)(draft, timeZone: widget.timeZone, deadline: _pollDeadline)
+            .unwrap();
+        if (!mounted) return;
+        if (outcome.error case final error?) {
+          // The poll showed up only now: read it again, so that its deadline fields appear.
+          ref.invalidate(activityPollProvider(original.id));
+          throw ValidationFailure(error.label, field: _pollDeadlineField);
+        }
+        _invalidateSaved();
+        if (outcome.pollFailure case final failure?) throw failure;
+        return;
+      }
+
       if (!_hasPoll) {
         await ref.read(saveActivityProvider)(draft).unwrap();
         _invalidateSaved();
@@ -419,7 +466,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     if (widget.initial case final initial?) {
       ref
         ..invalidate(activityByIdProvider(initial.id))
-        ..invalidate(activityAttendanceProvider(initial.id));
+        ..invalidate(activityAttendanceProvider(initial.id))
+        ..invalidate(activityPollProvider(initial.id));
     }
   }
 
@@ -467,6 +515,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     final blocked = (status?.isClosed ?? false) ? YearClosed(year.label) : null;
 
     final description = _selectedType?.description;
+    final restartPoll = _restartPoll();
 
     // REQ-055
     final fields = <Widget>[
@@ -594,13 +643,32 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         onTap: _pickStartDate,
         enabled: !_datesLocked,
       ),
-      _DateField(
-        tapKey: ActivityFormKeys.endDateField,
-        label: S.endDate,
-        value: DateUtils.isSameDay(_endDate, _startDate) ? S.endDateSameDay : Fmt.date(_endDate),
-        errorText: _endDateError,
-        onTap: _pickEndDate,
-        enabled: !_datesLocked,
+      // The restart section grows inside the end date slot, which has already entered: a slot of its own would only
+      // start its entrance after the date picker closes.
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _DateField(
+            tapKey: ActivityFormKeys.endDateField,
+            label: S.endDate,
+            value: DateUtils.isSameDay(_endDate, _startDate) ? S.endDateSameDay : Fmt.date(_endDate),
+            errorText: _endDateError,
+            onTap: _pickEndDate,
+            enabled: !_datesLocked,
+          ),
+          // REQ-059
+          _Resizing(
+            child: restartPoll == null
+                ? const SizedBox(width: double.infinity)
+                : _PollRestartSection(
+                    deadlineDate: _pollDeadlineDate,
+                    deadlineTime: _pollDeadlineTime,
+                    errorText: _pollDeadlineError,
+                    onPickDate: _pickPollDeadlineDate,
+                    onPickTime: _pickPollDeadlineTime,
+                  ),
+          ),
+        ],
       ),
       // REQ-058: the poll is chosen only when the activity is registered
       if (!_isEditing)
@@ -750,6 +818,78 @@ class _DateField extends StatelessWidget {
   }
 }
 
+/// Date and time of the poll deadline.
+// REQ-058
+class _PollDeadlineFields extends StatelessWidget {
+  const _PollDeadlineFields({
+    required this.deadlineDate,
+    required this.deadlineTime,
+    required this.errorText,
+    required this.onPickDate,
+    required this.onPickTime,
+  });
+
+  final DateTime? deadlineDate;
+  final TimeOfDay? deadlineTime;
+
+  /// Shown on the date while it is missing, otherwise on the time.
+  final String? errorText;
+  final VoidCallback onPickDate;
+  final VoidCallback onPickTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = deadlineDate;
+    final time = deadlineTime;
+
+    return Padding(
+      // Room for the floating label, which `AnimatedSize` would clip.
+      padding: const EdgeInsets.only(top: AppTheme.space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppTheme.space16,
+        children: [
+          _DateField(
+            tapKey: ActivityFormKeys.pollDeadlineDateField,
+            label: S.pollDeadlineDate,
+            value: date == null ? S.pollDeadlineChoose : Fmt.date(date),
+            errorText: date == null ? errorText : null,
+            onTap: onPickDate,
+          ),
+          _DateField(
+            tapKey: ActivityFormKeys.pollDeadlineTimeField,
+            label: S.pollDeadlineTime,
+            icon: Icons.schedule,
+            // Only the clock numbers matter: the date part is a placeholder.
+            value: time == null ? S.pollDeadlineChoose : Fmt.time(DateTime(0, 1, 1, time.hour, time.minute)),
+            errorText: date == null ? null : errorText,
+            onTap: onPickTime,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grows and shrinks with [child], so that the fields below it are seen moving.
+class _Resizing extends StatelessWidget {
+  const _Resizing({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // `AnimatedSize` does not accept a zero duration, so reduced motion skips it.
+    if (context.reduceMotion) return child;
+    return AnimatedSize(
+      duration: context.duration((motion) => motion.medium),
+      curve: context.motion.enter,
+      alignment: Alignment.topCenter,
+      child: child,
+    );
+  }
+}
+
 /// Poll choice of a new activity; the deadline fields only exist while the poll is on.
 // REQ-058
 class _PollSection extends StatelessWidget {
@@ -773,37 +913,6 @@ class _PollSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = deadlineDate;
-    final time = deadlineTime;
-    final deadlineFields = !hasPoll
-        ? const SizedBox(width: double.infinity)
-        : Padding(
-            // Room for the floating label, which `AnimatedSize` would clip.
-            padding: const EdgeInsets.only(top: AppTheme.space8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppTheme.space16,
-              children: [
-                _DateField(
-                  tapKey: ActivityFormKeys.pollDeadlineDateField,
-                  label: S.pollDeadlineDate,
-                  value: date == null ? S.pollDeadlineChoose : Fmt.date(date),
-                  errorText: date == null ? errorText : null,
-                  onTap: onPickDate,
-                ),
-                _DateField(
-                  tapKey: ActivityFormKeys.pollDeadlineTimeField,
-                  label: S.pollDeadlineTime,
-                  icon: Icons.schedule,
-                  // Only the clock numbers matter: the date part is a placeholder.
-                  value: time == null ? S.pollDeadlineChoose : Fmt.time(DateTime(0, 1, 1, time.hour, time.minute)),
-                  errorText: date == null ? null : errorText,
-                  onTap: onPickTime,
-                ),
-              ],
-            ),
-          );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -815,17 +924,71 @@ class _PollSection extends StatelessWidget {
           value: hasPoll,
           onChanged: onChanged,
         ),
-        // `AnimatedSize` does not accept a zero duration, so reduced motion skips it.
-        if (context.reduceMotion)
-          deadlineFields
-        else
-          AnimatedSize(
-            duration: context.duration((motion) => motion.medium),
-            curve: context.motion.enter,
-            alignment: Alignment.topCenter,
-            child: deadlineFields,
-          ),
+        _Resizing(
+          child: !hasPoll
+              ? const SizedBox(width: double.infinity)
+              : _PollDeadlineFields(
+                  deadlineDate: deadlineDate,
+                  deadlineTime: deadlineTime,
+                  errorText: errorText,
+                  onPickDate: onPickDate,
+                  onPickTime: onPickTime,
+                ),
+        ),
       ],
+    );
+  }
+}
+
+/// New deadline of a poll that starts over because the dates changed.
+// REQ-059
+class _PollRestartSection extends StatelessWidget {
+  const _PollRestartSection({
+    required this.deadlineDate,
+    required this.deadlineTime,
+    required this.errorText,
+    required this.onPickDate,
+    required this.onPickTime,
+  }) : super(key: ActivityFormKeys.pollRestartSection);
+
+  static const double _iconSize = 20;
+
+  final DateTime? deadlineDate;
+  final TimeOfDay? deadlineTime;
+  final String? errorText;
+  final VoidCallback onPickDate;
+  final VoidCallback onPickTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppTheme.space8,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.restart_alt, size: _iconSize, color: color),
+              const SizedBox(width: AppTheme.space8),
+              Expanded(
+                child: Text(S.pollRestartHint, style: theme.textTheme.bodySmall?.copyWith(color: color)),
+              ),
+            ],
+          ),
+          _PollDeadlineFields(
+            deadlineDate: deadlineDate,
+            deadlineTime: deadlineTime,
+            errorText: errorText,
+            onPickDate: onPickDate,
+            onPickTime: onPickTime,
+          ),
+        ],
+      ),
     );
   }
 }

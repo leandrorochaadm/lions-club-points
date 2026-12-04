@@ -62,6 +62,13 @@ class ActivityDraft {
 
   /// Legacy name of [startDate], kept for old callers.
   DateTime get date => startDate;
+
+  /// Whether this edit moves the activity to other days; never true for a new one.
+  // REQ-059
+  bool get changesDates {
+    final original = this.original;
+    return original != null && !original.isSameDateRange(startDate, endDate);
+  }
 }
 
 /// Salva a participação e os participantes num envio só.
