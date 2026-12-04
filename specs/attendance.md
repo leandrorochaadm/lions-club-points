@@ -46,7 +46,7 @@ Cenários:
 ## REQ-021 Evento de vários dias [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R21 (H2).
-Implementado: não
+Implementado: sim (passo attendance/08, impressão f171e3f9afe8)
 
 Onde o Evento durar mais de um dia, o sistema deve deixar o Associado marcar uma Presença para cada dia do Evento.
 Cada dia vale os Pontos do Evento, abre para marcar na própria data e todos fecham juntos, 30 dias depois do último

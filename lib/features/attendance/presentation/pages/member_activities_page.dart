@@ -101,20 +101,46 @@ class _MemberActivityTile extends StatelessWidget {
           title: Text(activity.name),
           subtitle: Text('${_dateLabel(activity)} · ${activity.typeName}'),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.space16, vertical: AppTheme.space8),
-          child: _AttendanceAction(item: item),
-        ),
+        // REQ-021
+        for (final day in activity.days) _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
       ],
     );
   }
 }
 
-/// The member's action on an activity: the mark button once its day has come, or the status of a pending attendance.
-class _AttendanceAction extends ConsumerStatefulWidget {
-  const _AttendanceAction({required this.item});
+/// One day of an activity, with its own state and action.
+// REQ-021: each day opens on its own date and all of them close together
+class _AttendanceDayRow extends StatelessWidget {
+  const _AttendanceDayRow({required this.item, required this.day, required this.showDate});
 
   final MemberActivity item;
+  final DateTime day;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: MemberActivitiesKeys.day(item.activity.id, day),
+    padding: const EdgeInsets.symmetric(horizontal: AppTheme.space16, vertical: AppTheme.space8),
+    child: Row(
+      children: [
+        if (showDate)
+          Text(Fmt.dayMonth(day), style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+        if (showDate) const SizedBox(width: AppTheme.space16),
+        Expanded(
+          // Keyed by day so the sending state never moves to another day.
+          child: _AttendanceAction(key: ValueKey(day), item: item, day: day),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The member's action on one day of an activity: the mark button once the day has come, or the pending status.
+class _AttendanceAction extends ConsumerStatefulWidget {
+  const _AttendanceAction({super.key, required this.item, required this.day});
+
+  final MemberActivity item;
+  final DateTime day;
 
   @override
   ConsumerState<_AttendanceAction> createState() => _AttendanceActionState();
@@ -123,16 +149,13 @@ class _AttendanceAction extends ConsumerStatefulWidget {
 class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
   bool _marking = false;
 
-  // A multi-day activity only offers its first day for now.
-  DateTime get _day => widget.item.activity.startDate;
-
   // REQ-022
   Future<void> _mark() async {
     unawaited(HapticFeedback.lightImpact());
     setState(() => _marking = true);
     try {
       final today = ref.read(memberTodayProvider).requireValue;
-      final result = await ref.read(markAttendanceProvider)(activity: widget.item, day: _day, today: today);
+      final result = await ref.read(markAttendanceProvider)(activity: widget.item, day: widget.day, today: today);
       if (!mounted) return;
       switch (result) {
         case Success(value: null):
@@ -158,14 +181,14 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
 
   Widget _content(BuildContext context) {
     final activityId = widget.item.activity.id;
-    final attendance = widget.item.attendanceOn(_day);
+    final attendance = widget.item.attendanceOn(widget.day);
     if (attendance == null) {
       // REQ-019: nothing to mark before the activity day, nor while the club day is unknown
       // REQ-020: nor after the deadline
       final today = ref.watch(memberTodayProvider).value;
       final activity = widget.item.activity;
       if (today == null ||
-          !activity.isSelfCheckInOpenOn(_day, today) ||
+          !activity.isSelfCheckInOpenOn(widget.day, today) ||
           activity.isSelfCheckInDeadlinePassedOn(today)) {
         return const SizedBox.shrink(key: ValueKey(false));
       }
@@ -173,7 +196,7 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         key: const ValueKey(true),
         alignment: Alignment.centerRight,
         child: FilledButton(
-          key: MemberActivitiesKeys.markButton(activityId, _day),
+          key: MemberActivitiesKeys.markButton(activityId, widget.day),
           onPressed: _marking ? null : _mark,
           child: AnimatedSwitcher(
             duration: context.duration((motion) => motion.fast),
@@ -189,7 +212,7 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
     // A day with any other status offers neither the button nor a label yet.
     if (attendance.status != AttendanceStatus.pending) return const SizedBox.shrink();
     return Align(
-      key: MemberActivitiesKeys.status(activityId, _day),
+      key: MemberActivitiesKeys.status(activityId, widget.day),
       alignment: Alignment.centerRight,
       child: Text(attendance.status.label, style: context.text.labelLarge?.copyWith(color: context.colors.primary)),
     );

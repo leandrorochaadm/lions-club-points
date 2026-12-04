@@ -27,5 +27,15 @@ void main() {
       expect(MemberActivitiesKeys.status('a1', date), isNot(MemberActivitiesKeys.status('a1', DateTime(2026, 8, 6))));
       expect(MemberActivitiesKeys.status('a1', date), isNot(MemberActivitiesKeys.status('a2', date)));
     });
+
+    // REQ-021: each day of the campaign has its own row key, the same with or without the time
+    test('should build the day key from year, month and day', () {
+      final day = DateTime(2026, 12, 21);
+
+      expect(MemberActivitiesKeys.day('a1', day), MemberActivitiesKeys.day('a1', DateTime(2026, 12, 21, 10)));
+      expect(MemberActivitiesKeys.day('a1', day), const Key('member-activities-day-a1-2026-12-21'));
+      expect(MemberActivitiesKeys.day('a1', day), isNot(MemberActivitiesKeys.day('a1', DateTime(2026, 12, 22))));
+      expect(MemberActivitiesKeys.day('a1', day), isNot(MemberActivitiesKeys.day('a2', day)));
+    });
   });
 }

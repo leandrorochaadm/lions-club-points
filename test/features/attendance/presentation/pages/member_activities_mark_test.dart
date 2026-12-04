@@ -172,7 +172,7 @@ void main() {
     });
   }
 
-  // REQ-022: João marks the campaign from 20 to 22/12: the attendance is of 20/12
+  // REQ-021: campaign from 20 to 22/12, on 21/12 two days are open and João marks the 20th
   testWidgets('should mark the start day of a multi-day activity', (tester) async {
     final startDay = DateTime(2026, 12, 20);
     final attendances = FakeMemberAttendanceRepository();
@@ -184,7 +184,8 @@ void main() {
       now: DateTime.utc(2026, 12, 21, 15),
     );
 
-    expect(find.text(_markLabel), findsOneWidget);
+    expect(find.text(_markLabel), findsNWidgets(2));
+    expect(_markButton('a2', DateTime(2026, 12, 22)), findsNothing);
     await tester.tap(_markButton('a2', startDay));
     await tester.pumpAndSettle();
 

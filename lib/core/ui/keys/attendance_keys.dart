@@ -6,6 +6,7 @@ abstract final class MemberActivitiesKeys {
   static const Key list = Key('member-activities-list');
   static const Key empty = Key('member-activities-empty');
   static Key tile(String activityId) => Key('member-activities-tile-$activityId');
+  static Key day(String activityId, DateTime day) => Key('member-activities-day-$activityId-${_date(day)}');
   static Key markButton(String activityId, DateTime day) => Key('member-activities-mark-$activityId-${_date(day)}');
   static Key status(String activityId, DateTime day) => Key('member-activities-status-$activityId-${_date(day)}');
 
