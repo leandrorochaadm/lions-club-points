@@ -103,6 +103,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String activityTypeId,
     required String name,
     required DateTime date,
+    DateTime? endDate,
     required int points,
     String? note,
     String? globalCauseId,
@@ -114,6 +115,9 @@ class ActivityRemoteDataSource with RemoteDataSource {
           'activity_type_id': activityTypeId,
           'name': name,
           'date': _asDate(date),
+          // REQ-051: without an end date the activity lasts one day; update always sends
+          // end_date because the database keeps the old value when the key is missing.
+          'end_date': _asDate(endDate ?? date),
           'points': points,
           'note': note,
           'global_cause_id': globalCauseId,
@@ -129,6 +133,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
     required String activityTypeId,
     required String name,
     required DateTime date,
+    DateTime? endDate,
     required int points,
     String? note,
     String? globalCauseId,
@@ -141,6 +146,9 @@ class ActivityRemoteDataSource with RemoteDataSource {
           'activity_type_id': activityTypeId,
           'name': name,
           'date': _asDate(date),
+          // REQ-051: without an end date the activity lasts one day; update always sends
+          // end_date because the database keeps the old value when the key is missing.
+          'end_date': _asDate(endDate ?? date),
           'points': points,
           'note': note,
           'global_cause_id': globalCauseId,

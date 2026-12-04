@@ -55,6 +55,7 @@ abstract interface class ActivityRepository {
 
   Future<Result<Activity>> byId(String id);
 
+  /// [date] is the start date; saves a single-day activity (end = start).
   Future<Result<Activity>> create({
     required String clubId,
     required String activityTypeId,
@@ -65,6 +66,7 @@ abstract interface class ActivityRepository {
     String? globalCauseId,
   });
 
+  /// [date] is the start date; saves a single-day activity (end = start).
   Future<Result<Activity>> update({
     required String id,
     required String activityTypeId,
@@ -91,5 +93,30 @@ abstract interface class ActivityRepository {
     required String clubId,
     required String activityId,
     required Set<String> presentMemberIds,
+  });
+}
+
+/// REQ-051: saves an activity with a start date and an end date.
+abstract interface class ActivityDateRangeWriter {
+  Future<Result<Activity>> createWithDateRange({
+    required String clubId,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
+  });
+
+  Future<Result<Activity>> updateWithDateRange({
+    required String id,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
   });
 }

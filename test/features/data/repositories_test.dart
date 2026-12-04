@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
+import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/club/data/datasources/club_remote_data_source.dart';
 import 'package:lions_club_points/features/club/data/models/club_model.dart';
 import 'package:lions_club_points/features/club/data/repositories/club_repository_impl.dart';
@@ -285,6 +286,157 @@ void main() {
       ).create(clubId: 'c1', name: 'Evento', defaultPoints: 20);
 
       expect((result.failureOrNull! as Duplicate).field, 'name');
+    });
+
+    // REQ-051: the production repository saves activities with a date range
+    test('should implement ActivityDateRangeWriter', () {
+      expect(ActivityRepositoryImpl(_MockActivityDataSource()), isA<ActivityDateRangeWriter>());
+    });
+
+    // REQ-051: a campaign from 12/20 to 12/22 reaches the data source with both dates
+    test('should pass start and end dates to the data source', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.create(
+          clubId: any(named: 'clubId'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          points: any(named: 'points'),
+        ),
+      ).thenAnswer((_) async => model());
+
+      final result = await ActivityRepositoryImpl(remote).createWithDateRange(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 22),
+        points: 10,
+      );
+
+      expect(result.valueOrNull?.id, 'a1');
+      verify(
+        () => remote.create(
+          clubId: 'c1',
+          activityTypeId: 't1',
+          name: 'Campanha',
+          date: DateTime(2026, 12, 20),
+          endDate: DateTime(2026, 12, 22),
+          points: 10,
+        ),
+      ).called(1);
+    });
+
+    // REQ-051: an end before the start refused by the database becomes a validation failure
+    test('should map a check violation on createWithDateRange to ValidationFailure', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.create(
+          clubId: any(named: 'clubId'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          points: any(named: 'points'),
+        ),
+      ).thenThrow(const ValidationException());
+
+      final result = await ActivityRepositoryImpl(remote).createWithDateRange(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        startDate: DateTime(2026, 12, 22),
+        endDate: DateTime(2026, 12, 20),
+        points: 10,
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+    });
+
+    // REQ-051: the closed year is named after the start date of the activity
+    test('should name the lions year of the start date when the year is closed', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.create(
+          clubId: any(named: 'clubId'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          points: any(named: 'points'),
+        ),
+      ).thenThrow(const YearClosedException());
+
+      final result = await ActivityRepositoryImpl(remote).createWithDateRange(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        startDate: DateTime(2027, 6, 30),
+        endDate: DateTime(2027, 7, 2),
+        points: 10,
+      );
+
+      expect(result.failureOrNull, isA<YearClosed>());
+      expect(result.failureOrNull!.message, contains('2026-2027'));
+    });
+
+    // REQ-051: changing the dates of a deleted activity reports it as not found
+    test('should map not found on updateWithDateRange', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.update(
+          id: any(named: 'id'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          points: any(named: 'points'),
+        ),
+      ).thenThrow(const NotFoundException());
+
+      final result = await ActivityRepositoryImpl(remote).updateWithDateRange(
+        id: 'a1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 22),
+        points: 10,
+      );
+
+      expect(result.failureOrNull, isA<NotFound>());
+      expect(result.failureOrNull!.message, contains('esta participação'));
+    });
+
+    // REQ-051: the legacy create sends no end date to the data source
+    test('should keep calling the data source without end date on the old create', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.create(
+          clubId: any(named: 'clubId'),
+          activityTypeId: any(named: 'activityTypeId'),
+          name: any(named: 'name'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          points: any(named: 'points'),
+        ),
+      ).thenAnswer((_) async => model());
+
+      await ActivityRepositoryImpl(
+        remote,
+      ).create(clubId: 'c1', activityTypeId: 't1', name: 'Reunião', date: DateTime(2026, 8, 5), points: 10);
+
+      verify(
+        () => remote.create(
+          clubId: 'c1',
+          activityTypeId: 't1',
+          name: 'Reunião',
+          date: DateTime(2026, 8, 5),
+          endDate: null,
+          points: 10,
+        ),
+      ).called(1);
     });
   });
 

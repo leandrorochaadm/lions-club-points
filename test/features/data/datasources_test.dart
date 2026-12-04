@@ -429,6 +429,109 @@ void main() {
       expect(activity.toEntity().endDate, DateTime(2026, 12, 22));
       expect(fake.lastCall.select, contains('end_date'));
     });
+
+    // REQ-051: creating a campaign from 12/20 to 12/22 sends both dates
+    test('should send end_date when creating an activity', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Campanha',
+            'date': '2026-12-20',
+            'end_date': '2026-12-22',
+            'points': 10,
+            'canceled_at': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).create(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        date: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 22, 23, 30),
+        points: 10,
+      );
+
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['date'], '2026-12-20');
+      expect(body['end_date'], '2026-12-22');
+    });
+
+    // REQ-051: creating without an end date sends a single-day activity
+    test('should send end_date equal to date when creating without end date', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Reunião',
+            'date': '2026-08-05',
+            'end_date': '2026-08-05',
+            'points': 10,
+            'canceled_at': null,
+          },
+        ],
+      );
+
+      await ActivityRemoteDataSource(fake.client).create(
+        clubId: 'c1',
+        activityTypeId: 't1',
+        name: 'Reunião',
+        date: DateTime(2026, 8, 5, 23, 30),
+        points: 10,
+      );
+
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['date'], '2026-08-05');
+      expect(body['end_date'], '2026-08-05');
+    });
+
+    // REQ-051: changing an activity always sends the end date, so the old one is never kept
+    test('should always send end_date when updating an activity', () async {
+      final fake = _FakeSupabase(
+        rows: const [
+          {
+            'id': 'a1',
+            'club_id': 'c1',
+            'activity_type_id': 't1',
+            'name': 'Campanha',
+            'date': '2026-12-20',
+            'end_date': '2026-12-22',
+            'points': 10,
+            'canceled_at': null,
+          },
+        ],
+      );
+      final dataSource = ActivityRemoteDataSource(fake.client);
+
+      await dataSource.update(
+        id: 'a1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        date: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 22),
+        points: 10,
+      );
+
+      expect((fake.lastCall.body! as Map<String, dynamic>)['end_date'], '2026-12-22');
+
+      await dataSource.update(
+        id: 'a1',
+        activityTypeId: 't1',
+        name: 'Campanha',
+        date: DateTime(2026, 12, 20),
+        points: 10,
+      );
+
+      final body = fake.lastCall.body! as Map<String, dynamic>;
+      expect(body['date'], '2026-12-20');
+      expect(body['end_date'], '2026-12-20');
+    });
   });
 
   group('presentes por atividade (planilha)', () {

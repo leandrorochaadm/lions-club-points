@@ -777,4 +777,5 @@ abstract final class S {
   static const String invalidAreaCode = 'Informe o DDD.';
   static const String fullNameRequired = 'Informe nome e sobrenome.';
   static const String pointsMustBePositive = 'A pontuação precisa ser maior que zero.';
+  static const String activityEndBeforeStart = 'A data de fim não pode ser antes da data de início.';
 }

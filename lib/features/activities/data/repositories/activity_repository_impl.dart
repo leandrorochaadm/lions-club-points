@@ -95,7 +95,7 @@ class GlobalCauseRepositoryImpl implements GlobalCauseRepository {
   );
 }
 
-class ActivityRepositoryImpl implements ActivityRepository {
+class ActivityRepositoryImpl implements ActivityRepository, ActivityDateRangeWriter {
   const ActivityRepositoryImpl(this._remote);
 
   final ActivityRemoteDataSource _remote;
@@ -159,6 +159,57 @@ class ActivityRepositoryImpl implements ActivityRepository {
     )).toEntity(),
     notFoundLabel: 'esta participação',
     year: LionsYear.fromDate(date).label,
+  );
+
+  // REQ-051
+  @override
+  Future<Result<Activity>> createWithDateRange({
+    required String clubId,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
+  }) => guard(
+    () async => (await _remote.create(
+      clubId: clubId,
+      activityTypeId: activityTypeId,
+      name: name,
+      date: startDate,
+      endDate: endDate,
+      points: points,
+      note: note,
+      globalCauseId: globalCauseId,
+    )).toEntity(),
+    year: LionsYear.fromDate(startDate).label,
+  );
+
+  // REQ-051
+  @override
+  Future<Result<Activity>> updateWithDateRange({
+    required String id,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
+  }) => guard(
+    () async => (await _remote.update(
+      id: id,
+      activityTypeId: activityTypeId,
+      name: name,
+      date: startDate,
+      endDate: endDate,
+      points: points,
+      note: note,
+      globalCauseId: globalCauseId,
+    )).toEntity(),
+    notFoundLabel: 'esta participação',
+    year: LionsYear.fromDate(startDate).label,
   );
 
   @override

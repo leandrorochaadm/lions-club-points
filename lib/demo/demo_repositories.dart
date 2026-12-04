@@ -367,7 +367,7 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
   }
 }
 
-class DemoActivityRepository implements ActivityRepository {
+class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWriter {
   DemoActivityRepository(this._store);
 
   final DemoStore _store;
@@ -391,8 +391,30 @@ class DemoActivityRepository implements ActivityRepository {
     required int points,
     String? note,
     String? globalCauseId,
+  }) => createWithDateRange(
+    clubId: clubId,
+    activityTypeId: activityTypeId,
+    name: name,
+    startDate: date,
+    endDate: date,
+    points: points,
+    note: note,
+    globalCauseId: globalCauseId,
+  );
+
+  // REQ-051
+  @override
+  Future<Result<Activity>> createWithDateRange({
+    required String clubId,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
   }) {
-    final closed = _closedYearOf(date);
+    final closed = _closedYearOf(startDate);
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
@@ -404,8 +426,8 @@ class DemoActivityRepository implements ActivityRepository {
       activityTypeId: activityTypeId,
       typeName: type.name,
       name: name,
-      startDate: date,
-      endDate: date,
+      startDate: startDate,
+      endDate: endDate,
       points: points,
       note: note,
       globalCauseId: globalCauseId,
@@ -425,11 +447,33 @@ class DemoActivityRepository implements ActivityRepository {
     required int points,
     String? note,
     String? globalCauseId,
+  }) => updateWithDateRange(
+    id: id,
+    activityTypeId: activityTypeId,
+    name: name,
+    startDate: date,
+    endDate: date,
+    points: points,
+    note: note,
+    globalCauseId: globalCauseId,
+  );
+
+  // REQ-051
+  @override
+  Future<Result<Activity>> updateWithDateRange({
+    required String id,
+    required String activityTypeId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int points,
+    String? note,
+    String? globalCauseId,
   }) {
     final index = _store.activities.indexWhere((activity) => activity.id == id);
     if (index < 0) return _fail(const NotFound('a participação'));
 
-    final closed = _closedYearOf(date);
+    final closed = _closedYearOf(startDate);
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
@@ -443,8 +487,8 @@ class DemoActivityRepository implements ActivityRepository {
       activityTypeId: activityTypeId,
       typeName: type.name,
       name: name,
-      startDate: date,
-      endDate: date,
+      startDate: startDate,
+      endDate: endDate,
       points: points,
       note: note,
       globalCauseId: globalCauseId,

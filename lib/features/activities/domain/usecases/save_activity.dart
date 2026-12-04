@@ -1,6 +1,7 @@
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
@@ -13,17 +14,25 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 /// de participantes pode vir vazia — porque este rascunho descreve **uma**
 /// participação, e não N linhas de pontos.
 class ActivityDraft {
-  const ActivityDraft({
+  /// [date] is the legacy name of [startDate]. Without [endDate] the activity
+  /// lasts a single day. Throws [ArgumentError] when no start date is given.
+  ActivityDraft({
     required this.clubId,
     required this.activityTypeId,
     required this.name,
-    required this.date,
     required this.points,
     required this.participantIds,
+    DateTime? startDate,
+    DateTime? endDate,
+    DateTime? date,
     this.id,
     this.note,
     this.globalCauseId,
-  });
+  }) : startDate = startDate ?? date ?? (throw ArgumentError.notNull('startDate')),
+       endDate = endDate ?? startDate ?? date ?? (throw ArgumentError.notNull('startDate'));
+
+  /// REQ-051: form field key of the end date.
+  static const String endDateField = 'endDate';
 
   /// Nulo cria; preenchido, altera. Uma tela, dois caminhos.
   final String? id;
@@ -31,7 +40,8 @@ class ActivityDraft {
   final String clubId;
   final String activityTypeId;
   final String name;
-  final DateTime date;
+  final DateTime startDate;
+  final DateTime endDate;
   final int points;
 
   /// Quem participou. **Pode ser vazio, e isso é válido.**
@@ -44,6 +54,9 @@ class ActivityDraft {
 
   final String? note;
   final String? globalCauseId;
+
+  /// Legacy name of [startDate], kept for old callers.
+  DateTime get date => startDate;
 }
 
 /// Salva a participação e os participantes num envio só.
@@ -73,30 +86,72 @@ class SaveActivity {
       );
     }
 
-    final saved = draft.id == null
-        ? await _repository.create(
-            clubId: draft.clubId,
-            activityTypeId: draft.activityTypeId,
-            name: draft.name.trim(),
-            date: draft.date,
-            points: draft.points,
-            note: _cleaned(draft.note),
-            globalCauseId: draft.globalCauseId,
-          )
-        : await _repository.update(
-            id: draft.id!,
-            activityTypeId: draft.activityTypeId,
-            name: draft.name.trim(),
-            date: draft.date,
-            points: draft.points,
-            note: _cleaned(draft.note),
-            globalCauseId: draft.globalCauseId,
-          );
+    // REQ-051: an end date before the start date is not saved.
+    if (!Activity.isValidDateRange(draft.startDate, draft.endDate)) {
+      return const Result<String>.failure(
+        ValidationFailure(S.activityEndBeforeStart, field: ActivityDraft.endDateField),
+      );
+    }
+
+    final saved = await _save(draft);
 
     return switch (saved) {
       Failed(:final failure) => Result<String>.failure(failure),
       Success(:final value) => _saveAttendance(draft, value.id),
     };
+  }
+
+  Future<Result<Activity>> _save(ActivityDraft draft) {
+    final repository = _repository;
+    final id = draft.id;
+    final name = draft.name.trim();
+    final note = _cleaned(draft.note);
+
+    // REQ-051: repositories without date range support save a single-day activity.
+    if (repository is ActivityDateRangeWriter) {
+      final writer = repository as ActivityDateRangeWriter;
+      return id == null
+          ? writer.createWithDateRange(
+              clubId: draft.clubId,
+              activityTypeId: draft.activityTypeId,
+              name: name,
+              startDate: draft.startDate,
+              endDate: draft.endDate,
+              points: draft.points,
+              note: note,
+              globalCauseId: draft.globalCauseId,
+            )
+          : writer.updateWithDateRange(
+              id: id,
+              activityTypeId: draft.activityTypeId,
+              name: name,
+              startDate: draft.startDate,
+              endDate: draft.endDate,
+              points: draft.points,
+              note: note,
+              globalCauseId: draft.globalCauseId,
+            );
+    }
+
+    return id == null
+        ? repository.create(
+            clubId: draft.clubId,
+            activityTypeId: draft.activityTypeId,
+            name: name,
+            date: draft.startDate,
+            points: draft.points,
+            note: note,
+            globalCauseId: draft.globalCauseId,
+          )
+        : repository.update(
+            id: id,
+            activityTypeId: draft.activityTypeId,
+            name: name,
+            date: draft.startDate,
+            points: draft.points,
+            note: note,
+            globalCauseId: draft.globalCauseId,
+          );
   }
 
   Future<Result<String>> _saveAttendance(ActivityDraft draft, String id) async {
