@@ -198,6 +198,10 @@ class DemoAuthRepository implements AuthRepository {
   @override
   bool get isPlatformAdmin => false;
 
+  /// `false`: the demo signs in as the club secretary, an officer, not a member.
+  @override
+  bool get isMember => false;
+
   @override
   String? get currentLogin => '69999990002';
 
