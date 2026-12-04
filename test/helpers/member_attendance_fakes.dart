@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/member_attendance_repository.dart';
@@ -42,5 +43,28 @@ class FakeMemberAttendanceRepository implements MemberAttendanceRepository {
     undoCalls++;
     undone.add(attendanceId);
     return undoHeld?.future ?? Future.value(undoResult ?? const Result<AttendanceUndoError?>.success(null));
+  }
+
+  /// How many times [listMine] was called.
+  int listCalls = 0;
+
+  /// Every limit and offset received by [listMine].
+  final List<({int limit, int offset})> listed = [];
+
+  /// The attendances of the member, newest first, paged by [listMine].
+  List<Attendance> attendances = [];
+
+  /// The answer of [listMine]; null means a page of [attendances].
+  Result<List<Attendance>>? listResult;
+
+  /// When set, [listMine] only answers once it completes.
+  Completer<Result<List<Attendance>>>? listHeld;
+
+  @override
+  Future<Result<List<Attendance>>> listMine({required int limit, required int offset}) {
+    listCalls++;
+    listed.add((limit: limit, offset: offset));
+    return listHeld?.future ??
+        Future.value(listResult ?? Result<List<Attendance>>.success(attendances.skip(offset).take(limit).toList()));
   }
 }

@@ -12848,6 +12848,478 @@ rollback to savepoint caso_anonimo;
 
 rollback to savepoint antes_da_presenca_recusada;
 
+savepoint antes_das_minhas_presencas;
+
+-- ═════ the member reads their own attendances (REQ-027) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a uuid;
+  v_club_b uuid;
+  v_joao   uuid;
+  v_maria  uuid;
+  v_ana    uuid;
+  v_board  uuid;
+  v_type_a uuid;
+  v_user_a uuid := gen_random_uuid();
+  v_user_m uuid := gen_random_uuid();
+  v_user_b uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'mp-joao@example.test'),
+    (v_user_m, 'mp-maria@example.test'),
+    (v_user_b, 'mp-ana@example.test'),
+    (v_user_p, 'mp-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Minhas Presenças A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955781001', 'Marta Costa', '69955781002', 'test-my-attendances-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Minhas Presenças B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000102', 'Rua Dois, 2',
+          'Paulo Reis', '92955781003', 'Rita Alves', '92955781004', 'test-my-attendances-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Rocha') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955781005'),
+    (v_club_a, v_maria, v_user_m, '69955781006'),
+    (v_club_b, v_ana, v_user_b, '92955781007');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  perform set_config('test.mp_club', v_club_a::text, true);
+  perform set_config('test.mp_joao', v_joao::text, true);
+  perform set_config('test.mp_board', v_board::text, true);
+  perform set_config('test.mp_ana', v_ana::text, true);
+  perform set_config('test.mp_type', v_type_a::text, true);
+  perform set_config('test.mp_user_a', v_user_a::text, true);
+  perform set_config('test.mp_user_m', v_user_m::text, true);
+  perform set_config('test.mp_user_b', v_user_b::text, true);
+  perform set_config('test.mp_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_anonimo_nao_le;
+-- REQ-027: without login nobody reads attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'approved');
+  set local role anon;
+  begin
+    perform my_attendances(21, 0);
+    raise exception 'FALHOU: anon executed my_attendances';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_nao_le;
+
+savepoint caso_quarenta_e_cinco;
+-- REQ-027: João with 45 attendances reads them 20 by 20 (one extra to know there are more), newest first
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+  v_days     date[];
+  v_expected date[];
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Campanha longa', v_today - 44, v_today, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  select current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - i,
+         'approved'
+    from generate_series(0, 44) i;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 21 then
+    raise exception 'FALHOU: % instead of 21', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 20);
+  if v_count <> 21 then
+    raise exception 'FALHOU: % instead of 21', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 40);
+  if v_count <> 5 then
+    raise exception 'FALHOU: % instead of 5', v_count;
+  end if;
+  select array_agg(m.day order by m.position) into v_days
+    from my_attendances(21, 0) with ordinality
+      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+  select array_agg(v_today - i order by i) into v_expected from generate_series(0, 20) i;
+  if v_days is distinct from v_expected then
+    raise exception 'FALHOU: wrong first page: %', v_days;
+  end if;
+  select array_agg(m.day order by m.position) into v_days
+    from my_attendances(21, 40) with ordinality
+      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+  select array_agg(v_today - i order by i) into v_expected from generate_series(40, 44) i;
+  if v_days is distinct from v_expected then
+    raise exception 'FALHOU: wrong last page: %', v_days;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_quarenta_e_cinco;
+
+savepoint caso_vinte;
+-- REQ-027: João with 20 attendances: 20 rows, nothing more to show
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Campanha longa', v_today - 19, v_today, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  select current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - i,
+         'approved'
+    from generate_series(0, 19) i;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 20 then
+    raise exception 'FALHOU: % instead of 20', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vinte;
+
+savepoint caso_vinte_e_uma;
+-- REQ-027: João with 21 attendances: 21 rows, so there is one more to show
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Campanha longa', v_today - 20, v_today, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  select current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - i,
+         'approved'
+    from generate_series(0, 20) i;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 21 then
+    raise exception 'FALHOU: % instead of 21', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vinte_e_uma;
+
+savepoint caso_todos_os_anos;
+-- REQ-027: attendances of every year come from the newest to the oldest
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+  v_names    text[];
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião antiga', v_today - 800, v_today - 800, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 800,
+          'approved');
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião recente', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'approved');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select array_agg(m.activity_name order by m.position) into v_names
+    from my_attendances(21, 0) with ordinality
+      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+  if v_names is distinct from array['Reunião recente', 'Reunião antiga'] then
+    raise exception 'FALHOU: wrong order: %', v_names;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_todos_os_anos;
+
+savepoint caso_lancada_pela_diretoria;
+-- REQ-027: the board registered João's attendance: 1 approved attendance in his list
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_p'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, day)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1);
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0) where activity_id = v_activity and status = 'approved';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_lancada_pela_diretoria;
+
+savepoint caso_fora_da_lista_de_eventos;
+-- REQ-027: the meeting of 76 days ago left the activity list and stays in my attendances, approved, 10 points
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião de 5 de agosto', v_today - 76, v_today - 76, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 76,
+          'approved');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from member_activities() where id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0)
+   where activity_id = v_activity and member_id = current_setting('test.mp_joao')::uuid
+     and activity_name = 'Reunião de 5 de agosto' and day = v_today - 76 and status = 'approved' and points = 10;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_fora_da_lista_de_eventos;
+
+savepoint caso_todas_as_situacoes;
+-- REQ-027: pending, rejected and canceled attendances also appear, even of a canceled activity
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+  v_other    uuid;
+  v_third    uuid;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião pendente', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'pending');
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião recusada', v_today - 2, v_today - 2, 10)
+  returning id into v_other;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_other, current_setting('test.mp_joao')::uuid, v_today - 2,
+          'rejected');
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião cancelada', v_today - 3, v_today - 3, 10)
+  returning id into v_third;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_third, current_setting('test.mp_joao')::uuid, v_today - 3,
+          'canceled');
+  update activity set canceled_at = now() where id = v_third;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 3 then
+    raise exception 'FALHOU: % instead of 3', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0) where status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0) where status = 'rejected';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, 0) where status = 'canceled';
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_todas_as_situacoes;
+
+savepoint caso_outro_associado;
+-- REQ-027: neither Maria (same club) nor Ana (club B) reads João's attendances
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'approved');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_m'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_b'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_associado;
+
+savepoint caso_diretoria_sem_acesso_de_associado;
+-- REQ-027: the board without a member access reads no attendance here, not even its own
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'approved');
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião da diretoria', v_today - 2, v_today - 2, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_board')::uuid, v_today - 2,
+          'approved');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_p'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(21, 0);
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_sem_acesso_de_associado;
+
+savepoint caso_limite_negativo;
+-- REQ-027: a negative limit or offset returns nothing, without error
+do $$
+declare
+  v_today    date := club_today(current_setting('test.mp_club')::uuid);
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+          'Reunião do dia', v_today - 1, v_today - 1, 10)
+  returning id into v_activity;
+  insert into attendance (club_id, activity_id, member_id, day, status)
+  values (current_setting('test.mp_club')::uuid, v_activity, current_setting('test.mp_joao')::uuid, v_today - 1,
+          'approved');
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_attendances(-1, -5);
+  if v_count <> 0 then
+    raise exception 'FALHOU: % instead of 0', v_count;
+  end if;
+  select count(*) into v_count from my_attendances(21, -5);
+  if v_count <> 1 then
+    raise exception 'FALHOU: % instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_limite_negativo;
+
+rollback to savepoint antes_das_minhas_presencas;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

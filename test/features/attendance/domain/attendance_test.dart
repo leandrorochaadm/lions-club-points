@@ -32,6 +32,25 @@ void main() {
       }
     });
 
+    test('should differ when the activity name or the points change', () {
+      Attendance listed({String? activityName = 'Reunião de 5 de agosto', int? points = 10}) => Attendance(
+        id: 'att-1',
+        activityId: 'act-1',
+        memberId: 'mem-1',
+        day: DateTime(2026, 8, 5),
+        status: AttendanceStatus.approved,
+        activityName: activityName,
+        points: points,
+      );
+
+      expect(listed(), listed());
+      expect(listed().hashCode, listed().hashCode);
+      expect(listed(activityName: 'Reunião de 12 de agosto'), isNot(listed()));
+      expect(listed(activityName: null), isNot(listed()));
+      expect(listed(points: 20), isNot(listed()));
+      expect(listed(points: null), isNot(listed()));
+    });
+
     // REQ-023: João marked the 12/08 meeting by mistake and may undo it while it is pending
     test('canBeUndone should be true for a pending attendance', () {
       expect(attendance().canBeUndone, isTrue);

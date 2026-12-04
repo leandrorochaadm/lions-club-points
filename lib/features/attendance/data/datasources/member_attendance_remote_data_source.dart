@@ -1,4 +1,6 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
+import 'package:lions_club_points/features/attendance/data/models/attendance_model.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,6 +16,9 @@ class MemberAttendanceRemoteDataSource with RemoteDataSource {
   static const String undoFunction = 'undo_my_attendance';
   static const String attendanceIdParam = 'p_attendance_id';
   static const String undoneResult = 'undone';
+  static const String listMineFunction = 'my_attendances';
+  static const String limitParam = 'p_limit';
+  static const String offsetParam = 'p_offset';
 
   final SupabaseClient _client;
 
@@ -27,6 +32,12 @@ class MemberAttendanceRemoteDataSource with RemoteDataSource {
   Future<AttendanceUndoError?> undo(String attendanceId) => run(() async {
     final result = await _client.rpc<String>(undoFunction, params: {attendanceIdParam: attendanceId});
     return result == undoneResult ? null : AttendanceUndoError.fromApi(result);
+  });
+
+  // REQ-027
+  Future<List<Attendance>> listMine({required int limit, required int offset}) => run(() async {
+    final rows = await _client.rpc<List<dynamic>>(listMineFunction, params: {limitParam: limit, offsetParam: offset});
+    return [for (final row in rows) AttendanceModel.fromJson(row as Map<String, dynamic>).toEntity()];
   });
 
   /// `yyyy-MM-dd`, without time or time zone.

@@ -3,7 +3,9 @@ import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
 import 'package:lions_club_points/features/attendance/data/repositories/member_attendance_repository_impl.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -83,6 +85,46 @@ void main() {
       final result = await repository.undo('att-a1');
 
       expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+
+    void answerList(Future<List<Attendance>> Function() body) =>
+        when(() => remote.listMine(limit: 21, offset: 20)).thenAnswer((_) => body());
+
+    // REQ-027: João's attendances are read page by page
+    test('listMine should return the attendances of the data source', () async {
+      final attendance = Attendance(
+        id: 'att-1',
+        activityId: 'act-1',
+        memberId: 'mem-1',
+        day: DateTime(2026, 8, 5),
+        status: AttendanceStatus.approved,
+        activityName: 'Reunião de 5 de agosto',
+        points: 10,
+      );
+      answerList(() async => [attendance]);
+
+      final result = await repository.listMine(limit: 21, offset: 20);
+
+      expect(result.valueOrNull, [attendance]);
+      verify(() => remote.listMine(limit: 21, offset: 20)).called(1);
+    });
+
+    // REQ-027: without connection the read fails instead of looking empty
+    test('listMine should return a NetworkFailure when offline', () async {
+      answerList(() async => throw const NetworkException());
+
+      final result = await repository.listMine(limit: 21, offset: 20);
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+
+    // REQ-027: a server error is a failure, never an empty list
+    test('listMine should return an UnexpectedFailure on a server error', () async {
+      answerList(() async => throw const UnexpectedException());
+
+      final result = await repository.listMine(limit: 21, offset: 20);
+
+      expect(result.failureOrNull, isA<UnexpectedFailure>());
     });
   });
 }

@@ -12,4 +12,6 @@ AttendanceModel _$AttendanceModelFromJson(Map<String, dynamic> json) => Attendan
   memberId: json['member_id'] as String,
   day: DateTime.parse(json['day'] as String),
   status: AttendanceStatus.fromApi(json['status'] as String),
+  activityName: json['activity_name'] as String?,
+  points: (json['points'] as num?)?.toInt(),
 );

@@ -10,6 +10,8 @@ class Attendance extends Equatable {
     required this.memberId,
     required this.day,
     required this.status,
+    this.activityName,
+    this.points,
   });
 
   final String id;
@@ -20,10 +22,18 @@ class Attendance extends Equatable {
   final DateTime day;
   final AttendanceStatus status;
 
+  /// Name of the activity; null when read along with the activity itself.
+  // REQ-027
+  final String? activityName;
+
+  /// Points of the activity; null when read along with the activity itself.
+  // REQ-027
+  final int? points;
+
   /// Only a pending attendance may be undone by the member.
   // REQ-023
   bool get canBeUndone => status == AttendanceStatus.pending;
 
   @override
-  List<Object?> get props => [id, activityId, memberId, day, status];
+  List<Object?> get props => [id, activityId, memberId, day, status, activityName, points];
 }

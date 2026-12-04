@@ -178,6 +178,48 @@ final class UndoAttendanceProvider extends $FunctionalProvider<UndoAttendance, U
 
 String _$undoAttendanceHash() => r'b1cd527588c0bac556f2d88bc628f34d917c33e7';
 
+@ProviderFor(listMyAttendances)
+final listMyAttendancesProvider = ListMyAttendancesProvider._();
+
+final class ListMyAttendancesProvider
+    extends $FunctionalProvider<ListMyAttendances, ListMyAttendances, ListMyAttendances>
+    with $Provider<ListMyAttendances> {
+  ListMyAttendancesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'listMyAttendancesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$listMyAttendancesHash();
+
+  @$internal
+  @override
+  $ProviderElement<ListMyAttendances> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ListMyAttendances create(Ref ref) {
+    return listMyAttendances(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ListMyAttendances value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ListMyAttendances>(value),
+    );
+  }
+}
+
+String _$listMyAttendancesHash() => r'7b9bb6144b6b33d732a393b80b2d1256b4ba724a';
+
 /// Today on the clock of the member's club.
 // REQ-019
 

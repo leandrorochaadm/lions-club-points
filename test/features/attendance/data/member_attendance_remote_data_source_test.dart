@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_attendance_remote_data_source.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_mark_error.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_undo_error.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -124,6 +126,74 @@ void main() {
     // REQ-023: without connection the undo fails instead of looking done
     test('undo should fail with NetworkException when offline', () async {
       await expectLater(undo(_FakeSupabase(offline: true)), throwsA(isA<NetworkException>()));
+    });
+
+    Map<String, dynamic> row(String id, String day, {String status = 'approved'}) => {
+      'id': id,
+      'activity_id': 'act-$id',
+      'member_id': 'mem-1',
+      'activity_name': 'Reunião $id',
+      'day': day,
+      'status': status,
+      'points': 10,
+    };
+
+    // REQ-027: João's list is read page by page from the server
+    test('should call my_attendances with limit and offset', () async {
+      final supabase = _FakeSupabase(answer: <Object>[]);
+
+      await supabase.dataSource.listMine(limit: 21, offset: 20);
+
+      final (method, uri, body) = supabase.calls.single;
+      expect(method, 'POST');
+      expect(uri.path, '/rest/v1/rpc/my_attendances');
+      expect(jsonDecode(body), {'p_limit': 21, 'p_offset': 20});
+    });
+
+    // REQ-027: the attendances come from the newest to the oldest, as the server sorted them
+    test('listMine should convert the rows keeping their order', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          row('att-2', '2026-08-12', status: 'pending'),
+          row('att-1', '2026-08-05'),
+        ],
+      );
+
+      final attendances = await supabase.dataSource.listMine(limit: 21, offset: 0);
+
+      expect(attendances, [
+        Attendance(
+          id: 'att-2',
+          activityId: 'act-att-2',
+          memberId: 'mem-1',
+          day: DateTime(2026, 8, 12),
+          status: AttendanceStatus.pending,
+          activityName: 'Reunião att-2',
+          points: 10,
+        ),
+        Attendance(
+          id: 'att-1',
+          activityId: 'act-att-1',
+          memberId: 'mem-1',
+          day: DateTime(2026, 8, 5),
+          status: AttendanceStatus.approved,
+          activityName: 'Reunião att-1',
+          points: 10,
+        ),
+      ]);
+    });
+
+    // REQ-027: a new member has no attendances
+    test('listMine should return an empty list when there are no rows', () async {
+      expect(await _FakeSupabase(answer: <Object>[]).dataSource.listMine(limit: 21, offset: 0), isEmpty);
+    });
+
+    // REQ-027: without connection the read fails instead of looking empty
+    test('listMine should fail with NetworkException when offline', () async {
+      await expectLater(
+        _FakeSupabase(offline: true).dataSource.listMine(limit: 21, offset: 0),
+        throwsA(isA<NetworkException>()),
+      );
     });
   });
 }

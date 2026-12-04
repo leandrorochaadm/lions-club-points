@@ -34,6 +34,38 @@ void main() {
       expect(model({'status': 'approved'}).status, AttendanceStatus.approved);
     });
 
+    // REQ-027: on 10/20, the meeting of 08/05, out of the activity list: "Reunião de 5 de agosto", approved, 10 points
+    test('should read a row of my_attendances with the activity name and the points', () {
+      final entity = model({'status': 'approved', 'activity_name': 'Reunião de 5 de agosto', 'points': 10}).toEntity();
+
+      expect(entity.activityName, 'Reunião de 5 de agosto');
+      expect(entity.status, AttendanceStatus.approved);
+      expect(entity.points, 10);
+      expect(entity.day, DateTime(2026, 8, 5));
+    });
+
+    // REQ-027: pending, rejected and canceled attendances also appear in the member's list
+    test('should read every status of a row of my_attendances', () {
+      for (final status in AttendanceStatus.values) {
+        expect(model({'status': status.apiValue, 'activity_name': 'Reunião', 'points': 10}).status, status);
+      }
+    });
+
+    test('should leave the activity name and the points null on an item of member_activities', () {
+      final entity = model().toEntity();
+
+      expect(entity.activityName, isNull);
+      expect(entity.points, isNull);
+    });
+
+    test('should differ when the activity name or the points change', () {
+      const base = <String, dynamic>{'activity_name': 'Reunião de 5 de agosto', 'points': 10};
+
+      expect(model(base), model(base));
+      expect(model({...base, 'activity_name': 'Reunião de 12 de agosto'}), isNot(model(base)));
+      expect(model({...base, 'points': 20}), isNot(model(base)));
+    });
+
     test('should throw for an unknown status', () {
       expect(() => model({'status': 'unknown'}), throwsFormatException);
     });

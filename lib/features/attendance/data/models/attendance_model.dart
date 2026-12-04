@@ -5,7 +5,7 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 
 part 'attendance_model.g.dart';
 
-/// An item of the `attendances` column returned by `member_activities()`.
+/// An item of the `attendances` column returned by `member_activities()`, or a row of `my_attendances()`.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AttendanceModel extends Equatable {
   const AttendanceModel({
@@ -14,6 +14,8 @@ class AttendanceModel extends Equatable {
     required this.memberId,
     required this.day,
     required this.status,
+    this.activityName,
+    this.points,
   });
 
   factory AttendanceModel.fromJson(Map<String, dynamic> json) => _$AttendanceModelFromJson(json);
@@ -26,9 +28,23 @@ class AttendanceModel extends Equatable {
   @JsonKey(fromJson: AttendanceStatus.fromApi)
   final AttendanceStatus status;
 
-  // REQ-022
-  Attendance toEntity() => Attendance(id: id, activityId: activityId, memberId: memberId, day: day, status: status);
+  /// Only sent by `my_attendances()`.
+  final String? activityName;
+
+  /// Only sent by `my_attendances()`.
+  final int? points;
+
+  // REQ-022, REQ-027
+  Attendance toEntity() => Attendance(
+    id: id,
+    activityId: activityId,
+    memberId: memberId,
+    day: day,
+    status: status,
+    activityName: activityName,
+    points: points,
+  );
 
   @override
-  List<Object?> get props => [id, activityId, memberId, day, status];
+  List<Object?> get props => [id, activityId, memberId, day, status, activityName, points];
 }
