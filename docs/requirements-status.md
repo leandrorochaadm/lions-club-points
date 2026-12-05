@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 68 |
+| feito | 69 |
 | em parte | 20 |
-| planejado | 3 |
+| planejado | 2 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 68 |
+| sim | 69 |
 | reaberto | 0 |
-| não | 25 |
+| não | 24 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -87,7 +87,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-044 | Pendente na Lista de presença do evento | feito | sim | attendance/27 ✅ | — |
 | REQ-045 | Diretoria não duplica Presença | feito | sim | attendance/28 ✅ | — |
 | REQ-046 | Corrigir recusa por engano | feito | sim | attendance/29 ✅ | — |
-| REQ-091 | Cartão do Evento na lista do Associado | planejado | não | attendance/30 | — |
+| REQ-091 | Cartão do Evento na lista do Associado | feito | sim | attendance/30 ✅ | — |
 
 ## club_lookup
 

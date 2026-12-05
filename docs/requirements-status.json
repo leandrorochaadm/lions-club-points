@@ -1174,10 +1174,11 @@
       "steps": [
         {
           "step": "attendance/30",
-          "done_at": null
+          "done_at": "2026-12-05 19:20:05"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "21ea0c61794b"
     },
     "REQ-101": {
       "module": "zip_code_api",

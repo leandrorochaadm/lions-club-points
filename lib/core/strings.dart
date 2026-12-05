@@ -360,6 +360,15 @@ abstract final class S {
 
   static String pollAnswerUntil(String when) => 'Responda até $when'; // REQ-052
   static const String answerPoll = 'Responder'; // REQ-052
+  static const String attendanceOpensOnActivityDay = 'A presença abre no dia do evento.'; // REQ-091
+  static const String weekdayMonday = 'Segunda';
+  static const String weekdayTuesday = 'Terça';
+  static const String weekdayWednesday = 'Quarta';
+  static const String weekdayThursday = 'Quinta';
+  static const String weekdayFriday = 'Sexta';
+  static const String weekdaySaturday = 'Sábado';
+  static const String weekdaySunday = 'Domingo';
+  static String weekdayLead(String weekday) => '$weekday,'; // 'Sábado,'
 
   // ── Tela — Minhas presenças ──
   static const String myAttendancesTitle = 'Minhas presenças';

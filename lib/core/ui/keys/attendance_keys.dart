@@ -9,6 +9,13 @@ abstract final class MemberActivitiesKeys {
   static const Key empty = Key('member-activities-empty');
   static const Key myAttendances = Key('member-activities-my-attendances');
   static Key tile(String activityId) => Key('member-activities-tile-$activityId');
+
+  // REQ-091
+  static Key card(String activityId) => Key('member-activities-card-$activityId');
+  static Key dateLine(String activityId) => Key('member-activities-date-line-$activityId');
+  static Key opensOnDayNotice(String activityId, DateTime day) =>
+      Key('member-activities-opens-on-day-$activityId-${_date(day)}');
+
   static Key day(String activityId, DateTime day) => Key('member-activities-day-$activityId-${_date(day)}');
   static Key markButton(String activityId, DateTime day) => Key('member-activities-mark-$activityId-${_date(day)}');
   static Key status(String activityId, DateTime day) => Key('member-activities-status-$activityId-${_date(day)}');
