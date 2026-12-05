@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 70 |
-| em parte | 20 |
+| feito | 71 |
+| em parte | 19 |
 | planejado | 1 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 70 |
+| sim | 71 |
 | reaberto | 0 |
-| não | 23 |
+| não | 22 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -120,7 +120,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-001 | Entrar com WhatsApp e senha | em parte | não | member_access/09 ✅, member_access/10 ✅, member_access/30 | — |
+| REQ-001 | Entrar com WhatsApp e senha | feito | sim | member_access/09 ✅, member_access/10 ✅, member_access/30 ✅ | — |
 | REQ-072 | Diretoria entra com WhatsApp | feito | sim | member_access/24 ✅ | — |
 | REQ-002 | Pedido de cadastro aguardando aprovação | feito | sim | member_access/12 ✅ | — |
 | REQ-003 | Pedido de cadastro recusado | feito | sim | member_access/13 ✅ | — |

@@ -70,7 +70,7 @@ void main() {
     // REQ-067: only the signed-in board opens the poll result
     test('should open the poll result only to the board', () {
       expect(_redirect(signedIn: true), isNull);
-      expect(_redirect(signedIn: true, isMember: true), Routes.memberHome);
+      expect(_redirect(signedIn: true, isMember: true), Routes.memberActivities);
       expect(_redirect(signedIn: false), '/?destino=%2Fclube%2Fparticipacoes%2Fa1%2Fenquete');
     });
   });

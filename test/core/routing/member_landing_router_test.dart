@@ -2,23 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
-import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_response_providers.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
+import 'package:lions_club_points/features/club/domain/entities/club.dart';
+import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/gamification/presentation/providers/meeting_streak_providers.dart';
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
 
+import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
+import '../../helpers/member_activity_fakes.dart';
+import '../../helpers/member_attendance_fakes.dart';
+import '../../helpers/poll_response_fakes.dart';
 
 final _now = DateTime(2026, 12, 3);
 final _year = LionsYear.fromDate(_now);
+const _slug = 'ji-parana';
 
 final _access = MemberAccess(
   id: 'ma1',
@@ -27,8 +44,31 @@ final _access = MemberAccess(
   whatsApp: '69999990001',
   createdAt: _now,
   clubName: 'Lions Clube de Ji-Paraná',
-  clubSlug: 'ji-parana',
+  clubSlug: _slug,
   memberName: 'João Silva',
+);
+
+const _club = Club(
+  id: 'c1',
+  name: 'Lions Clube de Ji-Paraná',
+  city: 'Ji-Paraná',
+  state: 'RO',
+  division: 'A',
+  district: 'LD-4',
+  cnpj: '12345678000195',
+  address: 'Rua X',
+  presidentName: 'Pedro Lima',
+  presidentWhatsApp: '69999990001',
+  secretaryName: 'Carlos Souza',
+  secretaryWhatsApp: '69999990002',
+  slug: _slug,
+);
+
+final _ranking = Ranking.from(
+  year: _year,
+  scores: const [MemberScore(memberId: 'm1', fullName: 'João Silva', points: 120, participations: 12)],
+  status: YearStatus.open(_year),
+  hasActivity: true,
 );
 
 final _statement = Statement(
@@ -77,46 +117,118 @@ class _FakeAuth implements AuthRepository {
       throw UnimplementedError('${invocation.memberName} is not used in this test');
 }
 
-void main() {
-  // REQ-001: João, an approved member, signs in and lands on the member home with 120 points on the statement
-  testWidgets('should land a member on /associado showing 120 points', (tester) async {
-    tester.view.physicalSize = const Size(360, 780);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+/// João signed in as a member, with the dinner of 20/12 and its poll.
+ProviderContainer _memberContainer() => ProviderContainer(
+  retry: (_, _) => null,
+  overrides: [
+    authRepositoryProvider.overrideWithValue(_FakeAuth(isMember: true)),
+    isSignedInProvider.overrideWithValue(true),
+    nowProvider.overrideWithValue(_now),
+    myMemberAccessProvider.overrideWith((ref) async => _access),
+    publicMemberStatementProvider(_slug, _year, 'm1').overrideWith((ref) async => _statement),
+    publicClubProvider(_slug).overrideWith((ref) async => _club),
+    publicClubYearsProvider(_slug).overrideWith((ref) async => [_year]),
+    publicRankingProvider(_slug, _year).overrideWith((ref) async => _ranking),
+    meetingStreakRepositoryProvider.overrideWithValue(FakeMeetingStreakRepository()),
+    memberTodayProvider.overrideWith((ref) async => _now),
+    memberActivityRepositoryProvider.overrideWithValue(
+      FakeMemberActivityRepository()..activities = [MemberActivity(activity: dinnerActivity(), poll: dinnerPoll)],
+    ),
+    memberAttendanceRepositoryProvider.overrideWithValue(FakeMemberAttendanceRepository()),
+    pollResponseRepositoryProvider.overrideWithValue(FakePollResponseRepository()),
+    memberAccessRepositoryProvider.overrideWithValue(FakeMemberAccessRepository()),
+  ],
+);
 
-    final container = ProviderContainer(
-      retry: (_, _) => null,
-      overrides: [
-        authRepositoryProvider.overrideWithValue(_FakeAuth(isMember: true)),
-        memberAccessRepositoryProvider.overrideWithValue(
-          FakeMemberAccessRepository()..mineResult = Result.success(_access),
-        ),
-        publicMemberStatementProvider('ji-parana', _year, 'm1').overrideWith((ref) async => _statement),
-        nowProvider.overrideWithValue(_now),
-      ],
-    );
-    addTearDown(container.dispose);
-    final router = container.read(appRouterProvider);
+/// The president: same kind of session, never a member account.
+ProviderContainer _presidentContainer() => ProviderContainer(
+  retry: (_, _) => null,
+  overrides: [
+    authRepositoryProvider.overrideWithValue(_FakeAuth(isMember: false)),
+    isSignedInProvider.overrideWithValue(true),
+    nowProvider.overrideWithValue(_now),
+    currentClubProvider.overrideWith((ref) async => _club),
+    myClubAccessProvider(_club.id).overrideWith((ref) async => null),
+    clubYearsProvider(_club.id).overrideWith((ref) async => [_year]),
+    clubRankingProvider(_club.id, _year).overrideWith((ref) async => _ranking),
+  ],
+);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp.router(
-          theme: AppTheme.light(),
-          routerConfig: router,
-          locale: const Locale('pt', 'BR'),
-          supportedLocales: const [Locale('pt', 'BR')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-        ),
+/// Mounts the app. Without [location], the router stays on its initial location, the sign-in entry.
+Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, {String? location}) async {
+  tester.view.physicalSize = const Size(360, 780);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  addTearDown(container.dispose);
+  final router = container.read(appRouterProvider);
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        routerConfig: router,
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
       ),
-    );
-    await tester.pumpAndSettle();
+    ),
+  );
+  if (location != null) router.go(location);
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  return router;
+}
 
-    expect(router.routerDelegate.currentConfiguration.uri.path, '/associado');
-    expect(find.descendant(of: find.byKey(RankingKeys.statementTotal), matching: find.text('120')), findsOneWidget);
+String _path(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
+
+int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
+
+void main() {
+  group('member landing route', () {
+    // REQ-001 C1: João, an approved member, WhatsApp (69) 99999-0001 and the right password: lands on the activities
+    // to mark attendance, with 1 marked tab on the bar, Presença
+    testWidgets('should land a member on the mark part with the attendance tab marked', (tester) async {
+      final router = await _pumpApp(tester, _memberContainer());
+
+      expect(_path(router), '/associado/eventos');
+      expect(find.byKey(MemberActivitiesKeys.page), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(AttendanceTabKeys.option(AttendanceTab.mark)),
+          matching: find.byKey(AttendanceTabKeys.selected),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+      expect(_markedTab(tester), 1);
+    });
+
+    // REQ-001 C2: the president, WhatsApp (69) 99999-0002 and the right password: lands on today's home screen, with
+    // 1 New meeting shortcut and 0 member bars
+    testWidgets("should land the president on today's club screen without the member bar", (tester) async {
+      final router = await _pumpApp(tester, _presidentContainer());
+
+      expect(_path(router), '/clube');
+      expect(find.byKey(RankingKeys.newMeetingButton), findsOneWidget);
+      expect(find.byKey(MemberShellKeys.bar), findsNothing);
+    });
+
+    // REQ-001 C3: João, approved, arrived by the poll link of the 20/12 dinner and signs in: the poll of the 20/12
+    // dinner opens
+    testWidgets('should open the dinner poll when the member arrived by the poll link', (tester) async {
+      final location = '${Routes.home}?destino=${Uri.encodeComponent(Routes.toMemberActivityPoll('a1'))}';
+
+      final router = await _pumpApp(tester, _memberContainer(), location: location);
+
+      expect(_path(router), '/associado/eventos/a1/enquete');
+      expect(find.byKey(ActivityPollAnswerKeys.page), findsOneWidget);
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+      expect(_markedTab(tester), 1);
+    });
   });
 }

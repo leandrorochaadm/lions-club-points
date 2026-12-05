@@ -255,12 +255,13 @@ void main() {
 
     String saved(String destination) => '${Routes.home}?destino=${Uri.encodeComponent(destination)}';
 
-    // REQ-001: João, an approved member, signs in with (69) 99999-0001 and the right password and lands on the member home
-    test('member lands on the member home after sign-in', () {
-      expect(asMember(Routes.home), Routes.memberHome);
+    // REQ-001 C1: João, an approved member, signs in with (69) 99999-0001 and the right password and lands on the
+    // activities to mark attendance
+    test('member lands on the mark part after sign-in', () {
+      expect(asMember(Routes.home), Routes.memberActivities);
     });
 
-    // REQ-001: the president signs in with (69) 99999-0002 and lands on today's home screen
+    // REQ-001 C2: the president signs in with (69) 99999-0002 and lands on today's home screen
     test('officer still lands on the club', () {
       expect(go(Routes.home, signedIn: true), Routes.club);
     });
@@ -270,18 +271,24 @@ void main() {
       expect(asMember(saved('/c/ji-parana/2026-2027')), '/c/ji-parana/2026-2027');
     });
 
-    // REQ-001: a saved destination forbidden to the member ends on the member home, without a loop
-    test('a club destination sends the member home without loop', () {
+    // REQ-001 C3: João, approved, arrived by the poll link of the 20/12 dinner and signs in: the poll of the dinner
+    // opens
+    test('a saved poll link wins for a member', () {
+      expect(asMember(saved('/associado/eventos/a1/enquete')), '/associado/eventos/a1/enquete');
+    });
+
+    // REQ-001: a saved destination forbidden to the member ends on the mark part, without a loop
+    test('a club destination sends the member to the mark part without loop', () {
       final first = asMember(saved('/clube/acessos'));
       expect(first, '/clube/acessos');
-      expect(asMember(first!), Routes.memberHome);
-      expect(asMember(Routes.memberHome), isNull);
+      expect(asMember(first!), Routes.memberActivities);
+      expect(asMember(Routes.memberActivities), isNull);
     });
 
     // REQ-001: a member cannot open the board or the platform admin areas
     test('member cannot open club or admin areas', () {
       for (final uri in [Routes.club, '/clube/acessos', Routes.admin, '/admin/clube/c1']) {
-        expect(asMember(uri), Routes.memberHome, reason: uri);
+        expect(asMember(uri), Routes.memberActivities, reason: uri);
       }
     });
 
@@ -306,9 +313,14 @@ void main() {
       expect(asMember(Routes.admin, isPlatformAdmin: true), isNull);
     });
 
-    // REQ-001: a member with the password already changed leaves the new password screen for the member home
-    test('member leaving new password goes home', () {
-      expect(asMember(Routes.newPassword), Routes.memberHome);
+    // REQ-001: a member with the password already changed leaves the new password screen for the mark part
+    test('member leaving new password goes to the mark part', () {
+      expect(asMember(Routes.newPassword), Routes.memberActivities);
+    });
+
+    // REQ-001: without a session the mark part asks for sign-in
+    test('the mark part needs a session', () {
+      expect(go(Routes.memberActivities), '/?destino=%2Fassociado%2Feventos');
     });
 
     // REQ-001: a signed-in member still opens the public ranking link

@@ -36,13 +36,14 @@ String? redirectFor({
 }) {
   // The platform admin has no club of their own: `/clube` would show the "no
   // club" screen, and the admin area is not linked from anywhere.
-  // REQ-001: each account lands on its own first screen. The platform admin flag
-  // wins over the member one.
+  // REQ-001: each account lands on its own first screen: the member lands on the
+  // activities to mark attendance (Presença tab, Marcar part). The platform admin
+  // flag wins over the member one.
   final actsAsMember = isMember && !isPlatformAdmin;
   final landing = isPlatformAdmin
       ? Routes.admin
       : actsAsMember
-      ? Routes.memberHome
+      ? Routes.memberActivities
       : Routes.club;
 
   final path = requested.path;
@@ -91,10 +92,11 @@ String? redirectFor({
     return signedIn ? landing : Routes.home;
   }
 
-  // REQ-001: the board and admin areas are closed to the member, and the member
-  // home is closed to everyone else.
+  // REQ-001: the board and admin areas are closed to the member, who goes back to
+  // the activities to mark attendance (Presença tab, Marcar part). The member area
+  // is closed to everyone else.
   if (signedIn && actsAsMember && (_isUnder(path, Routes.club) || _isUnder(path, Routes.admin))) {
-    return Routes.memberHome;
+    return landing;
   }
   // REQ-033
   if (signedIn && !actsAsMember && _isUnder(path, Routes.memberHome)) return landing;
