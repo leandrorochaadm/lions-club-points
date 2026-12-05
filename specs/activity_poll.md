@@ -51,7 +51,7 @@ Cenários:
 ## REQ-063 Prazo da enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R63 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/07, impressão 98c07b29dcda)
 
 Enquanto não chegar a data e a hora do Prazo da enquete (REQ-058), no Horário do clube, o sistema deve deixar o
 Associado responder e mudar a resposta, mostrando o prazo em destaque com data e hora. Quando chegar o prazo, o

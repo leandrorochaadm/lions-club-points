@@ -58,12 +58,13 @@ ProviderContainer memberPollContainer(
   FakeMemberAttendanceRepository? attendances,
   ClubTimeZone timeZone = ClubTimeZone.saoPaulo,
   FakePollResponseRepository? responses,
+  DateTime? now,
 }) => ProviderContainer(
   retry: (_, _) => null,
   overrides: [
     memberActivityRepositoryProvider.overrideWithValue(activities),
     memberAttendanceRepositoryProvider.overrideWithValue(attendances ?? FakeMemberAttendanceRepository()),
-    nowProvider.overrideWithValue(pollNow),
+    nowProvider.overrideWithValue(now ?? pollNow),
     pollResponseRepositoryProvider.overrideWithValue(responses ?? FakePollResponseRepository()),
     memberAccessRepositoryProvider.overrideWithValue(
       FakeMemberAccessRepository()..mineResult = Result.success(memberAccessIn(timeZone)),

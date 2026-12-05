@@ -40,4 +40,15 @@ void main() {
     expect(const ActivityPollSaveOutcome.rejected(ActivityPollError.deadlineMissing).isSaved, isFalse);
     expect(const ActivityPollSaveOutcome.pollNotSaved('a1', NetworkFailure()).isSaved, isFalse);
   });
+
+  // REQ-063: the poll with deadline 12/19 at 18h00 is open at 17h59 and closed at 18h00 and after
+  test('should be open only before the deadline', () {
+    final poll = _poll(deadline: DateTime.utc(2026, 12, 19, 21));
+
+    expect(poll.isOpenAt(DateTime.utc(2026, 12, 19, 20, 59)), isTrue);
+    expect(poll.isOpenAt(DateTime.utc(2026, 12, 19, 20, 59).toLocal()), isTrue);
+    expect(poll.isOpenAt(DateTime.utc(2026, 12, 19, 21)), isFalse);
+    expect(poll.isOpenAt(DateTime.utc(2026, 12, 19, 21).toLocal()), isFalse);
+    expect(poll.isOpenAt(DateTime.utc(2026, 12, 19, 21, 1)), isFalse);
+  });
 }

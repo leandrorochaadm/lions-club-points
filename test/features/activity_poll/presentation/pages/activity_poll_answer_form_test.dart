@@ -19,6 +19,7 @@ import '../../../../helpers/pump_app.dart';
 const _choiceMissingMessage = 'Escolha se você vai.';
 const _guestCountMissingMessage = 'Informe quantas pessoas você leva. Se for sozinho, deixe 0.';
 const _notFoundMessage = 'Enquete não encontrada.';
+const _closedMessage = 'Enquete encerrada.';
 const _deadlineMessage = 'Responda até 19/12 às 18h00';
 
 final _form = find.byKey(ActivityPollAnswerKeys.form);
@@ -196,6 +197,21 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(_isSelected(tester, PollChoice.going), isTrue);
     expect(_guestCountText(tester), '2');
+  });
+
+  // REQ-063: the page was opened before the deadline and the server refuses the answer: "Enquete encerrada." on the form
+  testWidgets('should show the closed poll refusal inside the form', (tester) async {
+    final responses = FakePollResponseRepository()
+      ..answerResult = const Result<PollAnswerError?>.success(PollAnswerError.pollClosed);
+    await _pumpPage(tester, responses);
+
+    await _tap(tester, _choice(PollChoice.going));
+    await _typeGuestCount(tester, '2');
+    await _tap(tester, _sendButton);
+
+    expect(responses.answered, hasLength(1));
+    expect(_within(_formError, find.text(_closedMessage)), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   // REQ-062: João sends without internet: the failure shows on the form and "going" with 2 guests stays

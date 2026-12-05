@@ -11,6 +11,7 @@ import '../../../helpers/poll_response_fakes.dart';
 const _accepted = Success<PollAnswerError?>(null);
 const _choiceMissing = Success<PollAnswerError?>(PollAnswerError.choiceMissing);
 const _guestCountMissing = Success<PollAnswerError?>(PollAnswerError.guestCountMissing);
+const _pollClosed = Success<PollAnswerError?>(PollAnswerError.pollClosed);
 
 void main() {
   late FakePollResponseRepository responses;
@@ -21,13 +22,28 @@ void main() {
     useCase = AnswerActivityPoll(responses);
   });
 
-  Future<Result<PollAnswerError?>> answer(Map<DateTime, PollChoice?> choices, {int? guestCount}) => useCase(
-    activity: dinnerActivity(),
-    poll: dinnerPoll,
-    choices: choices,
-    guestCount: guestCount,
-    now: beforeDinnerDeadline,
-  );
+  Future<Result<PollAnswerError?>> answer(Map<DateTime, PollChoice?> choices, {int? guestCount, DateTime? now}) =>
+      useCase(
+        activity: dinnerActivity(),
+        poll: dinnerPoll,
+        choices: choices,
+        guestCount: guestCount,
+        now: now ?? beforeDinnerDeadline,
+      );
+
+  Future<void> expectAcceptedAt(DateTime now) async {
+    final result = await answer({dinnerDay: PollChoice.going}, guestCount: 2, now: now);
+
+    expect(result, _accepted);
+    expect(responses.answered, hasLength(1));
+  }
+
+  Future<void> expectRefusedAt(DateTime now) async {
+    final result = await answer({dinnerDay: PollChoice.going}, guestCount: 2, now: now);
+
+    expect(result, _pollClosed);
+    expect(responses.answered, isEmpty);
+  }
 
   /// The single answer sent to the repository, as the response it records.
   PollResponse sent() => PollResponse(
@@ -138,6 +154,40 @@ void main() {
 
       expect(result.failureOrNull, same(failure));
       expect(responses.answered, hasLength(1));
+    });
+
+    // REQ-063: João answers "Vou, levo 2" on Monday and changes to "Não vou" on Thursday, before the deadline: 1 answer,
+    // "Não vou"
+    test('should accept a changed answer before the deadline', () async {
+      final monday = await answer({dinnerDay: PollChoice.going}, guestCount: 2, now: DateTime.utc(2026, 12, 14, 12));
+      final thursday = await answer({dinnerDay: PollChoice.notGoing}, now: DateTime.utc(2026, 12, 17, 12));
+
+      expect(monday, _accepted);
+      expect(thursday, _accepted);
+      expect(responses.answered, hasLength(2));
+      expect(responses.answered.last.activityId, 'a1');
+      expect(responses.answered.last.choices, {dinnerDay: PollChoice.notGoing});
+      expect(responses.answered.last.guestCount, 0);
+    });
+
+    // REQ-063: deadline 12/19 at 18h00, João answers at 17h58: 1 answer accepted
+    test('should accept the answer at 17h58', () => expectAcceptedAt(DateTime.utc(2026, 12, 19, 20, 58)));
+
+    // REQ-063: deadline 12/19 at 18h00, João answers at 17h59: 1 answer accepted
+    test('should accept the answer at 17h59', () => expectAcceptedAt(DateTime.utc(2026, 12, 19, 20, 59)));
+
+    // REQ-063: deadline 12/19 at 18h00, João answers at 18h00: 0 answers accepted, "Enquete encerrada."
+    test('should refuse the answer at the deadline', () => expectRefusedAt(DateTime.utc(2026, 12, 19, 21)));
+
+    // REQ-063: deadline 12/19 at 18h00, João answers at 18h01: 0 answers accepted, "Enquete encerrada."
+    test('should refuse the answer after the deadline', () => expectRefusedAt(DateTime.utc(2026, 12, 19, 21, 1)));
+
+    // REQ-063: after the deadline, an answer without a choice is refused because the poll is closed
+    test('should refuse a closed poll before checking the choices', () async {
+      final result = await answer({}, now: DateTime.utc(2026, 12, 19, 21, 1));
+
+      expect(result, _pollClosed);
+      expect(responses.answered, isEmpty);
     });
   });
 }

@@ -13,8 +13,6 @@ class AnswerActivityPoll {
   final PollResponseRepository _responses;
 
   /// Checks the answer and only then saves it. A refused answer comes back as its [PollAnswerError].
-  ///
-  /// [poll] and [now] are not used yet: they are reserved for the poll deadline.
   // REQ-062
   Future<Result<PollAnswerError?>> call({
     required Activity activity,
@@ -23,6 +21,9 @@ class AnswerActivityPoll {
     required DateTime now,
     int? guestCount,
   }) async {
+    // REQ-063: the deadline comes before any check of the answer
+    if (!poll.isOpenAt(now)) return const Result.success(PollAnswerError.pollClosed);
+
     final refusal = PollResponseRules.check(activity: activity, choices: choices, guestCount: guestCount);
     if (refusal != null) return Result.success(refusal);
 

@@ -87,7 +87,7 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
     final guestCountError = refusal == PollAnswerError.guestCountMissing ? refusal?.label : null;
     final formError = switch (refusal) {
       PollAnswerError.choiceMissing || PollAnswerError.guestCountMissing => null,
-      PollAnswerError.pollNotFound => refusal?.label,
+      PollAnswerError.pollNotFound || PollAnswerError.pollClosed => refusal?.label,
       null => _failureMessage,
     };
     return Column(

@@ -9,6 +9,7 @@ void main() {
         PollAnswerError.choiceMissing: 'choice_missing',
         PollAnswerError.guestCountMissing: 'guest_count_missing',
         PollAnswerError.pollNotFound: 'poll_not_found',
+        PollAnswerError.pollClosed: 'poll_closed',
       };
 
       expect(PollAnswerError.values, apiValues.keys);

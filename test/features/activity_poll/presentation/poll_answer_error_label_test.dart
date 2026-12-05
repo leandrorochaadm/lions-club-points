@@ -16,4 +16,9 @@ void main() {
   test('should explain that the poll was not found', () {
     expect(PollAnswerError.pollNotFound.label, 'Enquete não encontrada.');
   });
+
+  // REQ-063: answering after the deadline shows "Enquete encerrada."
+  test('should label the closed poll', () {
+    expect(PollAnswerError.pollClosed.label, 'Enquete encerrada.');
+  });
 }

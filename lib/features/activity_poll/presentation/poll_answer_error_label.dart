@@ -7,5 +7,6 @@ extension PollAnswerErrorLabel on PollAnswerError {
     PollAnswerError.choiceMissing => S.pollChoiceMissing,
     PollAnswerError.guestCountMissing => S.pollGuestCountMissing,
     PollAnswerError.pollNotFound => S.pollNotFound,
+    PollAnswerError.pollClosed => S.pollClosed, // REQ-063
   };
 }

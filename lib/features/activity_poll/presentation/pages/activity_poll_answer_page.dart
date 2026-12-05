@@ -7,6 +7,8 @@ import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/poll_deadline_label.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_response_providers.dart';
@@ -60,6 +62,8 @@ class _PollContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activity = item.activity;
     final timeZone = ref.watch(memberTimeZoneProvider).value ?? ClubTimeZone.saoPaulo;
+    // REQ-063
+    final isOpen = poll.isOpenAt(ref.watch(nowProvider));
     return ListView(
       padding: const EdgeInsets.all(AppTheme.space16),
       children: [
@@ -80,54 +84,123 @@ class _PollContent extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppTheme.space16),
-        StaggeredEntrance(
-          index: 1,
-          enabled: true,
-          child: Container(
-            key: ActivityPollAnswerKeys.deadline,
-            padding: const EdgeInsets.all(AppTheme.space16),
-            decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: AppRadius.all),
-            child: Row(
-              children: [
-                Icon(AppIcons.clock.regular, color: context.colors.onPrimaryContainer),
-                const SizedBox(width: AppTheme.space8),
-                Expanded(
-                  child: Text(
-                    S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
-                    style: context.text.titleMedium?.copyWith(color: context.colors.onPrimaryContainer),
+        AnimatedSwitcher(
+          duration: context.duration((motion) => motion.fast),
+          layoutBuilder: (current, previous) =>
+              Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+          child: isOpen
+              ? _OpenPoll(
+                  activity: activity,
+                  deadlineText: S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
+                  onSubmit: ({required choices, guestCount}) => ref.read(answerActivityPollProvider)(
+                    activity: activity,
+                    poll: poll,
+                    choices: choices,
+                    guestCount: guestCount,
+                    // REQ-063: the time of sending; it also redraws the page as closed after the deadline
+                    now: ref.refresh(nowProvider),
+                  ),
+                  // REQ-063
+                  onAnswered: () => showDone(context, S.pollAnswerSent(poll.deadlineLabel(timeZone))),
+                )
+              // REQ-063
+              : StaggeredEntrance(
+                  index: 1,
+                  enabled: true,
+                  child: _DeadlineBanner(
+                    key: ActivityPollAnswerKeys.closed,
+                    icon: AppIcons.lock.regular,
+                    message: S.pollClosed,
+                    background: context.colors.surfaceContainerHighest,
+                    foreground: context.colors.onSurfaceVariant,
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppTheme.space16),
-        StaggeredEntrance(
-          index: 2,
-          enabled: true,
-          child: KeyedSubtree(
-            key: ActivityPollAnswerKeys.responseError,
-            child: AsyncView(
-              value: ref.watch(myPollResponseProvider(activity.id)),
-              onRetry: () => ref.invalidate(myPollResponseProvider(activity.id)),
-              loading: const ListSkeleton(rows: 2, shrinkWrap: true),
-              // REQ-062: the form opens with the saved answer of the member
-              data: (response) => PollAnswerForm(
-                key: ActivityPollAnswerKeys.form,
-                activity: activity,
-                initial: response,
-                onSubmit: ({required choices, guestCount}) => ref.read(answerActivityPollProvider)(
-                  activity: activity,
-                  poll: poll,
-                  choices: choices,
-                  guestCount: guestCount,
-                  now: ref.read(nowProvider),
-                ),
-              ),
-            ),
-          ),
         ),
       ],
     );
   }
+}
+
+/// The deadline and the answer form, while the poll takes answers.
+class _OpenPoll extends ConsumerWidget {
+  const _OpenPoll({
+    required this.activity,
+    required this.deadlineText,
+    required this.onSubmit,
+    required this.onAnswered,
+  });
+
+  final Activity activity;
+  final String deadlineText;
+  final PollAnswerSubmit onSubmit;
+  final VoidCallback onAnswered;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      StaggeredEntrance(
+        index: 1,
+        enabled: true,
+        child: _DeadlineBanner(
+          key: ActivityPollAnswerKeys.deadline,
+          icon: AppIcons.clock.regular,
+          message: deadlineText,
+          background: context.colors.primaryContainer,
+          foreground: context.colors.onPrimaryContainer,
+        ),
+      ),
+      const SizedBox(height: AppTheme.space16),
+      StaggeredEntrance(
+        index: 2,
+        enabled: true,
+        child: KeyedSubtree(
+          key: ActivityPollAnswerKeys.responseError,
+          child: AsyncView(
+            value: ref.watch(myPollResponseProvider(activity.id)),
+            onRetry: () => ref.invalidate(myPollResponseProvider(activity.id)),
+            loading: const ListSkeleton(rows: 2, shrinkWrap: true),
+            // REQ-062: the form opens with the saved answer of the member
+            data: (response) => PollAnswerForm(
+              key: ActivityPollAnswerKeys.form,
+              activity: activity,
+              initial: response,
+              onSubmit: onSubmit,
+              onAnswered: onAnswered,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _DeadlineBanner extends StatelessWidget {
+  const _DeadlineBanner({
+    super.key,
+    required this.icon,
+    required this.message,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String message;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppTheme.space16),
+    decoration: BoxDecoration(color: background, borderRadius: AppRadius.all),
+    child: Row(
+      children: [
+        Icon(icon, color: foreground),
+        const SizedBox(width: AppTheme.space8),
+        Expanded(
+          child: Text(message, style: context.text.titleMedium?.copyWith(color: foreground)),
+        ),
+      ],
+    ),
+  );
 }

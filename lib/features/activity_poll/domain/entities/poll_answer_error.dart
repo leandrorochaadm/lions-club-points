@@ -6,7 +6,10 @@ enum PollAnswerError {
   // REQ-062
   guestCountMissing('guest_count_missing'),
 
-  pollNotFound('poll_not_found');
+  pollNotFound('poll_not_found'),
+
+  // REQ-063
+  pollClosed('poll_closed');
 
   const PollAnswerError(this.apiValue);
 

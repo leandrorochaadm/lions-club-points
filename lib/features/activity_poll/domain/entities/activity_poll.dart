@@ -11,6 +11,10 @@ class ActivityPoll extends Equatable {
   /// REQ-058: instant (UTC) of the poll deadline.
   final DateTime deadline;
 
+  /// Whether the poll still takes answers at [now]. At the deadline instant it is already closed.
+  // REQ-063
+  bool isOpenAt(DateTime now) => now.isBefore(deadline);
+
   @override
   List<Object?> get props => [id, activityId, deadline];
 }

@@ -97,6 +97,11 @@ void main() {
       expect(await _answer(_FakeSupabase(result: 'poll_not_found')), PollAnswerError.pollNotFound);
     });
 
+    // REQ-063: the server refuses an answer after the deadline
+    test('should read poll_closed as pollClosed', () async {
+      expect(await _answer(_FakeSupabase(result: 'poll_closed')), PollAnswerError.pollClosed);
+    });
+
     // REQ-062: an unknown result of the server is not taken as saved
     test('should throw when the result is unknown', () async {
       await expectLater(_answer(_FakeSupabase(result: 'something_else')), throwsA(isA<AppException>()));
