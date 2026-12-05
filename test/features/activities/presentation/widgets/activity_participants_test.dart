@@ -68,7 +68,7 @@ class _HostState extends State<_Host> {
         marked: {..._marked},
         enabled: widget.enabled,
         onToggle: (id) => setState(() => _marked.contains(id) ? _marked.remove(id) : _marked.add(id)),
-        onMarkAll: () => setState(() => _marked.addAll(_members.map((member) => member.id))),
+        onMarkAll: (ids) => setState(() => _marked.addAll(ids)),
         onUnmarkAll: () => setState(_marked.clear),
         onApproved: (id) {
           widget.approved.add(id);
@@ -339,6 +339,39 @@ void main() {
       expect(find.byKey(_approve), findsNothing);
       expect(find.byKey(_reject), findsNothing);
       expect(find.byKey(_joaoTile), findsNothing);
+    });
+
+    // REQ-045: João with a pending attendance on 05/08, the board tries to register with "mark all": 1 attendance of
+    // João on 05/08
+    testWidgets('should not mark a member with a pending attendance when marking all', (tester) async {
+      await _pump(tester, _repositoryWith(AttendanceStatus.pending));
+
+      await _tap(tester, ActivityFormKeys.markAllButton);
+
+      expect(_tile(tester, _mariaTile).value, isTrue);
+      expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
+      _expectPendingRow(tester);
+    });
+
+    // REQ-045: the attendances cannot be read or the activity is new: "mark all" marks every member
+    testWidgets('should mark every member when the attendances cannot be read', (tester) async {
+      final loading = FakeAttendanceApprovalRepository()..ofActivityHeld = Completer<Result<List<Attendance>>>();
+      final failing = FakeAttendanceApprovalRepository()
+        ..ofActivityResult = const Result<List<Attendance>>.failure(NetworkFailure());
+      final unread = FakeAttendanceApprovalRepository();
+
+      for (final (repository, activityId) in [(loading, _activityId), (failing, _activityId), (unread, null)]) {
+        await _pump(tester, repository, activityId: activityId, settle: false);
+
+        await tester.tap(find.byKey(ActivityFormKeys.markAllButton));
+        await _pumpFrames(tester);
+
+        expect(_tile(tester, _joaoTile).value, isTrue);
+        expect(_tile(tester, _mariaTile).value, isTrue);
+        expect(find.text(S.participantsCounter(2, 2)), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 }

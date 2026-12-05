@@ -735,9 +735,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
                         props: {EventProps.count: _participants.length},
                       );
                 },
-                onMarkAll: () => setState(() {
-                  _participants = {for (final member in widget.members) member.id};
-                }),
+                // REQ-045: a member with a pending attendance is not marked
+                onMarkAll: (ids) => setState(() => _participants = {...ids}),
                 onUnmarkAll: () => setState(() => _participants = {}),
               ),
             ],

@@ -10,7 +10,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
-import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/board_attendance_launch.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_approval_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
@@ -38,7 +38,9 @@ class ActivityParticipants extends ConsumerStatefulWidget {
   final List<Member> members;
   final Set<String> marked;
   final ValueChanged<String> onToggle;
-  final VoidCallback onMarkAll;
+
+  /// Receives the ids of the members that "mark all" marks.
+  final ValueChanged<Set<String>> onMarkAll;
   final VoidCallback onUnmarkAll;
 
   /// Receives the id of the member whose attendance was just approved.
@@ -129,7 +131,13 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
               Expanded(
                 child: OutlinedButton(
                   key: ActivityFormKeys.markAllButton,
-                  onPressed: widget.onMarkAll,
+                  // REQ-045
+                  onPressed: () => widget.onMarkAll(
+                    BoardAttendanceLaunch.markAllIds(
+                      memberIds: members.map((member) => member.id),
+                      dayAttendances: attendances,
+                    ),
+                  ),
                   child: const Text(S.markAll),
                 ),
               ),
@@ -157,7 +165,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
   Widget _row(BuildContext context, Member member, Attendance? attendance) {
     final Widget content;
     // REQ-044: only a member without attendance, or with an approved one, keeps the checkbox
-    if (attendance == null || attendance.status == AttendanceStatus.approved) {
+    if (attendance == null || BoardAttendanceLaunch.keepsCheckbox(attendance)) {
       content = CheckboxListTile(
         key: ActivityFormKeys.participantTile(member.id),
         value: widget.marked.contains(member.id),

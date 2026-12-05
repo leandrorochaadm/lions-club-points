@@ -284,7 +284,7 @@ Cenários:
 ## REQ-045 Diretoria não duplica Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Lista de presença do evento, R45 (H5).
-Implementado: não
+Implementado: sim (passo attendance/28, impressão d1629798a2fd)
 
 Se o Associado já tiver Presença pendente ou aprovada naquele dia do Evento, então o sistema não deve deixar a
 Diretoria lançar outra. Cada Associado tem no máximo uma Presença por dia do Evento.

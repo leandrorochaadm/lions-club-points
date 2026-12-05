@@ -1,6 +1,7 @@
 import 'package:lions_club_points/core/data/remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/board_attendance_launch.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Acesso ao Supabase para tipos de participação, participações, presença e
@@ -16,6 +17,10 @@ class ActivityRemoteDataSource with RemoteDataSource {
       'id, club_id, activity_type_id, name, date, end_date, points, canceled_at, note, '
       'global_cause_id, activity_type:activity_type_id(name), '
       'global_cause:global_cause_id(name), attendance(count)';
+
+  /// The columns that allow only one attendance of a member per day of an activity.
+  // REQ-045
+  static const String attendanceUniqueColumns = 'activity_id,member_id,day';
 
   String? get _userId => _client.auth.currentUser?.id;
 
@@ -214,7 +219,11 @@ class ActivityRemoteDataSource with RemoteDataSource {
   }) => run(() async {
     final (:startDay, :approvedIds, :otherIds) = await _startDayAttendance(activityId);
     // REQ-044: an attendance that is not approved is neither removed nor inserted again
-    final toAdd = presentMemberIds.difference(approvedIds).difference(otherIds);
+    // REQ-045
+    final toAdd = BoardAttendanceLaunch.newAttendanceIds(
+      presentMemberIds: presentMemberIds,
+      withAttendanceIds: approvedIds.union(otherIds),
+    );
     final toRemove = approvedIds.difference(presentMemberIds);
 
     if (toRemove.isNotEmpty) {
@@ -229,15 +238,22 @@ class ActivityRemoteDataSource with RemoteDataSource {
 
     if (toAdd.isNotEmpty) {
       // REQ-042: the board's attendance is saved without status; the database stores it as approved
-      await _client.from('attendance').insert([
-        for (final memberId in toAdd)
-          {
-            'club_id': clubId,
-            'activity_id': activityId,
-            'member_id': memberId,
-            'created_by': _userId,
-          },
-      ]);
+      // REQ-045: an attendance created since the reading above is kept as it is, without error
+      await _client
+          .from('attendance')
+          .upsert(
+            [
+              for (final memberId in toAdd)
+                {
+                  'club_id': clubId,
+                  'activity_id': activityId,
+                  'member_id': memberId,
+                  'created_by': _userId,
+                },
+            ],
+            onConflict: attendanceUniqueColumns,
+            ignoreDuplicates: true,
+          );
     }
   });
 

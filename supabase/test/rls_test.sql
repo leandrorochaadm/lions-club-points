@@ -15599,6 +15599,305 @@ rollback to savepoint caso_anonimo_e_associado_nao_lancam;
 
 rollback to savepoint antes_do_lancamento_depois_do_prazo;
 
+savepoint antes_da_trava_de_duplicidade;
+
+-- ═════ the board never duplicates an attendance (REQ-045) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a    uuid;
+  v_club_b    uuid;
+  v_joao      uuid;
+  v_maria     uuid;
+  v_antonio   uuid;
+  v_board_a   uuid;
+  v_board_b   uuid;
+  v_type_a    uuid;
+  v_meeting   uuid;
+  v_campaign  uuid;
+  v_day       date;
+  v_user_joao uuid := gen_random_uuid();
+  v_user_a    uuid := gen_random_uuid();
+  v_user_b    uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_joao, 'no-duplicate-joao@example.test'),
+    (v_user_a, 'no-duplicate-a@example.test'),
+    (v_user_b, 'no-duplicate-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sem Duplicidade A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80252000000571', 'Rua Um, 1',
+          'Ana Lima', '69955789001', 'Marta Costa', '69955789002', 'test-no-duplicate-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sem Duplicidade B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80252000000572', 'Rua Dois, 2',
+          'Pedro Reis', '92955789003', 'Rita Alves', '92955789004', 'test-no-duplicate-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Souza') returning id into v_maria;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Antônio', 'Rocha')
+  returning id into v_antonio;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Ana', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Pedro', 'Reis') returning id into v_board_b;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_a, v_joao, v_user_joao, '69955789005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  v_day := club_today(v_club_a) - 10;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', v_day, v_day, 10)
+  returning id into v_meeting;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Campanha de dois dias', v_day, v_day + 1, 10)
+  returning id into v_campaign;
+
+  insert into attendance (club_id, activity_id, member_id, day, status, created_by) values
+    (v_club_a, v_meeting, v_joao, v_day, 'pending', v_user_joao),
+    (v_club_a, v_meeting, v_maria, v_day, 'approved', v_user_a),
+    (v_club_a, v_campaign, v_joao, v_day + 1, 'pending', v_user_joao);
+
+  perform set_config('test.nd_club_a', v_club_a::text, true);
+  perform set_config('test.nd_meeting', v_meeting::text, true);
+  perform set_config('test.nd_campaign', v_campaign::text, true);
+  perform set_config('test.nd_day', v_day::text, true);
+  perform set_config('test.nd_joao', v_joao::text, true);
+  perform set_config('test.nd_maria', v_maria::text, true);
+  perform set_config('test.nd_antonio', v_antonio::text, true);
+  perform set_config('test.nd_user_a', v_user_a::text, true);
+  perform set_config('test.nd_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_pendente_nao_duplica;
+-- REQ-045: João with a pending attendance on 05/08, the board tries to register: 1 attendance of João on 05/08
+do $$
+declare
+  v_count   int;
+  v_rows    int;
+  v_status  text;
+  v_refused boolean := false;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.nd_user_a'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, created_by)
+  values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+          current_setting('test.nd_joao')::uuid, current_setting('test.nd_user_a')::uuid)
+  on conflict (activity_id, member_id, day) do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: % row(s) written over the attendance of João', v_rows;
+  end if;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_joao')::uuid, current_setting('test.nd_user_a')::uuid);
+  exception when unique_violation then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: the board registered a second attendance of João on the same day';
+  end if;
+  reset role;
+  select count(*), min(status) into v_count, v_status from attendance
+   where activity_id = current_setting('test.nd_meeting')::uuid
+     and member_id = current_setting('test.nd_joao')::uuid
+     and day = current_setting('test.nd_day')::date;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) of João instead of 1', v_count;
+  end if;
+  if v_status is distinct from 'pending' then
+    raise exception 'FALHOU: the attendance of João became %', v_status;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_pendente_nao_duplica;
+
+savepoint caso_aprovada_nao_duplica;
+-- REQ-045: a member (Maria) with an approved attendance on 05/08, the board tries to register: 1 attendance of
+-- that member on 05/08
+do $$
+declare
+  v_count   int;
+  v_rows    int;
+  v_status  text;
+  v_refused boolean := false;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.nd_user_a'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, created_by)
+  values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+          current_setting('test.nd_maria')::uuid, current_setting('test.nd_user_a')::uuid)
+  on conflict (activity_id, member_id, day) do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'FALHOU: % row(s) written over the attendance of Maria', v_rows;
+  end if;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_maria')::uuid, current_setting('test.nd_user_a')::uuid);
+  exception when unique_violation then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: the board registered a second attendance of Maria on the same day';
+  end if;
+  reset role;
+  select count(*), min(status) into v_count, v_status from attendance
+   where activity_id = current_setting('test.nd_meeting')::uuid
+     and member_id = current_setting('test.nd_maria')::uuid
+     and day = current_setting('test.nd_day')::date;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) of Maria instead of 1', v_count;
+  end if;
+  if v_status is distinct from 'approved' then
+    raise exception 'FALHOU: the attendance of Maria became %', v_status;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aprovada_nao_duplica;
+
+savepoint caso_outro_dia_lanca;
+-- REQ-045: two-day campaign, João pending on the second day and the board registers on the start date: 2
+-- attendances of João, one per day
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.nd_user_a'))::text, true);
+  set local role authenticated;
+  insert into attendance (club_id, activity_id, member_id, created_by)
+  values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_campaign')::uuid,
+          current_setting('test.nd_joao')::uuid, current_setting('test.nd_user_a')::uuid)
+  on conflict (activity_id, member_id, day) do nothing;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.nd_campaign')::uuid
+     and member_id = current_setting('test.nd_joao')::uuid;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % attendance(s) of João instead of 2', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.nd_campaign')::uuid
+     and member_id = current_setting('test.nd_joao')::uuid
+     and ((day = current_setting('test.nd_day')::date and status = 'approved')
+       or (day = current_setting('test.nd_day')::date + 1 and status = 'pending'));
+  if v_count <> 2 then
+    raise exception 'FALHOU: the campaign does not have one approved start date and one pending second day';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_dia_lanca;
+
+savepoint caso_clube_b_nao_lanca;
+-- REQ-045: the board of Club B tries the same insert at the meeting of Club A: refused, 0 new rows
+do $$
+declare
+  v_count   int;
+  v_refused boolean := false;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.nd_user_b'))::text, true);
+  set local role authenticated;
+  v_refused := false;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_joao')::uuid, current_setting('test.nd_user_b')::uuid)
+    on conflict (activity_id, member_id, day) do nothing;
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: the board of another club, over a pending attendance, was not refused';
+  end if;
+  v_refused := false;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_antonio')::uuid, current_setting('test.nd_user_b')::uuid)
+    on conflict (activity_id, member_id, day) do nothing;
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: the board of another club, for a member without attendance, was not refused';
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.nd_meeting')::uuid;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % attendance(s) in the meeting instead of 2', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_clube_b_nao_lanca;
+
+savepoint caso_anonimo_nao_lanca;
+-- REQ-045: an anonymous visitor tries the insert: refused, 0 new rows
+do $$
+declare
+  v_count   int;
+  v_refused boolean := false;
+begin
+  set local role anon;
+  v_refused := false;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_joao')::uuid, null)
+    on conflict (activity_id, member_id, day) do nothing;
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: an anonymous visitor, over a pending attendance, was not refused';
+  end if;
+  v_refused := false;
+  begin
+    insert into attendance (club_id, activity_id, member_id, created_by)
+    values (current_setting('test.nd_club_a')::uuid, current_setting('test.nd_meeting')::uuid,
+            current_setting('test.nd_antonio')::uuid, null)
+    on conflict (activity_id, member_id, day) do nothing;
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'FALHOU: an anonymous visitor, for a member without attendance, was not refused';
+  end if;
+  reset role;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.nd_meeting')::uuid;
+  if v_count <> 2 then
+    raise exception 'FALHOU: % attendance(s) in the meeting instead of 2', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_nao_lanca;
+
+rollback to savepoint antes_da_trava_de_duplicidade;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

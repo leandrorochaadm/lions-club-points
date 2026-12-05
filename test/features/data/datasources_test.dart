@@ -14,11 +14,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Uma requisição capturada, para conferir o que o datasource pediu ao banco.
 class _Call {
-  _Call(this.method, this.uri, this.body);
+  _Call(this.method, this.uri, this.body, this.headers);
 
   final String method;
   final Uri uri;
   final Object? body;
+  final Map<String, String> headers;
 
   /// Colunas pedidas no `select`.
   String get select => uri.queryParameters['select'] ?? '';
@@ -56,6 +57,7 @@ class _FakeSupabase {
           request.method,
           request.url,
           request.body.isEmpty ? null : jsonDecode(request.body),
+          request.headers,
         ),
       );
 
@@ -443,6 +445,23 @@ void main() {
 
       expect(absent.calls.map((call) => call.method), ['GET']);
       expect(present.calls.map((call) => call.method), ['GET']);
+    });
+
+    // REQ-045: João marks his attendance of 05/08 between the board's reading and saving: 1 attendance of João on 05/08
+    test('should ignore a duplicate attendance when the board saves', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(
+        fake.client,
+      ).saveAttendance(clubId: 'c1', activityId: 'a1', presentMemberIds: {'joao'});
+
+      final insert = fake.calls.singleWhere((call) => call.method == 'POST');
+      expect(insert.uri.queryParameters['on_conflict'], 'activity_id,member_id,day');
+      expect(insert.headers['Prefer'], contains('resolution=ignore-duplicates'));
+      final inserted = (insert.body! as List<dynamic>).single as Map<String, dynamic>;
+      expect(inserted['member_id'], 'joao');
+      expect(inserted.containsKey('status'), isFalse);
+      expect(inserted.containsKey('day'), isFalse);
     });
 
     test('o tipo de atividade só oferece o que não foi arquivado', () async {

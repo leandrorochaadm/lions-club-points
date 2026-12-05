@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -81,25 +82,30 @@ class _SpyActivityRepository implements ActivityRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName} is not used here');
 }
 
-ProviderContainer _container(_SpyActivityRepository activities, FakeAttendanceApprovalRepository attendances) =>
-    ProviderContainer(
-      retry: (_, _) => null,
-      overrides: [
-        nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
-        currentClubProvider.overrideWith((ref) async => _club),
-        offeredActivityTypesProvider('c1').overrideWith((ref) async => const [_type]),
-        activeMembersProvider('c1').overrideWith((ref) async => [memberNamed('m-joao', 'João')]),
-        globalCausesProvider.overrideWith((ref) async => const <GlobalCause>[]),
-        activityByIdProvider('a1').overrideWith((ref) async => _activity),
-        activityAttendanceProvider('a1').overrideWith((ref) async => const <String>{}),
-        yearStatusProvider('c1', const LionsYear(2026)).overrideWith(
-          (ref) async => YearStatus.open(const LionsYear(2026)),
-        ),
-        activityRepositoryProvider.overrideWithValue(activities),
-        saveActivityProvider.overrideWithValue(SaveActivity(activities)),
-        attendanceApprovalRepositoryProvider.overrideWithValue(attendances),
-      ],
-    );
+ProviderContainer _container(
+  _SpyActivityRepository activities,
+  FakeAttendanceApprovalRepository attendances, {
+  bool withMaria = false,
+}) => ProviderContainer(
+  retry: (_, _) => null,
+  overrides: [
+    nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+    currentClubProvider.overrideWith((ref) async => _club),
+    offeredActivityTypesProvider('c1').overrideWith((ref) async => const [_type]),
+    activeMembersProvider('c1').overrideWith(
+      (ref) async => [memberNamed('m-joao', 'João'), if (withMaria) memberNamed('m-maria', 'Maria', 'Souza')],
+    ),
+    globalCausesProvider.overrideWith((ref) async => const <GlobalCause>[]),
+    activityByIdProvider('a1').overrideWith((ref) async => _activity),
+    activityAttendanceProvider('a1').overrideWith((ref) async => const <String>{}),
+    yearStatusProvider('c1', const LionsYear(2026)).overrideWith(
+      (ref) async => YearStatus.open(const LionsYear(2026)),
+    ),
+    activityRepositoryProvider.overrideWithValue(activities),
+    saveActivityProvider.overrideWithValue(SaveActivity(activities)),
+    attendanceApprovalRepositoryProvider.overrideWithValue(attendances),
+  ],
+);
 
 /// The whole form scrolls, so the target has to be brought into view first.
 Future<void> _tap(WidgetTester tester, Key key) async {
@@ -127,6 +133,33 @@ void main() {
 
       expect(attendances.approvedIds, ['att-joao']);
       expect(activities.lastParticipants, {'m-joao'});
+    });
+
+    // REQ-045: João with a pending attendance on 05/08, the board marks all and saves: 1 attendance of João on 05/08
+    testWidgets('should not send the pending member when marking all and saving', (tester) async {
+      final activities = _SpyActivityRepository();
+      final attendances = FakeAttendanceApprovalRepository()
+        ..activityAttendances = [
+          Attendance(
+            id: 'att-joao',
+            activityId: 'a1',
+            memberId: 'm-joao',
+            day: DateTime(2026, 8, 5),
+            status: AttendanceStatus.pending,
+          ),
+        ];
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(activities, attendances, withMaria: true),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, ActivityFormKeys.markAllButton);
+      expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
+      await _tap(tester, ActivityFormKeys.saveButton);
+
+      expect(activities.lastParticipants, {'m-maria'});
     });
   });
 }
