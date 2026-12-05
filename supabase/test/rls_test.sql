@@ -20620,6 +20620,204 @@ rollback to savepoint caso_sequencia_anonimo;
 
 rollback to savepoint antes_da_sequencia_de_reunioes;
 
+savepoint antes_dos_contatos_da_diretoria;
+
+-- ═════ the WhatsApp of the board for the members: club_board_contacts() (REQ-087) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A: João (member access), Pedro (president, login by WhatsApp 69955594001) and Marta (secretary, login by
+-- username, WhatsApp only in her member access, 69955594002). Club B: Paulo (member access), Rui (president, login
+-- by WhatsApp 69955594003) and Rita (secretary, login by username, no member access).
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_pedro    uuid;
+  v_marta    uuid;
+  v_paulo    uuid;
+  v_rui      uuid;
+  v_rita     uuid;
+  v_user_j   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+  v_user_m   uuid := gen_random_uuid();
+  v_user_mm  uuid := gen_random_uuid();
+  v_user_pl  uuid := gen_random_uuid();
+  v_user_r   uuid := gen_random_uuid();
+  v_user_ri  uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, '69955594011@clube.invalid'),
+    (v_user_p, '69955594001@clube.invalid'),
+    (v_user_m, 'marta.costa@clube.invalid'),
+    (v_user_mm, '69955594002@clube.invalid'),
+    (v_user_pl, '69955594013@clube.invalid'),
+    (v_user_r, '69955594003@clube.invalid'),
+    (v_user_ri, 'rita.alves@clube.invalid');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Diretoria A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000301', 'Rua Um, 1',
+          'Pedro Lima', '69955594001', 'Marta Costa', '69955594002', 'test-board-contacts-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Diretoria B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000302', 'Rua Dois, 2',
+          'Rui Prado', '69955594003', 'Rita Alves', '69955594004', 'test-board-contacts-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_pedro;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Marta', 'Costa') returning id into v_marta;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_paulo;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Rui', 'Prado') returning id into v_rui;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Rita', 'Alves') returning id into v_rita;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955594011'),
+    (v_club_a, v_marta, v_user_mm, '69955594002'),
+    (v_club_b, v_paulo, v_user_pl, '69955594013');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_pedro, v_user_p),
+    (v_club_a, 'secretary', v_marta, v_user_m),
+    (v_club_b, 'president', v_rui, v_user_r),
+    (v_club_b, 'secretary', v_rita, v_user_ri);
+
+  perform set_config('test.bc_club_a', v_club_a::text, true);
+  perform set_config('test.bc_pedro', v_pedro::text, true);
+  perform set_config('test.bc_marta', v_marta::text, true);
+  perform set_config('test.bc_rui', v_rui::text, true);
+  perform set_config('test.bc_user_j', v_user_j::text, true);
+  perform set_config('test.bc_user_p', v_user_p::text, true);
+  perform set_config('test.bc_user_pl', v_user_pl::text, true);
+end
+$$;
+
+savepoint caso_contatos_do_joao;
+-- REQ-087: João, of the same club, taps "Falar com a Diretoria": 2 WhatsApp, of the president and of the secretary
+do $$
+declare
+  v_rows text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bc_user_j'))::text, true);
+  set local role authenticated;
+  select array_agg(member_id::text || '|' || full_name || '|' || role || '|' || whatsapp order by role)
+    into v_rows
+    from club_board_contacts();
+  reset role;
+
+  if v_rows is distinct from array[
+    current_setting('test.bc_pedro') || '|Pedro Lima|president|69955594001',
+    current_setting('test.bc_marta') || '|Marta Costa|secretary|69955594002'
+  ] then
+    raise exception 'FALHOU: club_board_contacts() gave % instead of the president and the secretary of João', v_rows;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_contatos_do_joao;
+
+savepoint caso_contatos_outro_clube;
+-- REQ-087: a member of another club: 0 WhatsApp of the board of João's club
+do $$
+declare
+  v_club_a_count int;
+  v_rows         text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bc_user_pl'))::text, true);
+  set local role authenticated;
+  select count(*) into v_club_a_count
+    from club_board_contacts()
+   where member_id in (current_setting('test.bc_pedro')::uuid, current_setting('test.bc_marta')::uuid)
+      or whatsapp in ('69955594001', '69955594002');
+  -- Rita, secretary of Club B with a username login and no member access, has no WhatsApp: out of the list.
+  select array_agg(member_id::text || '|' || whatsapp order by role) into v_rows from club_board_contacts();
+  reset role;
+
+  if v_club_a_count <> 0 then
+    raise exception 'FALHOU: Paulo of Club B received % WhatsApp of the board of Club A', v_club_a_count;
+  end if;
+  if v_rows is distinct from array[current_setting('test.bc_rui') || '|69955594003'] then
+    raise exception 'FALHOU: Paulo of Club B received % instead of only the president of Club B', v_rows;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_contatos_outro_clube;
+
+savepoint caso_contatos_anonimo;
+-- REQ-087: a person without sign in on the ranking by the club link: 0 WhatsApp
+do $$
+begin
+  if has_function_privilege('anon', 'club_board_contacts()', 'execute') then
+    raise exception 'FALHOU: anon may execute club_board_contacts()';
+  end if;
+
+  set local role anon;
+  begin
+    perform club_board_contacts();
+    raise exception 'FALHOU: anon read club_board_contacts()';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_contatos_anonimo;
+
+savepoint caso_contatos_ex_presidente;
+-- REQ-087: the former president of last year: 0 WhatsApp of his for the members
+do $$
+declare
+  v_count int;
+begin
+  delete from club_access where member_id = current_setting('test.bc_pedro')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bc_user_j'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count
+    from club_board_contacts()
+   where member_id = current_setting('test.bc_pedro')::uuid
+      or whatsapp = '69955594001';
+  reset role;
+
+  if v_count <> 0 then
+    raise exception 'FALHOU: João still received % WhatsApp of the former president', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_contatos_ex_presidente;
+
+savepoint caso_contatos_diretoria_sem_acesso;
+-- REQ-087: the list is for the members: Pedro, board without a member access, receives 0 rows
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.bc_user_p'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from club_board_contacts();
+  reset role;
+
+  if v_count <> 0 then
+    raise exception 'FALHOU: the board without member access received % rows instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_contatos_diretoria_sem_acesso;
+
+rollback to savepoint antes_dos_contatos_da_diretoria;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
