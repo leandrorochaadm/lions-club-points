@@ -25,6 +25,9 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
 
 import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
@@ -72,6 +75,8 @@ Future<void> _pumpPage(
       overrides: [
         membershipDecisionRepositoryProvider.overrideWithValue(repository),
         attendanceApprovalRepositoryProvider.overrideWithValue(attendances ?? FakeAttendanceApprovalRepository()),
+        activityPollProvider.overrideWith((ref, _) async => null),
+        pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
       ],
     ),
   );
@@ -517,6 +522,8 @@ void main() {
         overrides: [
           membershipDecisionRepositoryProvider.overrideWithValue(FakeMembershipDecisionRepository()),
           attendanceApprovalRepositoryProvider.overrideWithValue(attendances),
+          activityPollProvider.overrideWith((ref, _) async => null),
+          pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
           clubRankingProvider('club-a', year).overrideWith((ref) async {
             rankingReads++;
             return Ranking.from(year: year, scores: const [], status: YearStatus.open(year), hasActivity: true);
@@ -737,6 +744,8 @@ void main() {
         overrides: [
           membershipDecisionRepositoryProvider.overrideWithValue(FakeMembershipDecisionRepository()),
           attendanceApprovalRepositoryProvider.overrideWithValue(_attendancesWith(_meetingWithJoao())),
+          activityPollProvider.overrideWith((ref, _) async => null),
+          pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
           clubRankingProvider('club-a', year).overrideWith((ref) async {
             rankingReads++;
             return Ranking.from(year: year, scores: const [], status: YearStatus.open(year), hasActivity: true);

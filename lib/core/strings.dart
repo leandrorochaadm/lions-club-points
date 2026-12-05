@@ -941,6 +941,8 @@ abstract final class S {
   static const String pollNotFound = 'Enquete não encontrada.';
   static const String pollGoing = 'Vou'; // REQ-062
   static const String pollNotGoing = 'Não vou'; // REQ-062
+  static const String saidGoing = 'Disse que ia'; // REQ-085
+  static const String saidNotGoing = 'Disse que não ia'; // REQ-085
   static const String pollGuestCount = 'Pessoas que leva junto';
   static const String sendPollAnswer = 'Enviar resposta';
   static const String pollChoiceMissing = 'Escolha se você vai.'; // REQ-062

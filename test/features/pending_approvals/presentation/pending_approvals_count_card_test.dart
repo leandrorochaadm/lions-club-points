@@ -19,6 +19,9 @@ import 'package:lions_club_points/features/pending_approvals/presentation/pages/
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:tekton_core/tekton_core.dart' show AnimatedCount, ExpandReveal, StaggeredEntrance;
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
 
 import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
@@ -70,6 +73,8 @@ ProviderContainer _container(
   retry: (_, _) => null,
   overrides: [
     attendanceApprovalRepositoryProvider.overrideWithValue(attendances),
+    activityPollProvider.overrideWith((ref, _) async => null),
+    pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
     membershipDecisionRepositoryProvider.overrideWithValue(requests),
     currentClubProvider.overrideWith((ref) async => _club(timeZone: timeZone)),
     nowProvider.overrideWithValue(_now),

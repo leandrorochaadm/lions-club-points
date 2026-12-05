@@ -20,6 +20,9 @@ abstract final class PendingApprovalsKeys {
 
   static Key attendance(String attendanceId) => Key('pending-approvals-attendance-$attendanceId');
 
+  /// REQ-085: what the member answered in the poll for the day of the attendance.
+  static Key pollHint(String attendanceId) => Key('pending-approvals-poll-hint-$attendanceId');
+
   static Key approveAll(String activityId) => Key('pending-approvals-approve-all-$activityId');
 
   static Key attendanceApprove(String attendanceId) => Key('pending-approvals-attendance-approve-$attendanceId');

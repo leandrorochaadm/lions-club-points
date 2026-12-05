@@ -291,7 +291,7 @@ Cenários:
 ## REQ-085 Resposta da Enquete na conferência [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R85; Gamificação: efeitos na tela, R85.
-Implementado: não
+Implementado: sim (passo gamification/13, impressão 0f0a8e8a1510)
 
 Onde o Evento tiver Enquete, o sistema deve mostrar à Diretoria, ao lado de cada Presença pendente em Aprovações
 pendentes (REQ-034) e na Lista de presença do evento (REQ-044), o que o Associado respondeu para aquele dia: "Disse que

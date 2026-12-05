@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_hint.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
 import 'package:tekton_core/tekton_core.dart' show ThemeContext;
@@ -125,6 +126,13 @@ class _PendingAttendanceRow extends StatelessWidget {
             Text(
               Fmt.dayMonth(item.attendance.day),
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            // REQ-085: what the member answered in the poll for this day, only as information.
+            PollAnswerHintOf(
+              activityId: item.activity.id,
+              memberId: item.member.id,
+              day: item.attendance.day,
+              hintKey: PendingApprovalsKeys.pollHint(item.attendance.id),
             ),
           ],
         ),

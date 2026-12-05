@@ -32,6 +32,16 @@ class PollResult extends Equatable {
   /// REQ-068: every member has answered.
   bool get allResponded => entries.every((entry) => entry.response != null);
 
+  /// REQ-085: what the member answered for [day], including an answer the board marked (REQ-069); `null` when the
+  /// member did not answer for that day or is not in the result.
+  PollChoice? choiceOf({required String memberId, required DateTime day}) {
+    final dayOnly = DateTime(day.year, day.month, day.day);
+    for (final entry in entries) {
+      if (entry.memberId == memberId) return entry.response?.choices[dayOnly];
+    }
+    return null;
+  }
+
   List<PollResultEntry> _choosing(PollChoice choice, DateTime day) => _sorted([
     for (final entry in entries)
       if (entry.response?.choices[day] == choice) entry,

@@ -132,6 +132,9 @@ abstract final class ActivityFormKeys {
   /// Row of a member whose attendance is not approved, in place of the checkbox.
   static Key participantDecision(String memberId) => Key('activity-form-participant-decision-$memberId');
 
+  /// REQ-085: what the member answered in the poll for the day of the attendance, in the decision row.
+  static Key participantPollHint(String attendanceId) => Key('activity-form-participant-poll-hint-$attendanceId');
+
   /// Status badge in the row of a member whose attendance is not approved.
   static Key participantStatus(String memberId) => Key('activity-form-participant-status-$memberId');
 

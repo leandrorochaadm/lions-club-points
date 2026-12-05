@@ -18,6 +18,9 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
 
 import '../../../../helpers/attendance_approval_fakes.dart';
 import '../../../../helpers/pending_attendance_fixtures.dart';
@@ -101,6 +104,8 @@ Future<_Screen> _pump(
     retry: (_, _) => null,
     overrides: [
       attendanceApprovalRepositoryProvider.overrideWithValue(repository),
+      activityPollProvider.overrideWith((ref, _) async => null),
+      pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
       ranking.overrideWith((ref) async {
         screen.rankingReads++;
         return Ranking(year: _year, entries: const [], status: YearStatus.open(_year), hasActivity: true);

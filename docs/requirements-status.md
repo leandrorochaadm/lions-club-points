@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 66 |
+| feito | 67 |
 | em parte | 18 |
-| planejado | 3 |
+| planejado | 2 |
 | esperando | 2 |
 | sem plano | 0 |
 
@@ -102,7 +102,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-082 | Tipo de evento que conta na sequência | feito | gamification/05 ✅, gamification/06 ✅ | — |
 | REQ-083 | Associados esperando a aprovação | feito | gamification/11 ✅ | — |
 | REQ-084 | Comemoração da fila zerada | feito | gamification/12 ✅ | — |
-| REQ-085 | Resposta da Enquete na conferência | planejado | gamification/13 | — |
+| REQ-085 | Resposta da Enquete na conferência | feito | gamification/13 ✅ | — |
 | REQ-086 | Associado vê a espera e fala com a Diretoria | planejado | gamification/15, gamification/16 | — |
 | REQ-087 | WhatsApp da Diretoria para os Associados do Clube | planejado | gamification/14 | — |
 

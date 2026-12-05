@@ -20,6 +20,9 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
 
 import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
@@ -90,6 +93,8 @@ ProviderContainer _container(
   retry: (_, _) => null,
   overrides: [
     nowProvider.overrideWithValue(DateTime(2026, 9, 10)),
+    activityPollProvider.overrideWith((ref, _) async => null),
+    pollResultProvider.overrideWith((ref, _) async => const PollResult(days: [], entries: [])),
     currentClubProvider.overrideWith((ref) async => _club),
     offeredActivityTypesProvider('c1').overrideWith((ref) async => const [_type]),
     activeMembersProvider('c1').overrideWith(

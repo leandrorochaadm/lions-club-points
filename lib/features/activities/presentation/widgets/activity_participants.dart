@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_hint.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/board_attendance_launch.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_approval_error_label.dart';
@@ -239,6 +240,13 @@ class _DecisionRow extends StatelessWidget {
             children: [
               Text(member.fullName, style: Theme.of(context).textTheme.bodyLarge),
               AttendanceStatusBadge(key: ActivityFormKeys.participantStatus(member.id), status: status),
+              // REQ-085: what the member answered in the poll for the day of the attendance, only as information.
+              PollAnswerHintOf(
+                activityId: attendance.activityId,
+                memberId: member.id,
+                day: attendance.day,
+                hintKey: ActivityFormKeys.participantPollHint(attendance.id),
+              ),
             ],
           ),
           if (status.canBeApproved || status.canBeRejected)
