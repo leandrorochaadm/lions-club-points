@@ -354,6 +354,13 @@ abstract final class S {
     return parts.isEmpty ? '' : '${parts.join(' e ')} para aprovar';
   }
 
+  // ── Tela — Avisos de aprovações ──────────────────────────────────────────
+  static const String installGuideTitle = 'Coloque o aplicativo na tela inicial'; // REQ-040
+  static const String installGuideStep1 = '1. Toque em Compartilhar, embaixo da tela.';
+  static const String installGuideStep2 = '2. Escolha "Adicionar à Tela de Início".';
+  static const String installGuideStep3 = '3. Abra o Lions Pontos pelo ícone novo.';
+  static const String installGuideWhy = 'Só assim os avisos chegam no seu iPhone.';
+
   // ── Tela — Link de acesso ────────────────────────────────────────────────
   static const String accessLinkTitle = 'Link de acesso';
   static const String issueAccessLink = 'Gerar link de acesso';

@@ -18,6 +18,7 @@ library;
 export 'keys/access_link_keys.dart';
 export 'keys/activity_keys.dart';
 export 'keys/admin_keys.dart';
+export 'keys/approval_notices_keys.dart';
 export 'keys/attendance_keys.dart';
 export 'keys/auth_keys.dart';
 export 'keys/club_keys.dart';

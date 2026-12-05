@@ -39,7 +39,7 @@ Cenários:
 ## REQ-040 Passo a passo no iPhone [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R40 (H4).
-Implementado: não
+Implementado: sim (passo approval_notices/02, impressão b2b9eba3d722)
 
 Quando alguém da Diretoria entrar pela primeira vez num iPhone, o sistema deve mostrar um passo a passo curto para
 colocar o aplicativo na tela inicial. O número de Aprovações pendentes (REQ-038) deve funcionar sempre, com ou sem o
