@@ -674,6 +674,10 @@
         {
           "step": "activity_poll/02",
           "done_at": "2026-12-05 08:35:45"
+        },
+        {
+          "step": "activity_poll/22",
+          "done_at": null
         }
       ],
       "waiting": null,
@@ -1145,6 +1149,20 @@
       "steps": [
         {
           "step": "member_access/29",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-090": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/20",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/21",
           "done_at": null
         }
       ],

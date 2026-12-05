@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 68 |
-| em parte | 19 |
-| planejado | 3 |
+| feito | 67 |
+| em parte | 20 |
+| planejado | 4 |
 | esperando | 2 |
-| sem plano | 1 |
+| sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
 | sim | 67 |
-| reaberto | 1 |
-| não | 25 |
+| reaberto | 0 |
+| não | 26 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -38,7 +38,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-052 | Evento com Enquete aparece antes do dia | feito | reaberto: a regra mudou depois do código | activity_poll/01 ✅, activity_poll/02 ✅ | — |
+| REQ-052 | Evento com Enquete aparece antes do dia | em parte | não | activity_poll/01 ✅, activity_poll/02 ✅, activity_poll/22 | — |
 | REQ-061 | Abrir a Enquete | feito | sim | activity_poll/03 ✅ | — |
 | REQ-062 | Respostas Vou e Não vou | feito | sim | activity_poll/04 ✅, activity_poll/05 ✅, activity_poll/06 ✅ | — |
 | REQ-063 | Prazo da enquete | feito | sim | activity_poll/07 ✅ | — |
@@ -49,7 +49,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-068 | Quem ainda não respondeu | feito | sim | activity_poll/15 ✅, activity_poll/16 ✅ | — |
 | REQ-069 | Diretoria marca a resposta | feito | sim | activity_poll/17 ✅, activity_poll/18 ✅ | — |
 | REQ-070 | Enviar o link da Enquete | feito | sim | activity_poll/19 ✅ | — |
-| REQ-090 | Situação da Enquete no cartão do Evento | sem plano | não | — | — |
+| REQ-090 | Situação da Enquete no cartão do Evento | planejado | não | activity_poll/20, activity_poll/21 | — |
 
 ## approval_notices
 
