@@ -19,7 +19,8 @@ const double _titleSkeletonHeight = 14;
 ///
 /// Enters once when it appears; a new position slides in rising when the
 /// member climbs and falling when they drop. Below it, how many points are
-/// left to climb a position, counting when the gap changes.
+/// left to climb a position and how many are left for the member below to
+/// pass, each counting when its gap changes.
 // REQ-076
 class RankingYouCard extends StatefulWidget {
   const RankingYouCard({required this.neighborhood, super.key});
@@ -48,7 +49,14 @@ class _RankingYouCardState extends State<RankingYouCard> {
     final position = widget.neighborhood.position;
     final label = S.rankingYouPosition(position);
     final pointsToClimb = widget.neighborhood.pointsToClimb;
-    final semanticLabel = [S.rankingYouTitle, label, if (pointsToClimb != null) S.pointsToClimb(pointsToClimb)];
+    final pointsToBePassed = widget.neighborhood.pointsToBePassed;
+    final semanticLabel = [
+      S.rankingYouTitle,
+      label,
+      if (pointsToClimb != null) S.pointsToClimb(pointsToClimb),
+      if (pointsToBePassed != null) S.pointsToBePassed(pointsToBePassed),
+    ];
+    final detailStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     return Reveal(
       key: GamificationKeys.youCard,
@@ -80,7 +88,18 @@ class _RankingYouCardState extends State<RankingYouCard> {
                       child: AnimatedCount(
                         value: pointsToClimb,
                         format: (shown) => S.pointsToClimb(pointsToClimb, shown: shown.toInt()),
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: detailStyle,
+                      ),
+                    ),
+                  // REQ-078: counts from the old gap below to the new one; the
+                  // phrase takes the singular or plural of the final value.
+                  if (pointsToBePassed != null)
+                    KeyedSubtree(
+                      key: GamificationKeys.youCardPassWarning,
+                      child: AnimatedCount(
+                        value: pointsToBePassed,
+                        format: (shown) => S.pointsToBePassed(pointsToBePassed, shown: shown.toInt()),
+                        style: detailStyle,
                       ),
                     ),
                 ],

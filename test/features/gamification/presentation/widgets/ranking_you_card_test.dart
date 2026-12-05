@@ -36,14 +36,29 @@ String _climbPhrase(WidgetTester tester) => tester
 /// The number of points inside the climb phrase.
 int _climbNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_climbPhrase(tester))!.group(0)!);
 
+Finder get _passWarning => find.byKey(GamificationKeys.youCardPassWarning);
+
+/// The pass warning as the member reads it, however the card splits it in texts.
+String _passWarningPhrase(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: _passWarning, matching: find.byType(Text), matchRoot: true))
+    .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+    .join();
+
+/// The number of points inside the pass warning.
+int _passWarningNumber(WidgetTester tester) =>
+    int.parse(RegExp(r'\d+').firstMatch(_passWarningPhrase(tester))!.group(0)!);
+
 /// Hosts the card and lets the test refresh the ranking by changing the position.
 Future<ValueNotifier<RankingNeighborhood>> _pumpCard(
   WidgetTester tester, {
   required int position,
   int? pointsToClimb,
+  int? pointsToBePassed,
   bool reduceMotion = false,
 }) async {
-  final neighborhood = ValueNotifier(RankingNeighborhood(position: position, pointsToClimb: pointsToClimb));
+  final neighborhood = ValueNotifier(
+    RankingNeighborhood(position: position, pointsToClimb: pointsToClimb, pointsToBePassed: pointsToBePassed),
+  );
   addTearDown(neighborhood.dispose);
 
   await pumpApp(
@@ -275,6 +290,120 @@ void main() {
       await tester.pump();
 
       expect(_climbPhrase(tester), 'Faltam 4 pontos para você subir de posição');
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('RankingYouCard pass warning', () {
+    // REQ-078: João with 32 points, below with 25: "Faltam 8 pontos para alguém te passar"
+    testWidgets('should show "Faltam 8 pontos para alguém te passar"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9, pointsToBePassed: 8);
+      await tester.pumpAndSettle();
+
+      expect(_passWarning, findsOneWidget);
+      expect(_passWarningPhrase(tester), 'Faltam 8 pontos para alguém te passar');
+    });
+
+    // REQ-078: João with 32 points, below with 31: "Faltam 2 pontos para alguém te passar"
+    testWidgets('should show "Faltam 2 pontos para alguém te passar"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9, pointsToBePassed: 2);
+      await tester.pumpAndSettle();
+
+      expect(_passWarningPhrase(tester), 'Faltam 2 pontos para alguém te passar');
+    });
+
+    // REQ-078: João with 32 points and more participations, below with 32 (different positions):
+    // "Falta 1 ponto para alguém te passar"
+    testWidgets('should show the singular "Falta 1 ponto para alguém te passar"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9, pointsToBePassed: 1);
+      await tester.pumpAndSettle();
+
+      expect(_passWarningPhrase(tester), 'Falta 1 ponto para alguém te passar');
+    });
+
+    // REQ-078: João in the last position: 0 warnings
+    testWidgets('should show no warning when João is in the last position', (tester) async {
+      await _pumpCard(tester, position: 4, pointsToClimb: 9);
+      await tester.pumpAndSettle();
+
+      expect(_card, findsOneWidget);
+      expect(_passWarning, findsNothing);
+      expect(find.textContaining('alguém te passar'), findsNothing);
+    });
+
+    // REQ-078: the warning shows next to the climb phrase, in the same You card
+    testWidgets('should show the warning and the climb phrase together', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9, pointsToBePassed: 8);
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: _card, matching: _passWarning), findsOneWidget);
+      expect(_climbPhrase(tester), 'Faltam 9 pontos para você subir de posição');
+      expect(_passWarningPhrase(tester), 'Faltam 8 pontos para alguém te passar');
+    });
+
+    // REQ-078: "Faltam 8 pontos para alguém te passar", refreshes and 3 are left: 1 count from 8 to 3
+    testWidgets('should count from 8 down to 3 when the gap below shrinks', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 2, pointsToBePassed: 8);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 2, pointsToBePassed: 3);
+      await tester.pump();
+
+      final seen = <int>[_passWarningNumber(tester)];
+      expect(tester.hasRunningAnimations, isTrue);
+      while (tester.hasRunningAnimations) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(_passWarningNumber(tester));
+      }
+
+      expect(
+        tester.widget<AnimatedCount>(find.descendant(of: _passWarning, matching: find.byType(AnimatedCount))).value,
+        3,
+      );
+      // One count: it walks down from 8 to 3, passing through the numbers in between.
+      expect(seen.first, 8);
+      expect(seen.last, 3);
+      expect(seen.any((n) => n > 3 && n < 8), isTrue);
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], lessThanOrEqualTo(seen[i - 1]));
+      }
+      expect(_passWarningPhrase(tester), 'Faltam 3 pontos para alguém te passar');
+    });
+
+    // REQ-078: "Faltam 8 pontos para alguém te passar", refreshes and 8 are still left: 0 counts
+    testWidgets('should not count when the gap below stays the same', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 2, pointsToBePassed: 8);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 2, pointsToBePassed: 8);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_passWarningPhrase(tester), 'Faltam 8 pontos para alguém te passar');
+    });
+
+    // REQ-078: with X equal to 1 the phrase is singular, also after counting down to it
+    testWidgets('should end in the singular when the gap below counts down to 1', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 2, pointsToBePassed: 3);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 2, pointsToBePassed: 1);
+      await tester.pumpAndSettle();
+
+      expect(_passWarningPhrase(tester), 'Falta 1 ponto para alguém te passar');
+    });
+
+    // REQ-078: "reduce motion" on, from 8 to 3: "Faltam 3 pontos para alguém te passar" at once, 0 counts
+    testWidgets('should show "Faltam 3 pontos para alguém te passar" at once with reduce motion on', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 2, pointsToBePassed: 8, reduceMotion: true);
+      await tester.pump();
+
+      neighborhood.value = const RankingNeighborhood(position: 2, pointsToBePassed: 3);
+      await tester.pump();
+      await tester.pump();
+
+      expect(_passWarningPhrase(tester), 'Faltam 3 pontos para alguém te passar');
       expect(tester.hasRunningAnimations, isFalse);
     });
   });

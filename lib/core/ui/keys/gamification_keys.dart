@@ -6,4 +6,5 @@ abstract final class GamificationKeys {
   static const Key youCardSkeleton = Key('gamification-you-card-skeleton');
   static const Key youCardPosition = Key('gamification-you-card-position');
   static const Key youCardClimb = Key('gamification-you-card-climb');
+  static const Key youCardPassWarning = Key('gamification-you-card-pass-warning');
 }

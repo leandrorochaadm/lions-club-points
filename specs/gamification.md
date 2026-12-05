@@ -71,7 +71,7 @@ Cenários:
 ## REQ-078 Aviso sobre quem está abaixo [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R78; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: não
+Implementado: sim (passo gamification/03, impressão c4f78520d45a)
 
 Enquanto houver no ranking uma posição pior que a do Associado e ele não estiver em 1º lugar sozinho (REQ-079), o
 sistema deve mostrar no Cartão Você "Faltam X pontos para alguém te passar", em que X é os Pontos dele menos os Pontos
