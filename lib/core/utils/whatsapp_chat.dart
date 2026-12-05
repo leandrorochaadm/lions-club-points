@@ -6,7 +6,17 @@ abstract final class WhatsAppChat {
 
   static final RegExp _nonDigits = RegExp(r'\D');
 
-  /// [number] is the local number with area code, masked or not: `(69) 99999-0004`.
-  static Uri uriFor(String number) =>
-      Uri(scheme: 'https', host: host, path: '/$brazilCode${number.replaceAll(_nonDigits, '')}');
+  /// Query parameter that fills the chat with a ready message.
+  // REQ-086
+  static const String textParameter = 'text';
+
+  /// [number] is the local number with area code, masked or not: `(69) 99999-0004`. [text], when given, is
+  /// typed in the chat, ready to send.
+  // REQ-068, REQ-086
+  static Uri uriFor(String number, {String? text}) => Uri(
+    scheme: 'https',
+    host: host,
+    path: '/$brazilCode${number.replaceAll(_nonDigits, '')}',
+    queryParameters: text == null ? null : {textParameter: text},
+  );
 }

@@ -183,6 +183,20 @@ void main() {
       ]);
     });
 
+    // REQ-086: each row of my_attendances brings the instant the attendance was marked, read as UTC
+    test('listMine should read created_at of each attendance', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {...row('att-1', '2026-08-05', status: 'pending'), 'created_at': '2026-08-05T15:00:00+00:00'},
+        ],
+      );
+
+      final attendances = await supabase.dataSource.listMine(limit: 21, offset: 0);
+
+      expect(attendances.single.createdAt, DateTime.utc(2026, 8, 5, 15));
+      expect(attendances.single.createdAt!.isUtc, isTrue);
+    });
+
     // REQ-027: a new member has no attendances
     test('listMine should return an empty list when there are no rows', () async {
       expect(await _FakeSupabase(answer: <Object>[]).dataSource.listMine(limit: 21, offset: 0), isEmpty);

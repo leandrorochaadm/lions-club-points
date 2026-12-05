@@ -79,6 +79,33 @@ void main() {
       ]);
     });
 
+    // REQ-086: the attendance of João in the activity brings the instant it was marked, read as UTC
+    test('should read created_at of each attendance of the member', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {
+            ..._row('act-1', 'Reunião ordinária', '2026-08-05'),
+            'attendances': [
+              {
+                'id': 'att-1',
+                'activity_id': 'act-1',
+                'member_id': 'mem-joao',
+                'day': '2026-08-05',
+                'status': 'pending',
+                'created_at': '2026-08-05T15:00:00+00:00',
+              },
+            ],
+          },
+        ],
+      );
+
+      final activities = await MemberActivityRemoteDataSource(supabase.client).list();
+
+      final attendance = activities.single.attendances.single;
+      expect(attendance.createdAt, DateTime.utc(2026, 8, 5, 15));
+      expect(attendance.createdAt!.isUtc, isTrue);
+    });
+
     // REQ-018: the member's list keeps the newest activity first, as the database answers
     test('should keep the order returned by the database', () async {
       final supabase = _FakeSupabase(

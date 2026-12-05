@@ -15,5 +15,28 @@ void main() {
 
       expect(uri.toString(), 'https://wa.me/5569999990004');
     });
+
+    // REQ-086: João picks Carlos and the chat opens with the ready message
+    test('should send the ready message in the text parameter', () {
+      const message =
+          'Oi, Carlos! Aqui é o João Silva. Marquei presença em Reunião ordinária de 05/08 e ela ainda está '
+          'esperando aprovação. Quando puder, dá uma olhadinha? Obrigado!';
+
+      final uri = WhatsAppChat.uriFor('(69) 99999-0004', text: message);
+
+      expect(uri.scheme, 'https');
+      expect(uri.host, 'wa.me');
+      expect(uri.path, '/5569999990004');
+      expect(uri.queryParameters, {'text': message});
+      expect(Uri.parse(uri.toString()).queryParameters['text'], message);
+    });
+
+    // REQ-068: the chat without a message keeps the plain link
+    test('should not add the text parameter without a message', () {
+      final uri = WhatsAppChat.uriFor('69999990004', text: null);
+
+      expect(uri.hasQuery, isFalse);
+      expect(uri.toString(), 'https://wa.me/5569999990004');
+    });
   });
 }

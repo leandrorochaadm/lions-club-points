@@ -12973,14 +12973,14 @@ begin
   end if;
   select array_agg(m.day order by m.position) into v_days
     from my_attendances(21, 0) with ordinality
-      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+      as m (id, activity_id, member_id, activity_name, day, status, points, created_at, position);
   select array_agg(v_today - i order by i) into v_expected from generate_series(0, 20) i;
   if v_days is distinct from v_expected then
     raise exception 'FALHOU: wrong first page: %', v_days;
   end if;
   select array_agg(m.day order by m.position) into v_days
     from my_attendances(21, 40) with ordinality
-      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+      as m (id, activity_id, member_id, activity_name, day, status, points, created_at, position);
   select array_agg(v_today - i order by i) into v_expected from generate_series(40, 44) i;
   if v_days is distinct from v_expected then
     raise exception 'FALHOU: wrong last page: %', v_days;
@@ -13074,7 +13074,7 @@ begin
   set local role authenticated;
   select array_agg(m.activity_name order by m.position) into v_names
     from my_attendances(21, 0) with ordinality
-      as m (id, activity_id, member_id, activity_name, day, status, points, position);
+      as m (id, activity_id, member_id, activity_name, day, status, points, created_at, position);
   if v_names is distinct from array['Reunião recente', 'Reunião antiga'] then
     raise exception 'FALHOU: wrong order: %', v_names;
   end if;
@@ -20817,6 +20817,194 @@ select set_config('request.jwt.claims', null, true);
 rollback to savepoint caso_contatos_diretoria_sem_acesso;
 
 rollback to savepoint antes_dos_contatos_da_diretoria;
+
+savepoint antes_da_espera_da_presenca;
+
+-- ═════ the instant the attendance was marked: member_activities() and my_attendances() (REQ-086) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A: João (member access) with a pending attendance in the "Reunião ordinária" marked at 15h UTC of 08/05.
+-- Club B: Ana (member access) with her own pending attendance marked at 18h UTC of 08/06.
+do $$
+declare
+  v_club_a     uuid;
+  v_club_b     uuid;
+  v_joao       uuid;
+  v_ana        uuid;
+  v_type_a     uuid;
+  v_type_b     uuid;
+  v_activity_a uuid;
+  v_activity_b uuid;
+  v_att_joao   uuid;
+  v_att_ana    uuid;
+  v_today_a    date;
+  v_today_b    date;
+  v_user_j     uuid := gen_random_uuid();
+  v_user_a     uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, '69955595011@clube.invalid'),
+    (v_user_a, '92955595012@clube.invalid');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Espera A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80686000000401', 'Rua Um, 1',
+          'Carlos Lima', '69955595001', 'Marta Costa', '69955595002', 'test-pending-wait-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Espera B', 'Cidade Exemplo', 'AM', 'A', 'LD-4', '80686000000402', 'Rua Dois, 2',
+          'Rui Prado', '92955595003', 'Rita Alves', '92955595004', 'test-pending-wait-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955595011'),
+    (v_club_b, v_ana, v_user_a, '92955595012');
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  v_today_a := club_today(v_club_a);
+  v_today_b := club_today(v_club_b);
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião ordinária', v_today_a - 1, v_today_a - 1, 10)
+  returning id into v_activity_a;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_b, v_type_b, 'Reunião do clube B', v_today_b - 1, v_today_b - 1, 10)
+  returning id into v_activity_b;
+
+  insert into attendance (club_id, activity_id, member_id, day, status, created_at)
+  values (v_club_a, v_activity_a, v_joao, v_today_a - 1, 'pending', timestamptz '2026-08-05 15:00:00+00')
+  returning id into v_att_joao;
+  insert into attendance (club_id, activity_id, member_id, day, status, created_at)
+  values (v_club_b, v_activity_b, v_ana, v_today_b - 1, 'pending', timestamptz '2026-08-06 18:00:00+00')
+  returning id into v_att_ana;
+
+  perform set_config('test.pw_activity_a', v_activity_a::text, true);
+  perform set_config('test.pw_att_joao', v_att_joao::text, true);
+  perform set_config('test.pw_att_ana', v_att_ana::text, true);
+  perform set_config('test.pw_user_j', v_user_j::text, true);
+  perform set_config('test.pw_user_a', v_user_a::text, true);
+end
+$$;
+
+savepoint caso_espera_instante_vem;
+-- REQ-086: João's pending attendance marked on 08/05 brings the instant it was marked in both lists
+do $$
+declare
+  v_activities_created timestamptz;
+  v_mine_created       timestamptz;
+  v_mine_count         int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pw_user_j'))::text, true);
+  set local role authenticated;
+  select (item ->> 'created_at')::timestamptz into v_activities_created
+    from member_activities() a, jsonb_array_elements(a.attendances) item
+   where a.id = current_setting('test.pw_activity_a')::uuid
+     and (item ->> 'id')::uuid = current_setting('test.pw_att_joao')::uuid;
+  select count(*), max(m.created_at) into v_mine_count, v_mine_created
+    from my_attendances(21, 0) m
+   where m.id = current_setting('test.pw_att_joao')::uuid;
+  reset role;
+
+  if v_activities_created is distinct from timestamptz '2026-08-05 15:00:00+00' then
+    raise exception 'FALHOU: member_activities() gave created_at % instead of 2026-08-05 15:00 UTC',
+      v_activities_created;
+  end if;
+  if v_mine_count <> 1 or v_mine_created is distinct from timestamptz '2026-08-05 15:00:00+00' then
+    raise exception 'FALHOU: my_attendances() gave % rows with created_at % instead of 1 with 2026-08-05 15:00 UTC',
+      v_mine_count, v_mine_created;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_espera_instante_vem;
+
+savepoint caso_espera_outro_clube;
+-- REQ-086: Ana, of another club, reads only the instant of her own attendance, never João's
+do $$
+declare
+  v_joao_count int;
+  v_ana_items  text[];
+  v_ana_mine   text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pw_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_joao_count
+    from member_activities() a, jsonb_array_elements(a.attendances) item
+   where (item ->> 'id')::uuid = current_setting('test.pw_att_joao')::uuid
+      or (item ->> 'created_at')::timestamptz = timestamptz '2026-08-05 15:00:00+00';
+  select v_joao_count + count(*) into v_joao_count
+    from my_attendances(21, 0) m
+   where m.id = current_setting('test.pw_att_joao')::uuid
+      or m.created_at = timestamptz '2026-08-05 15:00:00+00';
+  select array_agg((item ->> 'id') || '|' || ((item ->> 'created_at')::timestamptz at time zone 'UTC')::text)
+    into v_ana_items
+    from member_activities() a, jsonb_array_elements(a.attendances) item;
+  select array_agg(m.id::text || '|' || (m.created_at at time zone 'UTC')::text)
+    into v_ana_mine
+    from my_attendances(21, 0) m;
+  reset role;
+
+  if v_joao_count <> 0 then
+    raise exception 'FALHOU: Ana of Club B read % instants of the attendances of João', v_joao_count;
+  end if;
+  if v_ana_items is distinct from array[current_setting('test.pw_att_ana') || '|2026-08-06 18:00:00'] then
+    raise exception 'FALHOU: member_activities() gave Ana % instead of her own attendance', v_ana_items;
+  end if;
+  if v_ana_mine is distinct from array[current_setting('test.pw_att_ana') || '|2026-08-06 18:00:00'] then
+    raise exception 'FALHOU: my_attendances() gave Ana % instead of her own attendance', v_ana_mine;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_espera_outro_clube;
+
+savepoint caso_espera_anonimo;
+-- REQ-086: without sign in nobody reads when an attendance was marked
+do $$
+begin
+  if has_function_privilege('anon', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: anon may execute member_activities()';
+  end if;
+  if has_function_privilege('anon', 'my_attendances(int, int, text)', 'execute') then
+    raise exception 'FALHOU: anon may execute my_attendances(int, int, text)';
+  end if;
+  if not has_function_privilege('authenticated', 'my_attendances(int, int, text)', 'execute') then
+    raise exception 'FALHOU: authenticated lost execute on my_attendances(int, int, text)';
+  end if;
+
+  set local role anon;
+  begin
+    perform my_attendances(21, 0);
+    raise exception 'FALHOU: anon read my_attendances()';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon read member_activities()';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_espera_anonimo;
+
+rollback to savepoint antes_da_espera_da_presenca;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;

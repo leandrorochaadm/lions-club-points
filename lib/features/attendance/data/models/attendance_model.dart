@@ -39,8 +39,8 @@ class AttendanceModel extends Equatable {
   /// Only sent by `my_attendances()`.
   final int? points;
 
-  /// UTC instant the attendance was marked; not sent by `member_activities()` nor `my_attendances()`.
-  // REQ-083
+  /// UTC instant the attendance was marked; sent by `member_activities()` and `my_attendances()` since 0070.
+  // REQ-083, REQ-086
   @JsonKey(fromJson: utcInstantOrNull)
   final DateTime? createdAt;
 
