@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/gamification/domain/entities/ranking_neighborhood.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/ranking_you_card.dart';
-import 'package:tekton_core/tekton_core.dart' show Reveal, Skeleton, ValueSwitcher;
+import 'package:tekton_core/tekton_core.dart' show AnimatedCount, Reveal, Skeleton, ValueSwitcher;
 
 import '../../../../helpers/pump_app.dart';
 
@@ -25,13 +25,25 @@ double _revealOpacity(WidgetTester tester) => tester
 ValueSwitcher _switcher(WidgetTester tester) =>
     tester.widget<ValueSwitcher>(find.descendant(of: _card, matching: find.byType(ValueSwitcher)));
 
+Finder get _climb => find.byKey(GamificationKeys.youCardClimb);
+
+/// The climb phrase as the member reads it, however the card splits it in texts.
+String _climbPhrase(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: _climb, matching: find.byType(Text), matchRoot: true))
+    .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+    .join();
+
+/// The number of points inside the climb phrase.
+int _climbNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_climbPhrase(tester))!.group(0)!);
+
 /// Hosts the card and lets the test refresh the ranking by changing the position.
 Future<ValueNotifier<RankingNeighborhood>> _pumpCard(
   WidgetTester tester, {
   required int position,
+  int? pointsToClimb,
   bool reduceMotion = false,
 }) async {
-  final neighborhood = ValueNotifier(RankingNeighborhood(position: position));
+  final neighborhood = ValueNotifier(RankingNeighborhood(position: position, pointsToClimb: pointsToClimb));
   addTearDown(neighborhood.dispose);
 
   await pumpApp(
@@ -159,6 +171,111 @@ void main() {
 
       expect(_positionText('3º lugar'), findsNothing);
       expect(_positionText('2º lugar'), findsOneWidget);
+    });
+  });
+
+  group('RankingYouCard climb phrase', () {
+    // REQ-077: above with 40 points, João with 32: "Faltam 9 pontos para você subir de posição"
+    testWidgets('should show "Faltam 9 pontos para você subir de posição"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9);
+      await tester.pumpAndSettle();
+
+      expect(_climb, findsOneWidget);
+      expect(_climbPhrase(tester), 'Faltam 9 pontos para você subir de posição');
+    });
+
+    // REQ-077: above with 33 points, João with 32: "Faltam 2 pontos para você subir de posição"
+    testWidgets('should show "Faltam 2 pontos para você subir de posição"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 2);
+      await tester.pumpAndSettle();
+
+      expect(_climbPhrase(tester), 'Faltam 2 pontos para você subir de posição');
+    });
+
+    // REQ-077: above with 32 points and more participations, João with 32 (different positions):
+    // "Falta 1 ponto para você subir de posição"
+    testWidgets('should show the singular "Falta 1 ponto para você subir de posição"', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 1);
+      await tester.pumpAndSettle();
+
+      expect(_climbPhrase(tester), 'Falta 1 ponto para você subir de posição');
+    });
+
+    // REQ-077: João 1st alone: 0 phrases of climbing a position
+    testWidgets('should show no climb phrase when there is nothing to climb', (tester) async {
+      await _pumpCard(tester, position: 1);
+      await tester.pumpAndSettle();
+
+      expect(_card, findsOneWidget);
+      expect(_climb, findsNothing);
+      expect(find.textContaining('subir de posição'), findsNothing);
+    });
+
+    // REQ-077: "Faltam 9 pontos para você subir de posição", refreshes and 4 are left: 1 count from 9 to 4
+    testWidgets('should count from 9 down to 4 when the gap shrinks', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 3, pointsToClimb: 9);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 3, pointsToClimb: 4);
+      await tester.pump();
+
+      final seen = <int>[_climbNumber(tester)];
+      expect(tester.hasRunningAnimations, isTrue);
+      while (tester.hasRunningAnimations) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(_climbNumber(tester));
+      }
+
+      expect(
+        tester.widget<AnimatedCount>(find.descendant(of: _climb, matching: find.byType(AnimatedCount))).value,
+        4,
+      );
+      // One count: it walks down from 9 to 4, passing through the numbers in between.
+      expect(seen.first, 9);
+      expect(seen.last, 4);
+      expect(seen.any((n) => n > 4 && n < 9), isTrue);
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], lessThanOrEqualTo(seen[i - 1]));
+      }
+      // The phrase keeps the plural of the final value.
+      expect(_climbPhrase(tester), 'Faltam 4 pontos para você subir de posição');
+    });
+
+    // REQ-077: "Faltam 9 pontos para você subir de posição", refreshes and 9 are still left: 0 counts
+    testWidgets('should not count when the gap stays the same', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 3, pointsToClimb: 9);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 3, pointsToClimb: 9);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_climbPhrase(tester), 'Faltam 9 pontos para você subir de posição');
+    });
+
+    // REQ-077: when X changes, the phrase takes the singular or plural of the final value
+    testWidgets('should end in the singular when the gap counts down to 1', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 3, pointsToClimb: 4);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 3, pointsToClimb: 1);
+      await tester.pumpAndSettle();
+
+      expect(_climbPhrase(tester), 'Falta 1 ponto para você subir de posição');
+    });
+
+    // REQ-077: "reduce motion" on, from 9 to 4: "Faltam 4 pontos para você subir de posição" at once, 0 counts
+    testWidgets('should show "Faltam 4 pontos" at once with reduce motion on', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 3, pointsToClimb: 9, reduceMotion: true);
+      await tester.pump();
+
+      neighborhood.value = const RankingNeighborhood(position: 3, pointsToClimb: 4);
+      await tester.pump();
+      await tester.pump();
+
+      expect(_climbPhrase(tester), 'Faltam 4 pontos para você subir de posição');
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 

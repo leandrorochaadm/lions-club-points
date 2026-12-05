@@ -76,6 +76,16 @@ abstract final class S {
   /// Posição de quem entrou no ranking do ano: "3º lugar" (REQ-076).
   static String rankingYouPosition(int position) => '$positionº lugar';
 
+  /// Quanto falta para passar quem está acima (REQ-077). [points] é o valor
+  /// final e decide singular ou plural; [shown] é o número na tela enquanto
+  /// ele conta até o valor final.
+  static String pointsToClimb(int points, {int? shown}) {
+    final number = shown ?? points;
+    return points == 1
+        ? 'Falta $number ponto para você subir de posição'
+        : 'Faltam $number pontos para você subir de posição';
+  }
+
   /// Diz "copiar", não "compartilhar" nem "enviar": o app não abre o WhatsApp
   /// nem manda nada — quem cola é a pessoa.
   static const String copyToWhatsApp = 'Copiar ranking para o WhatsApp';

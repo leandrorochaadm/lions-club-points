@@ -100,6 +100,82 @@ void main() {
     });
   });
 
+  group('RankingNeighborhood.pointsToClimb', () {
+    RankingNeighborhood? joaoIn(List<MemberScore> scores) => RankingNeighborhood.of(
+      ranking: _ranking(scores: scores),
+      memberId: _joao,
+      currentYear: _currentYear,
+    );
+
+    // REQ-077: above with 40 points, João with 32: "Faltam 9 pontos para você subir de posição"
+    test('should give 9 when the member above has 40 points and João 32', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 40, participations: 4),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 32, participations: 3),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 10, participations: 1),
+      ]);
+
+      expect(neighborhood!.pointsToClimb, 9);
+    });
+
+    // REQ-077: above with 33 points, João with 32: "Faltam 2 pontos para você subir de posição"
+    test('should give 2 when the member above has 33 points and João 32', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 33, participations: 3),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 32, participations: 3),
+      ]);
+
+      expect(neighborhood!.pointsToClimb, 2);
+    });
+
+    // REQ-077: above with 32 points and more participations, João with 32 (different positions):
+    // "Falta 1 ponto para você subir de posição"
+    test('should give 1 when the member above has the same points and more participations', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 32, participations: 5),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 32, participations: 3),
+      ]);
+
+      expect(neighborhood!.position, 2);
+      expect(neighborhood.pointsToClimb, 1);
+    });
+
+    // REQ-077: João 1st alone: 0 phrases of climbing a position
+    test('should give nothing when João is 1st alone', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 50, participations: 5),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 42, participations: 4),
+      ]);
+
+      expect(neighborhood!.position, 1);
+      expect(neighborhood.pointsToClimb, isNull);
+    });
+
+    // REQ-077: only while João is not tied: a tie shows the tie phrase instead (REQ-079)
+    test('should give nothing when another member shares João\'s position', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: 'ana', fullName: 'Ana Costa', points: 25, participations: 3),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 20, participations: 2),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 20, participations: 2),
+      ]);
+
+      expect(neighborhood!.position, 2);
+      expect(neighborhood.pointsToClimb, isNull);
+    });
+
+    // REQ-077: "the member just above" is the closest better position, not the leader
+    test('should count from the member just above, not from the 1st place', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: 'ana', fullName: 'Ana Costa', points: 90, participations: 9),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 40, participations: 4),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 32, participations: 3),
+      ]);
+
+      expect(neighborhood!.position, 3);
+      expect(neighborhood.pointsToClimb, 9);
+    });
+  });
+
   group('RankingNeighborhood equality', () {
     test('should be equal when every field is equal', () {
       const a = RankingNeighborhood(position: 3);
@@ -109,8 +185,24 @@ void main() {
       expect(a.hashCode, b.hashCode);
     });
 
+    test('should be equal when position and pointsToClimb are equal', () {
+      const a = RankingNeighborhood(position: 3, pointsToClimb: 9);
+      const b = RankingNeighborhood(position: 3, pointsToClimb: 9);
+
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+
     test('should differ when the position differs', () {
       expect(const RankingNeighborhood(position: 3), isNot(const RankingNeighborhood(position: 2)));
+    });
+
+    test('should differ when pointsToClimb differs', () {
+      expect(
+        const RankingNeighborhood(position: 3, pointsToClimb: 9),
+        isNot(const RankingNeighborhood(position: 3, pointsToClimb: 4)),
+      );
+      expect(const RankingNeighborhood(position: 3, pointsToClimb: 9), isNot(const RankingNeighborhood(position: 3)));
     });
   });
 }

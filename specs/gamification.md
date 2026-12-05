@@ -46,7 +46,7 @@ Cenários:
 ## REQ-077 Quanto falta para passar quem está acima [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R77; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: não
+Implementado: sim (passo gamification/02, impressão 326a7d315be9)
 
 Enquanto houver no ranking uma posição melhor que a do Associado e ele não estiver empatado (REQ-079), o sistema deve
 mostrar no Cartão Você "Faltam X pontos para você subir de posição", em que X é os Pontos de quem está logo acima menos
