@@ -7,6 +7,9 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_answer_error.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_response.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/poll_result_repository.dart';
@@ -614,13 +617,34 @@ class DemoPollResultRepository implements PollResultRepository {
 
   final DemoStore _store;
 
-  // REQ-067: every active member of the club; the demo keeps no answers, so nobody has answered yet
+  // REQ-067: every active member of the club, with the answer the board marked or none
   // REQ-068: the demo keeps no member Access, so no row has a WhatsApp
   @override
   Future<Result<List<PollResultEntry>>> ofActivity(String activityId) => _ok([
     for (final member in _store.members)
-      if (member.active) PollResultEntry(memberId: member.id, fullName: member.fullName, response: null),
+      if (member.active)
+        PollResultEntry(
+          memberId: member.id,
+          fullName: member.fullName,
+          response: _store.pollResponses[activityId]?[member.id],
+        ),
   ]);
+
+  // REQ-069: marking again replaces the answer of the member
+  @override
+  Future<Result<PollAnswerError?>> mark({
+    required String activityId,
+    required String memberId,
+    required Map<DateTime, PollChoice> choices,
+    required int guestCount,
+  }) {
+    _store.pollResponses.putIfAbsent(activityId, () => {})[memberId] = PollResponse(
+      memberId: memberId,
+      choices: choices,
+      guestCount: guestCount,
+    );
+    return _ok<PollAnswerError?>(null);
+  }
 }
 
 class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {

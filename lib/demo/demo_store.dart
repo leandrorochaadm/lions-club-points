@@ -2,6 +2,7 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_response.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
@@ -77,6 +78,9 @@ class DemoStore {
   final List<ActivityType> activityTypes = [];
   final List<Activity> activities = [];
   final List<ActivityPoll> activityPolls = [];
+
+  /// Poll answers by activity id, then by member id.
+  final Map<String, Map<String, PollResponse>> pollResponses = {};
   final List<ClubAccess> accesses = [];
 
   /// Attendances waiting for the decision of the board.

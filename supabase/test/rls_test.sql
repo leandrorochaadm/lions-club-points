@@ -19662,6 +19662,343 @@ rollback to savepoint caso_sem_resposta_anonimo;
 
 rollback to savepoint antes_do_sem_resposta_da_enquete;
 
+savepoint antes_da_marcacao_da_diretoria;
+
+-- ═════ the board marks the answer of a member (REQ-069) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with Antônio and Carlos (no app), João (member access) and Pedro (president, a member too); Club B with
+-- Paulo (president) and Rui. A dinner of Club A in 4 days, with a poll whose deadline passed 1 hour ago.
+do $$
+declare
+  v_club_a  uuid;
+  v_club_b  uuid;
+  v_antonio uuid;
+  v_carlos  uuid;
+  v_joao    uuid;
+  v_pedro   uuid;
+  v_paulo   uuid;
+  v_rui     uuid;
+  v_type_a  uuid;
+  v_dinner  uuid;
+  v_user_j  uuid := gen_random_uuid();
+  v_user_p  uuid := gen_random_uuid();
+  v_user_b  uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'dm-joao@example.test'),
+    (v_user_p, 'dm-board@example.test'),
+    (v_user_b, 'dm-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Marcação Enquete A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80669000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955591001', 'Marta Costa', '69955591002', 'test-poll-mark-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Marcação Enquete B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80669000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955591003', 'Rita Alves', '69955591004', 'test-poll-mark-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name)
+  values (v_club_a, 'Antônio', 'Ribeiro') returning id into v_antonio;
+  insert into member (club_id, first_name, last_name)
+  values (v_club_a, 'Carlos', 'Menezes') returning id into v_carlos;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_pedro;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_paulo;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Rui', 'Campos') returning id into v_rui;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955591005');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_pedro, v_user_p),
+    (v_club_b, 'president', v_paulo, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 4, 10)
+  returning id into v_dinner;
+  -- REQ-069: the deadline already passed, and the board still marks
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_dinner, now() - interval '1 hour');
+
+  perform set_config('test.dm_club_a', v_club_a::text, true);
+  perform set_config('test.dm_antonio', v_antonio::text, true);
+  perform set_config('test.dm_carlos', v_carlos::text, true);
+  perform set_config('test.dm_joao', v_joao::text, true);
+  perform set_config('test.dm_pedro', v_pedro::text, true);
+  perform set_config('test.dm_rui', v_rui::text, true);
+  perform set_config('test.dm_dinner', v_dinner::text, true);
+  perform set_config('test.dm_day', to_char(club_today(v_club_a) + 4, 'YYYY-MM-DD'), true);
+  perform set_config('test.dm_user_j', v_user_j::text, true);
+  perform set_config('test.dm_user_p', v_user_p::text, true);
+  perform set_config('test.dm_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_marcacao_vou_sem_acompanhante;
+-- REQ-069: the board marks "Vou" for Antônio, without a guest: 1 answer, Total de pessoas +1
+do $$
+declare
+  v_result text;
+  v_total  int;
+  v_row    record;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_antonio')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: the board marked Antônio with % instead of marked', v_result;
+  end if;
+  reset role;
+
+  select r.guest_count, r.updated_by, d.choice into strict v_row
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.dm_antonio')::uuid;
+  if v_row.choice <> 'going' or v_row.guest_count <> 0 then
+    raise exception 'FALHOU: Antônio saved as % with %', v_row.choice, v_row.guest_count;
+  end if;
+  if v_row.updated_by is distinct from current_setting('test.dm_user_p')::uuid then
+    raise exception 'FALHOU: updated_by is % instead of the board user', v_row.updated_by;
+  end if;
+
+  select coalesce(sum(1 + r.guest_count), 0) into v_total
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id and d.choice = 'going'
+   where r.club_id = current_setting('test.dm_club_a')::uuid;
+  if v_total <> 1 then
+    raise exception 'FALHOU: Total de pessoas is % instead of 1', v_total;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_vou_sem_acompanhante;
+
+savepoint caso_marcacao_nao_vou;
+-- REQ-069: the board calls Carlos and marks "Não vou": 1 answer, Total de pessoas +0
+do $$
+declare
+  v_result text;
+  v_row    record;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'not_going'), 3);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: the board marked Carlos with % instead of marked', v_result;
+  end if;
+  reset role;
+
+  select r.guest_count, d.choice into strict v_row
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.dm_carlos')::uuid;
+  if v_row.choice <> 'not_going' or v_row.guest_count <> 0 then
+    raise exception 'FALHOU: Carlos saved as % with % instead of not_going with 0', v_row.choice, v_row.guest_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_nao_vou;
+
+savepoint caso_marcacao_presidente;
+-- REQ-069: the president answers "Vou" for himself and takes 1: Total de pessoas +2
+do $$
+declare
+  v_result text;
+  v_total  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_pedro')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'going'), 1);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: the president marked himself with % instead of marked', v_result;
+  end if;
+  reset role;
+
+  select coalesce(sum(1 + r.guest_count), 0) into v_total
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id and d.choice = 'going'
+   where r.club_id = current_setting('test.dm_club_a')::uuid;
+  if v_total <> 2 then
+    raise exception 'FALHOU: Total de pessoas is % instead of 2', v_total;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_presidente;
+
+savepoint caso_marcacao_depois_do_prazo;
+-- REQ-069: deadline 12/19 at 18h00, at 19h00 Carlos calls and the board marks "Vou": 1 answer accepted
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  if (select deadline from activity_poll where activity_id = current_setting('test.dm_dinner')::uuid) >= now() then
+    raise exception 'FALHOU: the deadline of the poll has not passed';
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: the board marked after the deadline with % instead of marked', v_result;
+  end if;
+  reset role;
+
+  select count(*) into v_count from poll_response where member_id = current_setting('test.dm_carlos')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % answers of Carlos instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_depois_do_prazo;
+
+savepoint caso_marcacao_recusas;
+-- REQ-069: without a choice, or "Vou" without the number, nothing is saved
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_antonio')::uuid,
+                                 '{}'::jsonb, 0);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: an empty mark gave % instead of choice_missing', v_result;
+  end if;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_antonio')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'going'), null);
+  if v_result is distinct from 'guest_count_missing' then
+    raise exception 'FALHOU: "Vou" without the number gave % instead of guest_count_missing', v_result;
+  end if;
+  reset role;
+
+  select count(*) into v_count from poll_response where member_id = current_setting('test.dm_antonio')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % answers saved after a refusal', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_recusas;
+
+savepoint caso_marcacao_cancelado;
+-- REQ-066: the board cannot mark an answer on a canceled activity
+do $$
+declare
+  v_result text;
+begin
+  update activity set canceled_at = now() where id = current_setting('test.dm_dinner')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                                 jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+  if v_result is distinct from 'activity_canceled' then
+    raise exception 'FALHOU: a canceled activity gave % instead of activity_canceled', v_result;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_cancelado;
+
+savepoint caso_marcacao_outro_clube;
+-- REQ-069: the board of Club B cannot mark a member of Club A
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_b'))::text, true);
+  set local role authenticated;
+  begin
+    perform mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                               jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+    raise exception 'FALHOU: the board of Club B marked a member of Club A';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_outro_clube;
+
+savepoint caso_marcacao_membro_de_outro_clube;
+-- REQ-069: the board of Club A cannot mark a member of Club B on its activity
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_p'))::text, true);
+  set local role authenticated;
+  begin
+    perform mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_rui')::uuid,
+                               jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+    raise exception 'FALHOU: the board of Club A marked a member of Club B';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_membro_de_outro_clube;
+
+savepoint caso_marcacao_associado;
+-- REQ-069: a member (João) cannot mark the answer of another member
+do $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.dm_user_j'))::text, true);
+  set local role authenticated;
+  begin
+    perform mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                               jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+    raise exception 'FALHOU: a member marked the answer of another member';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_associado;
+
+savepoint caso_marcacao_anonimo;
+-- REQ-069: without sign in nobody marks an answer
+do $$
+begin
+  set local role anon;
+  begin
+    perform mark_poll_response(current_setting('test.dm_dinner')::uuid, current_setting('test.dm_carlos')::uuid,
+                               jsonb_build_object(current_setting('test.dm_day'), 'going'), 0);
+    raise exception 'FALHOU: anon marked an answer';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_marcacao_anonimo;
+
+rollback to savepoint antes_da_marcacao_da_diretoria;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
