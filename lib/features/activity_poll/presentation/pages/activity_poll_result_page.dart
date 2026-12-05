@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
+import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/phone_call.dart';
 import 'package:lions_club_points/core/utils/whatsapp_chat.dart';
+import 'package:lions_club_points/core/utils/whatsapp_share.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
@@ -65,6 +69,8 @@ class _ResultContent extends StatelessWidget {
         enabled: true,
         child: _TotalBanner(total: result.totalPeople),
       ),
+      const SizedBox(height: AppTheme.space12),
+      _ShareLinkActions(activityId: activityId),
       for (final (index, day) in result.days.indexed) ...[
         const SizedBox(height: AppTheme.space16),
         StaggeredEntrance(
@@ -110,6 +116,59 @@ class _TotalBanner extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// "Copiar link" and "Enviar link": the board passes the poll link on to the members, usually in the club group.
+// REQ-070
+class _ShareLinkActions extends ConsumerWidget {
+  const _ShareLinkActions({required this.activityId});
+
+  final String activityId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+    spacing: AppTheme.space8,
+    runSpacing: AppTheme.space8,
+    children: [
+      AppButton(
+        key: ActivityPollResultKeys.copyLink,
+        label: S.copyLink,
+        variant: AppButtonVariant.outline,
+        size: AppButtonSize.small,
+        onPressed: () => _copy(context, ref),
+      ),
+      AppButton(
+        key: ActivityPollResultKeys.sendLink,
+        label: S.sendLink,
+        variant: AppButtonVariant.outline,
+        size: AppButtonSize.small,
+        onPressed: () => _send(context, ref),
+      ),
+    ],
+  );
+
+  /// The text that goes to the members: the event name and the public link of its poll.
+  Future<String> _message(WidgetRef ref) async {
+    // Already loaded: the result on screen was built from it.
+    final activity = await ref.read(activityByIdProvider(activityId).future);
+    return S.pollShareMessage(activity.name, Routes.toMemberActivityPollLink(AppConfig.publicHost, activityId));
+  }
+
+  Future<void> _copy(BuildContext context, WidgetRef ref) async {
+    final message = await _message(ref);
+    if (context.mounted) await copyToClipboard(context, message, successMessage: S.pollLinkCopied);
+  }
+
+  /// Opens WhatsApp with the message ready, so the board picks the club group; a plain warning when it fails.
+  Future<void> _send(BuildContext context, WidgetRef ref) async {
+    bool opened;
+    try {
+      opened = await ref.read(urlOpenerProvider)(WhatsAppShare.uriFor(await _message(ref)));
+    } on Exception {
+      opened = false;
+    }
+    if (!opened && context.mounted) showDone(context, S.pollLinkSendFailed);
+  }
 }
 
 /// Who goes and who does not go on one day, in alphabetical order (REQ-067).

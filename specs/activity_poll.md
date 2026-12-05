@@ -155,7 +155,7 @@ Cenários:
 ## REQ-070 Enviar o link da Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R70 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/19, impressão c8cbd293a771)
 
 O sistema deve deixar a Diretoria copiar ou compartilhar o link da Enquete.
 

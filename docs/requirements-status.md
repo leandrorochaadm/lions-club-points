@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 56 |
+| feito | 57 |
 | em parte | 18 |
-| planejado | 1 |
+| planejado | 0 |
 | esperando | 2 |
 | sem plano | 12 |
 
@@ -40,7 +40,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-067 | Total da Enquete | feito | activity_poll/12 ✅, activity_poll/13 ✅, activity_poll/14 ✅ | — |
 | REQ-068 | Quem ainda não respondeu | feito | activity_poll/15 ✅, activity_poll/16 ✅ | — |
 | REQ-069 | Diretoria marca a resposta | feito | activity_poll/17 ✅, activity_poll/18 ✅ | — |
-| REQ-070 | Enviar o link da Enquete | planejado | activity_poll/19 | — |
+| REQ-070 | Enviar o link da Enquete | feito | activity_poll/19 ✅ | — |
 
 ## approval_notices
 

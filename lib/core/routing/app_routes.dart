@@ -152,6 +152,10 @@ abstract final class Routes {
   /// Sem o ano: é o endereço curto, que **nunca muda**.
   static String shareLink(String host, String slug) => '$host/c/$slug';
 
+  // REQ-070
+  /// Public address of the poll of an activity: opens the member's answer page.
+  static String toMemberActivityPollLink(String host, String activityId) => '$host${toMemberActivityPoll(activityId)}';
+
   // ── Sub-rotas ────────────────────────────────────────────────────────────
 
   /// Trecho de [child] que sobra depois de [parent] — o `path` relativo que uma

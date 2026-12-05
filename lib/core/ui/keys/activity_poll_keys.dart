@@ -42,4 +42,8 @@ abstract final class ActivityPollResultKeys {
   /// REQ-069: the board marks the answer of a member.
   static const Key markSheet = Key('activity-poll-result-mark-sheet');
   static Key mark(String memberId) => Key('activity-poll-result-mark-$memberId');
+
+  /// REQ-070: the board copies or sends the poll link.
+  static const Key copyLink = Key('activity-poll-result-copy-link');
+  static const Key sendLink = Key('activity-poll-result-send-link');
 }

@@ -895,4 +895,12 @@ abstract final class S {
   static const String pollWhatsAppFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
   static const String markPollAnswer = 'Marcar resposta'; // REQ-069
   static const String pollAnswerMarked = 'Resposta marcada.'; // REQ-069
+
+  // ── Resultado da enquete — Enviar o link ── REQ-070
+  static const String copyLink = 'Copiar link';
+  static const String sendLink = 'Enviar link';
+  static const String pollLinkCopied = 'Link copiado. Abra o WhatsApp e cole no grupo do clube.';
+  static const String pollLinkSendFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
+  static String pollShareMessage(String activityName, String link) =>
+      'Enquete do evento $activityName. Responda se você vai: $link';
 }
