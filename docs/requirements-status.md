@@ -6,9 +6,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---:|
 | feito | 57 |
 | em parte | 18 |
-| planejado | 0 |
+| planejado | 12 |
 | esperando | 2 |
-| sem plano | 12 |
+| sem plano | 0 |
 
 ## activities
 
@@ -93,18 +93,18 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-076 | Cartão Você no ranking | sem plano | — | — |
-| REQ-077 | Quanto falta para passar quem está acima | sem plano | — | — |
-| REQ-078 | Aviso sobre quem está abaixo | sem plano | — | — |
-| REQ-079 | Primeiro lugar e empate | sem plano | — | — |
-| REQ-080 | Comemoração da Presença aprovada | sem plano | — | — |
-| REQ-081 | Sequência de reuniões | sem plano | — | — |
-| REQ-082 | Tipo de evento que conta na sequência | sem plano | — | — |
-| REQ-083 | Associados esperando a aprovação | sem plano | — | — |
-| REQ-084 | Comemoração da fila zerada | sem plano | — | — |
-| REQ-085 | Resposta da Enquete na conferência | sem plano | — | — |
-| REQ-086 | Associado vê a espera e fala com a Diretoria | sem plano | — | — |
-| REQ-087 | WhatsApp da Diretoria para os Associados do Clube | sem plano | — | — |
+| REQ-076 | Cartão Você no ranking | planejado | gamification/01 | — |
+| REQ-077 | Quanto falta para passar quem está acima | planejado | gamification/02 | — |
+| REQ-078 | Aviso sobre quem está abaixo | planejado | gamification/03 | — |
+| REQ-079 | Primeiro lugar e empate | planejado | gamification/04 | — |
+| REQ-080 | Comemoração da Presença aprovada | planejado | gamification/09, gamification/10 | — |
+| REQ-081 | Sequência de reuniões | planejado | gamification/07, gamification/08 | — |
+| REQ-082 | Tipo de evento que conta na sequência | planejado | gamification/05, gamification/06 | — |
+| REQ-083 | Associados esperando a aprovação | planejado | gamification/11 | — |
+| REQ-084 | Comemoração da fila zerada | planejado | gamification/12 | — |
+| REQ-085 | Resposta da Enquete na conferência | planejado | gamification/13 | — |
+| REQ-086 | Associado vê a espera e fala com a Diretoria | planejado | gamification/15, gamification/16 | — |
+| REQ-087 | WhatsApp da Diretoria para os Associados do Clube | planejado | gamification/14 | — |
 
 ## member_access
 

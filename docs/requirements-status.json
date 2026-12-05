@@ -917,6 +917,142 @@
         "folder": "activities"
       }
     },
+    "REQ-076": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/01",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-077": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/02",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-078": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/03",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-079": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/04",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-080": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/09",
+          "done_at": null
+        },
+        {
+          "step": "gamification/10",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-081": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/07",
+          "done_at": null
+        },
+        {
+          "step": "gamification/08",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-082": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/05",
+          "done_at": null
+        },
+        {
+          "step": "gamification/06",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-083": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/11",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-084": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/12",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-085": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/13",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-086": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/15",
+          "done_at": null
+        },
+        {
+          "step": "gamification/16",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-087": {
+      "module": "gamification",
+      "steps": [
+        {
+          "step": "gamification/14",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-101": {
       "module": "zip_code_api",
       "steps": [
