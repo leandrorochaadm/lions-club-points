@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/providers/url_opener_provider.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/core/utils/phone_call.dart';
+import 'package:lions_club_points/core/utils/whatsapp_chat.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppRadius, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonSize, AppButtonVariant, AppIcons, AppRadius, StaggeredEntrance, ThemeContext;
 
 /// Answers to the poll of one activity, as the board sees them.
 // REQ-067
@@ -52,6 +58,12 @@ class _ResultContent extends StatelessWidget {
           child: _DaySection(result: result, day: day),
         ),
       ],
+      const SizedBox(height: AppTheme.space24),
+      StaggeredEntrance(
+        index: result.days.length + 1,
+        enabled: true,
+        child: _NoResponseSection(result: result),
+      ),
     ],
   );
 }
@@ -138,4 +150,85 @@ class _MemberLine extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Who has not answered yet, in alphabetical order, with call and WhatsApp when the member has an Access.
+// REQ-068
+class _NoResponseSection extends StatelessWidget {
+  const _NoResponseSection({required this.result});
+
+  final PollResult result;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(S.pollNoResponse, style: context.text.titleMedium),
+      const SizedBox(height: AppTheme.space8),
+      if (result.allResponded)
+        Row(
+          key: ActivityPollResultKeys.allResponded,
+          children: [
+            Icon(AppIcons.check.regular, color: context.colors.primary),
+            const SizedBox(width: AppTheme.space8),
+            Expanded(
+              child: Text(S.pollAllResponded, style: context.text.bodyLarge?.copyWith(color: context.colors.primary)),
+            ),
+          ],
+        )
+      else
+        for (final entry in result.withoutResponse) _NoResponseLine(entry: entry),
+    ],
+  );
+}
+
+class _NoResponseLine extends ConsumerWidget {
+  const _NoResponseLine({required this.entry});
+
+  final PollResultEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final whatsApp = entry.whatsApp;
+    return Padding(
+      key: ActivityPollResultKeys.noResponse(entry.memberId),
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.space4),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppTheme.space8,
+        runSpacing: AppTheme.space4,
+        children: [
+          Text(entry.fullName, style: context.text.bodyLarge),
+          // REQ-068: without an Access there is no number to call, so only the name shows
+          if (whatsApp != null) ...[
+            AppButton(
+              key: ActivityPollResultKeys.call(entry.memberId),
+              label: S.callMember,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.small,
+              onPressed: () => _open(context, ref, PhoneCall.uriFor(whatsApp), S.pollCallFailed),
+            ),
+            AppButton(
+              key: ActivityPollResultKeys.whatsApp(entry.memberId),
+              label: S.whatsApp,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.small,
+              onPressed: () => _open(context, ref, WhatsAppChat.uriFor(whatsApp), S.pollWhatsAppFailed),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Opens [url] outside the app; a plain warning when nothing could open it.
+  Future<void> _open(BuildContext context, WidgetRef ref, Uri url, String failureMessage) async {
+    bool opened;
+    try {
+      opened = await ref.read(urlOpenerProvider)(url);
+    } on Exception {
+      opened = false;
+    }
+    if (!opened && context.mounted) showDone(context, failureMessage);
+  }
 }

@@ -886,4 +886,11 @@ abstract final class S {
   static String pollMemberGoing(String name) => '$name — vai';
   static String pollMemberNotGoing(String name) => '$name — não vai';
   static const String pollDayNoAnswers = 'Ninguém marcou este dia ainda.';
+
+  // ── Resultado da enquete — Sem resposta ── REQ-068
+  static const String pollNoResponse = 'Sem resposta';
+  static const String callMember = 'Ligar';
+  static const String pollAllResponded = 'Todos responderam.';
+  static const String pollCallFailed = 'Não foi possível abrir a ligação. Tente de novo.';
+  static const String pollWhatsAppFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
 }

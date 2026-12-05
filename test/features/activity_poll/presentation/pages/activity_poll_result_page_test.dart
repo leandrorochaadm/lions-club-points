@@ -1,11 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/url_opener_provider.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/utils/phone_call.dart';
+import 'package:lions_club_points/core/utils/whatsapp_chat.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
@@ -29,14 +34,22 @@ PollResultEntry _entry(String memberId, String fullName, Map<DateTime, PollChoic
       response: PollResponse(memberId: memberId, choices: choices, guestCount: guestCount),
     );
 
-ProviderContainer _container(FakePollResultRepository results, {Future<Activity> Function()? activity}) =>
-    ProviderContainer(
-      retry: (_, _) => null,
-      overrides: [
-        pollResultRepositoryProvider.overrideWithValue(results),
-        activityByIdProvider('a1').overrideWith((ref) => activity?.call() ?? Future.value(dinnerActivity())),
-      ],
-    );
+/// A member who has not answered yet; [whatsApp] is `null` when the member has no Access.
+PollResultEntry _pending(String memberId, String fullName, {String? whatsApp}) =>
+    PollResultEntry(memberId: memberId, fullName: fullName, response: null, whatsApp: whatsApp);
+
+ProviderContainer _container(
+  FakePollResultRepository results, {
+  Future<Activity> Function()? activity,
+  UrlOpener? opener,
+}) => ProviderContainer(
+  retry: (_, _) => null,
+  overrides: [
+    pollResultRepositoryProvider.overrideWithValue(results),
+    activityByIdProvider('a1').overrideWith((ref) => activity?.call() ?? Future.value(dinnerActivity())),
+    urlOpenerProvider.overrideWithValue(opener ?? (url) async => true),
+  ],
+);
 
 FakePollResultRepository _answers(List<PollResultEntry> entries) =>
     FakePollResultRepository()..ofActivityResult = Result.success(entries);
@@ -50,6 +63,24 @@ Future<void> _pumpPage(WidgetTester tester, ProviderContainer container) async {
 Finder _inKey(Key key, String text) => find.descendant(of: find.byKey(key), matching: find.text(text), matchRoot: true);
 
 Finder _onDay(DateTime day, String text) => _inKey(ActivityPollResultKeys.day(day), text);
+
+/// The result is a scrolling list: brings [finder] into view before checking or tapping it.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapButton(WidgetTester tester, Key key) async {
+  await _scrollTo(tester, find.byKey(key));
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+}
+
+/// Carlos has not answered and has an Access with (69) 99999-0004; João has answered.
+FakePollResultRepository _carlosPending() => _answers([
+  _entry('joao', 'João Silva', {dinnerDay: PollChoice.going}),
+  _pending('carlos', 'Carlos Menezes', whatsApp: '69999990004'),
+]);
 
 void main() {
   // REQ-067: at the dinner of 20/12, João goes and brings 2 guests: total of people is 3
@@ -254,5 +285,160 @@ void main() {
 
     expect(find.text('Total de pessoas: 3'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  group('without response', () {
+    // REQ-068: on 19/12, Carlos has not answered and has an Access with (69) 99999-0004: 1 name with 2 buttons
+    testWidgets('should list Carlos with the buttons to call and to open WhatsApp', (tester) async {
+      await _pumpPage(tester, _container(_carlosPending()));
+      await _scrollTo(tester, find.byKey(ActivityPollResultKeys.noResponse('carlos')));
+
+      expect(find.text(S.pollNoResponse), findsOneWidget);
+      expect(_inKey(ActivityPollResultKeys.noResponse('carlos'), 'Carlos Menezes'), findsOneWidget);
+      expect(find.byKey(ActivityPollResultKeys.noResponse('joao')), findsNothing);
+      expect(_inKey(ActivityPollResultKeys.call('carlos'), S.callMember), findsOneWidget);
+      expect(_inKey(ActivityPollResultKeys.whatsApp('carlos'), S.whatsApp), findsOneWidget);
+      expect(find.byKey(ActivityPollResultKeys.allResponded), findsNothing);
+      expect(find.text(S.pollAllResponded), findsNothing);
+    });
+
+    // REQ-068: Carlos has an Access with (69) 99999-0004: "Ligar" opens the call to his number
+    testWidgets('should open the call to Carlos', (tester) async {
+      final opened = <Uri>[];
+      await _pumpPage(
+        tester,
+        _container(
+          _carlosPending(),
+          opener: (url) async {
+            opened.add(url);
+            return true;
+          },
+        ),
+      );
+
+      await _tapButton(tester, ActivityPollResultKeys.call('carlos'));
+
+      expect(opened, [PhoneCall.uriFor('69999990004')]);
+      expect(opened.single.toString(), 'tel:+5569999990004');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    // REQ-068: Carlos has an Access with (69) 99999-0004: "WhatsApp" opens the chat with his number
+    testWidgets('should open the WhatsApp chat with Carlos', (tester) async {
+      final opened = <Uri>[];
+      await _pumpPage(
+        tester,
+        _container(
+          _carlosPending(),
+          opener: (url) async {
+            opened.add(url);
+            return true;
+          },
+        ),
+      );
+
+      await _tapButton(tester, ActivityPollResultKeys.whatsApp('carlos'));
+
+      expect(opened, [WhatsAppChat.uriFor('69999990004')]);
+      expect(opened.single.toString(), 'https://wa.me/5569999990004');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    // REQ-068: Antônio has no phone and no Access: 1 name with 0 buttons
+    testWidgets('should list Antônio only by name, without buttons', (tester) async {
+      await _pumpPage(
+        tester,
+        _container(
+          _answers([
+            _entry('joao', 'João Silva', {dinnerDay: PollChoice.going}),
+            _pending('antonio', 'Antônio Pereira'),
+          ]),
+        ),
+      );
+      await _scrollTo(tester, find.byKey(ActivityPollResultKeys.noResponse('antonio')));
+
+      expect(_inKey(ActivityPollResultKeys.noResponse('antonio'), 'Antônio Pereira'), findsOneWidget);
+      expect(find.byKey(ActivityPollResultKeys.call('antonio')), findsNothing);
+      expect(find.byKey(ActivityPollResultKeys.whatsApp('antonio')), findsNothing);
+      expect(find.text(S.callMember), findsNothing);
+      expect(find.byKey(ActivityPollResultKeys.allResponded), findsNothing);
+    });
+
+    // REQ-068: all 30 members answered: 0 names, "Todos responderam."
+    testWidgets('should say that everybody answered when all 30 members answered', (tester) async {
+      final ids = [for (var i = 1; i <= 30; i++) 'm${i.toString().padLeft(2, '0')}'];
+      await _pumpPage(
+        tester,
+        _container(
+          _answers([
+            for (final id in ids) _entry(id, 'Associado $id', {dinnerDay: PollChoice.notGoing}),
+          ]),
+        ),
+      );
+      await _scrollTo(tester, find.byKey(ActivityPollResultKeys.allResponded));
+
+      expect(_inKey(ActivityPollResultKeys.allResponded, S.pollAllResponded), findsOneWidget);
+      expect(S.pollAllResponded, 'Todos responderam.');
+      for (final id in ids) {
+        expect(find.byKey(ActivityPollResultKeys.noResponse(id)), findsNothing);
+        expect(find.byKey(ActivityPollResultKeys.call(id)), findsNothing);
+        expect(find.byKey(ActivityPollResultKeys.whatsApp(id)), findsNothing);
+      }
+    });
+
+    // REQ-068: the members without response are in alphabetical order
+    testWidgets('should list the members without response in alphabetical order', (tester) async {
+      await _pumpPage(
+        tester,
+        _container(
+          _answers([
+            _pending('carlos', 'Carlos Menezes', whatsApp: '69999990004'),
+            _pending('antonio', 'Antônio Pereira'),
+          ]),
+        ),
+      );
+      await _scrollTo(tester, find.byKey(ActivityPollResultKeys.noResponse('carlos')));
+
+      double top(String memberId) => tester.getTopLeft(find.byKey(ActivityPollResultKeys.noResponse(memberId))).dy;
+      expect(top('antonio'), lessThan(top('carlos')));
+    });
+
+    group('should warn when the call does not open', () {
+      final openers = <String, UrlOpener>{
+        'the opener answers false': (url) async => false,
+        'the opener throws': (url) async => throw PlatformException(code: 'open_failed'),
+      };
+
+      for (final MapEntry(key: name, value: opener) in openers.entries) {
+        testWidgets(name, (tester) async {
+          await _pumpPage(tester, _container(_carlosPending(), opener: opener));
+
+          await _tapButton(tester, ActivityPollResultKeys.call('carlos'));
+
+          expect(find.text(S.pollCallFailed), findsOneWidget);
+          expect(find.byKey(ActivityPollResultKeys.noResponse('carlos')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    });
+
+    group('should warn when WhatsApp does not open', () {
+      final openers = <String, UrlOpener>{
+        'the opener answers false': (url) async => false,
+        'the opener throws': (url) async => throw PlatformException(code: 'open_failed'),
+      };
+
+      for (final MapEntry(key: name, value: opener) in openers.entries) {
+        testWidgets(name, (tester) async {
+          await _pumpPage(tester, _container(_carlosPending(), opener: opener));
+
+          await _tapButton(tester, ActivityPollResultKeys.whatsApp('carlos'));
+
+          expect(find.text(S.pollWhatsAppFailed), findsOneWidget);
+          expect(find.byKey(ActivityPollResultKeys.noResponse('carlos')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    });
   });
 }

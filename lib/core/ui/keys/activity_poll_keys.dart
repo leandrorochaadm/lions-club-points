@@ -32,4 +32,10 @@ abstract final class ActivityPollResultKeys {
   static const Key total = Key('activity-poll-result-total');
 
   static Key day(DateTime day) => Key('activity-poll-result-day-${ActivityPollAnswerKeys._date(day)}');
+
+  /// REQ-068: the members without response.
+  static const Key allResponded = Key('activity-poll-result-all-responded');
+  static Key noResponse(String memberId) => Key('activity-poll-result-no-response-$memberId');
+  static Key call(String memberId) => Key('activity-poll-result-call-$memberId');
+  static Key whatsApp(String memberId) => Key('activity-poll-result-whatsapp-$memberId');
 }

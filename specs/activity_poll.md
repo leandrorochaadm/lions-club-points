@@ -125,7 +125,7 @@ Cenários:
 ## REQ-068 Quem ainda não respondeu [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R68 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/16, impressão e197db09bb8d)
 
 O sistema deve mostrar em "Sem resposta" todos os Associados do Clube que ainda não responderam, em ordem
 alfabética, com os botões "Ligar" e "WhatsApp", que abrem a ligação ou a conversa no WhatsApp do Acesso. Onde o
