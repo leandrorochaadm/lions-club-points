@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -15,6 +16,9 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/approval_notices/data/device/device_environment.dart';
+import 'package:lions_club_points/features/approval_notices/domain/entities/device_kind.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -30,6 +34,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 
 import '../../../helpers/attendance_approval_fakes.dart';
+import '../../../helpers/device_environment_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
@@ -115,12 +120,14 @@ ProviderContainer _container({
   List<MemberScore>? scores,
   List<LionsYear> years = const [_year],
   bool withPendingApprovals = false,
+  DeviceEnvironment? device,
 }) => ProviderContainer(
   overrides: [
     if (withPendingApprovals) ...[
       attendanceApprovalRepositoryProvider.overrideWithValue(_pendingAttendances()),
       membershipDecisionRepositoryProvider.overrideWithValue(_pendingRequests()),
     ],
+    if (device != null) deviceEnvironmentProvider.overrideWithValue(device),
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     publicClubProvider(_slug).overrideWith((ref) async => _club),
     publicClubYearsProvider(_slug).overrideWith((ref) async => years),
@@ -237,12 +244,17 @@ ProviderContainer _clubContainer({
   bool sawOfficerNotice = true,
   AuthRepository? auth,
   bool withPendingApprovals = false,
+  bool withPendingRequests = true,
+  DeviceEnvironment? device,
 }) => ProviderContainer(
   overrides: [
     if (withPendingApprovals) ...[
       attendanceApprovalRepositoryProvider.overrideWithValue(_pendingAttendances()),
-      membershipDecisionRepositoryProvider.overrideWithValue(_pendingRequests()),
+      membershipDecisionRepositoryProvider.overrideWithValue(
+        withPendingRequests ? _pendingRequests() : FakeMembershipDecisionRepository(),
+      ),
     ],
+    if (device != null) deviceEnvironmentProvider.overrideWithValue(device),
     // O padrão é "já leu": o aviso do primeiro acesso é assunto de dois testes
     // só, e abri-lo em todos os outros roubaria o toque de cada um deles.
     authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth(sawOfficerNotice)),
@@ -676,7 +688,104 @@ void main() {
     expect(find.textContaining('para aprovar'), findsNothing);
   });
 
+  // REQ-040: a visitor of the public ranking on an iPhone sees no install guide
+  testWidgets('should not show the iPhone install guide to visitors', (tester) async {
+    final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
+
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(device: device),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_rows, findsNWidgets(5));
+    expect(find.byKey(ApprovalNoticesKeys.installGuideCard), findsNothing);
+    expect(device.markSeenCalls, 0);
+  });
+
   group('acesso logado (ClubRankingPage)', () {
+    group('passo a passo do iPhone', () {
+      final guide = find.byKey(ApprovalNoticesKeys.installGuideCard);
+
+      // REQ-040: the president enters for the first time on an iPhone: 1 install guide shown
+      testWidgets('should show the iPhone install guide once when the board enters on an iPhone for the first time', (
+        tester,
+      ) async {
+        final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
+
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(withPendingApprovals: true, device: device),
+        );
+        await tester.pumpAndSettle();
+
+        expect(guide, findsOneWidget);
+        expect(find.descendant(of: guide, matching: find.text(S.installGuideTitle)), findsOneWidget);
+        expect(device.markSeenCalls, 1);
+        final count = find.byKey(PendingApprovalsKeys.countCard);
+        expect(count, findsOneWidget);
+        expect(tester.getTopLeft(count).dy, greaterThanOrEqualTo(tester.getBottomLeft(guide).dy));
+        expect(tester.getTopLeft(guide).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
+      });
+
+      // REQ-040: the president enters for the second time on the same iPhone: 0 install guides
+      testWidgets('should not show the iPhone install guide on the second entry on the same iPhone', (tester) async {
+        final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
+        await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(device: device));
+        await tester.pumpAndSettle();
+        expect(guide, findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(device: device));
+        await tester.pumpAndSettle();
+
+        expect(_rows, findsWidgets);
+        expect(guide, findsNothing);
+        expect(device.markSeenCalls, 1);
+      });
+
+      // REQ-040: the secretary enters for the first time on an Android phone: 0 install guides
+      testWidgets('should not show the iPhone install guide on an Android phone', (tester) async {
+        final device = FakeDeviceEnvironment(kind: DeviceKind.androidPhone);
+
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(myAccess: _myAccess, device: device),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_rows, findsWidgets);
+        expect(guide, findsNothing);
+        expect(device.markSeenCalls, 0);
+      });
+
+      // REQ-040: the president on an iPhone without the app on the home screen: 0 phone notices, the number
+      // "25 presenças para aprovar" on the home screen
+      testWidgets('should show the pending approvals count with the iPhone install guide when the app is not on the '
+          'home screen', (tester) async {
+        final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
+
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(withPendingApprovals: true, withPendingRequests: false, device: device),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.descendant(of: guide, matching: find.text(S.installGuideStep1)), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(PendingApprovalsKeys.countCard),
+            matching: find.text('25 presenças para aprovar'),
+          ),
+          findsOneWidget,
+        );
+      });
+    });
+
     // REQ-038: 25 pending attendances and 2 requests: the board sees "25 presenças e 2 cadastros para aprovar" on the
     // home screen
     testWidgets('should show the pending approvals count to the board', (tester) async {

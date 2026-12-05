@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +21,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/widgets/iphone_install_guide_card.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -31,6 +34,9 @@ import 'package:lions_club_points/features/ranking/presentation/widgets/officer_
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+
+/// Height kept for the ranking list, however tall the cards above it are.
+const double _minListHeight = AppTheme.listRowHeight * 2;
 
 /// **O ranking é a tela principal do sistema**, logado ou não.
 ///
@@ -159,59 +165,74 @@ class _RankingScaffold extends ConsumerWidget {
             value: ranking,
             onRetry: onRetry,
             loading: const _RankingLoading(),
-            data: (ranking) => Column(
-              children: [
-                // O convite de instalação aparece no primeiro acesso pelo
-                // celular, na tela mais aberta do sistema.
-                const InstallBanner(),
-                // REQ-038: only the signed-in board sees it.
-                if (_isSignedIn) const PendingApprovalsCountCard(),
-                YearStatusBanner(status: ranking.status),
-                // Só no acesso logado: no endereço público não há "você".
-                if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
-                Padding(
-                  padding: const EdgeInsets.all(AppTheme.screenPadding),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      key: RankingKeys.pointsTableButton,
-                      onPressed: onOpenPointsTable,
-                      child: const Text(S.pointsTable),
-                    ),
-                  ),
-                ),
-                const Divider(),
-                Expanded(
-                  // **A tela não decide por que não há lista** — pergunta ao
-                  // domínio e escolhe o widget. A única escolha que sobra aqui
-                  // é de apresentação: qual das duas dicas do ranking vazio
-                  // serve a quem está olhando.
-                  child: switch (ranking.blank) {
-                    RankingBlank.noMembers => EmptyView(
-                      icon: Icons.emoji_events_outlined,
-                      title: S.rankingEmptyTitle,
-                      hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
-                    ),
-                    RankingBlank.yearWithoutActivity => _YearWithoutActivity(
-                      year: year,
-                      years: years.value ?? const [],
-                      onSelectYear: onSelectYear,
-                    ),
-                    RankingBlank.none => RankingList(
-                      key: RankingKeys.list,
-                      ranking: ranking,
-                      onTapMember: onTapMember,
-                      footer: Padding(
-                        padding: const EdgeInsets.all(AppTheme.screenPadding),
-                        child: Text(
-                          S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+            data: (ranking) => LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: Column(
+                        children: [
+                          // O convite de instalação aparece no primeiro acesso pelo
+                          // celular, na tela mais aberta do sistema.
+                          const InstallBanner(),
+                          // REQ-040: only the signed-in board, never instead of the count.
+                          if (_isSignedIn) const IphoneInstallGuideCard(),
+                          // REQ-038: only the signed-in board sees it.
+                          if (_isSignedIn) const PendingApprovalsCountCard(),
+                          YearStatusBanner(status: ranking.status),
+                          // Só no acesso logado: no endereço público não há "você".
+                          if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
+                          Padding(
+                            padding: const EdgeInsets.all(AppTheme.screenPadding),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                key: RankingKeys.pointsTableButton,
+                                onPressed: onOpenPointsTable,
+                                child: const Text(S.pointsTable),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  },
-                ),
-              ],
+                  ),
+                  const Divider(),
+                  Expanded(
+                    // **A tela não decide por que não há lista** — pergunta ao
+                    // domínio e escolhe o widget. A única escolha que sobra aqui
+                    // é de apresentação: qual das duas dicas do ranking vazio
+                    // serve a quem está olhando.
+                    child: switch (ranking.blank) {
+                      RankingBlank.noMembers => EmptyView(
+                        icon: Icons.emoji_events_outlined,
+                        title: S.rankingEmptyTitle,
+                        hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
+                      ),
+                      RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                        year: year,
+                        years: years.value ?? const [],
+                        onSelectYear: onSelectYear,
+                      ),
+                      RankingBlank.none => RankingList(
+                        key: RankingKeys.list,
+                        ranking: ranking,
+                        onTapMember: onTapMember,
+                        footer: Padding(
+                          padding: const EdgeInsets.all(AppTheme.screenPadding),
+                          child: Text(
+                            S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ),
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
