@@ -15,6 +15,10 @@ abstract final class Routes {
   // ── Público ──────────────────────────────────────────────────────────────
   static const String home = '/';
 
+  // REQ-061
+  /// Query parameter of [home] that keeps the link asked for before signing in.
+  static const String destinationParam = 'destino';
+
   /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
   ///
   /// Pública porque **tem de ser**: quem abre o link ainda não tem conta. É o

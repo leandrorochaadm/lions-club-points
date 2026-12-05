@@ -1,5 +1,16 @@
 import 'package:lions_club_points/core/routing/app_routes.dart';
 
+const _internalPrefix = '/';
+const _externalPrefix = '//';
+
+// REQ-061: after signing in, go back to the kept link.
+/// Where to go once signed in: [destination] when it is a path of this app, otherwise the usual first screen.
+String signInLanding(String? destination) {
+  final isInternal =
+      destination != null && destination.startsWith(_internalPrefix) && !destination.startsWith(_externalPrefix);
+  return isInternal ? destination : Routes.club;
+}
+
 /// Para onde o endereço pedido deve ser desviado — ou `null` para seguir.
 ///
 /// **É decisão, não navegação.** Quem escolhe o destino é esta função; o

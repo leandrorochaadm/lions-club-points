@@ -19,7 +19,7 @@ Cenários:
 ## REQ-061 Abrir a Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R61 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/03, impressão dfcc23f1fd12)
 
 O sistema deve abrir a Enquete pelo link que a Diretoria enviou ou pelo Evento na lista (REQ-052). Quando quem ainda
 não entrou abrir o link, o sistema deve passar por Entrar e, depois de entrar, abrir direto a Enquete.

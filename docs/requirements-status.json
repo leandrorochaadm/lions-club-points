@@ -732,7 +732,7 @@
       "steps": [
         {
           "step": "activity_poll/03",
-          "done_at": null
+          "done_at": "2026-12-05 08:40:31"
         }
       ],
       "waiting": null

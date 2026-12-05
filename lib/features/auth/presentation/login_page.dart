@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
@@ -30,7 +31,11 @@ import 'package:tekton_core/tekton_core.dart' show AppPasswordField, resetAutofi
 /// convite de instalação e o ícone do aplicativo. Dentro do sistema, o
 /// cabeçalho traz só o nome do clube em texto.
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.destination});
+
+  // REQ-061
+  /// Link asked for before signing in, if any.
+  final String? destination;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -230,7 +235,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         label: S.signIn,
         state: _submitting,
         onSubmit: _signIn,
-        onSuccess: () => context.go(Routes.club),
+        // REQ-061
+        onSuccess: () => context.go(signInLanding(widget.destination)),
       ),
     );
   }

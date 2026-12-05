@@ -79,6 +79,7 @@ void main() {
   });
 
   // REQ-052: tapping "Responder" on the dinner opens its poll
+  // REQ-061: João did not see the link and opens the activity in the list: the poll of the dinner of 20/12 opens
   testWidgets('should open the poll when tapping answer', (tester) async {
     await pumpAppWithRouter(
       tester,

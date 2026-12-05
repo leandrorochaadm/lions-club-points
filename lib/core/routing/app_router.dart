@@ -97,7 +97,8 @@ GoRouter appRouter(Ref ref) {
     routes: [
       GoRoute(
         path: Routes.home,
-        builder: (context, state) => const LoginPage(),
+        // REQ-061
+        builder: (context, state) => LoginPage(destination: state.uri.queryParameters[Routes.destinationParam]),
       ),
       // O código vem na consulta, não no caminho: é o formato do link que
       // circula no WhatsApp, e ele precisa sobreviver a ser colado inteiro.
