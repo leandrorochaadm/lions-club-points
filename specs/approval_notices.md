@@ -18,7 +18,7 @@ Cenários:
 ## REQ-039 Aviso de pendências no celular da Diretoria [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R39 (H4).
-Implementado: não
+Implementado: sim (passo approval_notices/06, impressão 17a26782b2a3)
 
 Quando houver Aprovações pendentes, o sistema deve mandar à Diretoria um aviso só no celular, agrupando Presenças e
 Pedidos de cadastro, 1 hora depois do último pedido ou Presença marcada; um pedido novo antes disso adia o aviso para

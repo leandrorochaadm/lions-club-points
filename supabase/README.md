@@ -18,6 +18,15 @@ recriar o ambiente e revisar mudança de esquema no diff.
 participações. O segundo clube existe para o teste de isolamento ter contra o que
 rodar.
 
+## Fora das migrations
+
+| Caminho | O que é |
+|---|---|
+| `functions/approval-reminders/` | Edge Function que entrega o Aviso de pendências (REQ-039) |
+| `schedules/approval_reminders.sql` | `pg_cron` que chama a função a cada minuto, aplicado à mão |
+
+A publicação dos dois é manual: ver `SETUP.md`, "Aviso de pendências no celular".
+
 ## Aplicar
 
 ```bash

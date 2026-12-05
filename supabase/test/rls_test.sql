@@ -16928,6 +16928,245 @@ rollback to savepoint caso_permissoes;
 
 rollback to savepoint antes_da_inscricao_de_aviso;
 
+savepoint antes_do_envio_do_aviso;
+
+-- ═════ delivery of the approval reminder to the board devices (REQ-039) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with president and secretary, Club B with its president, each with one subscribed device.
+do $$
+declare
+  v_a        uuid;
+  v_b        uuid;
+  v_member_a1 uuid;
+  v_member_a2 uuid;
+  v_member_b1 uuid;
+  v_user_a1  uuid := gen_random_uuid();
+  v_user_a2  uuid := gen_random_uuid();
+  v_user_b1  uuid := gen_random_uuid();
+begin
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('test.rs_club_a', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '66555444000505', 'Rua Um, 1',
+          'Rosa Dias', '69999990050', 'Caio Nunes', '69999990051', 'test-rs-club-a')
+  returning id into v_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('test.rs_club_b', 'Vila Exemplo', 'RO', 'A', 'LD-4', '66555444000606', 'Rua Dois, 2',
+          'Lia Moura', '69999990052', 'Davi Rocha', '69999990053', 'test-rs-club-b')
+  returning id into v_b;
+
+  insert into member (club_id, first_name, last_name) values (v_a, 'Rosa', 'Dias') returning id into v_member_a1;
+  insert into member (club_id, first_name, last_name) values (v_a, 'Caio', 'Nunes') returning id into v_member_a2;
+  insert into member (club_id, first_name, last_name) values (v_b, 'Lia', 'Moura') returning id into v_member_b1;
+
+  insert into auth.users (id, email) values
+    (v_user_a1, 'presidente.rs.a@exemplo.test'),
+    (v_user_a2, 'secretario.rs.a@exemplo.test'),
+    (v_user_b1, 'presidente.rs.b@exemplo.test');
+
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_a, 'president', v_member_a1, v_user_a1),
+    (v_a, 'secretary', v_member_a2, v_user_a2),
+    (v_b, 'president', v_member_b1, v_user_b1);
+
+  insert into push_subscription (club_id, auth_user_id, endpoint, p256dh, auth) values
+    (v_a, v_user_a1, 'https://push.exemplo.test/rs-a1', 'p256dh-a1', 'auth-a1'),
+    (v_a, v_user_a2, 'https://push.exemplo.test/rs-a2', 'p256dh-a2', 'auth-a2'),
+    (v_b, v_user_b1, 'https://push.exemplo.test/rs-b1', 'p256dh-b1', 'auth-b1');
+
+  perform set_config('test.rs_club_a', v_a::text, true);
+  perform set_config('test.rs_club_b', v_b::text, true);
+  perform set_config('test.rs_user_a1', v_user_a1::text, true);
+  perform set_config('test.rs_user_a2', v_user_a2::text, true);
+end;
+$$;
+
+-- The targets of these clubs as "club|endpoint|p256dh|auth", in the order returned, read as the Edge Function.
+create function test_rs_targets(p_club_ids uuid[]) returns text
+language plpgsql as $$
+declare
+  v_targets text;
+begin
+  set local role service_role;
+  select coalesce(
+    string_agg(
+      concat_ws('|',
+        case t.club_id::text
+          when current_setting('test.rs_club_a') then 'club_a'
+          when current_setting('test.rs_club_b') then 'club_b'
+        end,
+        t.endpoint, t.p256dh, t.auth),
+      ','),
+    '')
+    into v_targets
+    from approval_reminder_targets(p_club_ids) t;
+  reset role;
+  return v_targets;
+end;
+$$;
+
+-- Removes an expired subscription, as the Edge Function.
+create function test_rs_forget(p_endpoint text) returns void
+language plpgsql as $$
+begin
+  set local role service_role;
+  perform forget_push_subscription(p_endpoint);
+  reset role;
+end;
+$$;
+
+-- Every stored subscription of the two clubs of this group, by endpoint.
+create function test_rs_endpoints() returns text
+language sql as $$
+  select coalesce(string_agg(s.endpoint, ',' order by s.endpoint), '')
+    from push_subscription s
+   where s.club_id::text in (current_setting('test.rs_club_a'), current_setting('test.rs_club_b'));
+$$;
+
+create function test_rs_expect(p_label text, p_got text, p_expected text) returns void
+language plpgsql as $$
+begin
+  if p_got is distinct from p_expected then
+    raise exception 'FALHOU: %: expected "%", got "%"', p_label, p_expected, p_got;
+  end if;
+end;
+$$;
+
+savepoint caso_alvos_do_clube_devido;
+-- REQ-039: Club A is due, president and secretary subscribed: the 2 subscriptions of Club A, none of Club B
+do $$
+begin
+  perform test_rs_expect('targets of Club A',
+    test_rs_targets(array[current_setting('test.rs_club_a')::uuid]),
+    'club_a|https://push.exemplo.test/rs-a1|p256dh-a1|auth-a1,'
+      || 'club_a|https://push.exemplo.test/rs-a2|p256dh-a2|auth-a2');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_alvos_do_clube_devido;
+
+savepoint caso_diretoria_removida_nao_recebe;
+-- REQ-039: a person removed from the board (no club_access) with an old subscription: not a target
+do $$
+begin
+  delete from club_access where auth_user_id = current_setting('test.rs_user_a2')::uuid;
+
+  perform test_rs_expect('targets of Club A',
+    test_rs_targets(array[current_setting('test.rs_club_a')::uuid]),
+    'club_a|https://push.exemplo.test/rs-a1|p256dh-a1|auth-a1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_removida_nao_recebe;
+
+savepoint caso_inscricao_de_outro_clube_nao_recebe;
+-- REQ-039: a subscription stored with Club A whose account now has club_access in Club B: not a target of Club A
+do $$
+declare
+  v_user uuid := current_setting('test.rs_user_a2')::uuid;
+  v_b    uuid := current_setting('test.rs_club_b')::uuid;
+  v_member uuid;
+begin
+  delete from club_access where auth_user_id = v_user;
+  insert into member (club_id, first_name, last_name) values (v_b, 'Caio', 'Nunes') returning id into v_member;
+  insert into club_access (club_id, role, member_id, auth_user_id) values (v_b, 'secretary', v_member, v_user);
+
+  perform test_rs_expect('targets of Club A',
+    test_rs_targets(array[current_setting('test.rs_club_a')::uuid]),
+    'club_a|https://push.exemplo.test/rs-a1|p256dh-a1|auth-a1');
+  perform test_rs_expect('targets of Club B',
+    test_rs_targets(array[v_b]),
+    'club_b|https://push.exemplo.test/rs-b1|p256dh-b1|auth-b1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_inscricao_de_outro_clube_nao_recebe;
+
+savepoint caso_sem_clube_devido_sem_alvo;
+-- REQ-039: an empty or null list of due clubs: 0 rows
+do $$
+begin
+  perform test_rs_expect('targets of an empty list', test_rs_targets(array[]::uuid[]), '');
+  perform test_rs_expect('targets of a null list', test_rs_targets(null), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_clube_devido_sem_alvo;
+
+savepoint caso_esquece_inscricao_vencida;
+-- REQ-039: forgetting the endpoint of A1 removes only that row; an unknown endpoint changes nothing, no error
+do $$
+begin
+  perform test_rs_forget('https://push.exemplo.test/rs-a1');
+  perform test_rs_expect('subscriptions after forgetting A1', test_rs_endpoints(),
+    'https://push.exemplo.test/rs-a2,https://push.exemplo.test/rs-b1');
+
+  perform test_rs_forget('https://push.exemplo.test/rs-missing');
+  perform test_rs_expect('subscriptions after forgetting an unknown endpoint', test_rs_endpoints(),
+    'https://push.exemplo.test/rs-a2,https://push.exemplo.test/rs-b1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_esquece_inscricao_vencida;
+
+savepoint caso_so_service_role_executa;
+-- REQ-039: permission: anon and authenticated cannot execute the delivery functions; only service_role can
+do $$
+declare
+  v_function text;
+  v_role     text;
+  v_sql      text;
+begin
+  foreach v_function in array array['approval_reminder_targets(uuid[])', 'forget_push_subscription(text)'] loop
+    if not has_function_privilege('service_role', v_function, 'execute') then
+      raise exception 'FALHOU: service_role cannot execute %', v_function;
+    end if;
+    foreach v_role in array array['anon', 'authenticated'] loop
+      if has_function_privilege(v_role, v_function, 'execute') then
+        raise exception 'FALHOU: % may execute %', v_role, v_function;
+      end if;
+    end loop;
+  end loop;
+
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if v_role = 'authenticated' then
+      perform set_config('request.jwt.claims',
+                         json_build_object('sub', current_setting('test.rs_user_a1'))::text, true);
+    end if;
+    execute format('set local role %I', v_role);
+    foreach v_sql in array array[
+      format('select * from approval_reminder_targets(array[%L]::uuid[])', current_setting('test.rs_club_a')),
+      'select forget_push_subscription(''https://push.exemplo.test/rs-a1'')'
+    ] loop
+      begin
+        execute v_sql;
+        raise exception 'FALHOU: % ran: %', v_role, v_sql;
+      exception when insufficient_privilege then
+        null;
+      end;
+    end loop;
+    reset role;
+    perform set_config('request.jwt.claims', null, true);
+  end loop;
+
+  perform test_rs_expect('subscriptions after the refused calls', test_rs_endpoints(),
+    'https://push.exemplo.test/rs-a1,https://push.exemplo.test/rs-a2,https://push.exemplo.test/rs-b1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_so_service_role_executa;
+
+rollback to savepoint antes_do_envio_do_aviso;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

@@ -88,6 +88,7 @@ configuração de painel.
 | Migrations `0001` a `0020` | aplicadas (registradas em `schema_migration`) |
 | Migration `0020` (marcação de administrador na conta) | aplicada e verificada em 2026-12-02: a conta do administrador está marcada e cai em `/admin` depois do login |
 | Migration `0010` (fecha `execute` a `anon`) | aplicada e verificada |
+| Aviso de pendências (0057-0059, função, agendamento) | **pendente** — ver "Aviso de pendências no celular" |
 | Clubes (2026-12-02) | o real, **Lions Clube Ji-Paraná**, mais dois de teste: **Modelo** (do `seed.sql`) e **Teste** (criado pela tela). O Vizinho já foi removido |
 | Limpeza dos clubes de teste | **pendente** — o `cleanup_seed.sql` remove só o Modelo; o Teste sai à parte |
 | RLS | ativa nas 13 tabelas, 20 políticas |
@@ -217,6 +218,7 @@ O aplicativo recebe as chaves em tempo de compilação (`--dart-define`, ver
 | `CLOUDFLARE_API_TOKEN` | secret | `wrangler deploy` |
 | `CLOUDFLARE_ACCOUNT_ID` | secret | `wrangler deploy` |
 | `PUBLIC_HOST` | **variable** | link divulgável do ranking |
+| `VAPID_PUBLIC_KEY` | **variable** | `--dart-define` do build |
 
 `PUBLIC_HOST` é *variable*, e não *secret*, de propósito: segredo é mascarado no
 log, e um host mascarado esconde exatamente o valor que se precisa ler para
@@ -230,6 +232,56 @@ definida** — e o workflow define sempre. Sem a variable, o build recebe
 **`PUBLIC_HOST` precisa ser o endereço do aplicativo.** Use exatamente a origem
 (esquema + host) de onde o aplicativo é instalado. Com outro host, o Android abre
 o Link de acesso no navegador, e não no aplicativo instalado (REQ-071).
+
+## Aviso de pendências no celular (REQ-039)
+
+Nada disto é feito por migration nem por workflow. Fazer na ordem:
+
+1. Aplicar as migrations `0057`, `0058` e `0059`: `./tool/db.sh migrate`.
+2. Gerar o par VAPID **uma vez**: `npx web-push generate-vapid-keys`. A chave
+   privada fica fora do repositório.
+3. Gravar os segredos da função. Criar um arquivo com permissão 600 fora do
+   repositório e preencher no `nano`, sem colar no terminal:
+
+   ```bash
+   install -m 600 /dev/null ~/vapid.env && nano ~/vapid.env
+   # VAPID_PUBLIC_KEY=...
+   # VAPID_PRIVATE_KEY=...
+   # VAPID_SUBJECT=mailto:<endereço genérico do projeto>
+   supabase secrets set --env-file ~/vapid.env --project-ref jmfnjfaagbdutrwmndxf
+   ```
+
+4. Publicar a função:
+   `supabase functions deploy approval-reminders --no-verify-jwt --project-ref jmfnjfaagbdutrwmndxf`.
+   O `--no-verify-jwt` é de propósito: a verificação padrão deixaria passar a
+   chave anon, que é pública. A função só aceita
+   `Authorization: Bearer <service role key>`.
+5. No SQL Editor do painel, guardar no Vault (não gravar em arquivo do
+   repositório):
+
+   ```sql
+   select vault.create_secret('<url da função>', 'approval_reminders_url');
+   select vault.create_secret('<service role key>', 'approval_reminders_service_role_key');
+   ```
+
+   A chave tem de ser a mesma que a função recebe em
+   `SUPABASE_SERVICE_ROLE_KEY`.
+6. Ligar o agendamento (a cada minuto):
+   `./tool/db.sh file supabase/schedules/approval_reminders.sql`.
+7. No GitHub, criar a *variable* `VAPID_PUBLIC_KEY` (não é secret: a chave é
+   pública), usada pelo build de produção.
+8. Conferir:
+   - `select * from cron.job_run_details order by start_time desc limit 5;` e os
+     logs da função no painel;
+   - chamada com a chave errada é recusada. Deve responder `401`:
+
+     ```bash
+     curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+       -H 'Authorization: Bearer <chave anon>' '<url da função>'
+     ```
+
+Testes da entrega, sem rede nem banco:
+`npx deno test supabase/test/functions/approval-reminders/sender_test.ts`.
 
 ## O que não precisa de configuração
 
