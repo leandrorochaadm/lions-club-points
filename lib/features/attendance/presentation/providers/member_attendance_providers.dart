@@ -47,3 +47,9 @@ Future<DateTime> memberToday(Ref ref) async {
   final access = await ref.watch(myMemberAccessProvider.future);
   return (access?.timeZone ?? ClubTimeZone.saoPaulo).localDateOf(now);
 }
+
+/// Clock of the member's club, used to show deadlines.
+// REQ-052
+@riverpod
+Future<ClubTimeZone> memberTimeZone(Ref ref) async =>
+    (await ref.watch(myMemberAccessProvider.future))?.timeZone ?? ClubTimeZone.saoPaulo;

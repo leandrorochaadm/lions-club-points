@@ -14,16 +14,20 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/poll_deadline_label.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_undo_error_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/member_activity_date_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, StaggeredEntrance, ThemeContext;
 
 /// Activities of the signed-in member's club. The member only marks their own attendance in them.
 // REQ-018
@@ -112,11 +116,59 @@ class _MemberActivityTile extends StatelessWidget {
         ListTile(
           key: MemberActivitiesKeys.tile(activity.id),
           title: Text(activity.name),
-          subtitle: Text('${_dateLabel(activity)} · ${activity.typeName}'),
+          subtitle: Text('${memberActivityDateLabel(activity)} · ${activity.typeName}'),
         ),
+        // REQ-052
+        if (item.poll case final poll?) _PollPrompt(activityId: activity.id, poll: poll),
         // REQ-021
         for (final day in activity.days) _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
       ],
+    );
+  }
+}
+
+/// Deadline of the poll of an activity, with the way to answer it.
+// REQ-052
+class _PollPrompt extends ConsumerWidget {
+  const _PollPrompt({required this.activityId, required this.poll});
+
+  final String activityId;
+  final ActivityPoll poll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timeZone = ref.watch(memberTimeZoneProvider).value ?? ClubTimeZone.saoPaulo;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.space16, vertical: AppTheme.space8),
+      // Wraps instead of overflowing with a large system font.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppTheme.space16,
+        runSpacing: AppTheme.space8,
+        children: [
+          Row(
+            key: MemberActivitiesKeys.pollDeadline(activityId),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(AppIcons.clock.regular, color: context.colors.primary),
+              const SizedBox(width: AppTheme.space8),
+              Flexible(
+                child: Text(
+                  S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
+                  style: context.text.titleSmall?.copyWith(color: context.colors.primary),
+                ),
+              ),
+            ],
+          ),
+          AppButton(
+            key: MemberActivitiesKeys.answerPollButton(activityId),
+            label: S.answerPoll,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => context.go(Routes.toMemberActivityPoll(activityId)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -310,8 +362,3 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
     };
   }
 }
-
-// REQ-018: a single-day activity shows one date; a longer one shows the range.
-String _dateLabel(Activity activity) => activity.days.length <= 1
-    ? Fmt.dayMonth(activity.startDate)
-    : S.activityDateRange(Fmt.dayMonth(activity.startDate), Fmt.dayMonth(activity.endDate));

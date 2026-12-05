@@ -60,6 +60,10 @@ abstract final class Routes {
   /// Where the member sees the activities of their club.
   static const String memberActivities = '/associado/eventos';
 
+  // REQ-052
+  /// Where the member sees the poll of an activity.
+  static const String memberActivityPoll = '/associado/eventos/:id/enquete';
+
   // REQ-027
   /// Where the member sees their own attendances.
   static const String myAttendances = '/associado/presencas';
@@ -117,6 +121,9 @@ abstract final class Routes {
 
   // REQ-047
   static String toMemberAccessLink(String memberId) => '/clube/associados/$memberId/link-de-acesso';
+
+  // REQ-052
+  static String toMemberActivityPoll(String activityId) => '/associado/eventos/$activityId/enquete';
 
   static String toEditActivity(String activityId) => '/clube/participacoes/$activityId/editar';
 
@@ -191,6 +198,7 @@ abstract final class Routes {
     publicStatement,
     myAccess,
     memberActivities,
+    memberActivityPoll,
     myAttendances,
     members,
     pasteMembers,

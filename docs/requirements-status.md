@@ -4,8 +4,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 46 |
-| em parte | 19 |
+| feito | 47 |
+| em parte | 18 |
 | planejado | 10 |
 | esperando | 2 |
 | sem plano | 12 |
@@ -30,7 +30,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-052 | Evento com Enquete aparece antes do dia | em parte | activity_poll/01 ✅, activity_poll/02 | — |
+| REQ-052 | Evento com Enquete aparece antes do dia | feito | activity_poll/01 ✅, activity_poll/02 ✅ | — |
 | REQ-061 | Abrir a Enquete | planejado | activity_poll/03 | — |
 | REQ-062 | Respostas Vou e Não vou | planejado | activity_poll/04, activity_poll/05, activity_poll/06 | — |
 | REQ-063 | Prazo da enquete | planejado | activity_poll/07 | — |

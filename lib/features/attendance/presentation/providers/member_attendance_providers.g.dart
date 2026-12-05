@@ -346,3 +346,45 @@ final class MemberTodayProvider extends $FunctionalProvider<AsyncValue<DateTime>
 }
 
 String _$memberTodayHash() => r'a0c0387c14af690cf1f946cb548ebbff89d8c0e2';
+
+/// Clock of the member's club, used to show deadlines.
+// REQ-052
+
+@ProviderFor(memberTimeZone)
+final memberTimeZoneProvider = MemberTimeZoneProvider._();
+
+/// Clock of the member's club, used to show deadlines.
+// REQ-052
+
+final class MemberTimeZoneProvider
+    extends $FunctionalProvider<AsyncValue<ClubTimeZone>, ClubTimeZone, FutureOr<ClubTimeZone>>
+    with $FutureModifier<ClubTimeZone>, $FutureProvider<ClubTimeZone> {
+  /// Clock of the member's club, used to show deadlines.
+  // REQ-052
+  MemberTimeZoneProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'memberTimeZoneProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberTimeZoneHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<ClubTimeZone> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ClubTimeZone> create(Ref ref) {
+    return memberTimeZone(ref);
+  }
+}
+
+String _$memberTimeZoneHash() => r'd37f0cbed2ef4785708248f48cbc26396919e78b';

@@ -297,6 +297,9 @@ abstract final class S {
   static const String undoingAttendance = 'Desfazendo...';
   static const String attendanceNotPending = 'Esta presença não pode mais ser desfeita. A lista foi atualizada.';
 
+  static String pollAnswerUntil(String when) => 'Responda até $when'; // REQ-052
+  static const String answerPoll = 'Responder'; // REQ-052
+
   // ── Tela — Minhas presenças ──
   static const String myAttendancesTitle = 'Minhas presenças';
   static const String noAttendancesYet = 'Você ainda não tem presenças.'; // REQ-027
@@ -860,4 +863,8 @@ abstract final class S {
       'Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo.';
   // REQ-058
   static const String pollDeadlineMissing = 'Informe a data e a hora do prazo da enquete.';
+
+  // ── Tela — Enquete do evento ──
+  static const String activityPollTitle = 'Enquete';
+  static const String pollNotFound = 'Enquete não encontrada.';
 }

@@ -5,7 +5,7 @@ Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
 ## REQ-052 Evento com Enquete aparece antes do dia [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R52 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/02, impressão d816e7565cf9)
 
 Onde o Evento tiver Enquete, o sistema deve mostrá-lo na lista do Associado desde o cadastro, antes do dia dele, com o
 Prazo da enquete em destaque e o botão "Responder". A Presença continua abrindo só no dia do Evento (REQ-019).
