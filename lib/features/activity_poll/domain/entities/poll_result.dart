@@ -1,0 +1,36 @@
+import 'package:equatable/equatable.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
+import 'package:lions_club_points/features/members/domain/entities/member.dart';
+
+/// Answers of the poll of an activity, as the board sees them.
+// REQ-067
+class PollResult extends Equatable {
+  const PollResult({required this.days, required this.entries});
+
+  /// Every day of the activity, without time of day.
+  final List<DateTime> days;
+
+  final List<PollResultEntry> entries;
+
+  /// REQ-067: people of the whole event, counted once: who goes on any day plus the guests of each one.
+  /// There is no count per day.
+  int get totalPeople => entries.fold(0, (total, entry) => total + (entry.response?.peopleCount ?? 0));
+
+  /// REQ-067: who is going on [day], in alphabetical order.
+  List<PollResultEntry> goingOn(DateTime day) => _choosing(PollChoice.going, day);
+
+  /// REQ-067: who is not going on [day], in alphabetical order.
+  List<PollResultEntry> notGoingOn(DateTime day) => _choosing(PollChoice.notGoing, day);
+
+  List<PollResultEntry> _choosing(PollChoice choice, DateTime day) {
+    final chosen = [
+      for (final entry in entries)
+        if (entry.response?.choices[day] == choice) entry,
+    ];
+    return chosen..sort((a, b) => Member.comparableNameOf(a.fullName).compareTo(Member.comparableNameOf(b.fullName)));
+  }
+
+  @override
+  List<Object?> get props => [days, entries];
+}
