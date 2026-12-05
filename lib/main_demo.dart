@@ -12,6 +12,7 @@ import 'package:lions_club_points/demo/demo_store.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/providers/approval_reminder_subscription_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -79,6 +80,9 @@ Future<void> main() async {
         ),
         membershipDecisionRepositoryProvider.overrideWithValue(
           const DemoMembershipDecisionRepository(),
+        ),
+        approvalReminderSubscriptionRepositoryProvider.overrideWithValue(
+          const DemoApprovalReminderSubscriptionRepository(),
         ),
         activityPollRepositoryProvider.overrideWithValue(
           DemoActivityPollRepository(store),

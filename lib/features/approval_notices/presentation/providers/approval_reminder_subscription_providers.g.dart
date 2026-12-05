@@ -233,3 +233,42 @@ final class DisableApprovalRemindersProvider
 }
 
 String _$disableApprovalRemindersHash() => r'4fdb6eeeef77ef09df868741ba90a6a14848adb3';
+
+/// Whether the reminder is already on in this device. A failure turns into the error of the provider.
+// REQ-039
+
+@ProviderFor(approvalRemindersEnabled)
+final approvalRemindersEnabledProvider = ApprovalRemindersEnabledProvider._();
+
+/// Whether the reminder is already on in this device. A failure turns into the error of the provider.
+// REQ-039
+
+final class ApprovalRemindersEnabledProvider extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether the reminder is already on in this device. A failure turns into the error of the provider.
+  // REQ-039
+  ApprovalRemindersEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'approvalRemindersEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$approvalRemindersEnabledHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return approvalRemindersEnabled(ref);
+  }
+}
+
+String _$approvalRemindersEnabledHash() => r'e105e8ab9a063ebd3f0d7d9f1d2d6aba55b1b19b';

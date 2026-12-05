@@ -8,6 +8,8 @@ import 'package:lions_club_points/features/activities/domain/entities/global_cau
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
+import 'package:lions_club_points/features/approval_notices/domain/entities/reminder_subscription_error.dart';
+import 'package:lions_club_points/features/approval_notices/domain/repositories/approval_reminder_subscription_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
@@ -926,4 +928,18 @@ class DemoGlobalCauseRepository implements GlobalCauseRepository {
   // lista na ordem em que ela foi escrita, e uma causa acrescentada no fim
   // apareceria fora de ordem só aqui — o demo existe para mostrar o app real.
   Future<Result<List<GlobalCause>>> list() => _ok(GlobalCause.sortedByName(demoGlobalCauses));
+}
+
+/// The demo shows the reminder card without talking to a server or turning anything on.
+class DemoApprovalReminderSubscriptionRepository implements ApprovalReminderSubscriptionRepository {
+  const DemoApprovalReminderSubscriptionRepository();
+
+  @override
+  Future<Result<ReminderSubscriptionError?>> enable() => _ok(ReminderSubscriptionError.unsupported);
+
+  @override
+  Future<Result<void>> disable() => _ok<void>(null);
+
+  @override
+  Future<Result<bool>> isEnabled() => _ok(false);
 }

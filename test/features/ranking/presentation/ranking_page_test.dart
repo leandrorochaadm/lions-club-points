@@ -18,6 +18,8 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/approval_notices/data/device/device_environment.dart';
 import 'package:lions_club_points/features/approval_notices/domain/entities/device_kind.dart';
+import 'package:lions_club_points/features/approval_notices/domain/repositories/approval_reminder_subscription_repository.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/providers/approval_reminder_subscription_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
@@ -33,6 +35,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/ranking_pa
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 
+import '../../../helpers/approval_reminder_subscription_fakes.dart';
 import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/device_environment_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
@@ -121,6 +124,7 @@ ProviderContainer _container({
   List<LionsYear> years = const [_year],
   bool withPendingApprovals = false,
   DeviceEnvironment? device,
+  ApprovalReminderSubscriptionRepository? reminders,
 }) => ProviderContainer(
   overrides: [
     if (withPendingApprovals) ...[
@@ -128,6 +132,7 @@ ProviderContainer _container({
       membershipDecisionRepositoryProvider.overrideWithValue(_pendingRequests()),
     ],
     if (device != null) deviceEnvironmentProvider.overrideWithValue(device),
+    if (reminders != null) approvalReminderSubscriptionRepositoryProvider.overrideWithValue(reminders),
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     publicClubProvider(_slug).overrideWith((ref) async => _club),
     publicClubYearsProvider(_slug).overrideWith((ref) async => years),
@@ -246,6 +251,7 @@ ProviderContainer _clubContainer({
   bool withPendingApprovals = false,
   bool withPendingRequests = true,
   DeviceEnvironment? device,
+  ApprovalReminderSubscriptionRepository? reminders,
 }) => ProviderContainer(
   overrides: [
     if (withPendingApprovals) ...[
@@ -254,7 +260,13 @@ ProviderContainer _clubContainer({
         withPendingRequests ? _pendingRequests() : FakeMembershipDecisionRepository(),
       ),
     ],
-    if (device != null) deviceEnvironmentProvider.overrideWithValue(device),
+    if (device != null) ...[
+      deviceEnvironmentProvider.overrideWithValue(device),
+      // By default the reminder is already on, so the opt-in card stays out of the way.
+      approvalReminderSubscriptionRepositoryProvider.overrideWithValue(
+        reminders ?? (FakeApprovalReminderSubscriptionRepository()..isEnabledResult = const Result.success(true)),
+      ),
+    ],
     // O padrão é "já leu": o aviso do primeiro acesso é assunto de dois testes
     // só, e abri-lo em todos os outros roubaria o toque de cada um deles.
     authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth(sawOfficerNotice)),
@@ -803,6 +815,50 @@ void main() {
         tester.getBottomLeft(card).dy,
         lessThanOrEqualTo(tester.getTopLeft(find.byKey(RankingKeys.pointsTableButton)).dy),
       );
+    });
+
+    // REQ-039: the board on an Android phone without the reminder: the card sits above the number
+    // "25 presenças e 2 cadastros para aprovar"
+    testWidgets('should show the reminder card to the board on an Android phone', (tester) async {
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(
+          withPendingApprovals: true,
+          device: FakeDeviceEnvironment(kind: DeviceKind.androidPhone),
+          reminders: FakeApprovalReminderSubscriptionRepository(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final reminder = find.byKey(ApprovalNoticesKeys.reminderOptInCard);
+      final count = find.byKey(PendingApprovalsKeys.countCard);
+      expect(reminder, findsOneWidget);
+      expect(
+        find.descendant(of: count, matching: find.text('25 presenças e 2 cadastros para aprovar')),
+        findsOneWidget,
+      );
+      expect(tester.getTopLeft(reminder).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
+      expect(tester.getTopLeft(count).dy, greaterThanOrEqualTo(tester.getBottomLeft(reminder).dy));
+    });
+
+    // REQ-039: a visitor on the public ranking: no reminder card
+    testWidgets('should not show the reminder card to a visitor', (tester) async {
+      final reminders = FakeApprovalReminderSubscriptionRepository();
+
+      await pumpApp(
+        tester,
+        const PublicRankingPage(slug: _slug, year: _year),
+        container: _container(
+          device: FakeDeviceEnvironment(kind: DeviceKind.androidPhone),
+          reminders: reminders,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_rows, findsNWidgets(5));
+      expect(find.byKey(ApprovalNoticesKeys.reminderOptInCard), findsNothing);
+      expect(reminders.isEnabledCalls, 0);
     });
 
     group('faixa do dirigente', () {

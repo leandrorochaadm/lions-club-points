@@ -21,6 +21,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/widgets/approval_reminder_opt_in_card.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/widgets/iphone_install_guide_card.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
@@ -180,6 +181,8 @@ class _RankingScaffold extends ConsumerWidget {
                           const InstallBanner(),
                           // REQ-040: only the signed-in board, never instead of the count.
                           if (_isSignedIn) const IphoneInstallGuideCard(),
+                          // REQ-039: only the signed-in board, only on a phone that can receive it.
+                          if (_isSignedIn) const ApprovalReminderOptInCard(),
                           // REQ-038: only the signed-in board sees it.
                           if (_isSignedIn) const PendingApprovalsCountCard(),
                           YearStatusBanner(status: ranking.status),

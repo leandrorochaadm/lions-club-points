@@ -360,6 +360,15 @@ abstract final class S {
   static const String installGuideStep2 = '2. Escolha "Adicionar à Tela de Início".';
   static const String installGuideStep3 = '3. Abra o Lions Pontos pelo ícone novo.';
   static const String installGuideWhy = 'Só assim os avisos chegam no seu iPhone.';
+  static const String reminderOptInTitle = 'Avisos no celular'; // REQ-039
+  static const String reminderOptInBody = 'Receba um aviso quando houver presenças ou cadastros para aprovar.';
+  static const String reminderOptInButton = 'Ativar avisos';
+  static const String reminderOptInDone = 'Avisos ativados.';
+  static const String reminderNotPhone = 'Os avisos só chegam no celular.';
+  static const String reminderNeedsHomeScreen = 'Coloque o aplicativo na tela inicial para receber avisos.';
+  static const String reminderUnsupported = 'Este celular não recebe avisos.';
+  static const String reminderPermissionDenied = 'Os avisos estão bloqueados neste celular. Libere nas configurações.';
+  static const String reminderNotBoard = 'Só a Diretoria recebe avisos.';
 
   // ── Tela — Link de acesso ────────────────────────────────────────────────
   static const String accessLinkTitle = 'Link de acesso';

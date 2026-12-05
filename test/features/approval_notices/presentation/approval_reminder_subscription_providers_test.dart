@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/approval_notices/data/datasources/approval_reminder_subscription_remote_data_source.dart';
 import 'package:lions_club_points/features/approval_notices/data/repositories/approval_reminder_subscription_repository_impl.dart';
@@ -54,6 +56,37 @@ void main() {
 
       expect(repository.enableCalls, 1);
       expect(repository.disableCalls, 1);
+    });
+
+    // REQ-039: the screen reads from the repository whether the reminder is on in this device
+    test('should expose whether the reminder is on', () async {
+      for (final isOn in [true, false]) {
+        final repository = FakeApprovalReminderSubscriptionRepository()..isEnabledResult = Result.success(isOn);
+        final container = ProviderContainer(
+          retry: (_, _) => null,
+          overrides: [approvalReminderSubscriptionRepositoryProvider.overrideWithValue(repository)],
+        );
+        addTearDown(container.dispose);
+        container.listen(approvalRemindersEnabledProvider, (_, _) {});
+
+        expect(await container.read(approvalRemindersEnabledProvider.future), isOn);
+        expect(repository.isEnabledCalls, 1);
+      }
+    });
+
+    // REQ-039: when checking whether the reminder is on fails, the provider is in error
+    test('should fail when the check fails', () async {
+      final repository = FakeApprovalReminderSubscriptionRepository()
+        ..isEnabledResult = const Result.failure(NetworkFailure());
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [approvalReminderSubscriptionRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      container.listen(approvalRemindersEnabledProvider, (_, _) {});
+
+      await expectLater(container.read(approvalRemindersEnabledProvider.future), throwsA(isA<NetworkFailure>()));
+      expect(container.read(approvalRemindersEnabledProvider).error, isA<NetworkFailure>());
     });
   });
 }

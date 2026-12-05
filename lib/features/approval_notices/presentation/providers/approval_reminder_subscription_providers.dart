@@ -1,4 +1,5 @@
 import 'package:lions_club_points/core/config/app_config.dart';
+import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/approval_notices/data/datasources/approval_reminder_subscription_remote_data_source.dart';
 import 'package:lions_club_points/features/approval_notices/data/repositories/approval_reminder_subscription_repository_impl.dart';
@@ -33,3 +34,9 @@ EnableApprovalReminders enableApprovalReminders(Ref ref) =>
 @riverpod
 DisableApprovalReminders disableApprovalReminders(Ref ref) =>
     DisableApprovalReminders(ref.watch(approvalReminderSubscriptionRepositoryProvider));
+
+/// Whether the reminder is already on in this device. A failure turns into the error of the provider.
+// REQ-039
+@riverpod
+Future<bool> approvalRemindersEnabled(Ref ref) =>
+    ref.watch(approvalReminderSubscriptionRepositoryProvider).isEnabled().unwrap();
