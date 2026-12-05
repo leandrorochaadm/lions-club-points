@@ -11,13 +11,13 @@
         {
           "step": "member_access/10",
           "done_at": "2026-12-03 20:58:56"
+        },
+        {
+          "step": "member_access/30",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "activity_poll",
-        "reason": "tela da Enquete (`ActivityPoll`, REQ-061) para o cenário \"chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete\"",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-002": {
       "module": "member_access",
@@ -166,13 +166,13 @@
         {
           "step": "member_access/07",
           "done_at": "2026-12-03 20:43:16"
+        },
+        {
+          "step": "member_access/32",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "attendance",
-        "reason": "Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário \"João entra e marca Presença\" depois da aprovação",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-014": {
       "module": "member_access",
@@ -195,13 +195,13 @@
         {
           "step": "member_access/17",
           "done_at": "2026-12-03 22:37:33"
+        },
+        {
+          "step": "member_access/31",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "attendance",
-        "reason": "tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10)",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-016": {
       "module": "member_access",
@@ -412,13 +412,13 @@
         {
           "step": "member_access/23",
           "done_at": "2026-12-03 23:34:39"
+        },
+        {
+          "step": "member_access/33",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "attendance",
-        "reason": "Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso (\"1 Presença pendente → 0 pendentes\")",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-034": {
       "module": "attendance",
@@ -523,6 +523,10 @@
         {
           "step": "member_access/25",
           "done_at": "2026-12-04 00:05:14"
+        },
+        {
+          "step": "member_access/35",
+          "done_at": null
         }
       ],
       "waiting": null,
@@ -626,13 +630,13 @@
         {
           "step": "member_access/22",
           "done_at": "2026-12-03 23:16:37"
+        },
+        {
+          "step": "member_access/34",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "attendance",
-        "reason": "Situação da presença (`AttendanceStatus.pending`, REQ-022) e o autor da Presença marcada pelo Associado para desfazer as Presenças pendentes do Acesso tirado (\"2 pendentes → 0, a aprovada de 05/08 continua\")",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-051": {
       "module": "activities",
@@ -916,13 +920,13 @@
         {
           "step": "member_access/26",
           "done_at": "2026-12-04 00:14:15"
+        },
+        {
+          "step": "member_access/36",
+          "done_at": null
         }
       ],
-      "waiting": {
-        "on": "activity_poll",
-        "reason": "link da Enquete (REQ-070) e a tela da Enquete (REQ-061) para os três cenários do jantar de 20/12",
-        "folder": "member_access"
-      }
+      "waiting": null
     },
     "REQ-072": {
       "module": "member_access",
@@ -1121,6 +1125,30 @@
       ],
       "waiting": null,
       "fingerprint": "e2bee121189d"
+    },
+    "REQ-088": {
+      "module": "member_access",
+      "steps": [
+        {
+          "step": "member_access/27",
+          "done_at": null
+        },
+        {
+          "step": "member_access/28",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-089": {
+      "module": "member_access",
+      "steps": [
+        {
+          "step": "member_access/29",
+          "done_at": null
+        }
+      ],
+      "waiting": null
     },
     "REQ-101": {
       "module": "zip_code_api",

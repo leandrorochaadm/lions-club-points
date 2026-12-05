@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 69 |
-| em parte | 18 |
-| planejado | 0 |
+| feito | 68 |
+| em parte | 19 |
+| planejado | 2 |
 | esperando | 2 |
-| sem plano | 1 |
+| sem plano | 2 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 68 |
+| sim | 67 |
 | reaberto | 1 |
-| não | 21 |
+| não | 25 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -38,7 +38,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-052 | Evento com Enquete aparece antes do dia | feito | sim | activity_poll/01 ✅, activity_poll/02 ✅ | — |
+| REQ-052 | Evento com Enquete aparece antes do dia | feito | reaberto: a regra mudou depois do código | activity_poll/01 ✅, activity_poll/02 ✅ | — |
 | REQ-061 | Abrir a Enquete | feito | sim | activity_poll/03 ✅ | — |
 | REQ-062 | Respostas Vou e Não vou | feito | sim | activity_poll/04 ✅, activity_poll/05 ✅, activity_poll/06 ✅ | — |
 | REQ-063 | Prazo da enquete | feito | sim | activity_poll/07 ✅ | — |
@@ -49,6 +49,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-068 | Quem ainda não respondeu | feito | sim | activity_poll/15 ✅, activity_poll/16 ✅ | — |
 | REQ-069 | Diretoria marca a resposta | feito | sim | activity_poll/17 ✅, activity_poll/18 ✅ | — |
 | REQ-070 | Enviar o link da Enquete | feito | sim | activity_poll/19 ✅ | — |
+| REQ-090 | Situação da Enquete no cartão do Evento | sem plano | não | — | — |
 
 ## approval_notices
 
@@ -86,6 +87,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-044 | Pendente na Lista de presença do evento | feito | sim | attendance/27 ✅ | — |
 | REQ-045 | Diretoria não duplica Presença | feito | sim | attendance/28 ✅ | — |
 | REQ-046 | Corrigir recusa por engano | feito | sim | attendance/29 ✅ | — |
+| REQ-091 | Cartão do Evento na lista do Associado | sem plano | não | — | — |
 
 ## club_lookup
 
@@ -118,7 +120,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-001 | Entrar com WhatsApp e senha | em parte | não | member_access/09 ✅, member_access/10 ✅ | `activity_poll`: tela da Enquete (`ActivityPoll`, REQ-061) para o cenário "chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete" |
+| REQ-001 | Entrar com WhatsApp e senha | em parte | não | member_access/09 ✅, member_access/10 ✅, member_access/30 | — |
 | REQ-072 | Diretoria entra com WhatsApp | feito | sim | member_access/24 ✅ | — |
 | REQ-002 | Pedido de cadastro aguardando aprovação | feito | sim | member_access/12 ✅ | — |
 | REQ-003 | Pedido de cadastro recusado | feito | sim | member_access/13 ✅ | — |
@@ -126,20 +128,21 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-010 | Dados do Pedido de cadastro | feito | sim | member_access/01 ✅, member_access/02 ✅ | — |
 | REQ-011 | Nome repetido no Clube | feito | sim | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | feito | sim | member_access/06 ✅ | — |
-| REQ-013 | Pedido de cadastro aguarda a Diretoria | em parte | não | member_access/07 ✅ | `attendance`: Presença marcada pelo Associado (`Attendance`/`AttendanceStatus`, REQ-022) para o cenário "João entra e marca Presença" depois da aprovação |
+| REQ-013 | Pedido de cadastro aguarda a Diretoria | em parte | não | member_access/07 ✅, member_access/32 | — |
 | REQ-014 | Novo pedido depois da recusa | feito | sim | member_access/08 ✅ | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | sim | member_access/04 ✅, member_access/05 ✅ | — |
-| REQ-015 | Criar o Acesso pelo Link de acesso | em parte | não | member_access/16 ✅, member_access/17 ✅ | `attendance`: tela Eventos para marcar presença (REQ-018) como destino depois de salvar o Acesso (até lá, a tela inicial do passo 10) |
+| REQ-015 | Criar o Acesso pelo Link de acesso | em parte | não | member_access/16 ✅, member_access/17 ✅, member_access/31 | — |
 | REQ-016 | Senha esquecida e troca de número | feito | sim | member_access/21 ✅ | — |
 | REQ-017 | Link de acesso que não vale mais | feito | sim | member_access/20 ✅ | — |
 | REQ-047 | Gerar Link de acesso | feito | sim | member_access/14 ✅, member_access/15 ✅ | — |
 | REQ-048 | Validade do Link de acesso | feito | sim | member_access/18 ✅ | — |
 | REQ-049 | Cancelar Link de acesso | feito | sim | member_access/19 ✅ | — |
-| REQ-050 | Ver quem usou o link e tirar o Acesso | em parte | não | member_access/22 ✅ | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022) e o autor da Presença marcada pelo Associado para desfazer as Presenças pendentes do Acesso tirado ("2 pendentes → 0, a aprovada de 05/08 continua") |
-| REQ-033 | Apagar o próprio Acesso | em parte | não | member_access/23 ✅ | `attendance`: Situação da presença (`AttendanceStatus.pending`, REQ-022/REQ-023) para desfazer as Presenças pendentes ao apagar o Acesso ("1 Presença pendente → 0 pendentes") |
-| REQ-041 | Quem vê o WhatsApp do Associado | feito | reaberto: a spec dizia `Implementado: não` | member_access/25 ✅ | — |
-| REQ-071 | Links abrem no aplicativo instalado | em parte | não | member_access/26 ✅ | `activity_poll`: link da Enquete (REQ-070) e a tela da Enquete (REQ-061) para os três cenários do jantar de 20/12 |
-| REQ-088 | Barra do associado | sem plano | não | — | — |
+| REQ-050 | Ver quem usou o link e tirar o Acesso | em parte | não | member_access/22 ✅, member_access/34 | — |
+| REQ-033 | Apagar o próprio Acesso | em parte | não | member_access/23 ✅, member_access/33 | — |
+| REQ-041 | Quem vê o WhatsApp do Associado | em parte | não | member_access/25 ✅, member_access/35 | — |
+| REQ-071 | Links abrem no aplicativo instalado | em parte | não | member_access/26 ✅, member_access/36 | — |
+| REQ-088 | Barra do associado | planejado | não | member_access/27, member_access/28 | — |
+| REQ-089 | Perfil do associado | planejado | não | member_access/29 | — |
 
 ## zip_code_api
 
