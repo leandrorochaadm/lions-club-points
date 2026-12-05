@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 
 /// Chaves da tela de aprovações pendentes (`PendingApprovalsPage`).
 abstract final class PendingApprovalsKeys {
+  static const Key countCard = Key('pending-approvals-count-card');
+
   static const Key list = Key('pending-approvals-list');
 
   static Key attendanceGroup(String activityId) => Key('pending-approvals-attendance-group-$activityId');

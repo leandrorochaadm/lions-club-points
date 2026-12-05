@@ -23,6 +23,7 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
@@ -163,6 +164,8 @@ class _RankingScaffold extends ConsumerWidget {
                 // O convite de instalação aparece no primeiro acesso pelo
                 // celular, na tela mais aberta do sistema.
                 const InstallBanner(),
+                // REQ-038: only the signed-in board sees it.
+                if (_isSignedIn) const PendingApprovalsCountCard(),
                 YearStatusBanner(status: ranking.status),
                 // Só no acesso logado: no endereço público não há "você".
                 if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),

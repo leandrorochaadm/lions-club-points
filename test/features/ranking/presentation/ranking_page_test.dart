@@ -8,24 +8,30 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_access.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 
+import '../../../helpers/attendance_approval_fakes.dart';
+import '../../../helpers/membership_decision_fakes.dart';
+import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
 
 const _year = LionsYear(2026);
@@ -84,6 +90,18 @@ final _scores = [
   ),
 ];
 
+/// 25 pending attendances waiting for the board.
+FakeAttendanceApprovalRepository _pendingAttendances() =>
+    FakeAttendanceApprovalRepository()..pendingAttendances = pendingAttendancesOf(meeting, 25);
+
+/// 2 pending membership requests waiting for the board.
+FakeMembershipDecisionRepository _pendingRequests() =>
+    FakeMembershipDecisionRepository()
+      ..pendingResult = Result.success([
+        requestCreatedAt('r1', DateTime(2026, 9, 9, 20)),
+        requestCreatedAt('r2', DateTime(2026, 9, 9, 21)),
+      ]);
+
 /// Encontra as linhas do ranking dentro da lista de chave conhecida — a
 /// enumeração usa o tipo só para ler cada `RankingEntry`, mas a lista em si é
 /// localizada pela chave.
@@ -96,8 +114,13 @@ ProviderContainer _container({
   YearStatus? status,
   List<MemberScore>? scores,
   List<LionsYear> years = const [_year],
+  bool withPendingApprovals = false,
 }) => ProviderContainer(
   overrides: [
+    if (withPendingApprovals) ...[
+      attendanceApprovalRepositoryProvider.overrideWithValue(_pendingAttendances()),
+      membershipDecisionRepositoryProvider.overrideWithValue(_pendingRequests()),
+    ],
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     publicClubProvider(_slug).overrideWith((ref) async => _club),
     publicClubYearsProvider(_slug).overrideWith((ref) async => years),
@@ -213,8 +236,13 @@ ProviderContainer _clubContainer({
   ClubAccess? myAccess,
   bool sawOfficerNotice = true,
   AuthRepository? auth,
+  bool withPendingApprovals = false,
 }) => ProviderContainer(
   overrides: [
+    if (withPendingApprovals) ...[
+      attendanceApprovalRepositoryProvider.overrideWithValue(_pendingAttendances()),
+      membershipDecisionRepositoryProvider.overrideWithValue(_pendingRequests()),
+    ],
     // O padrão é "já leu": o aviso do primeiro acesso é assunto de dois testes
     // só, e abri-lo em todos os outros roubaria o toque de cada um deles.
     authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth(sawOfficerNotice)),
@@ -634,7 +662,40 @@ void main() {
     },
   );
 
+  // REQ-038: a visitor of the public ranking never sees the number of pending approvals
+  testWidgets('should not show the pending approvals count to visitors', (tester) async {
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(withPendingApprovals: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_rows, findsNWidgets(5));
+    expect(find.byKey(PendingApprovalsKeys.countCard), findsNothing);
+    expect(find.textContaining('para aprovar'), findsNothing);
+  });
+
   group('acesso logado (ClubRankingPage)', () {
+    // REQ-038: 25 pending attendances and 2 requests: the board sees "25 presenças e 2 cadastros para aprovar" on the
+    // home screen
+    testWidgets('should show the pending approvals count to the board', (tester) async {
+      await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(withPendingApprovals: true));
+      await tester.pumpAndSettle();
+
+      final card = find.byKey(PendingApprovalsKeys.countCard);
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('25 presenças e 2 cadastros para aprovar')),
+        findsOneWidget,
+      );
+      expect(tester.getTopLeft(card).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
+      expect(
+        tester.getBottomLeft(card).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byKey(RankingKeys.pointsTableButton)).dy),
+      );
+    });
+
     group('faixa do dirigente', () {
       testWidgets('aparece para quem não está na lista, e explica ao ser tocada', (tester) async {
         await pumpApp(

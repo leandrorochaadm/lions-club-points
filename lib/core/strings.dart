@@ -343,6 +343,16 @@ abstract final class S {
   static const String attendanceAlreadyDecided = 'Esta presença já foi decidida. A lista foi atualizada.';
   static String whatsAppOf(String phone) => 'WhatsApp: $phone';
   static const String membershipRequestAlreadyDecided = 'Este pedido já foi decidido. A lista foi atualizada.';
+  static const String openPendingApprovals = 'Abrir aprovações pendentes';
+
+  // REQ-038
+  static String pendingApprovalsSummary(int attendances, int requests) {
+    final parts = [
+      if (attendances > 0) attendances == 1 ? '1 presença' : '$attendances presenças',
+      if (requests > 0) requests == 1 ? '1 cadastro' : '$requests cadastros',
+    ];
+    return parts.isEmpty ? '' : '${parts.join(' e ')} para aprovar';
+  }
 
   // ── Tela — Link de acesso ────────────────────────────────────────────────
   static const String accessLinkTitle = 'Link de acesso';

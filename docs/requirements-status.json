@@ -448,7 +448,7 @@
       "steps": [
         {
           "step": "approval_notices/01",
-          "done_at": null
+          "done_at": "2026-12-04 21:49:59"
         }
       ],
       "waiting": null

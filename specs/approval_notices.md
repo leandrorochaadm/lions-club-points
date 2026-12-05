@@ -5,7 +5,7 @@ Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
 ## REQ-038 Número de Aprovações pendentes [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R38 (H4, H1).
-Implementado: não
+Implementado: sim (passo approval_notices/01, impressão 172fcaceb9bb)
 
 O sistema deve mostrar à Diretoria, na tela inicial, o número de Aprovações pendentes, separando Presenças e Pedidos
 de cadastro. Quando a Diretoria tocar no número, o sistema deve abrir Aprovações pendentes.

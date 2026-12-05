@@ -13,6 +13,15 @@ class PendingApprovals extends Equatable {
   // REQ-034
   bool get isEmpty => attendanceGroups.isEmpty && membershipRequests.isEmpty;
 
+  // REQ-038
+  int get attendanceCount => attendanceGroups.fold(0, (total, group) => total + group.count);
+
+  // REQ-038
+  int get membershipRequestCount => membershipRequests.length;
+
+  // REQ-038
+  int get totalCount => attendanceCount + membershipRequestCount;
+
   @override
   List<Object?> get props => [attendanceGroups, membershipRequests];
 }
