@@ -19,6 +19,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_fi
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_tile.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_undo_button.dart';
+import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
@@ -198,6 +199,12 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
           mainAxisSize: MainAxisSize.min,
           children: [
             MyAttendanceTile(attendance: attendance),
+            // REQ-086: a long wait for the approval shows a notice and the way to talk to the board.
+            // Outside the tile, whose semantics would hide the button from a screen reader.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+              child: PendingWaitNotice(attendance: attendance, activityName: attendance.activityName ?? ''),
+            ),
             // REQ-030: only a pending attendance gets the undo button
             if (attendance.canBeUndone)
               Padding(

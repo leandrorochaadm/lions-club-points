@@ -26,6 +26,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
+import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
 import 'package:tekton_core/tekton_core.dart'
     show AppButton, AppButtonVariant, AppIcons, StaggeredEntrance, ThemeContext;
 
@@ -356,27 +357,38 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
       AttendanceStatus.pending => Align(
         key: MemberActivitiesKeys.status(activityId, widget.day),
         alignment: Alignment.centerRight,
-        // Wraps instead of overflowing with a large system font.
-        child: Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppTheme.space8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            badge,
-            // REQ-023: only a pending attendance may be undone
-            if (attendance.canBeUndone)
-              TextButton(
-                key: MemberActivitiesKeys.undoButton(activityId, widget.day),
-                onPressed: _undoing ? null : () => _undo(attendance),
-                child: AnimatedSwitcher(
-                  duration: context.duration((motion) => motion.fast),
-                  child: Text(
-                    _undoing ? S.undoingAttendance : S.undoAttendance,
-                    key: ValueKey(_undoing),
-                    textAlign: TextAlign.center,
+            // Wraps instead of overflowing with a large system font.
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppTheme.space8,
+              children: [
+                badge,
+                // REQ-023: only a pending attendance may be undone
+                if (attendance.canBeUndone)
+                  TextButton(
+                    key: MemberActivitiesKeys.undoButton(activityId, widget.day),
+                    onPressed: _undoing ? null : () => _undo(attendance),
+                    child: AnimatedSwitcher(
+                      duration: context.duration((motion) => motion.fast),
+                      child: Text(
+                        _undoing ? S.undoingAttendance : S.undoAttendance,
+                        key: ValueKey(_undoing),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
-                ),
-              ),
+              ],
+            ),
+            // REQ-086: a long wait for the approval shows a notice and the way to talk to the board
+            Padding(
+              padding: const EdgeInsets.only(top: AppTheme.space8),
+              child: PendingWaitNotice(attendance: attendance, activityName: widget.item.activity.name),
+            ),
           ],
         ),
       ),

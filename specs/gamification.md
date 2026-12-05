@@ -316,7 +316,7 @@ Cenários:
 ## REQ-086 Associado vê a espera e fala com a Diretoria [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R86; Gamificação: efeitos na tela, R86.
-Implementado: não
+Implementado: sim (passo gamification/16, impressão c38a394c04e5)
 
 Enquanto a Presença do Associado estiver pendente há 3 dias ou mais, o sistema deve mostrar a ele, ao lado da Presença,
 em Minhas presenças (REQ-027) e no Evento (REQ-026), "Sua presença espera a aprovação há N dias" e o botão "Falar com a

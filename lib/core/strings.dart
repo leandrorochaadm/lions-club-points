@@ -977,4 +977,11 @@ abstract final class S {
   static const String pollLinkSendFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
   static String pollShareMessage(String activityName, String link) =>
       'Enquete do evento $activityName. Responda se você vai: $link';
+
+  // ── Espera da aprovação ── REQ-086
+  static String pendingWait(int days) =>
+      days == 1 ? 'Sua presença espera a aprovação há 1 dia' : 'Sua presença espera a aprovação há $days dias';
+  static const String talkToBoard = 'Falar com a Diretoria';
+  static const String talkToBoardSheetTitle = 'Com quem você quer falar?';
+  static const String talkToBoardFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
 }
