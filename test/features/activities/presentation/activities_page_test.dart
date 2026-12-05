@@ -11,6 +11,8 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/attendance_approval_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -20,6 +22,7 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 
+import '../../../helpers/activity_poll_fakes.dart';
 import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pump_app.dart';
@@ -171,12 +174,16 @@ class _SpyActivityRepository implements ActivityRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
+/// Poll of the activity a1, for the details sheet (REQ-067).
+final ActivityPoll _poll = ActivityPoll(id: 'p1', activityId: 'a1', deadline: DateTime.utc(2026, 9, 9, 21));
+
 ProviderContainer _container(
   _SpyActivityRepository repository, {
   Object? clubError,
   Object? activitiesError,
   List<Activity>? activities,
   FakeAttendanceApprovalRepository? attendances,
+  ActivityPoll? poll,
 }) => ProviderContainer(
   // Sem isto, o Riverpod reagenda sozinho o provider que falhou, e o
   // `pumpAndSettle` nunca assenta.
@@ -198,6 +205,8 @@ ProviderContainer _container(
     memberRepositoryProvider.overrideWithValue(const _FakeMemberRepository()),
     attendanceApprovalRepositoryProvider.overrideWithValue(attendances ?? FakeAttendanceApprovalRepository()),
     membershipDecisionRepositoryProvider.overrideWithValue(FakeMembershipDecisionRepository()),
+    // The details sheet asks whether the activity has a poll (REQ-067).
+    activityPollRepositoryProvider.overrideWithValue(FakeActivityPollRepository()..existing = poll),
   ],
 );
 
@@ -674,6 +683,60 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('destino: /clube/participacoes/a1/editar'), findsOneWidget);
+    });
+
+    // REQ-067: the board opens the poll result from the details of an activity that has a poll
+    testWidgets('should show the see poll button when the activity has a poll', (tester) async {
+      await pumpApp(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository(), poll: _poll),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsPoll), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(ActivitiesKeys.detailsPoll),
+          matching: find.text('Ver enquete'),
+          matchRoot: true,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    // REQ-067: an activity without a poll has no poll result to open
+    testWidgets('should hide the see poll button when the activity has no poll', (tester) async {
+      await pumpApp(tester, const ActivitiesPage(), container: _container(_SpyActivityRepository()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivitiesKeys.detailsSheet), findsOneWidget);
+      expect(find.byKey(ActivitiesKeys.detailsPoll), findsNothing);
+      expect(find.text('Ver enquete'), findsNothing);
+    });
+
+    // REQ-067: tapping see poll opens the poll result of the activity
+    testWidgets('should open the poll result from the details', (tester) async {
+      await pumpAppWithRouter(
+        tester,
+        const ActivitiesPage(),
+        container: _container(_SpyActivityRepository(), poll: _poll),
+        destinations: const ['/clube/participacoes/a1/enquete'],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reunião ordinária').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ActivitiesKeys.detailsPoll));
+      await tester.pumpAndSettle();
+
+      expect(find.text('destino: /clube/participacoes/a1/enquete'), findsOneWidget);
     });
   });
 

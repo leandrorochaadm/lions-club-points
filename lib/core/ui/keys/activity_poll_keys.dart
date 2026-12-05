@@ -24,3 +24,12 @@ abstract final class ActivityPollAnswerKeys {
   static String _date(DateTime day) =>
       '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 }
+
+/// Keys of the screen where the board sees the answers to the poll of an activity.
+// REQ-067
+abstract final class ActivityPollResultKeys {
+  static const Key page = Key('activity-poll-result-page');
+  static const Key total = Key('activity-poll-result-total');
+
+  static Key day(DateTime day) => Key('activity-poll-result-day-${ActivityPollAnswerKeys._date(day)}');
+}

@@ -9,12 +9,14 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../helpers/activity_poll_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -90,6 +92,8 @@ ProviderContainer _container(List<Activity> activities) => ProviderContainer(
     clubActivitiesProvider('c1', const LionsYear(2026)).overrideWith((ref) async => activities),
     activityRepositoryProvider.overrideWithValue(_FakeActivityRepository(activities)),
     memberRepositoryProvider.overrideWithValue(const _FakeMemberRepository()),
+    // The details sheet asks whether the activity has a poll (REQ-067).
+    activityPollRepositoryProvider.overrideWithValue(FakeActivityPollRepository()),
   ],
 );
 

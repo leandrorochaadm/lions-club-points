@@ -878,4 +878,12 @@ abstract final class S {
   static String canceledActivityTitle(String name) => '$name — Cancelado'; // REQ-066
   static const String memberActivityCanceled = 'Cancelado'; // REQ-066
   static String pollAnswerSent(String when) => 'Resposta enviada. Você pode mudar até $when.'; // REQ-063
+
+  // ── Tela — Resultado da enquete ── REQ-067
+  static const String pollResultTitle = 'Resultado da enquete';
+  static const String seePoll = 'Ver enquete';
+  static String pollTotalPeople(int count) => 'Total de pessoas: $count';
+  static String pollMemberGoing(String name) => '$name — vai';
+  static String pollMemberNotGoing(String name) => '$name — não vai';
+  static const String pollDayNoAnswers = 'Ninguém marcou este dia ainda.';
 }

@@ -15,9 +15,11 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, ThemeContext;
 
 /// Participações do ano leonístico.
 class ActivitiesPage extends ConsumerWidget {
@@ -152,6 +154,7 @@ class _ActivityRow extends ConsumerWidget {
         clubId: clubId,
         activity: activity,
         onEdit: () => context.go(Routes.toEditActivity(activity.id)),
+        onSeePoll: () => context.go(Routes.toActivityPollResult(activity.id)), // REQ-067
         onCancel: () => _cancel(context, ref),
       ),
       contentPadding: const EdgeInsets.only(
@@ -239,6 +242,7 @@ Future<void> _showDetails(
   required String clubId,
   required Activity activity,
   required VoidCallback onEdit,
+  required VoidCallback onSeePoll,
   required VoidCallback onCancel,
 }) {
   return showModalBottomSheet<void>(
@@ -258,6 +262,7 @@ Future<void> _showDetails(
       clubId: clubId,
       activity: activity,
       onEdit: onEdit,
+      onSeePoll: onSeePoll,
       onCancel: onCancel,
     ),
   );
@@ -270,18 +275,22 @@ class _DetailsSheet extends ConsumerWidget {
     required this.clubId,
     required this.activity,
     required this.onEdit,
+    required this.onSeePoll,
     required this.onCancel,
   });
 
   final String clubId;
   final Activity activity;
   final VoidCallback onEdit;
+  final VoidCallback onSeePoll;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final participants = ref.watch(activityParticipantsProvider(clubId, activity.id));
+    // REQ-067: only an activity with a poll has a result to open
+    final hasPoll = ref.watch(activityPollProvider(activity.id)).value != null;
 
     return SafeArea(
       key: ActivitiesKeys.detailsSheet,
@@ -430,6 +439,32 @@ class _DetailsSheet extends ConsumerWidget {
             ),
           ),
           const Divider(height: 1),
+          // REQ-067: the poll answer arrives after the sheet opens, so the button grows in instead of jumping
+          AnimatedSize(
+            duration: context.duration((motion) => motion.fast),
+            alignment: Alignment.topCenter,
+            child: hasPoll
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.screenPadding,
+                      AppTheme.screenPadding,
+                      AppTheme.screenPadding,
+                      0,
+                    ),
+                    // dart format off
+                    child: OutlinedButton.icon( // ui-lint: ignore UI028 matches the Material buttons below
+                    // dart format on
+                      key: ActivitiesKeys.detailsPoll,
+                      icon: Icon(AppIcons.users.regular),
+                      label: const Text(S.seePoll),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onSeePoll();
+                      },
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
           // ── Ações fixas ───────────────────────────────────────────────────
           //
           // Ficam fora do miolo de propósito: com 38 presentes, um botão que

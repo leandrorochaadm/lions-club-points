@@ -59,6 +59,8 @@ const Map<String, String> _telasInternas = {
   '/clube/participacoes': '/clube',
   '/clube/participacoes/nova': '/clube/participacoes',
   '/clube/participacoes/a1/editar': '/clube/participacoes',
+  // REQ-067: the poll result returns to the activities
+  '/clube/participacoes/a1/enquete': '/clube/participacoes',
   '/clube/tipos-participacao': '/clube',
   // A tabela de pontos logada volta para o ranking **logado**. Pela rota
   // pública ela voltava para o ranking do visitante, que é a mesma tela sem o

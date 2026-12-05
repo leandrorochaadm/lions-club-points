@@ -52,6 +52,9 @@ abstract final class ActivitiesKeys {
   /// Botão de editar dentro da ficha.
   static const Key detailsEdit = Key('activities-details-edit');
 
+  /// Botão de ver a enquete dentro da ficha. Só existe quando a participação tem enquete. REQ-067
+  static const Key detailsPoll = Key('activities-details-poll');
+
   /// Botão de cancelar dentro da ficha. Só existe enquanto a participação vale —
   /// quem decide isso é o domínio (`canBeCanceled`), e é a ausência dele que o
   /// teste afirma para a participação já cancelada.

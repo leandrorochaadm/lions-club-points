@@ -91,6 +91,10 @@ abstract final class Routes {
   /// Uma rota para editar **e** marcar presença. A tela de presença deixou de
   /// existir como destino próprio: corrigir a chamada é editar a participação.
   static const String editActivity = '/clube/participacoes/:id/editar';
+
+  // REQ-067
+  /// Where the board sees the answers to the poll of an activity.
+  static const String activityPollResult = '/clube/participacoes/:id/enquete';
   static const String activityTypes = '/clube/tipos-participacao';
 
   /// A **mesma** tabela de pontos da rota pública, alcançada com login.
@@ -130,6 +134,9 @@ abstract final class Routes {
   static String toMemberActivityPoll(String activityId) => '/associado/eventos/$activityId/enquete';
 
   static String toEditActivity(String activityId) => '/clube/participacoes/$activityId/editar';
+
+  // REQ-067
+  static String toActivityPollResult(String activityId) => '/clube/participacoes/$activityId/enquete';
 
   static String toAdminClub(String clubId) => '/admin/clube/$clubId';
 
@@ -211,6 +218,7 @@ abstract final class Routes {
     activities,
     newActivity,
     editActivity,
+    activityPollResult,
     activityTypes,
     pointsTable,
     accesses,

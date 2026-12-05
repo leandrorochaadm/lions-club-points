@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/pages/activity_form_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activity_types_page.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_result_page.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_club_page.dart';
 import 'package:lions_club_points/features/admin/presentation/pages/admin_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/pages/member_activities_page.dart';
@@ -242,6 +243,11 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: Routes.relativeTo(Routes.activities, Routes.editActivity),
                 builder: (context, state) => ActivityFormPage(activityId: state.pathParameters['id']),
+              ),
+              // REQ-067
+              GoRoute(
+                path: Routes.relativeTo(Routes.activities, Routes.activityPollResult),
+                builder: (context, state) => ActivityPollResultPage(activityId: state.pathParameters['id']!),
               ),
             ],
           ),

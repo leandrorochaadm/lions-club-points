@@ -110,7 +110,7 @@ Cenários:
 ## REQ-067 Total da Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R67 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/14, impressão 7c7928a9a62c)
 
 O sistema deve mostrar à Diretoria o Total de pessoas do Evento inteiro (quem vai em algum dia, mais as Pessoas que
 leva junto de cada um) e, em cada dia, a lista de quem vai e de quem não vai, em ordem alfabética, sem quantidade por
