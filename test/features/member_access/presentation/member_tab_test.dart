@@ -12,7 +12,8 @@ void main() {
         '/associado/eventos': MemberTab.attendance,
         '/associado/eventos/a1/enquete': MemberTab.attendance,
         '/associado/presencas': MemberTab.attendance,
-        '/associado/meu-acesso': MemberTab.profile,
+        '/associado/perfil': MemberTab.profile,
+        '/associado/perfil/meu-acesso': MemberTab.profile,
         '/associado/desconhecido': MemberTab.statement,
       };
 
@@ -27,7 +28,7 @@ void main() {
       expect(MemberTab.ranking.location, '/associado/ranking');
       expect(MemberTab.attendance.location, '/associado/eventos');
       expect(MemberTab.statement.location, '/associado');
-      expect(MemberTab.profile.location, '/associado/meu-acesso');
+      expect(MemberTab.profile.location, '/associado/perfil');
     });
   });
 }

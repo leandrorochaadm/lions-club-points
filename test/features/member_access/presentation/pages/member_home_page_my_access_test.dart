@@ -57,6 +57,6 @@ void main() {
     await tester.tap(find.byKey(MemberHomeKeys.myAccess));
     await tester.pumpAndSettle();
 
-    expect(find.text('destino: /associado/meu-acesso'), findsOneWidget);
+    expect(find.text('destino: /associado/perfil/meu-acesso'), findsOneWidget);
   });
 }

@@ -18,6 +18,14 @@ abstract final class MyAccessKeys {
   static const Key whatsApp = Key('my-access-whatsapp');
 }
 
+/// Keys of the profile tab of the member.
+abstract final class MemberProfileKeys {
+  static const Key page = Key('member-profile-page');
+  static const Key myAccess = Key('member-profile-my-access');
+  static const Key signOut = Key('member-profile-sign-out');
+  static const Key version = Key('member-profile-version');
+}
+
 /// Keys of the line that shows the WhatsApp of a member.
 abstract final class MemberWhatsAppKeys {
   static const Key tile = Key('member-whatsapp-tile');

@@ -14,7 +14,7 @@ enum MemberTab {
     if (section == null) return statement;
     if (section == _section(Routes.memberRanking)) return ranking;
     if (section == _section(Routes.memberActivities) || section == _section(Routes.myAttendances)) return attendance;
-    if (section == _section(Routes.myAccess)) return profile;
+    if (section == _section(Routes.memberProfile)) return profile; // REQ-089
     return statement;
   }
 
@@ -23,7 +23,7 @@ enum MemberTab {
     ranking => Routes.memberRanking,
     attendance => Routes.memberActivities,
     statement => Routes.memberHome,
-    profile => Routes.myAccess,
+    profile => Routes.memberProfile, // REQ-089
   };
 
   static String? _section(String path) => Uri.parse(path).pathSegments.elementAtOrNull(1);

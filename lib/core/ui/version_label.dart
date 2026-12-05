@@ -15,6 +15,22 @@ String versionLabelText({required String version, String sha = ''}) {
   return sha.isEmpty ? texto : '$texto ($sha)';
 }
 
+const String _buildSeparator = '+';
+const String _shaSeparator = ' · ';
+
+/// Version line of the member profile: `Versão 1.2.0 (45) · 81232bc`, each part only when it exists.
+// REQ-089
+String memberVersionText({required String version, String sha = ''}) {
+  final split = version.indexOf(_buildSeparator);
+  final number = split < 0 ? version : version.substring(0, split);
+  final build = split < 0 ? '' : version.substring(split + _buildSeparator.length);
+  return [
+    '${S.memberVersionPrefix} $number',
+    if (build.isNotEmpty) ' ($build)',
+    if (sha.isNotEmpty) '$_shaSeparator$sha',
+  ].join();
+}
+
 /// Rótulo discreto com a versão publicada — `versão 1.0.0+7 (040f8de)`.
 ///
 /// Existe para responder "o que está no ar agora?" sem abrir o GitHub. É a

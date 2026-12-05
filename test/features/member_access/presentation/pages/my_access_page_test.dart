@@ -68,7 +68,7 @@ Future<void> _pumpPage(
         builder: (context, state) => Scaffold(body: Text('destino: ${state.uri.path}')),
       ),
       GoRoute(
-        path: Routes.memberHome,
+        path: Routes.memberProfile,
         builder: (context, state) => Scaffold(body: Text('destino: ${state.uri.path}')),
         routes: [GoRoute(path: 'meu-acesso', builder: (context, state) => const MyAccessPage())],
       ),

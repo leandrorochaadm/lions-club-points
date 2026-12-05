@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 69 |
+| feito | 70 |
 | em parte | 20 |
-| planejado | 2 |
+| planejado | 1 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 69 |
+| sim | 70 |
 | reaberto | 0 |
-| não | 24 |
+| não | 23 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -142,7 +142,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-041 | Quem vê o WhatsApp do Associado | em parte | não | member_access/25 ✅, member_access/35 | — |
 | REQ-071 | Links abrem no aplicativo instalado | em parte | não | member_access/26 ✅, member_access/36 | — |
 | REQ-088 | Barra do associado | feito | sim | member_access/27 ✅, member_access/28 ✅ | — |
-| REQ-089 | Perfil do associado | planejado | não | member_access/29 | — |
+| REQ-089 | Perfil do associado | feito | sim | member_access/29 ✅ | — |
 
 ## zip_code_api
 

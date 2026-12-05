@@ -337,6 +337,11 @@ abstract final class S {
       'Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking.';
   static const String deleteMyAccessConfirm = 'Apagar';
 
+  // ── Tela — Perfil do associado ──
+  static const String memberProfileTitle = 'Perfil'; // REQ-089
+  static const String memberVersionPrefix = 'Versão';
+  static const String signingOut = 'Saindo...';
+
   // ── Tela — Eventos para marcar presença ──
   static const String memberActivitiesTitle = 'Eventos para marcar presença';
   static const String noOpenActivities = 'Nenhum evento aberto para marcar presença agora.'; // REQ-026 / REQ-018

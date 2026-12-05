@@ -39,7 +39,7 @@ Future<void> _pumpShellWithRouter(WidgetTester tester, String location) async {
     tester,
     MemberShell(location: location, child: _body),
     container: ProviderContainer(),
-    destinations: ['/associado', '/associado/ranking', '/associado/eventos', '/associado/meu-acesso'],
+    destinations: ['/associado', '/associado/ranking', '/associado/eventos', '/associado/perfil'],
   );
   await tester.pumpAndSettle();
 }
@@ -64,7 +64,12 @@ void main() {
 
     // REQ-088: the marked tab comes from the address, and only the marked one has the filled icon
     testWidgets('should mark the tab of the current location', (tester) async {
-      const cases = {'/associado': 2, '/associado/presencas': 1, '/associado/meu-acesso': 3};
+      const cases = {
+        '/associado': 2,
+        '/associado/presencas': 1,
+        '/associado/perfil': 3,
+        '/associado/perfil/meu-acesso': 3,
+      };
 
       for (final MapEntry(key: location, value: marked) in cases.entries) {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -78,7 +83,7 @@ void main() {
       }
     });
 
-    // REQ-088: each tab goes to its root; until the profile screen exists, Perfil opens "Meu acesso"
+    // REQ-088: each tab goes to its root
     testWidgets('should go to the root of each tab', (tester) async {
       await _pumpShellWithRouter(tester, '/associado');
       final router = GoRouter.of(tester.element(find.byKey(MemberShellKeys.bar)));
@@ -86,7 +91,7 @@ void main() {
         MemberShellKeys.ranking: '/associado/ranking',
         MemberShellKeys.attendance: '/associado/eventos',
         MemberShellKeys.statement: '/associado',
-        MemberShellKeys.profile: '/associado/meu-acesso',
+        MemberShellKeys.profile: '/associado/perfil',
       };
 
       for (final MapEntry(key: tab, value: path) in cases.entries) {

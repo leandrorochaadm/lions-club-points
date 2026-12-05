@@ -60,9 +60,14 @@ abstract final class Routes {
   /// Ranking tab of the member bar. A root: the bar is the way around.
   static const String memberRanking = '/associado/ranking';
 
+  // REQ-089
+  /// Profile tab of the member bar. A root: the bar is the way around.
+  static const String memberProfile = '/associado/perfil';
+
   // REQ-033
   /// Where the member deletes their own access or signs out.
-  static const String myAccess = '/associado/meu-acesso';
+  // REQ-089: under the Perfil tab, so its back arrow returns to the profile.
+  static const String myAccess = '/associado/perfil/meu-acesso';
 
   // REQ-018
   /// Where the member sees the activities of their club.
@@ -195,6 +200,7 @@ abstract final class Routes {
     admin,
     memberHome,
     memberRanking,
+    memberProfile,
     newPassword,
     invite,
     membershipRequest,

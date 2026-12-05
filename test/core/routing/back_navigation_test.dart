@@ -77,6 +77,8 @@ const Map<String, String> _telasInternas = {
   '/associado/eventos/a1/enquete': '/associado/eventos',
   // REQ-027: my attendances return to the member home
   '/associado/presencas': '/associado',
+  // REQ-089: my access returns to the member profile
+  '/associado/perfil/meu-acesso': '/associado/perfil',
 
   // Administração da plataforma — a lista de clubes é a raiz.
   '/admin/clube/c1': '/admin',
@@ -125,6 +127,11 @@ void main() {
     // REQ-001: the member home is a root screen, with no back arrow
     test('a tela inicial do associado é fim de linha', () {
       expect(Routes.parentOf(Routes.memberHome), isNull);
+    });
+
+    // REQ-089: the profile is a tab of the bar, with no back arrow
+    test('o perfil do associado é fim de linha', () {
+      expect(Routes.parentOf(Routes.memberProfile), isNull);
     });
 
     test('segmento intermediário que não é tela é pulado', () {

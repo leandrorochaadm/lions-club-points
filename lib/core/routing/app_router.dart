@@ -30,6 +30,7 @@ import 'package:lions_club_points/features/club/presentation/pages/close_year_pa
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_home_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/pages/member_profile_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
@@ -174,15 +175,22 @@ GoRouter appRouter(Ref ref) {
         path: Routes.memberRanking,
         pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberRankingPage())),
       ),
+      // REQ-089
+      GoRoute(
+        path: Routes.memberProfile,
+        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberProfilePage())),
+        routes: [
+          GoRoute(
+            path: Routes.relativeTo(Routes.memberProfile, Routes.myAccess),
+            builder: (context, state) => _memberShell(state, const MyAccessPage()),
+          ),
+        ],
+      ),
       // REQ-088: every member screen is wrapped in the bar. No `ShellRoute`: the route tree stays as it is.
       GoRoute(
         path: Routes.memberHome,
         pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberHomePage())),
         routes: [
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberHome, Routes.myAccess),
-            builder: (context, state) => _memberShell(state, const MyAccessPage()),
-          ),
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
             // REQ-088: switching parts of the Presença tab does not slide the page.

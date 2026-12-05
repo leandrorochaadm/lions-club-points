@@ -30,8 +30,13 @@ class _FakeAuth implements AuthRepository {
       throw UnimplementedError('${invocation.memberName} is not used in this test');
 }
 
-String? _redirect({required bool signedIn, bool isMember = false, bool isPlatformAdmin = false}) => redirectFor(
-  requested: Uri.parse(Routes.myAccess),
+String? _redirect({
+  required bool signedIn,
+  bool isMember = false,
+  bool isPlatformAdmin = false,
+  String path = Routes.myAccess,
+}) => redirectFor(
+  requested: Uri.parse(path),
   signedIn: signedIn,
   mustChangePassword: false,
   isMember: isMember,
@@ -40,23 +45,24 @@ String? _redirect({required bool signedIn, bool isMember = false, bool isPlatfor
 
 void main() {
   group('my access route', () {
-    // REQ-033: "Meu acesso" lives under the member home, so the back arrow returns there
-    test('should declare the my access address under the member home', () {
-      expect(Routes.myAccess, '/associado/meu-acesso');
+    // REQ-089: "Meu acesso" lives under the profile, so the back arrow returns there
+    test('should declare the my access address under the member profile', () {
+      expect(Routes.myAccess, '/associado/perfil/meu-acesso');
       expect(Routes.all, contains(Routes.myAccess));
-      expect(Routes.parentOf(Routes.myAccess), Routes.memberHome);
+      expect(Routes.parentOf(Routes.myAccess), Routes.memberProfile);
     });
 
-    // REQ-033: opening "Meu acesso" stacks it over the member home
-    test('should stack my access over the member home', () {
+    // REQ-089: opening "Meu acesso" stacks it over the profile
+    test('should stack my access over the member profile', () {
       final container = ProviderContainer(overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())]);
       addTearDown(container.dispose);
       final router = container.read(appRouterProvider);
       addTearDown(router.dispose);
 
-      final matches = router.configuration.findMatch(Uri.parse('/associado/meu-acesso')).matches;
+      final matches = router.configuration.findMatch(Uri.parse('/associado/perfil/meu-acesso')).matches;
 
       expect(matches.length, greaterThan(1));
+      expect(matches[matches.length - 2].matchedLocation, '/associado/perfil');
     });
 
     // REQ-033: only the signed-in member opens "Meu acesso"
@@ -64,7 +70,17 @@ void main() {
       expect(_redirect(signedIn: true, isMember: true), isNull);
       expect(_redirect(signedIn: true), Routes.club);
       expect(_redirect(signedIn: true, isPlatformAdmin: true), Routes.admin);
-      expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Fmeu-acesso');
+      expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Fperfil%2Fmeu-acesso');
+    });
+
+    // REQ-089: only the signed-in member opens the profile
+    test('should open the profile only to the member', () {
+      const path = Routes.memberProfile;
+
+      expect(_redirect(signedIn: true, isMember: true, path: path), isNull);
+      expect(_redirect(signedIn: true, path: path), Routes.club);
+      expect(_redirect(signedIn: true, isPlatformAdmin: true, path: path), Routes.admin);
+      expect(_redirect(signedIn: false, path: path), '/?destino=%2Fassociado%2Fperfil');
     });
   });
 }

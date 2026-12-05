@@ -1150,10 +1150,11 @@
       "steps": [
         {
           "step": "member_access/29",
-          "done_at": null
+          "done_at": "2026-12-05 20:52:53"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "0e81ba979603"
     },
     "REQ-090": {
       "module": "activity_poll",

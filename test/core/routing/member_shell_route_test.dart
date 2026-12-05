@@ -263,16 +263,20 @@ void main() {
       expect(find.byKey(SignOutKeys.button), findsNothing);
     });
 
-    // REQ-088: the Perfil tab opens "Meu acesso", which already has "Sair"
-    testWidgets('should open my access with the sign out button when tapping Perfil', (tester) async {
+    // REQ-089 C1: João, app on version 1.2.0, build 45, last change 81232bc, taps Perfil: sees
+    // "Versão 1.2.0 (45) · 81232bc", 1 "Meu acesso" item and 1 "Sair" button
+    testWidgets('should open the profile when tapping Perfil', (tester) async {
       final router = await _pumpApp(tester, _memberContainer(), '/associado');
 
       await _tapTab(tester, MemberShellKeys.profile);
 
-      expect(_path(router), '/associado/meu-acesso');
-      expect(find.byKey(MyAccessKeys.page), findsOneWidget);
-      expect(find.byKey(MyAccessKeys.signOut), findsOneWidget);
+      expect(_path(router), '/associado/perfil');
+      expect(find.byKey(MemberProfileKeys.page), findsOneWidget);
+      expect(find.byKey(MemberProfileKeys.myAccess), findsOneWidget);
+      expect(find.byKey(MemberProfileKeys.signOut), findsOneWidget);
       expect(_markedTab(tester), 3);
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
     });
   });
 }

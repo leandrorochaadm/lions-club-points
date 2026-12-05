@@ -29,6 +29,29 @@ void main() {
     });
   });
 
+  group('memberVersionText', () {
+    // REQ-089 C1: João, app on version 1.2.0, build 45, last change 81232bc, taps Perfil: sees
+    // "Versão 1.2.0 (45) · 81232bc", 1 "Meu acesso" item and 1 "Sair" button
+    test('should show version, build and change code', () {
+      expect(memberVersionText(version: '1.2.0+45', sha: '81232bc'), 'Versão 1.2.0 (45) · 81232bc');
+    });
+
+    // REQ-089: outside the publishing build there is no change code
+    test('should drop the change code when there is none', () {
+      final text = memberVersionText(version: '1.2.0+45');
+
+      expect(text, 'Versão 1.2.0 (45)');
+      expect(text, isNot(contains('·')));
+    });
+
+    // REQ-089: without a build number there are no parentheses
+    test('should drop the build number when there is none', () {
+      expect(memberVersionText(version: '1.2.0'), 'Versão 1.2.0');
+      expect(memberVersionText(version: '1.2.0', sha: '81232bc'), 'Versão 1.2.0 · 81232bc');
+      expect(memberVersionText(version: '1.2.0+'), 'Versão 1.2.0');
+    });
+  });
+
   // O `--dart-define=APP_VERSION` do workflow `Publicar` só vale no build de
   // publicação. Fora dele quem responde é o `defaultValue`, escrito à mão — e
   // versão escrita duas vezes desencontra em silêncio: o build local passaria
