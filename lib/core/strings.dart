@@ -78,10 +78,6 @@ abstract final class S {
   static const String downloadSheetShort = 'Planilha';
   // REQ-060
   static const String newMeeting = 'Nova reunião';
-  // REQ-060
-  static const String quickMeetingCreated = 'Reunião de hoje cadastrada';
-  static const String chooseMeetingType = 'Escolha o tipo de evento';
-  static const String quickMeetingNoType = 'Cadastre um tipo de participação antes de criar a reunião.';
 
   /// A confirmação não pode ser só "copiado": o app não abre o WhatsApp, e o
   /// secretário precisa saber que o próximo passo é dele.

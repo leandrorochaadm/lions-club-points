@@ -23,7 +23,6 @@ enum AppEvent {
   participationAttendanceMarked('participation_attendance_marked'),
   participationSaved('participation_saved'),
   participationFailed('participation_failed'),
-  quickMeetingCreated('quick_meeting_created'),
   participationCanceled('participation_canceled'),
   activityTypeCreated('activity_type_created'),
   activityTypeRestored('activity_type_restored'),

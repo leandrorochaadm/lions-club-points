@@ -13,7 +13,6 @@ import 'package:lions_club_points/features/activities/domain/usecases/find_dupli
 import 'package:lions_club_points/features/activities/domain/usecases/get_activity_participants.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
-import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -43,12 +42,6 @@ RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watc
 
 @riverpod
 SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));
-
-@riverpod
-StartQuickMeeting startQuickMeeting(Ref ref) => StartQuickMeeting(
-  ref.watch(activityTypeRepositoryProvider),
-  ref.watch(activityRepositoryProvider),
-);
 
 @riverpod
 CancelActivity cancelActivity(Ref ref) => CancelActivity(ref.watch(activityRepositoryProvider));

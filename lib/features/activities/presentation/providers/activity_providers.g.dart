@@ -300,48 +300,6 @@ final class SaveActivityProvider extends $FunctionalProvider<SaveActivity, SaveA
 
 String _$saveActivityHash() => r'326efac1171bf22e4149a83f7fcdea45766bc68c';
 
-@ProviderFor(startQuickMeeting)
-final startQuickMeetingProvider = StartQuickMeetingProvider._();
-
-final class StartQuickMeetingProvider
-    extends $FunctionalProvider<StartQuickMeeting, StartQuickMeeting, StartQuickMeeting>
-    with $Provider<StartQuickMeeting> {
-  StartQuickMeetingProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'startQuickMeetingProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$startQuickMeetingHash();
-
-  @$internal
-  @override
-  $ProviderElement<StartQuickMeeting> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  StartQuickMeeting create(Ref ref) {
-    return startQuickMeeting(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(StartQuickMeeting value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<StartQuickMeeting>(value),
-    );
-  }
-}
-
-String _$startQuickMeetingHash() => r'9162010e903d482ddce018e3b06ee6c4628f50af';
-
 @ProviderFor(cancelActivity)
 final cancelActivityProvider = CancelActivityProvider._();
 

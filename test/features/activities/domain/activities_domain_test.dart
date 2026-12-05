@@ -5,12 +5,9 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
-import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockActivityRepository extends Mock implements ActivityRepository {}
-
-class _MockActivityTypeRepository extends Mock implements ActivityTypeRepository {}
 
 Activity _activity({
   DateTime? date,
@@ -92,113 +89,6 @@ void main() {
         isFalse,
       );
     });
-  });
-
-  group('atalho de nova reunião', () {
-    test(
-      'cria com o tipo padrão do clube, a data de hoje e o valor do tipo',
-      () async {
-        final types = _MockActivityTypeRepository();
-        final activities = _MockActivityRepository();
-
-        when(() => types.list('c1')).thenAnswer(
-          (_) async => Result.success([
-            _type('Campanha', 15),
-            _type('Reunião ordinária', 10),
-          ]),
-        );
-        when(
-          () => activities.create(
-            clubId: any(named: 'clubId'),
-            activityTypeId: any(named: 'activityTypeId'),
-            name: any(named: 'name'),
-            date: any(named: 'date'),
-            points: any(named: 'points'),
-          ),
-        ).thenAnswer((_) async => Result.success(_activity()));
-
-        await StartQuickMeeting(types, activities)(
-          clubId: 'c1',
-          today: DateTime(2026, 9, 10, 21, 30),
-        );
-
-        verify(
-          () => activities.create(
-            clubId: 'c1',
-            activityTypeId: 'Reunião ordinária',
-            name: 'Reunião ordinária',
-            // A hora é descartada: a atividade acontece num dia, não num
-            // instante.
-            date: DateTime(2026, 9, 10),
-            points: 10,
-          ),
-        ).called(1);
-      },
-    );
-
-    test(
-      'usa o primeiro tipo oferecido quando o clube renomeou a reunião',
-      () async {
-        final types = _MockActivityTypeRepository();
-        final activities = _MockActivityRepository();
-
-        when(() => types.list('c1')).thenAnswer(
-          (_) async => Result.success([_type('Sessão semanal', 12)]),
-        );
-        when(
-          () => activities.create(
-            clubId: any(named: 'clubId'),
-            activityTypeId: any(named: 'activityTypeId'),
-            name: any(named: 'name'),
-            date: any(named: 'date'),
-            points: any(named: 'points'),
-          ),
-        ).thenAnswer((_) async => Result.success(_activity()));
-
-        await StartQuickMeeting(types, activities)(
-          clubId: 'c1',
-          today: DateTime(2026, 9, 10),
-        );
-
-        verify(
-          () => activities.create(
-            clubId: 'c1',
-            activityTypeId: 'Sessão semanal',
-            name: 'Sessão semanal',
-            date: DateTime(2026, 9, 10),
-            points: 12,
-          ),
-        ).called(1);
-      },
-    );
-
-    test(
-      'sem nenhum tipo oferecido, recusa em vez de inventar um valor',
-      () async {
-        final types = _MockActivityTypeRepository();
-        final activities = _MockActivityRepository();
-
-        when(
-          () => types.list('c1'),
-        ).thenAnswer((_) async => const Result.success(<ActivityType>[]));
-
-        final result = await StartQuickMeeting(types, activities)(
-          clubId: 'c1',
-          today: DateTime(2026, 9, 10),
-        );
-
-        expect(result.failureOrNull, isA<ValidationFailure>());
-        verifyNever(
-          () => activities.create(
-            clubId: any(named: 'clubId'),
-            activityTypeId: any(named: 'activityTypeId'),
-            name: any(named: 'name'),
-            date: any(named: 'date'),
-            points: any(named: 'points'),
-          ),
-        );
-      },
-    );
   });
 
   group('cancelamento', () {

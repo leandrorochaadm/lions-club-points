@@ -29,14 +29,8 @@ abstract final class RankingKeys {
   /// Baixa a planilha do ano.
   static const Key downloadButton = Key('ranking-download-button');
 
-  /// Cadastra a reunião de hoje, sem sair da tela.
+  /// Opens the activity form (REQ-060).
   static const Key newMeetingButton = Key('ranking-new-meeting-button');
-
-  /// Bottom sheet where the activity type of the quick meeting is chosen.
-  static const Key meetingTypeSheet = Key('ranking-meeting-type-sheet');
-
-  /// One activity type offered in [meetingTypeSheet].
-  static Key meetingTypeOption(String typeId) => Key('ranking-meeting-type-$typeId');
 
   /// Faixa que avisa o dirigente de que ele não pontua no ano — e, tocada,
   /// abre a explicação inteira.

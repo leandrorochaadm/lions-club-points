@@ -603,7 +603,6 @@ void main() {
       );
       expect(container.read(slugGeneratorProvider), isA<Object>());
       expect(container.read(cancelActivityProvider), isA<Object>());
-      expect(container.read(startQuickMeetingProvider), isA<Object>());
     });
   });
 }

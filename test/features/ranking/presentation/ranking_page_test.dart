@@ -150,22 +150,8 @@ ProviderContainer _container({
   ],
 );
 
-/// Repositório de tipos de atividade que sempre falha — usado para exercitar
-/// o ramo de erro de "nova reunião", sem depender de um caminho de sucesso.
-class _FailingActivityTypeRepository implements ActivityTypeRepository {
-  @override
-  Future<Result<List<ActivityType>>> list(
-    String clubId, {
-    bool onlyOffered = true,
-  }) async => const Result.failure(NetworkFailure());
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName} não é usado no teste');
-}
-
-/// Tipos de atividade de sucesso — só o suficiente para "nova reunião" achar
-/// o tipo padrão e seguir em frente.
+/// Tipos de atividade de sucesso — a tela nunca os lê; existem para nenhum
+/// provider tocar o Supabase.
 class _FakeActivityTypeRepository implements ActivityTypeRepository {
   @override
   Future<Result<List<ActivityType>>> list(
@@ -185,8 +171,7 @@ class _FakeActivityTypeRepository implements ActivityTypeRepository {
       throw UnimplementedError('${invocation.memberName} não é usado no teste');
 }
 
-/// Nunca alcançado quando os tipos falham antes — existe só para
-/// `startQuickMeetingProvider` poder ser construído sem tocar o Supabase.
+/// Nunca alcançado — existe só para nenhum provider tocar o Supabase.
 class _UnreachableActivityRepository implements ActivityRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -1146,33 +1131,6 @@ void main() {
       expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
       final texto = tester.widget<SelectableText>(find.byKey(CopyKeys.manualText));
       expect(texto.data, contains('Maria Silva'));
-    });
-
-    testWidgets('falha ao criar a reunião avisa e não derruba a tela', (
-      tester,
-    ) async {
-      // O tipo de atividade padrão não pôde ser lido — o caminho de "nova
-      // reunião" precisa devolver a `Failure` como mensagem, não travar.
-      await pumpApp(
-        tester,
-        const ClubRankingPage(),
-        container: _clubContainer(
-          activityTypes: _FailingActivityTypeRepository(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(RankingKeys.newMeetingButton));
-      await tester.pump();
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(
-          'Não foi possível conectar. Verifique sua internet e tente de '
-          'novo.',
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets('baixar planilha lê as fontes e não derruba a tela', (

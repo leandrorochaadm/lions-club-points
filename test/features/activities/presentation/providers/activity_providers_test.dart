@@ -11,7 +11,6 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
-import 'package:lions_club_points/features/activities/domain/usecases/start_quick_meeting.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -100,13 +99,6 @@ void main() {
       expect(
         container.read(activityRepositoryProvider),
         isA<ActivityRepositoryImpl>(),
-      );
-    });
-
-    test('startQuickMeeting compõe os dois repositórios do domínio', () {
-      expect(
-        container.read(startQuickMeetingProvider),
-        isA<StartQuickMeeting>(),
       );
     });
 

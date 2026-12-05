@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
-import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
@@ -17,10 +17,7 @@ import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
-import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
-import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/widgets/approval_reminder_opt_in_card.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/widgets/iphone_install_guide_card.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -34,7 +31,6 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
 /// Height kept for the ranking list, however tall the cards above it are.
 const double _minListHeight = AppTheme.listRowHeight * 2;
@@ -378,7 +374,7 @@ class _YearWithoutActivity extends StatelessWidget {
 /// Ações de quem lança, na parte de baixo — ao alcance do polegar.
 ///
 /// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
-/// inteira: escolhe o tipo, cadastra o Evento de hoje e fica na tela (REQ-060).
+/// inteira: abre o Cadastro de evento, onde a Diretoria escolhe o tipo e as datas (REQ-060).
 class _ClubActions extends ConsumerStatefulWidget {
   const _ClubActions({required this.club, required this.year, this.ranking});
 
@@ -391,8 +387,6 @@ class _ClubActions extends ConsumerStatefulWidget {
 }
 
 class _ClubActionsState extends ConsumerState<_ClubActions> {
-  bool _creating = false;
-
   Future<void> _copyToWhatsApp() async {
     final ranking = widget.ranking;
     if (ranking == null) return;
@@ -418,67 +412,10 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
     if (mounted) ref.read(telemetryProvider).track(AppEvent.linkCopied);
   }
 
+  /// Opens the activity form, where the board picks the type and the dates. The form warns about a repeated
+  /// activity (REQ-056) on save. `push`, not `go`: saving or going back returns to this screen.
   // REQ-060
-  Future<void> _newMeeting() async {
-    if (_creating) return;
-    // Locked before the first await: a double tap must not create two meetings.
-    setState(() => _creating = true);
-    try {
-      await _registerTodaysMeeting();
-    } finally {
-      if (mounted) setState(() => _creating = false);
-    }
-  }
-
-  Future<void> _registerTodaysMeeting() async {
-    final types = await ref.read(startQuickMeetingProvider).offeredTypes(widget.club.id);
-    if (!mounted) return;
-    switch (types) {
-      case Failed(:final failure):
-        showDone(context, failure.message);
-      case Success(:final value):
-        final type = await _chooseMeetingType(context, value);
-        if (type == null || !mounted) return;
-
-        // Read once, so the day checked for duplicates is the day saved.
-        final now = ref.read(nowProvider);
-        if (!await _confirmDuplicateMeeting(type, now) || !mounted) return;
-
-        final result = await ref
-            .read(startQuickMeetingProvider)
-            .forType(clubId: widget.club.id, type: type, now: now, timeZone: widget.club.timeZone);
-        if (!mounted) return;
-        switch (result) {
-          case Success():
-            ref.read(telemetryProvider).track(AppEvent.quickMeetingCreated);
-            ref.invalidate(clubActivitiesProvider);
-            showDone(context, S.quickMeetingCreated);
-          case Failed(:final failure):
-            showDone(context, failure.message);
-        }
-    }
-  }
-
-  /// Asks before repeating a meeting of the same type today. True means it may be created.
-  // REQ-056
-  Future<bool> _confirmDuplicateMeeting(ActivityType type, DateTime now) async {
-    final today = widget.club.timeZone.localDateOf(now);
-    final search = await ref.read(findDuplicateActivityProvider)(
-      clubId: widget.club.id,
-      activityTypeId: type.id,
-      startDate: today,
-      endDate: today,
-    );
-    if (!mounted) return false;
-    // A failed search does not block creating: this is only a warning.
-    if (search.valueOrNull == null) return true;
-    return confirmAction(
-      context,
-      title: S.duplicateActivityTitle,
-      message: S.duplicateActivityWarning,
-      confirmLabel: S.saveAnyway,
-    );
-  }
+  void _newMeeting() => unawaited(context.push(Routes.newActivity));
 
   @override
   Widget build(BuildContext context) {
@@ -524,16 +461,8 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
                   // Ano encerrado desabilita o envio **antes** do toque, com o
                   // motivo visível — o secretário não cria a reunião para só
                   // então descobrir que o ano fechou.
-                  onPressed: closed || _creating ? null : _newMeeting,
-                  child: AnimatedSwitcher(
-                    duration: context.duration((motion) => motion.fast),
-                    child: _creating
-                        ? const SizedBox.square(
-                            dimension: AppTheme.space16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(closed ? S.yearClosedShort : S.newMeeting),
-                  ),
+                  onPressed: closed ? null : _newMeeting,
+                  child: Text(closed ? S.yearClosedShort : S.newMeeting),
                 ),
               ),
             ],
@@ -542,60 +471,6 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
       ),
     );
   }
-}
-
-/// Asks which activity type today's meeting is. Null when dismissed (REQ-060).
-Future<ActivityType?> _chooseMeetingType(BuildContext context, List<ActivityType> types) =>
-    showModalBottomSheet<ActivityType>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: BoxConstraints(
-        maxWidth: AppTheme.maxContentWidth,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      builder: (_) => _MeetingTypeSheet(types: types),
-    );
-
-class _MeetingTypeSheet extends StatelessWidget {
-  const _MeetingTypeSheet({required this.types});
-
-  final List<ActivityType> types;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    key: RankingKeys.meetingTypeSheet,
-    top: false,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
-          child: Text(S.chooseMeetingType, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        const SizedBox(height: AppTheme.space8),
-        Flexible(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final (index, type) in types.indexed)
-                StaggeredEntrance(
-                  index: index,
-                  enabled: true,
-                  child: ListTile(
-                    key: RankingKeys.meetingTypeOption(type.id),
-                    title: Text(type.name),
-                    trailing: Text(S.pointsLabel(type.defaultPoints)),
-                    onTap: () => Navigator.pop(context, type),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Esqueleto do ranking. A tela não "pula" quando os dados chegam.
