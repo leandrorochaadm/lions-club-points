@@ -24,6 +24,9 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
+import 'package:lions_club_points/features/gamification/domain/entities/ranking_neighborhood.dart';
+import 'package:lions_club_points/features/gamification/presentation/widgets/ranking_you_card.dart';
+import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
@@ -31,6 +34,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
+import 'package:tekton_core/tekton_core.dart' show StateSwitcher;
 
 /// Height kept for the ranking list, however tall the cards above it are.
 const double _minListHeight = AppTheme.listRowHeight * 2;
@@ -64,6 +68,7 @@ class PublicRankingPage extends ConsumerWidget {
         onTapMember: (entry) => context.go(
           Routes.toPublicStatement(slug, year.label, entry.memberId),
         ),
+        youSlug: slug,
       ),
       loading: const _RankingLoading(),
     );
@@ -114,6 +119,7 @@ class _RankingScaffold extends ConsumerWidget {
     required this.onOpenPointsTable,
     required this.onTapMember,
     this.club,
+    this.youSlug,
   });
 
   final String clubName;
@@ -128,6 +134,10 @@ class _RankingScaffold extends ConsumerWidget {
   /// Presente só no acesso logado — é o que revela as ações de lançamento.
   final Club? club;
 
+  /// Club of the public ranking, where the signed-in member may see the You
+  /// card. Absent on the board's ranking.
+  final String? youSlug;
+
   bool get _isSignedIn => club != null;
 
   @override
@@ -136,6 +146,8 @@ class _RankingScaffold extends ConsumerWidget {
       appBar: AppBar(
         title: RankingTitle(clubName: clubName, year: year),
         automaticallyImplyLeading: false,
+        // REQ-076: opened from the member home, the ranking leads back to it.
+        leading: (ModalRoute.of(context)?.canPop ?? false) ? const BackButton() : null,
         actions: [
           YearSelector(
             years: years.value ?? [year],
@@ -158,85 +170,131 @@ class _RankingScaffold extends ConsumerWidget {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
-          child: AsyncView(
-            value: ranking,
-            onRetry: onRetry,
-            loading: const _RankingLoading(),
-            data: (ranking) => LayoutBuilder(
-              builder: (context, constraints) => Column(
-                children: [
-                  // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
-                    child: SingleChildScrollView(
-                      primary: false,
-                      child: Column(
-                        children: [
-                          // O convite de instalação aparece no primeiro acesso pelo
-                          // celular, na tela mais aberta do sistema.
-                          const InstallBanner(),
-                          // REQ-040: only the signed-in board, never instead of the count.
-                          if (_isSignedIn) const IphoneInstallGuideCard(),
-                          // REQ-039: only the signed-in board, only on a phone that can receive it.
-                          if (_isSignedIn) const ApprovalReminderOptInCard(),
-                          // REQ-038: only the signed-in board sees it.
-                          if (_isSignedIn) const PendingApprovalsCountCard(),
-                          YearStatusBanner(status: ranking.status),
-                          // Só no acesso logado: no endereço público não há "você".
-                          if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
-                          Padding(
-                            padding: const EdgeInsets.all(AppTheme.screenPadding),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton(
-                                key: RankingKeys.pointsTableButton,
-                                onPressed: onOpenPointsTable,
-                                child: const Text(S.pointsTable),
-                              ),
+          child: Column(
+            children: [
+              if (youSlug case final slug?) _YouCardSlot(slug: slug, ranking: ranking),
+              Expanded(
+                child: AsyncView(
+                  value: ranking,
+                  onRetry: onRetry,
+                  loading: const _RankingLoading(),
+                  data: (ranking) => LayoutBuilder(
+                    builder: (context, constraints) => Column(
+                      children: [
+                        // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Column(
+                              children: [
+                                // O convite de instalação aparece no primeiro acesso pelo
+                                // celular, na tela mais aberta do sistema.
+                                const InstallBanner(),
+                                // REQ-040: only the signed-in board, never instead of the count.
+                                if (_isSignedIn) const IphoneInstallGuideCard(),
+                                // REQ-039: only the signed-in board, only on a phone that can receive it.
+                                if (_isSignedIn) const ApprovalReminderOptInCard(),
+                                // REQ-038: only the signed-in board sees it.
+                                if (_isSignedIn) const PendingApprovalsCountCard(),
+                                YearStatusBanner(status: ranking.status),
+                                // Só no acesso logado: no endereço público não há "você".
+                                if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
+                                Padding(
+                                  padding: const EdgeInsets.all(AppTheme.screenPadding),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton(
+                                      key: RankingKeys.pointsTableButton,
+                                      onPressed: onOpenPointsTable,
+                                      child: const Text(S.pointsTable),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const Divider(),
+                        Expanded(
+                          // **A tela não decide por que não há lista** — pergunta ao
+                          // domínio e escolhe o widget. A única escolha que sobra aqui
+                          // é de apresentação: qual das duas dicas do ranking vazio
+                          // serve a quem está olhando.
+                          child: switch (ranking.blank) {
+                            RankingBlank.noMembers => EmptyView(
+                              icon: Icons.emoji_events_outlined,
+                              title: S.rankingEmptyTitle,
+                              hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
+                            ),
+                            RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                              year: year,
+                              years: years.value ?? const [],
+                              onSelectYear: onSelectYear,
+                            ),
+                            RankingBlank.none => RankingList(
+                              key: RankingKeys.list,
+                              ranking: ranking,
+                              onTapMember: onTapMember,
+                              footer: Padding(
+                                padding: const EdgeInsets.all(AppTheme.screenPadding),
+                                child: Text(
+                                  S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ),
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                  const Divider(),
-                  Expanded(
-                    // **A tela não decide por que não há lista** — pergunta ao
-                    // domínio e escolhe o widget. A única escolha que sobra aqui
-                    // é de apresentação: qual das duas dicas do ranking vazio
-                    // serve a quem está olhando.
-                    child: switch (ranking.blank) {
-                      RankingBlank.noMembers => EmptyView(
-                        icon: Icons.emoji_events_outlined,
-                        title: S.rankingEmptyTitle,
-                        hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
-                      ),
-                      RankingBlank.yearWithoutActivity => _YearWithoutActivity(
-                        year: year,
-                        years: years.value ?? const [],
-                        onSelectYear: onSelectYear,
-                      ),
-                      RankingBlank.none => RankingList(
-                        key: RankingKeys.list,
-                        ranking: ranking,
-                        onTapMember: onTapMember,
-                        footer: Padding(
-                          padding: const EdgeInsets.all(AppTheme.screenPadding),
-                          child: Text(
-                            S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ),
-                    },
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
       bottomNavigationBar: _isSignedIn ? _ClubActions(club: club!, year: year, ranking: ranking.value) : null,
+    );
+  }
+}
+
+/// What the You card slot shows.
+enum _YouCardState { loading, ready }
+
+/// The You card at the top of the public ranking: only to the signed-in member
+/// of this club, and only with their own position.
+// REQ-076
+class _YouCardSlot extends ConsumerWidget {
+  const _YouCardSlot({required this.slug, required this.ranking});
+
+  final String slug;
+  final AsyncValue<Ranking> ranking;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isSignedInProvider)) return const SizedBox.shrink();
+    final access = ref.watch(myMemberAccessProvider).value;
+    if (access == null || access.clubSlug != slug) return const SizedBox.shrink();
+
+    final current = ranking.value;
+    final neighborhood = current == null
+        ? null
+        : RankingNeighborhood.of(
+            ranking: current,
+            memberId: access.memberId,
+            currentYear: ref.watch(currentLionsYearProvider),
+          );
+    if (current != null && neighborhood == null) return const SizedBox.shrink();
+    if (current == null && !ranking.isLoading) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, AppTheme.space8, AppTheme.screenPadding, 0),
+      child: StateSwitcher(
+        state: neighborhood == null ? _YouCardState.loading : _YouCardState.ready,
+        child: neighborhood == null ? const RankingYouCardSkeleton() : RankingYouCard(neighborhood: neighborhood),
+      ),
     );
   }
 }

@@ -5,7 +5,7 @@ Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
 ## REQ-076 Cartão Você no ranking [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R76; Gamificação: efeitos na tela, R76.
-Implementado: não
+Implementado: sim (passo gamification/01, impressão 14ebba149af2)
 
 Quando o Associado logado abrir o Ranking do ano atual e estiver entre os que concorrem nele, o sistema deve mostrar no
 topo o Cartão Você, com a posição dele, a Vizinhança no ranking (REQ-077 a REQ-079) e a Sequência de reuniões (REQ-081).

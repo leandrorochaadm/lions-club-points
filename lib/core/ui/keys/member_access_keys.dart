@@ -7,6 +7,7 @@ abstract final class MemberHomeKeys {
   static const Key myAccess = Key('member-home-my-access');
   static const Key activities = Key('member-home-activities');
   static const Key myAttendances = Key('member-home-my-attendances');
+  static const Key ranking = Key('member-home-ranking');
 }
 
 /// Keys of the "Meu acesso" screen.

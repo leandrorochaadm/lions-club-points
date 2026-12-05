@@ -13,7 +13,7 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/statement_view.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show AppIconButton, AppIcons, StaggeredEntrance;
 
 /// Home screen of the signed-in member: their own statement of the current year.
 // REQ-001
@@ -23,12 +23,22 @@ class MemberHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(myMemberAccessProvider);
+    final slug = access.value?.clubSlug;
 
     return AppScaffold(
       key: MemberHomeKeys.page,
       title: access.value?.clubName ?? '',
       showBack: false,
       actions: [
+        // REQ-076: the current year ranking of the member's club, where the You card shows their position.
+        AppIconButton(
+          key: MemberHomeKeys.ranking,
+          icon: AppIcons.ranking.regular,
+          tooltip: S.rankingTitle,
+          onPressed: slug == null
+              ? null
+              : () => context.push(Routes.toPublicRanking(slug, LionsYear.fromDate(ref.read(nowProvider)).label)),
+        ),
         // REQ-018
         IconButton(
           key: MemberHomeKeys.activities,

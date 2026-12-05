@@ -93,6 +93,8 @@ void main() {
           // A data é fixa: o rodapé mostra "atualizado em", e um relógio real
           // faria o golden falhar a cada minuto.
           nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+          // Signed out: the golden shows the page as a visitor sees it.
+          isSignedInProvider.overrideWithValue(false),
           publicClubProvider(_slug).overrideWith((ref) async => _club),
           publicClubYearsProvider(_slug).overrideWith((ref) async => [_year]),
           publicRankingProvider(_slug, _year).overrideWith(

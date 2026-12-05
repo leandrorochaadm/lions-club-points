@@ -70,6 +70,12 @@ abstract final class S {
   static const String rankingTitle = 'Ranking';
   static const String pointsTable = 'Tabela de pontos';
 
+  /// Título do card "Você" no topo do ranking (REQ-076).
+  static const String rankingYouTitle = 'Você está em';
+
+  /// Posição de quem entrou no ranking do ano: "3º lugar" (REQ-076).
+  static String rankingYouPosition(int position) => '$positionº lugar';
+
   /// Diz "copiar", não "compartilhar" nem "enviar": o app não abre o WhatsApp
   /// nem manda nada — quem cola é a pessoa.
   static const String copyToWhatsApp = 'Copiar ranking para o WhatsApp';

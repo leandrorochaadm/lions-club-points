@@ -1,0 +1,8 @@
+import 'package:flutter/widgets.dart';
+
+/// Keys of the gamification widgets (the You card on the ranking).
+abstract final class GamificationKeys {
+  static const Key youCard = Key('gamification-you-card');
+  static const Key youCardSkeleton = Key('gamification-you-card-skeleton');
+  static const Key youCardPosition = Key('gamification-you-card-position');
+}

@@ -133,6 +133,8 @@ ProviderContainer _container({
     ],
     if (device != null) deviceEnvironmentProvider.overrideWithValue(device),
     if (reminders != null) approvalReminderSubscriptionRepositoryProvider.overrideWithValue(reminders),
+    // REQ-076: the public page reads the sign-in state to decide on the You card.
+    isSignedInProvider.overrideWithValue(false),
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     publicClubProvider(_slug).overrideWith((ref) async => _club),
     publicClubYearsProvider(_slug).overrideWith((ref) async => years),
@@ -579,6 +581,7 @@ void main() {
         // retentativa do Riverpod.
         retry: (count, error) => null,
         overrides: [
+          isSignedInProvider.overrideWithValue(false),
           publicClubProvider(
             _slug,
           ).overrideWith((ref) async => throw const NetworkFailure()),
@@ -648,6 +651,7 @@ void main() {
         container: ProviderContainer(
           retry: (count, error) => null,
           overrides: [
+            isSignedInProvider.overrideWithValue(false),
             publicClubProvider(_slug).overrideWith((ref) async => _club),
             publicClubYearsProvider(
               _slug,
