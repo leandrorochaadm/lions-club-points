@@ -9881,9 +9881,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.ma_user_a'))::text, true);
   set local role authenticated;
 
-  select array_agg(m.name order by m.position) into v_names
-    from member_activities() with ordinality
-      as m (id, name, type_name, date, end_date, points, canceled_at, attendances, position);
+  select array_agg(m.name order by m.ordinality) into v_names
+    from member_activities() with ordinality as m;
   if v_names is distinct from array['Reunião de 12 de agosto', 'Reunião de 5 de agosto'] then
     raise exception 'FALHOU: wrong order: %', v_names;
   end if;
@@ -17166,6 +17165,306 @@ select set_config('request.jwt.claims', null, true);
 rollback to savepoint caso_so_service_role_executa;
 
 rollback to savepoint antes_do_envio_do_aviso;
+
+savepoint antes_da_enquete_na_lista;
+
+-- ═════ activity with a poll in the member list before its day (REQ-052) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João (member access) and Pedro (board access only), Club B with Ana. In 18 days: a dinner with a
+-- poll and a meeting without one in Club A, and a dinner with a poll in Club B.
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_ana      uuid;
+  v_board    uuid;
+  v_type_a   uuid;
+  v_type_b   uuid;
+  v_dinner   uuid;
+  v_other    uuid;
+  v_poll     uuid;
+  v_deadline timestamptz := now() + interval '17 days';
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'mp-list-joao@example.test'),
+    (v_user_b, 'mp-list-ana@example.test'),
+    (v_user_p, 'mp-list-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Enquete Lista A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80111000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955580001', 'Marta Costa', '69955580002', 'test-poll-list-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Enquete Lista B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80111000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955580003', 'Rita Alves', '69955580004', 'test-poll-list-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955580005'),
+    (v_club_b, v_ana, v_user_b, '69955580006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 18, 10)
+  returning id into v_dinner;
+  insert into activity_poll (club_id, activity_id, deadline)
+  values (v_club_a, v_dinner, v_deadline)
+  returning id into v_poll;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Reunião sem enquete', club_today(v_club_a) + 18, 10);
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_b, v_type_b, 'Jantar do clube B', club_today(v_club_a) + 18, 10)
+  returning id into v_other;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_b, v_other, v_deadline);
+
+  perform set_config('test.mp_club', v_club_a::text, true);
+  perform set_config('test.mp_type', v_type_a::text, true);
+  perform set_config('test.mp_dinner', v_dinner::text, true);
+  perform set_config('test.mp_poll', v_poll::text, true);
+  perform set_config('test.mp_deadline', v_deadline::text, true);
+  perform set_config('test.mp_user_a', v_user_a::text, true);
+  perform set_config('test.mp_user_b', v_user_b::text, true);
+  perform set_config('test.mp_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_enquete_antes_do_dia;
+-- REQ-052: dinner of 12/20 with a poll and deadline 12/19 at 18:00 registered on 12/01: on 12/02, 1 activity with its poll
+do $$
+declare
+  v_count   int;
+  v_matches int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*),
+         count(*) filter (where m.poll_id = current_setting('test.mp_poll')::uuid
+                            and m.poll_deadline = current_setting('test.mp_deadline')::timestamptz)
+    into v_count, v_matches
+    from member_activities() m
+   where m.id = current_setting('test.mp_dinner')::uuid;
+  if v_count <> 1 or v_matches <> 1 then
+    raise exception 'FALHOU: % dinners and % with its poll instead of 1 and 1', v_count, v_matches;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_antes_do_dia;
+
+savepoint caso_sem_enquete_fica_fora;
+-- REQ-052: meeting of 12/20 without a poll registered on 12/01: on 12/02, 0 activities of 12/20 to mark
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities() where name = 'Reunião sem enquete';
+  if v_count <> 0 then
+    raise exception 'FALHOU: % meetings without a poll before the day instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_enquete_fica_fora;
+
+savepoint caso_enquete_nao_abre_presenca;
+-- REQ-052: on 12/02 João tries to mark attendance in the dinner of 12/20: 0 attendances
+do $$
+declare
+  v_today  date := club_today(current_setting('test.mp_club')::uuid);
+  v_dinner uuid := current_setting('test.mp_dinner')::uuid;
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := mark_my_attendance(v_dinner, v_today + 18);
+  if v_result is distinct from 'not_open_yet' then
+    raise exception 'FALHOU: mark before the day answered % instead of not_open_yet', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from attendance where activity_id = v_dinner;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % attendances instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_nao_abre_presenca;
+
+savepoint caso_evento_do_dia_sem_enquete;
+insert into activity (club_id, activity_type_id, name, date, points)
+values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+        'Reunião de hoje', club_today(current_setting('test.mp_club')::uuid), 10);
+-- REQ-052: an activity of today without a poll stays in the list, with no poll
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count
+    from member_activities() m
+   where m.name = 'Reunião de hoje' and m.poll_id is null and m.poll_deadline is null;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % activities of today without a poll instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_evento_do_dia_sem_enquete;
+
+savepoint caso_enquete_com_prazo_para_marcar_vencido;
+-- REQ-052: an activity with a poll whose self check-in deadline has passed is out of the list
+do $$
+declare
+  v_club     uuid := current_setting('test.mp_club')::uuid;
+  v_activity uuid;
+  v_count    int;
+begin
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, current_setting('test.mp_type')::uuid, 'Jantar antigo',
+          club_today(v_club) - 40, club_today(v_club) - 40, 10)
+  returning id into v_activity;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club, v_activity, now() - interval '41 days');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities() where id = v_activity;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % old activities with a poll instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_com_prazo_para_marcar_vencido;
+
+savepoint caso_ordem_com_enquete;
+insert into activity (club_id, activity_type_id, name, date, points)
+values (current_setting('test.mp_club')::uuid, current_setting('test.mp_type')::uuid,
+        'Reunião de hoje', club_today(current_setting('test.mp_club')::uuid), 10);
+-- REQ-052: the future dinner with a poll comes before the activity of today, 1 row each
+do $$
+declare
+  v_names text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select array_agg(m.name order by m.ordinality) into v_names
+    from member_activities() with ordinality as m;
+  if v_names is distinct from array['Jantar de confraternização', 'Reunião de hoje'] then
+    raise exception 'FALHOU: wrong list: %', v_names;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_ordem_com_enquete;
+
+savepoint caso_enquete_de_outro_clube;
+-- REQ-052: each member sees only the activities with a poll of their own club
+do $$
+declare
+  v_names text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_a'))::text, true);
+  set local role authenticated;
+
+  select array_agg(m.name) into v_names from member_activities() m;
+  if v_names is distinct from array['Jantar de confraternização'] then
+    raise exception 'FALHOU: member of club A sees %', v_names;
+  end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_b'))::text, true);
+  set local role authenticated;
+
+  select array_agg(m.name) into v_names from member_activities() m;
+  if v_names is distinct from array['Jantar do clube B'] then
+    raise exception 'FALHOU: member of club B sees %', v_names;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_enquete_de_outro_clube;
+
+savepoint caso_diretoria_sem_acesso;
+-- REQ-052: the list is the member's one: board access without member access sees 0 activities
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mp_user_p'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities();
+  if v_count <> 0 then
+    raise exception 'FALHOU: board without member access sees % activities instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_sem_acesso;
+
+savepoint caso_anonimo_sem_lista;
+-- REQ-052: without sign in nobody runs the member list
+do $$
+begin
+  if has_function_privilege('anon', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: anon may execute member_activities()';
+  end if;
+  if not has_function_privilege('authenticated', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute member_activities()';
+  end if;
+
+  set local role anon;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon ran member_activities()';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_sem_lista;
+
+rollback to savepoint antes_da_enquete_na_lista;
 
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;

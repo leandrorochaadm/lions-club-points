@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/attendance/data/datasources/member_activity_remote_data_source.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -55,6 +56,27 @@ void main() {
       expect(method, 'POST');
       expect(uri.path, '/rest/v1/rpc/member_activities');
       expect(MemberActivityRemoteDataSource.listFunction, 'member_activities');
+    });
+
+    // REQ-052: on 12/02 the dinner of 12/20 with a poll comes with its poll; a meeting without a poll comes without it
+    test('should read the poll of the activity', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {
+            ..._row('act-2', 'Jantar de confraternização', '2026-12-20'),
+            'poll_id': 'poll-1',
+            'poll_deadline': '2026-12-19T21:00:00+00:00',
+          },
+          {..._row('act-1', 'Reunião de 2 de dezembro', '2026-12-02'), 'poll_id': null, 'poll_deadline': null},
+        ],
+      );
+
+      final activities = await MemberActivityRemoteDataSource(supabase.client).list();
+
+      expect(activities.map((item) => item.poll), [
+        ActivityPoll(id: 'poll-1', activityId: 'act-2', deadline: DateTime.utc(2026, 12, 19, 21)),
+        null,
+      ]);
     });
 
     // REQ-018: the member's list keeps the newest activity first, as the database answers

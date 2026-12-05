@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/attendance/data/models/member_activity_model.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
@@ -81,6 +82,36 @@ void main() {
       expect(model().toEntity().attendances, isEmpty);
     });
 
+    // REQ-052: dinner of 12/20 with a poll and deadline 12/19 at 18:00 registered on 12/01: 1 activity with its poll
+    test('should map poll_id and poll_deadline to the activity poll', () {
+      // 12/19 at 18:00 in Brasília.
+      final item = model({
+        'date': '2026-12-20',
+        'poll_id': 'poll-1',
+        'poll_deadline': '2026-12-19T21:00:00+00:00',
+      }).toEntity();
+
+      expect(item.poll, ActivityPoll(id: 'poll-1', activityId: 'act-1', deadline: DateTime.utc(2026, 12, 19, 21)));
+      expect(item.poll!.deadline.isUtc, isTrue);
+      expect(item.hasPoll, isTrue);
+    });
+
+    // REQ-052: a regular meeting without a poll comes without poll, with null columns or without them
+    test('should have no poll when poll_id or poll_deadline is missing', () {
+      const rows = <Map<String, dynamic>>[
+        {},
+        {'poll_id': null, 'poll_deadline': null},
+        {'poll_id': 'poll-1'},
+        {'poll_id': 'poll-1', 'poll_deadline': null},
+        {'poll_deadline': '2026-12-19T21:00:00+00:00'},
+        {'poll_id': null, 'poll_deadline': '2026-12-19T21:00:00+00:00'},
+      ];
+
+      for (final changes in rows) {
+        expect(model(changes).toEntity().poll, isNull, reason: '$changes');
+      }
+    });
+
     test('should be equal when every field is equal', () {
       expect(model(), model());
       expect(model().hashCode, model().hashCode);
@@ -95,6 +126,8 @@ void main() {
         {'end_date': '2026-08-07'},
         {'points': 20},
         {'canceled_at': '2026-08-01T12:00:00Z'},
+        {'poll_id': 'poll-1'},
+        {'poll_deadline': '2026-12-19T21:00:00+00:00'},
         {
           'attendances': [
             {'id': 'att-1', 'activity_id': 'act-1', 'member_id': 'mem-1', 'day': '2026-08-05', 'status': 'pending'},

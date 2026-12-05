@@ -19,4 +19,6 @@ MemberActivityModel _$MemberActivityModelFromJson(Map<String, dynamic> json) => 
           ?.map((e) => AttendanceModel.fromJson(e as Map<String, dynamic>))
           .toList() ??
       [],
+  pollId: json['poll_id'] as String?,
+  pollDeadline: json['poll_deadline'] == null ? null : DateTime.parse(json['poll_deadline'] as String),
 );
