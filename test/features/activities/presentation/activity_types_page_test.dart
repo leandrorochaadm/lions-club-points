@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -13,6 +16,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSwitchTile;
 
 import '../../../helpers/pump_app.dart';
 
@@ -66,6 +70,10 @@ class _SpyActivityTypeRepository implements ActivityTypeRepository {
   Failure? updateFailure;
   Failure? archiveFailure;
   Failure? restoreFailure;
+
+  /// Quantas vezes a tela carregou o catálogo (`allActivityTypesProvider`).
+  /// Sobe a cada `invalidate`, e é como o teste vê a lista recarregar.
+  int typesLoads = 0;
 
   /// Quantas vezes a lista foi pedida **sem** filtro de oferecidos. O teto conta
   /// só os oferecidos, e para isso o usecase precisa da lista inteira.
@@ -135,8 +143,36 @@ class _SpyActivityTypeRepository implements ActivityTypeRepository {
   }
 }
 
+/// REQ-082: grava a marca Conta na sequência e, quando dá certo, troca a marca
+/// no catálogo do repositório espião — como o banco faria —, para a lista
+/// recarregada mostrar o tipo com a marca nova.
+class _SpyStreakWriter implements ActivityTypeStreakWriter {
+  _SpyStreakWriter(this.repository);
+
+  final _SpyActivityTypeRepository repository;
+  final calls = <({String id, bool value})>[];
+  Failure? failure;
+
+  /// Quando preenchido, a gravação só termina quando o teste completar: é como
+  /// o teste toca de novo com a gravação ainda em andamento.
+  Completer<void>? gate;
+
+  @override
+  Future<Result<void>> setCountsForStreak({required String id, required bool value}) async {
+    calls.add((id: id, value: value));
+    await gate?.future;
+    if (failure case final failure?) return Result.failure(failure);
+    repository.types = [
+      for (final type in repository.types)
+        if (type.id == id) type.copyWith(countsForStreak: value) else type,
+    ];
+    return const Result<void>.success(null);
+  }
+}
+
 ProviderContainer _container(
   _SpyActivityTypeRepository repository, {
+  _SpyStreakWriter? streakWriter,
   Object? clubError,
   Object? typesError,
 }) => ProviderContainer(
@@ -149,10 +185,14 @@ ProviderContainer _container(
       return _club;
     }),
     allActivityTypesProvider('c1').overrideWith((ref) async {
+      repository.typesLoads++;
       if (typesError != null) throw typesError;
       return repository.types;
     }),
     activityTypeRepositoryProvider.overrideWithValue(repository),
+    // O usecase real, com o gravador espião por baixo: nenhum teste de tela
+    // alcança o banco.
+    activityTypeStreakWriterProvider.overrideWithValue(streakWriter ?? _SpyStreakWriter(repository)),
     // O usecase real, com o repositório espião por baixo: é o teto que se quer
     // exercitar de ponta a ponta, e um usecase falso não teria teto nenhum.
     createActivityTypeProvider.overrideWithValue(CreateActivityType(repository)),
@@ -162,13 +202,19 @@ ProviderContainer _container(
 Future<void> _pump(
   WidgetTester tester,
   _SpyActivityTypeRepository repository, {
+  _SpyStreakWriter? streakWriter,
   Object? clubError,
   Object? typesError,
 }) async {
   await pumpApp(
     tester,
     const ActivityTypesPage(),
-    container: _container(repository, clubError: clubError, typesError: typesError),
+    container: _container(
+      repository,
+      streakWriter: streakWriter,
+      clubError: clubError,
+      typesError: typesError,
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -858,6 +904,162 @@ void main() {
       // diálogo, e `find.text` acharia os dois.
       final campo = tester.widget<TextFormField>(find.byKey(ActivityTypesKeys.dialogName));
       expect(campo.controller?.text, _reuniao.name);
+    });
+  });
+
+  group('conta na sequência', () {
+    /// "Reunião ordinária" já com a marca, como todo Clube nasce (passo 05).
+    const reuniaoMarcada = ActivityType(
+      id: 't1',
+      clubId: 'c1',
+      name: 'Reunião ordinária',
+      description: 'Reunião regular do clube.',
+      defaultPoints: 10,
+      countsForStreak: true,
+    );
+    const campanha = ActivityType(id: 't4', clubId: 'c1', name: 'Campanha', defaultPoints: 15);
+
+    /// Conta as vibrações pedidas ao aparelho e guarda o tipo de cada uma.
+    List<String> recordHaptics(WidgetTester tester) {
+      final haptics = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add('${call.arguments}');
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      return haptics;
+    }
+
+    Future<void> openDetails(WidgetTester tester, ActivityType type) async {
+      await tester.tap(find.byKey(ActivityTypesKeys.row(type.id)));
+      await tester.pumpAndSettle();
+    }
+
+    bool switchValue(WidgetTester tester, ActivityType type) =>
+        tester.widget<AppSwitchTile>(find.byKey(ActivityTypesKeys.countsForStreakSwitch(type.id))).value;
+
+    // REQ-082: the board taps the switch of "Campanha": 1 light vibration, 1 more type with the flag
+    testWidgets('tocar no interruptor de "Campanha" vibra 1 vez e marca mais 1 tipo', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: const [reuniaoMarcada, _evento, campanha]);
+      final writer = _SpyStreakWriter(repository);
+      await _pump(tester, repository, streakWriter: writer);
+      expect(repository.types.where((t) => t.countsForStreak), hasLength(1));
+
+      await openDetails(tester, campanha);
+      final haptics = recordHaptics(tester);
+      final loadsBefore = repository.typesLoads;
+
+      await tester.tap(find.byKey(ActivityTypesKeys.countsForStreakSwitch(campanha.id)));
+      await tester.pumpAndSettle();
+
+      expect(haptics, hasLength(1));
+      // Leve: o clique de seleção ou o impacto leve, nunca o médio ou o pesado.
+      expect(haptics.single, anyOf('HapticFeedbackType.selectionClick', 'HapticFeedbackType.lightImpact'));
+      expect(writer.calls, [(id: campanha.id, value: true)]);
+      expect(repository.types.where((t) => t.countsForStreak), hasLength(2));
+      // A lista recarrega para mostrar a marca nova na linha.
+      expect(repository.typesLoads, greaterThan(loadsBefore));
+    });
+
+    testWidgets('a ficha mostra o interruptor com o texto e a marca atual do tipo', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]));
+
+      await openDetails(tester, reuniaoMarcada);
+      final tile = tester.widget<AppSwitchTile>(find.byKey(ActivityTypesKeys.countsForStreakSwitch(reuniaoMarcada.id)));
+      expect(tile.title, S.countsForStreak);
+      expect(tile.title, 'Conta na sequência');
+      expect(tile.subtitle, S.countsForStreakHint);
+      expect(tile.value, isTrue);
+
+      Navigator.of(tester.element(find.byKey(ActivityTypesKeys.detailsSheet))).pop();
+      await tester.pumpAndSettle();
+      await openDetails(tester, campanha);
+      expect(switchValue(tester, campanha), isFalse);
+    });
+
+    testWidgets('depois de gravar, o interruptor muda na ficha aberta', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]));
+      await openDetails(tester, campanha);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.countsForStreakSwitch(campanha.id)));
+      await tester.pumpAndSettle();
+
+      // A folha continua aberta: o interruptor não fecha a ficha.
+      expect(find.byKey(ActivityTypesKeys.detailsSheet), findsOneWidget);
+      expect(switchValue(tester, campanha), isTrue);
+    });
+
+    testWidgets('desmarcar "Reunião ordinária" grava false', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]);
+      final writer = _SpyStreakWriter(repository);
+      await _pump(tester, repository, streakWriter: writer);
+      await openDetails(tester, reuniaoMarcada);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.countsForStreakSwitch(reuniaoMarcada.id)));
+      await tester.pumpAndSettle();
+
+      expect(writer.calls, [(id: reuniaoMarcada.id, value: false)]);
+      expect(switchValue(tester, reuniaoMarcada), isFalse);
+    });
+
+    testWidgets('falha ao gravar aparece na própria ficha e o interruptor volta', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]);
+      final writer = _SpyStreakWriter(repository)..failure = const NetworkFailure();
+      await _pump(tester, repository, streakWriter: writer);
+      await openDetails(tester, campanha);
+
+      await tester.tap(find.byKey(ActivityTypesKeys.countsForStreakSwitch(campanha.id)));
+      await tester.pumpAndSettle();
+
+      // Dentro da folha: um aviso na faixa de baixo ficaria atrás dela.
+      expect(
+        find.descendant(
+          of: find.byKey(ActivityTypesKeys.detailsSheet),
+          matching: find.text(const NetworkFailure().message),
+        ),
+        findsOneWidget,
+      );
+      expect(switchValue(tester, campanha), isFalse);
+      expect(repository.types.where((t) => t.countsForStreak), hasLength(1));
+    });
+
+    testWidgets('toque duplo com a gravação em andamento grava uma vez só', (tester) async {
+      final repository = _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]);
+      final writer = _SpyStreakWriter(repository)..gate = Completer<void>();
+      await _pump(tester, repository, streakWriter: writer);
+      await openDetails(tester, campanha);
+
+      final key = ActivityTypesKeys.countsForStreakSwitch(campanha.id);
+      await tester.tap(find.byKey(key));
+      await tester.pump();
+      // Travado enquanto grava.
+      expect(tester.widget<AppSwitchTile>(find.byKey(key)).onChanged, isNull);
+      await tester.tap(find.byKey(key), warnIfMissed: false);
+      await tester.pump();
+
+      writer.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(writer.calls, [(id: campanha.id, value: true)]);
+      expect(tester.widget<AppSwitchTile>(find.byKey(key)).onChanged, isNotNull);
+    });
+
+    testWidgets('a linha do tipo marcado mostra o sinal, com rótulo de leitura', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester, _SpyActivityTypeRepository(types: const [reuniaoMarcada, campanha]));
+
+      expect(find.byKey(ActivityTypesKeys.countsForStreakMark(reuniaoMarcada.id)), findsOneWidget);
+      expect(find.byKey(ActivityTypesKeys.countsForStreakMark(campanha.id)), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(ActivityTypesKeys.row(reuniaoMarcada.id)),
+          matching: find.bySemanticsLabel(RegExp(S.countsForStreak)),
+        ),
+        findsWidgets,
+      );
+      semantics.dispose();
     });
   });
 }

@@ -684,6 +684,10 @@ abstract final class S {
   static const String typeStatusActive = 'Ativo';
   static const String typeStatusArchived = 'Desativado';
   static const String noDescription = 'Sem descrição.';
+
+  /// REQ-082: switch in the type sheet that puts the type in the meeting streak.
+  static const String countsForStreak = 'Conta na sequência';
+  static const String countsForStreakHint = 'Os eventos deste tipo contam nas reuniões seguidas.';
   static const String typeDescription = 'Descrição';
   static const String typeDescriptionHint = 'Aparece na tabela de pontos pública. Até 128 caracteres.';
 

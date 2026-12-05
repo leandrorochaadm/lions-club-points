@@ -205,7 +205,7 @@ Cenários:
 ## REQ-082 Tipo de evento que conta na sequência [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R82; Gamificação: efeitos na tela, R82.
-Implementado: não
+Implementado: sim (passo gamification/06, impressão c8babc50a056)
 
 O sistema deve deixar a Diretoria marcar ou desmarcar, em cada Tipo de evento, a opção Conta na sequência. O Tipo
 "Reunião ordinária" com que todo Clube nasce deve vir marcado; os outros, desmarcados. Nos Clubes que já existem, o Tipo

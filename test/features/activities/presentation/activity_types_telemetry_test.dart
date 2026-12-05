@@ -83,6 +83,15 @@ class _SpyRepository implements ActivityTypeRepository {
       restoreFailure != null ? Result.failure(restoreFailure!) : const Result.success(null);
 }
 
+/// REQ-082: the flag writer the page needs; these tests never touch the switch.
+class _NoopStreakWriter implements ActivityTypeStreakWriter {
+  const _NoopStreakWriter();
+
+  @override
+  Future<Result<void>> setCountsForStreak({required String id, required bool value}) async =>
+      const Result<void>.success(null);
+}
+
 Future<void> _pump(
   WidgetTester tester,
   FakeTelemetry telemetry, {
@@ -102,6 +111,8 @@ Future<void> _pump(
         activityTypeRepositoryProvider.overrideWithValue(repository),
         createActivityTypeProvider.overrideWithValue(CreateActivityType(repository)),
         restoreActivityTypeProvider.overrideWithValue(RestoreActivityType(repository)),
+        // REQ-082: the page also writes Conta na sequência; no screen test reaches the database.
+        activityTypeStreakWriterProvider.overrideWithValue(const _NoopStreakWriter()),
       ],
     ),
   );

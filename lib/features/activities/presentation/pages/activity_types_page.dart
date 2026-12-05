@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSwitchTile, ThemeContext;
 
 /// Manutenção do catálogo de tipos de participação do clube.
 ///
@@ -301,6 +302,25 @@ class _Row extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // REQ-082: a quiet mark for the types that count in the meeting
+          // streak. Its own reading node (like the menu button beside it), so
+          // a screen reader says what the icon means instead of skipping it.
+          if (type.countsForStreak)
+            Padding(
+              padding: const EdgeInsets.only(right: AppTheme.space8),
+              child: Semantics(
+                container: true,
+                label: S.countsForStreak,
+                child: ExcludeSemantics(
+                  child: Icon(
+                    AppIcons.repeat.regular,
+                    key: ActivityTypesKeys.countsForStreakMark(type.id),
+                    size: theme.iconTheme.size,
+                    color: color ?? theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           // A pontuação atenua junto: um valor em destaque ao lado de um nome
           // apagado é lido como "este tipo ainda vale isso".
           Text(
@@ -394,6 +414,8 @@ Future<void> _showDetails(
                   // própria.
                   value: type.isOffered ? S.typeStatusActive : S.typeStatusArchived,
                 ),
+                const SizedBox(height: AppTheme.space8),
+                _CountsForStreakSwitch(type: type),
                 const SizedBox(height: AppTheme.space16),
                 Row(
                   children: [
@@ -429,6 +451,79 @@ Future<void> _showDetails(
       );
     },
   );
+}
+
+/// REQ-082: the Conta na sequência switch of the type sheet.
+///
+/// Keeps its own value so the open sheet shows the change right away; the list
+/// behind it reloads on success. Locked while saving (no double write), and a
+/// failure shows inside the sheet, since a SnackBar would sit behind it.
+class _CountsForStreakSwitch extends ConsumerStatefulWidget {
+  const _CountsForStreakSwitch({required this.type});
+
+  final ActivityType type;
+
+  @override
+  ConsumerState<_CountsForStreakSwitch> createState() => _CountsForStreakSwitchState();
+}
+
+class _CountsForStreakSwitchState extends ConsumerState<_CountsForStreakSwitch> {
+  late bool _value = widget.type.countsForStreak;
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _change(bool next) async {
+    if (_saving) return;
+    final previous = _value;
+    // Moves at once (a switch that waits feels broken) and rolls back on failure.
+    setState(() {
+      _value = next;
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final result = await ref.read(setActivityTypeCountsForStreakProvider)(id: widget.type.id, value: next);
+      if (result is Success) ref.invalidate(allActivityTypesProvider(widget.type.clubId));
+      if (!mounted) return;
+      if (result case Failed(:final failure)) {
+        setState(() {
+          _value = previous;
+          _error = failure.message;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final error = _error;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppSwitchTile(
+          key: ActivityTypesKeys.countsForStreakSwitch(widget.type.id),
+          title: S.countsForStreak,
+          subtitle: S.countsForStreakHint,
+          value: _value,
+          onChanged: _saving ? null : _change,
+        ),
+        // The error slides in under the switch, in the error color and in words.
+        AnimatedSize(
+          duration: context.duration((motion) => motion.medium),
+          curve: context.motion.enter,
+          alignment: Alignment.topLeft,
+          child: error == null
+              ? const SizedBox.shrink()
+              : Text(error, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+        ),
+      ],
+    );
+  }
 }
 
 /// Uma linha 'rótulo: valor' da ficha.

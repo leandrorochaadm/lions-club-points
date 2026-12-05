@@ -200,4 +200,10 @@ abstract final class ActivityTypesKeys {
   /// Item "voltar a oferecer" — presente só quando o tipo está arquivado. Os
   /// dois são exclusivos, e é a ausência de cada um que o teste afirma.
   static const Key menuRestore = Key('activity-types-menu-restore');
+
+  /// REQ-082: switch Conta na sequência inside the type sheet.
+  static Key countsForStreakSwitch(String id) => Key('activity-types-counts-for-streak-$id');
+
+  /// REQ-082: discreet mark on the row of a type that counts in the streak.
+  static Key countsForStreakMark(String id) => Key('activity-types-counts-for-streak-mark-$id');
 }
