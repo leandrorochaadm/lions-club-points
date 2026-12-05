@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
@@ -13,8 +15,20 @@ import 'package:lions_club_points/core/utils/whatsapp_chat.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_form.dart';
+import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonSize, AppButtonVariant, AppIcons, AppRadius, StaggeredEntrance, ThemeContext;
+    show
+        AppButton,
+        AppButtonSize,
+        AppButtonVariant,
+        AppIcons,
+        AppRadius,
+        AppSheetHeader,
+        StaggeredEntrance,
+        ThemeContext,
+        ValueSwitcher,
+        showAppBottomSheet;
 
 /// Answers to the poll of one activity, as the board sees them.
 // REQ-067
@@ -30,14 +44,15 @@ class ActivityPollResultPage extends ConsumerWidget {
     body: AsyncView(
       value: ref.watch(pollResultProvider(activityId)),
       onRetry: () => ref.invalidate(pollResultProvider(activityId)),
-      data: (result) => _ResultContent(result: result),
+      data: (result) => _ResultContent(activityId: activityId, result: result),
     ),
   );
 }
 
 class _ResultContent extends StatelessWidget {
-  const _ResultContent({required this.result});
+  const _ResultContent({required this.activityId, required this.result});
 
+  final String activityId;
   final PollResult result;
 
   @override
@@ -55,14 +70,14 @@ class _ResultContent extends StatelessWidget {
         StaggeredEntrance(
           index: index + 1,
           enabled: true,
-          child: _DaySection(result: result, day: day),
+          child: _DaySection(activityId: activityId, result: result, day: day),
         ),
       ],
       const SizedBox(height: AppTheme.space24),
       StaggeredEntrance(
         index: result.days.length + 1,
         enabled: true,
-        child: _NoResponseSection(result: result),
+        child: _NoResponseSection(activityId: activityId, result: result),
       ),
     ],
   );
@@ -82,10 +97,14 @@ class _TotalBanner extends StatelessWidget {
         Icon(AppIcons.users.regular, color: context.colors.onPrimaryContainer),
         const SizedBox(width: AppTheme.space12),
         Expanded(
-          child: Text(
-            S.pollTotalPeople(total),
+          // REQ-069: the total changes when the board marks an answer, so the new number slides in
+          child: ValueSwitcher(
             key: ActivityPollResultKeys.total,
-            style: context.text.headlineSmall?.copyWith(color: context.colors.onPrimaryContainer),
+            valueKey: total,
+            child: Text(
+              S.pollTotalPeople(total),
+              style: context.text.headlineSmall?.copyWith(color: context.colors.onPrimaryContainer),
+            ),
           ),
         ),
       ],
@@ -95,8 +114,9 @@ class _TotalBanner extends StatelessWidget {
 
 /// Who goes and who does not go on one day, in alphabetical order (REQ-067).
 class _DaySection extends StatelessWidget {
-  const _DaySection({required this.result, required this.day});
+  const _DaySection({required this.activityId, required this.result, required this.day});
 
+  final String activityId;
   final PollResult result;
   final DateTime day;
 
@@ -114,6 +134,8 @@ class _DaySection extends StatelessWidget {
         if (going.isEmpty && notGoing.isEmpty) Text(S.pollDayNoAnswers, style: muted),
         for (final entry in going)
           _MemberLine(
+            activityId: activityId,
+            entry: entry,
             icon: AppIcons.check.regular,
             color: context.colors.primary,
             text: S.pollMemberGoing(entry.fullName),
@@ -121,6 +143,8 @@ class _DaySection extends StatelessWidget {
           ),
         for (final entry in notGoing)
           _MemberLine(
+            activityId: activityId,
+            entry: entry,
             icon: AppIcons.close.regular,
             color: context.colors.onSurfaceVariant,
             text: S.pollMemberNotGoing(entry.fullName),
@@ -132,8 +156,17 @@ class _DaySection extends StatelessWidget {
 }
 
 class _MemberLine extends StatelessWidget {
-  const _MemberLine({required this.icon, required this.color, required this.text, required this.style});
+  const _MemberLine({
+    required this.activityId,
+    required this.entry,
+    required this.icon,
+    required this.color,
+    required this.text,
+    required this.style,
+  });
 
+  final String activityId;
+  final PollResultEntry entry;
   final IconData icon;
   final Color color;
   final String text;
@@ -147,6 +180,8 @@ class _MemberLine extends StatelessWidget {
         Icon(icon, color: color),
         const SizedBox(width: AppTheme.space8),
         Expanded(child: Text(text, style: style)),
+        const SizedBox(width: AppTheme.space8),
+        _MarkButton(activityId: activityId, entry: entry),
       ],
     ),
   );
@@ -155,8 +190,9 @@ class _MemberLine extends StatelessWidget {
 /// Who has not answered yet, in alphabetical order, with call and WhatsApp when the member has an Access.
 // REQ-068
 class _NoResponseSection extends StatelessWidget {
-  const _NoResponseSection({required this.result});
+  const _NoResponseSection({required this.activityId, required this.result});
 
+  final String activityId;
   final PollResult result;
 
   @override
@@ -177,14 +213,15 @@ class _NoResponseSection extends StatelessWidget {
           ],
         )
       else
-        for (final entry in result.withoutResponse) _NoResponseLine(entry: entry),
+        for (final entry in result.withoutResponse) _NoResponseLine(activityId: activityId, entry: entry),
     ],
   );
 }
 
 class _NoResponseLine extends ConsumerWidget {
-  const _NoResponseLine({required this.entry});
+  const _NoResponseLine({required this.activityId, required this.entry});
 
+  final String activityId;
   final PollResultEntry entry;
 
   @override
@@ -216,6 +253,7 @@ class _NoResponseLine extends ConsumerWidget {
               onPressed: () => _open(context, ref, WhatsAppChat.uriFor(whatsApp), S.pollWhatsAppFailed),
             ),
           ],
+          _MarkButton(activityId: activityId, entry: entry),
         ],
       ),
     );
@@ -230,5 +268,68 @@ class _NoResponseLine extends ConsumerWidget {
       opened = false;
     }
     if (!opened && context.mounted) showDone(context, failureMessage);
+  }
+}
+
+/// Opens the sheet where the board marks the answer of the member of [entry].
+// REQ-069
+class _MarkButton extends ConsumerWidget {
+  const _MarkButton({required this.activityId, required this.entry});
+
+  final String activityId;
+  final PollResultEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppButton(
+    key: ActivityPollResultKeys.mark(entry.memberId),
+    label: S.markPollAnswer,
+    variant: AppButtonVariant.outline,
+    size: AppButtonSize.small,
+    onPressed: () => _openSheet(context, ref),
+  );
+
+  Future<void> _openSheet(BuildContext context, WidgetRef ref) async {
+    // Already loaded: the result on screen was built from it.
+    final activity = await ref.read(activityByIdProvider(activityId).future);
+    if (!context.mounted) return;
+    // Not awaited: the button would keep its spinner while the sheet is open.
+    unawaited(
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) => Consumer(
+          builder: (sheetContext, sheetRef, _) => SingleChildScrollView(
+            key: ActivityPollResultKeys.markSheet,
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppSheetHeader(title: S.markPollAnswer, subtitle: entry.fullName),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppTheme.space24, 0, AppTheme.space24, AppTheme.space16),
+                  // REQ-069: same form as the member's answer, opened with the saved answer; the deadline is not
+                  // checked, so the board marks even after it
+                  child: PollAnswerForm(
+                    activity: activity,
+                    initial: entry.response,
+                    onSubmit: ({required choices, guestCount}) => sheetRef.read(markPollResponseProvider)(
+                      activity: activity,
+                      memberId: entry.memberId,
+                      choices: choices,
+                      guestCount: guestCount,
+                    ),
+                    onAnswered: () {
+                      sheetRef.invalidate(pollResultProvider(activityId));
+                      Navigator.pop(sheetContext);
+                      showDone(context, S.pollAnswerMarked);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

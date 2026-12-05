@@ -140,7 +140,7 @@ Cenários:
 ## REQ-069 Diretoria marca a resposta [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R69 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/18, impressão eb8eedf3e37b)
 
 O sistema deve deixar a Diretoria marcar a resposta de qualquer Associado do Clube, ao lado do nome: "Vou", com as
 Pessoas que leva junto, ou "Não vou". A Diretoria também responde por si, e a resposta entra no Total de pessoas. O

@@ -893,4 +893,6 @@ abstract final class S {
   static const String pollAllResponded = 'Todos responderam.';
   static const String pollCallFailed = 'Não foi possível abrir a ligação. Tente de novo.';
   static const String pollWhatsAppFailed = 'Não foi possível abrir o WhatsApp. Tente de novo.';
+  static const String markPollAnswer = 'Marcar resposta'; // REQ-069
+  static const String pollAnswerMarked = 'Resposta marcada.'; // REQ-069
 }

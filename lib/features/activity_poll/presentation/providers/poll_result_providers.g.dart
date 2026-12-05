@@ -132,6 +132,45 @@ final class GetPollResultProvider extends $FunctionalProvider<GetPollResult, Get
 
 String _$getPollResultHash() => r'c1c2c59ab63f6496de56d534dbfd665cbc1efc6c';
 
+@ProviderFor(markPollResponse)
+final markPollResponseProvider = MarkPollResponseProvider._();
+
+final class MarkPollResponseProvider extends $FunctionalProvider<MarkPollResponse, MarkPollResponse, MarkPollResponse>
+    with $Provider<MarkPollResponse> {
+  MarkPollResponseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'markPollResponseProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$markPollResponseHash();
+
+  @$internal
+  @override
+  $ProviderElement<MarkPollResponse> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  MarkPollResponse create(Ref ref) {
+    return markPollResponse(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MarkPollResponse value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MarkPollResponse>(value),
+    );
+  }
+}
+
+String _$markPollResponseHash() => r'be4278f9d4d21d5781767a02d5daae5144fc9837';
+
 /// Answers of every active member to the poll of the activity, for the board.
 // REQ-067
 

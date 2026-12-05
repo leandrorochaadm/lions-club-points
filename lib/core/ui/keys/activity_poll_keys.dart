@@ -38,4 +38,8 @@ abstract final class ActivityPollResultKeys {
   static Key noResponse(String memberId) => Key('activity-poll-result-no-response-$memberId');
   static Key call(String memberId) => Key('activity-poll-result-call-$memberId');
   static Key whatsApp(String memberId) => Key('activity-poll-result-whatsapp-$memberId');
+
+  /// REQ-069: the board marks the answer of a member.
+  static const Key markSheet = Key('activity-poll-result-mark-sheet');
+  static Key mark(String memberId) => Key('activity-poll-result-mark-$memberId');
 }
