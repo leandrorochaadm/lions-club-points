@@ -21,6 +21,9 @@ abstract final class MemberActivitiesKeys {
   static Key pollDeadline(String activityId) => Key('member-activities-poll-deadline-$activityId');
   static Key answerPollButton(String activityId) => Key('member-activities-answer-poll-$activityId');
 
+  // REQ-066
+  static Key canceledBadge(String activityId) => Key('member-activities-canceled-$activityId');
+
   /// Year, month and day only, so the time of day never changes a key.
   static String _date(DateTime day) =>
       '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';

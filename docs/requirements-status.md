@@ -4,8 +4,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 52 |
-| em parte | 19 |
+| feito | 53 |
+| em parte | 18 |
 | planejado | 4 |
 | esperando | 2 |
 | sem plano | 12 |
@@ -36,7 +36,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-063 | Prazo da enquete | feito | activity_poll/07 ✅ | — |
 | REQ-064 | Enquete de vários dias | feito | activity_poll/08 ✅ | — |
 | REQ-065 | Vou não é Presença | feito | activity_poll/09 ✅ | — |
-| REQ-066 | Enquete de Evento cancelado | em parte | activity_poll/10 ✅, activity_poll/11 | — |
+| REQ-066 | Enquete de Evento cancelado | feito | activity_poll/10 ✅, activity_poll/11 ✅ | — |
 | REQ-067 | Total da Enquete | planejado | activity_poll/12, activity_poll/13, activity_poll/14 | — |
 | REQ-068 | Quem ainda não respondeu | planejado | activity_poll/15, activity_poll/16 | — |
 | REQ-069 | Diretoria marca a resposta | planejado | activity_poll/17, activity_poll/18 | — |

@@ -118,13 +118,60 @@ class _MemberActivityTile extends StatelessWidget {
           title: Text(activity.name),
           subtitle: Text('${memberActivityDateLabel(activity)} · ${activity.typeName}'),
         ),
+        // REQ-066: a canceled activity shows the mark in place of the deadline and the answer button
+        if (item.poll != null && activity.isCanceled)
+          _CanceledBadge(activityId: activity.id)
         // REQ-052
-        if (item.poll case final poll?) _PollPrompt(activityId: activity.id, poll: poll),
+        else if (item.poll case final poll?)
+          _PollPrompt(activityId: activity.id, poll: poll),
         // REQ-021
         for (final day in activity.days) _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
       ],
     );
   }
+}
+
+/// Mark of a canceled activity with poll, which takes no answer.
+// REQ-066
+class _CanceledBadge extends StatelessWidget {
+  const _CanceledBadge({required this.activityId});
+
+  final String activityId;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppTheme.space16, vertical: AppTheme.space8),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: DecoratedBox(
+        key: MemberActivitiesKeys.canceledBadge(activityId),
+        decoration: BoxDecoration(
+          color: context.colors.errorContainer,
+          borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.space8, vertical: AppTheme.space4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                AppIcons.cancelled.regular,
+                size: context.text.labelLarge?.fontSize,
+                color: context.colors.onErrorContainer,
+              ),
+              const SizedBox(width: AppTheme.space4),
+              Flexible(
+                child: Text(
+                  S.memberActivityCanceled,
+                  style: context.text.labelLarge?.copyWith(color: context.colors.onErrorContainer),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Deadline of the poll of an activity, with the way to answer it.

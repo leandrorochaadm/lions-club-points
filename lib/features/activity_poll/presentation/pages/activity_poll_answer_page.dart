@@ -62,8 +62,10 @@ class _PollContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activity = item.activity;
     final timeZone = ref.watch(memberTimeZoneProvider).value ?? ClubTimeZone.saoPaulo;
+    // REQ-066: a canceled activity takes no answer, even before the deadline, and its notice replaces the closed one
+    final isCanceled = activity.isCanceled;
     // REQ-063
-    final isOpen = poll.isOpenAt(ref.watch(nowProvider));
+    final isOpen = !isCanceled && poll.isOpenAt(ref.watch(nowProvider));
     return ListView(
       padding: const EdgeInsets.all(AppTheme.space16),
       children: [
@@ -73,7 +75,11 @@ class _PollContent extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(activity.name, key: ActivityPollAnswerKeys.activityName, style: context.text.titleLarge),
+              Text(
+                isCanceled ? S.canceledActivityTitle(activity.name) : activity.name, // REQ-066
+                key: ActivityPollAnswerKeys.activityName,
+                style: context.text.titleLarge,
+              ),
               const SizedBox(height: AppTheme.space4),
               Text(
                 '${memberActivityDateLabel(activity)} · ${activity.typeName}',
@@ -88,7 +94,20 @@ class _PollContent extends ConsumerWidget {
           duration: context.duration((motion) => motion.fast),
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-          child: isOpen
+          child: isCanceled
+              // REQ-066
+              ? StaggeredEntrance(
+                  index: 1,
+                  enabled: true,
+                  child: _DeadlineBanner(
+                    key: ActivityPollAnswerKeys.canceled,
+                    icon: AppIcons.cancelled.regular,
+                    message: S.pollActivityCanceled,
+                    background: context.colors.errorContainer,
+                    foreground: context.colors.onErrorContainer,
+                  ),
+                )
+              : isOpen
               ? _OpenPoll(
                   activity: activity,
                   deadlineText: S.pollAnswerUntil(poll.deadlineLabel(timeZone)),

@@ -8,6 +8,7 @@ abstract final class ActivityPollAnswerKeys {
   static const Key activityDates = Key('activity-poll-answer-activity-dates');
   static const Key deadline = Key('activity-poll-answer-deadline');
   static const Key closed = Key('activity-poll-answer-closed');
+  static const Key canceled = Key('activity-poll-answer-canceled'); // REQ-066
   static const Key form = Key('activity-poll-answer-form');
   static const Key choiceError = Key('activity-poll-answer-choice-error');
   static const Key guestCount = Key('activity-poll-answer-guest-count');

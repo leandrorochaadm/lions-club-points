@@ -95,7 +95,7 @@ Cenários:
 ## REQ-066 Enquete de Evento cancelado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R66 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/11, impressão 902e78c0bab7)
 
 Se a Diretoria cancelar o Evento, então o sistema deve mostrar a Enquete como "Este evento foi cancelado." até o fim
 do primeiro dia do Evento, sem aceitar resposta, e o sistema não deve mandar aviso no celular (ver REQ-032 e
