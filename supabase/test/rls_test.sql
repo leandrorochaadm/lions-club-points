@@ -20269,6 +20269,357 @@ rollback to savepoint caso_anonimo_nao_marca;
 
 rollback to savepoint antes_da_marca_de_sequencia;
 
+savepoint antes_da_sequencia_de_reunioes;
+
+-- ═════ the meetings of the streak: my_streak_activities() (REQ-081, REQ-082) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A: João and Ana (member access), Pedro (president, no member access). Club B: Paulo (member access).
+-- Types of Club A: 'Reunião ordinária' (marked by the seed), 'Campanha comunitária' (unmarked by the seed) and
+-- 'Reunião festiva', marked and archived after its meeting of 08/19.
+-- Meetings of Club A: 06/24 and 07/01 (turn of the Lions year), 08/05 (canceled), 08/12 to 08/13 (2 days),
+-- Campaign of 08/15 and the festive meeting of 08/19. Club B: meeting of 08/05.
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_ana      uuid;
+  v_pedro    uuid;
+  v_paulo    uuid;
+  v_regular  uuid;
+  v_campaign uuid;
+  v_festive  uuid;
+  v_type_b   uuid;
+  v_act_0624 uuid;
+  v_act_0701 uuid;
+  v_act_0805 uuid;
+  v_act_0812 uuid;
+  v_act_0815 uuid;
+  v_act_0819 uuid;
+  v_act_b    uuid;
+  v_user_j   uuid := gen_random_uuid();
+  v_user_a   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'sr-joao@example.test'),
+    (v_user_a, 'sr-ana@example.test'),
+    (v_user_p, 'sr-board@example.test'),
+    (v_user_b, 'sr-paulo@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Seguidas A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000201', 'Rua Um, 1',
+          'Pedro Lima', '69955593001', 'Marta Costa', '69955593002', 'test-meeting-streak-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Seguidas B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000202', 'Rua Dois, 2',
+          'Paulo Reis', '69955593003', 'Rita Alves', '69955593004', 'test-meeting-streak-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_pedro;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_paulo;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955593011'),
+    (v_club_a, v_ana, v_user_a, '69955593012'),
+    (v_club_b, v_paulo, v_user_b, '69955593013');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_pedro, v_user_p);
+
+  select id into strict v_regular from activity_type where club_id = v_club_a and name = 'Reunião ordinária';
+  select id into strict v_campaign from activity_type where club_id = v_club_a and name = 'Campanha comunitária';
+  select id into strict v_type_b from activity_type where club_id = v_club_b and name = 'Reunião ordinária';
+  insert into activity_type (club_id, name, default_points, counts_for_streak)
+  values (v_club_a, 'Reunião festiva', 5, true)
+  returning id into v_festive;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_regular, 'Reunião de 24 de junho', '2026-06-24', '2026-06-24', 5) returning id into v_act_0624;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_regular, 'Reunião de 1º de julho', '2026-07-01', '2026-07-01', 5) returning id into v_act_0701;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_regular, 'Reunião de 5 de agosto', '2026-08-05', '2026-08-05', 5) returning id into v_act_0805;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_regular, 'Reunião de 12 de agosto', '2026-08-12', '2026-08-13', 5) returning id into v_act_0812;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_campaign, 'Campanha de 15 de agosto', '2026-08-15', '2026-08-15', 5)
+  returning id into v_act_0815;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_festive, 'Reunião festiva de 19 de agosto', '2026-08-19', '2026-08-19', 5)
+  returning id into v_act_0819;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_b, v_type_b, 'Reunião de 5 de agosto do Clube B', '2026-08-05', '2026-08-05', 5)
+  returning id into v_act_b;
+
+  update activity set canceled_at = now() where id = v_act_0805;
+  update activity_type set archived_at = now() where id = v_festive;
+
+  insert into attendance (club_id, activity_id, member_id, day, status) values
+    (v_club_a, v_act_0624, v_joao, '2026-06-24', 'approved'),
+    (v_club_a, v_act_0701, v_joao, '2026-07-01', 'approved'),
+    (v_club_a, v_act_0812, v_joao, '2026-08-12', 'approved'),
+    (v_club_a, v_act_0812, v_joao, '2026-08-13', 'rejected'),
+    (v_club_a, v_act_0812, v_ana, '2026-08-12', 'approved'),
+    (v_club_a, v_act_0815, v_joao, '2026-08-15', 'approved'),
+    (v_club_b, v_act_b, v_paulo, '2026-08-05', 'approved');
+
+  perform set_config('test.sr_club_a', v_club_a::text, true);
+  perform set_config('test.sr_joao', v_joao::text, true);
+  perform set_config('test.sr_ana', v_ana::text, true);
+  perform set_config('test.sr_act_0624', v_act_0624::text, true);
+  perform set_config('test.sr_act_0701', v_act_0701::text, true);
+  perform set_config('test.sr_act_0805', v_act_0805::text, true);
+  perform set_config('test.sr_act_0812', v_act_0812::text, true);
+  perform set_config('test.sr_act_0819', v_act_0819::text, true);
+  perform set_config('test.sr_act_b', v_act_b::text, true);
+  perform set_config('test.sr_user_j', v_user_j::text, true);
+  perform set_config('test.sr_user_a', v_user_a::text, true);
+  perform set_config('test.sr_user_p', v_user_p::text, true);
+  perform set_config('test.sr_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_sequencia_lista_do_joao;
+-- REQ-081: João's club, newest first, of every year: 08/19, 08/12, 08/05 (canceled), 07/01 and 06/24
+do $$
+declare
+  v_ids uuid[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select array_agg(id) into v_ids from my_streak_activities();
+  reset role;
+
+  if v_ids is distinct from array[
+    current_setting('test.sr_act_0819')::uuid,
+    current_setting('test.sr_act_0812')::uuid,
+    current_setting('test.sr_act_0805')::uuid,
+    current_setting('test.sr_act_0701')::uuid,
+    current_setting('test.sr_act_0624')::uuid
+  ] then
+    raise exception 'FALHOU: my_streak_activities() gave % instead of the 5 meetings of João, newest first', v_ids;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_lista_do_joao;
+
+savepoint caso_sequencia_campanha_fora;
+-- REQ-081: Campaign of 08/15, type without the flag: out of the list, even with João's attendance
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_streak_activities() where date = '2026-08-15';
+  reset role;
+
+  if v_count <> 0 then
+    raise exception 'FALHOU: the campaign of a type without the flag came in the streak (% rows)', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_campanha_fora;
+
+savepoint caso_sequencia_cancelada_e_dois_dias;
+-- REQ-081: the canceled meeting comes canceled; the 2-day meeting comes with both days of João
+do $$
+declare
+  v_canceled timestamptz;
+  v_end_date date;
+  v_days     text[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select canceled_at into v_canceled from my_streak_activities() where id = current_setting('test.sr_act_0805')::uuid;
+  select end_date, (select array_agg(e->>'day' || ':' || (e->>'status') order by e->>'day')
+                      from jsonb_array_elements(attendances) e)
+    into v_end_date, v_days
+    from my_streak_activities() where id = current_setting('test.sr_act_0812')::uuid;
+  reset role;
+
+  if v_canceled is null then
+    raise exception 'FALHOU: the canceled meeting of 08/05 came without canceled_at';
+  end if;
+  if v_end_date is distinct from '2026-08-13'::date then
+    raise exception 'FALHOU: the meeting of 08/12 came with end_date % instead of 08/13', v_end_date;
+  end if;
+  if v_days is distinct from array['2026-08-12:approved', '2026-08-13:rejected'] then
+    raise exception 'FALHOU: the meeting of 08/12 came with % instead of 08/12 approved and 08/13 rejected', v_days;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_cancelada_e_dois_dias;
+
+savepoint caso_sequencia_so_presencas_proprias;
+-- REQ-081: Ana's attendance on 08/12 does not come in João's list, and João's do not come in Ana's
+do $$
+declare
+  v_others_joao int;
+  v_others_ana  int;
+  v_ana_count   int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select count(*) into v_others_joao
+    from my_streak_activities() s, jsonb_array_elements(s.attendances) e
+   where (e->>'member_id')::uuid <> current_setting('test.sr_joao')::uuid;
+  reset role;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) filter (where (e->>'member_id')::uuid <> current_setting('test.sr_ana')::uuid),
+         count(*)
+    into v_others_ana, v_ana_count
+    from my_streak_activities() s, jsonb_array_elements(s.attendances) e;
+  reset role;
+
+  if v_others_joao <> 0 then
+    raise exception 'FALHOU: João received % attendances of other members', v_others_joao;
+  end if;
+  if v_others_ana <> 0 or v_ana_count <> 1 then
+    raise exception 'FALHOU: Ana received % attendances of others and % of her own instead of 0 and 1',
+      v_others_ana, v_ana_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_so_presencas_proprias;
+
+savepoint caso_sequencia_tipo_arquivado;
+-- REQ-082: 'Reunião festiva' archived and still marked: its meeting of 08/19 keeps counting
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_streak_activities() where id = current_setting('test.sr_act_0819')::uuid;
+  reset role;
+
+  if v_count <> 1 then
+    raise exception 'FALHOU: the meeting of an archived type still marked came % times instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_tipo_arquivado;
+
+savepoint caso_sequencia_tipo_desmarcado;
+-- REQ-082: the board unmarks 'Reunião ordinária': its past meetings leave the list, only 08/19 stays
+do $$
+declare
+  v_ids uuid[];
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_p'))::text, true);
+  set local role authenticated;
+  update activity_type set counts_for_streak = false
+   where club_id = current_setting('test.sr_club_a')::uuid and name = 'Reunião ordinária';
+  reset role;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select array_agg(id) into v_ids from my_streak_activities();
+  reset role;
+
+  if v_ids is distinct from array[current_setting('test.sr_act_0819')::uuid] then
+    raise exception 'FALHOU: after unmarking Reunião ordinária João received % instead of only 08/19', v_ids;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_tipo_desmarcado;
+
+savepoint caso_sequencia_outro_clube;
+-- REQ-081: Paulo of Club B receives only the meeting of Club B, and João none of Club B
+do $$
+declare
+  v_paulo_ids uuid[];
+  v_joao_b    int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_b'))::text, true);
+  set local role authenticated;
+  select array_agg(id) into v_paulo_ids from my_streak_activities();
+  reset role;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_j'))::text, true);
+  set local role authenticated;
+  select count(*) into v_joao_b from my_streak_activities() where id = current_setting('test.sr_act_b')::uuid;
+  reset role;
+
+  if v_paulo_ids is distinct from array[current_setting('test.sr_act_b')::uuid] then
+    raise exception 'FALHOU: Paulo of Club B received % instead of only the meeting of Club B', v_paulo_ids;
+  end if;
+  if v_joao_b <> 0 then
+    raise exception 'FALHOU: João received the meeting of Club B';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_outro_clube;
+
+savepoint caso_sequencia_diretoria_sem_acesso;
+-- REQ-081: Pedro, board without member access: 0 rows
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.sr_user_p'))::text, true);
+  set local role authenticated;
+  select count(*) into v_count from my_streak_activities();
+  reset role;
+
+  if v_count <> 0 then
+    raise exception 'FALHOU: the board without member access received % rows instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_diretoria_sem_acesso;
+
+savepoint caso_sequencia_anonimo;
+-- REQ-081: without sign in nobody reads the streak
+do $$
+begin
+  if has_function_privilege('anon', 'my_streak_activities()', 'execute') then
+    raise exception 'FALHOU: anon may execute my_streak_activities()';
+  end if;
+
+  set local role anon;
+  begin
+    perform my_streak_activities();
+    raise exception 'FALHOU: anon read my_streak_activities()';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sequencia_anonimo;
+
+rollback to savepoint antes_da_sequencia_de_reunioes;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
