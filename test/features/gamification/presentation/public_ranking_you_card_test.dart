@@ -11,9 +11,11 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:lions_club_points/features/gamification/presentation/providers/meeting_streak_providers.dart';
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
@@ -24,6 +26,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/statement_
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show Reveal;
 
+import '../../../helpers/meeting_streak_fakes.dart';
 import '../../../helpers/member_whatsapp_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -81,9 +84,11 @@ ProviderContainer _container({
   LionsYear year = _year,
   List<LionsYear> years = const [_year],
   Future<Ranking> Function()? ranking,
+  FakeMeetingStreakRepository? streak,
 }) => ProviderContainer(
   retry: (_, _) => null,
   overrides: [
+    meetingStreakRepositoryProvider.overrideWithValue(streak ?? FakeMeetingStreakRepository()),
     nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
     isSignedInProvider.overrideWithValue(signedIn),
     myMemberAccessProvider.overrideWith((ref) async => access),
@@ -245,6 +250,34 @@ void main() {
       );
     });
 
+    // REQ-081: João signed in, meetings of 08/05, 08/12 and 08/19 approved: "3 reuniões seguidas" in his You card
+    testWidgets('should show "3 reuniões seguidas" inside the You card of João', (tester) async {
+      final streak = FakeMeetingStreakRepository()
+        ..activities = [
+          streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved),
+          streakMeeting('12-08', DateTime(2026, 8, 12), status: AttendanceStatus.approved),
+          streakMeeting('05-08', DateTime(2026, 8, 5), status: AttendanceStatus.approved),
+        ];
+      await _pumpRanking(tester, _container(access: _accessOf(_joaoId), streak: streak));
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: _card, matching: find.byKey(GamificationKeys.youCardStreak)), findsOneWidget);
+      expect(_inCard('3 reuniões seguidas'), findsOneWidget);
+      // The streak shows only inside the You card.
+      expect(find.text('3 reuniões seguidas'), findsOneWidget);
+    });
+
+    // REQ-081: visitor not signed in opens the club link: 0 Streaks (the streak is only inside the You card)
+    testWidgets('should not show a streak when nobody is signed in', (tester) async {
+      final streak = FakeMeetingStreakRepository()
+        ..activities = [streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved)];
+      await _pumpRanking(tester, _container(signedIn: false, access: _accessOf(_joaoId), streak: streak));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(GamificationKeys.youCardStreak), findsNothing);
+      expect(find.textContaining('reunião seguida'), findsNothing);
+    });
+
     testWidgets('should show a back arrow when opened from the member home', (tester) async {
       await _pumpRanking(tester, _container(access: _accessOf(_joaoId)), pushedFromHome: true);
       await tester.pumpAndSettle();
@@ -290,6 +323,8 @@ void main() {
       expect(find.text('João Pereira'), findsWidgets);
       expect(_card, findsNothing);
       expect(find.textContaining('reuniões seguidas'), findsNothing);
+      expect(find.textContaining('reunião seguida'), findsNothing);
+      expect(find.byKey(GamificationKeys.youCardStreak), findsNothing);
     });
   });
 }

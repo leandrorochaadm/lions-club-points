@@ -1,11 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
+import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/gamification/domain/entities/ranking_neighborhood.dart';
+import 'package:lions_club_points/features/gamification/presentation/providers/meeting_streak_providers.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/ranking_you_card.dart';
 import 'package:tekton_core/tekton_core.dart' show AnimatedCount, Reveal, Skeleton, ValueSwitcher;
 
+import '../../../../helpers/meeting_streak_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
 Finder get _card => find.byKey(GamificationKeys.youCard);
@@ -76,6 +85,7 @@ Future<ValueNotifier<RankingNeighborhood>> _pumpCard(
   RankingStanding standing = RankingStanding.climb,
   int? leadPoints,
   bool reduceMotion = false,
+  ProviderContainer? container,
 }) async {
   final neighborhood = ValueNotifier(
     RankingNeighborhood(
@@ -101,10 +111,52 @@ Future<ValueNotifier<RankingNeighborhood>> _pumpCard(
         ),
       ),
     ),
-    container: ProviderContainer(),
+    container: container ?? _streakContainer(FakeMeetingStreakRepository()),
   );
   return neighborhood;
 }
+
+/// Day of the club clock used by the streak tests: after the meetings of 08/05, 08/12 and 08/19.
+final _today = DateTime(2026, 8, 20);
+
+/// Container with the meeting streak read from [repository]; no test of the card touches Supabase.
+ProviderContainer _streakContainer(FakeMeetingStreakRepository repository, {DateTime? today}) => ProviderContainer(
+  retry: (_, _) => null,
+  overrides: [
+    meetingStreakRepositoryProvider.overrideWithValue(repository),
+    memberTodayProvider.overrideWith((ref) async => today ?? _today),
+  ],
+);
+
+/// The meeting streak line of the card.
+Finder get _streak => find.byKey(GamificationKeys.youCardStreak);
+
+/// The streak phrase as the member reads it, however the card splits it in texts; empty when there is no line.
+String _streakPhrase(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: _streak, matching: find.byType(Text), matchRoot: true))
+    .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+    .join();
+
+/// The number inside the streak phrase.
+int _streakNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_streakPhrase(tester))!.group(0)!);
+
+/// Hosts the card in 3rd place with the meeting streak of [repository]; returns the container to refresh the streak.
+Future<ProviderContainer> _pumpStreakCard(
+  WidgetTester tester,
+  FakeMeetingStreakRepository repository, {
+  DateTime? today,
+  bool reduceMotion = false,
+}) async {
+  final container = _streakContainer(repository, today: today);
+  await _pumpCard(tester, position: 3, reduceMotion: reduceMotion, container: container);
+  return container;
+}
+
+/// 08/05 and 08/12 approved: "2 reuniões seguidas".
+List<MemberActivity> get _twoInARow => [
+  streakMeeting('12-08', DateTime(2026, 8, 12), status: AttendanceStatus.approved),
+  streakMeeting('05-08', DateTime(2026, 8, 5), status: AttendanceStatus.approved),
+];
 
 void main() {
   group('RankingYouCard', () {
@@ -592,13 +644,193 @@ void main() {
     });
   });
 
+  group('RankingYouCard meeting streak', () {
+    // REQ-081: meetings of 08/05, 08/12 and 08/19 approved: "3 reuniões seguidas"
+    testWidgets('should show "3 reuniões seguidas" in the You card', (tester) async {
+      final repository = FakeMeetingStreakRepository()
+        ..activities = [
+          streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved),
+          ..._twoInARow,
+        ];
+      await _pumpStreakCard(tester, repository);
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: _card, matching: _streak), findsOneWidget);
+      expect(_streakPhrase(tester), '3 reuniões seguidas');
+      // The line carries an icon too: the number is never the only sign.
+      expect(find.descendant(of: _streak, matching: find.byType(Icon)), findsOneWidget);
+      expect(repository.calls, 1);
+    });
+
+    // REQ-081: 08/05 approved, 08/12 without attendance and the deadline over, 08/19 approved: "1 reunião seguida"
+    testWidgets('should show the singular "1 reunião seguida"', (tester) async {
+      final repository = FakeMeetingStreakRepository()
+        ..activities = [
+          streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved),
+          streakMeeting('12-08', DateTime(2026, 8, 12)),
+          streakMeeting('05-08', DateTime(2026, 8, 5), status: AttendanceStatus.approved),
+        ];
+      // On 09/12 the deadline to mark the meeting of 08/12 is over.
+      await _pumpStreakCard(tester, repository, today: DateTime(2026, 9, 12));
+      await tester.pumpAndSettle();
+
+      expect(_streakPhrase(tester), '1 reunião seguida');
+    });
+
+    // REQ-081: 08/05 and 08/12 approved, 08/19 rejected: 0 phrases
+    testWidgets('should show no streak phrase with a streak of 0', (tester) async {
+      final repository = FakeMeetingStreakRepository()
+        ..activities = [
+          streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.rejected),
+          ..._twoInARow,
+        ];
+      await _pumpStreakCard(tester, repository);
+      await tester.pumpAndSettle();
+
+      expect(_card, findsOneWidget);
+      expect(_streakPhrase(tester), isEmpty);
+      expect(find.textContaining('seguida'), findsNothing);
+    });
+
+    // REQ-081: "2 reuniões seguidas" goes to 3: 1 count from 2 to 3, "3 reuniões seguidas"
+    testWidgets('should count from 2 up to 3 when the streak grows', (tester) async {
+      final repository = FakeMeetingStreakRepository()..activities = _twoInARow;
+      final container = await _pumpStreakCard(tester, repository);
+      await tester.pumpAndSettle();
+      expect(_streakPhrase(tester), '2 reuniões seguidas');
+
+      repository.activities = [
+        streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved),
+        ..._twoInARow,
+      ];
+      container.invalidate(myMeetingStreakProvider);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      final seen = <int>[_streakNumber(tester)];
+      expect(tester.hasRunningAnimations, isTrue);
+      while (tester.hasRunningAnimations) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(_streakNumber(tester));
+      }
+
+      expect(
+        tester.widget<AnimatedCount>(find.descendant(of: _streak, matching: find.byType(AnimatedCount))).value,
+        3,
+      );
+      // One count: it walks up from 2 to 3, never down.
+      expect(seen.first, 2);
+      expect(seen.last, 3);
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], greaterThanOrEqualTo(seen[i - 1]));
+      }
+      expect(_streakPhrase(tester), '3 reuniões seguidas');
+    });
+
+    // REQ-081: "2 reuniões seguidas" refreshes and stays 2: 0 counts
+    testWidgets('should not count when the streak stays the same', (tester) async {
+      final repository = FakeMeetingStreakRepository()..activities = _twoInARow;
+      final container = await _pumpStreakCard(tester, repository);
+      await tester.pumpAndSettle();
+
+      container.invalidate(myMeetingStreakProvider);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_streakPhrase(tester), '2 reuniões seguidas');
+    });
+
+    // REQ-081: "2 reuniões seguidas" goes to 0: 0 phrases, 0 celebrations
+    testWidgets('should take the phrase out with no celebration nor notice when the streak drops to 0', (
+      tester,
+    ) async {
+      final repository = FakeMeetingStreakRepository()..activities = _twoInARow;
+      final container = await _pumpStreakCard(tester, repository, today: DateTime(2026, 8, 27));
+      await tester.pumpAndSettle();
+      expect(_streakPhrase(tester), '2 reuniões seguidas');
+      final textsBefore = find.descendant(of: _card, matching: find.byType(Text)).evaluate().length;
+
+      repository.activities = [
+        streakMeeting('26-08', DateTime(2026, 8, 26), status: AttendanceStatus.rejected),
+        ..._twoInARow,
+      ];
+      container.invalidate(myMeetingStreakProvider);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      // While the line shrinks away it never counts down nor shows a 0.
+      while (tester.hasRunningAnimations) {
+        expect(find.textContaining('0 reuniões'), findsNothing);
+        expect(find.textContaining('0 reunião'), findsNothing);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(_streakPhrase(tester), isEmpty);
+      expect(find.textContaining('seguida'), findsNothing);
+      // No celebration nor notice: no snack bar, no dialog, no new text in the card.
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.descendant(of: _card, matching: find.byType(Text)).evaluate().length, lessThan(textsBefore));
+      expect(_card, findsOneWidget);
+    });
+
+    // REQ-081: "reduce motion" on, from 2 to 3: "3 reuniões seguidas" at once, 0 counts
+    testWidgets('should show "3 reuniões seguidas" at once with reduce motion on', (tester) async {
+      final repository = FakeMeetingStreakRepository()..activities = _twoInARow;
+      final container = await _pumpStreakCard(tester, repository, reduceMotion: true);
+      await tester.pumpAndSettle();
+      expect(_streakPhrase(tester), '2 reuniões seguidas');
+
+      repository.activities = [
+        streakMeeting('19-08', DateTime(2026, 8, 19), status: AttendanceStatus.approved),
+        ..._twoInARow,
+      ];
+      container.invalidate(myMeetingStreakProvider);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(_streakPhrase(tester), '3 reuniões seguidas');
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    // REQ-081: the streak still loading: the You card shows with no streak line and no number of meetings
+    testWidgets('should show the You card with no streak line while the streak loads', (tester) async {
+      final repository = FakeMeetingStreakRepository()..held = Completer<Result<List<MemberActivity>>>();
+      await _pumpStreakCard(tester, repository);
+      await tester.pump();
+      await tester.pump();
+
+      expect(_card, findsOneWidget);
+      expect(_streakPhrase(tester), isEmpty);
+      expect(find.textContaining('seguida'), findsNothing);
+    });
+
+    // REQ-081: the streak cannot be read: the You card shows with no streak line and no message
+    testWidgets('should show the You card with no streak line and no message when the streak fails', (tester) async {
+      final repository = FakeMeetingStreakRepository()..result = const Result.failure(NetworkFailure());
+      await _pumpStreakCard(tester, repository);
+      await tester.pumpAndSettle();
+
+      expect(_card, findsOneWidget);
+      expect(_streakPhrase(tester), isEmpty);
+      expect(find.textContaining('seguida'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('Não foi possível'), findsNothing);
+    });
+  });
+
   group('RankingYouCardSkeleton', () {
     // REQ-076: ranking loading: 1 skeleton of the You card, 0 position numbers
     testWidgets('should show a skeleton with no position number', (tester) async {
       await pumpApp(
         tester,
         const Scaffold(body: RankingYouCardSkeleton()),
-        container: ProviderContainer(),
+        container: _streakContainer(FakeMeetingStreakRepository()),
       );
       await tester.pump();
 

@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/gamification/domain/entities/ranking_neighborhood.dart';
+import 'package:lions_club_points/features/gamification/presentation/providers/meeting_streak_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AnimatedCount, AppCard, AppIcons, AppSpacing, Reveal, Skeleton, SkeletonBox, TabularText, ValueSwitcher;
+    show
+        AnimatedCount,
+        AppCard,
+        AppIcons,
+        AppSpacing,
+        Reveal,
+        Skeleton,
+        SkeletonBox,
+        TabularText,
+        ThemeContext,
+        ValueSwitcher,
+        motionDuration;
 
 /// Height of the position line in the skeleton, close to the real headline.
 const double _positionSkeletonHeight = 28;
@@ -21,18 +34,19 @@ const double _titleSkeletonHeight = 14;
 /// member climbs and falling when they drop. Below it, the main phrase (points
 /// left to climb, tie, lead or ahead by participations), sliding when it
 /// changes kind, and how many points are left for the member below to pass,
-/// each number counting when its gap changes.
-// REQ-076
-class RankingYouCard extends StatefulWidget {
+/// each number counting when its gap changes. Last, the member's meeting
+/// streak, counting up when it grows and shrinking away when it drops to 0.
+// REQ-076, REQ-081
+class RankingYouCard extends ConsumerStatefulWidget {
   const RankingYouCard({required this.neighborhood, super.key});
 
   final RankingNeighborhood neighborhood;
 
   @override
-  State<RankingYouCard> createState() => _RankingYouCardState();
+  ConsumerState<RankingYouCard> createState() => _RankingYouCardState();
 }
 
-class _RankingYouCardState extends State<RankingYouCard> {
+class _RankingYouCardState extends ConsumerState<RankingYouCard> {
   AxisDirection _direction = AxisDirection.up;
 
   @override
@@ -52,11 +66,15 @@ class _RankingYouCardState extends State<RankingYouCard> {
     final neighborhood = widget.neighborhood;
     final pointsToBePassed = neighborhood.pointsToBePassed;
     final standingLabel = _standingLabel(neighborhood);
+    // REQ-081: loading, failure and 0 all leave the line out, with no message;
+    // a refresh keeps the last streak on screen until the new one arrives.
+    final streak = ref.watch(myMeetingStreakProvider).value?.count ?? 0;
     final semanticLabel = [
       S.rankingYouTitle,
       label,
       ?standingLabel,
       if (pointsToBePassed != null) S.pointsToBePassed(pointsToBePassed),
+      if (streak > 0) S.meetingStreak(streak),
     ];
     final detailStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
@@ -100,6 +118,7 @@ class _RankingYouCardState extends State<RankingYouCard> {
                         style: detailStyle,
                       ),
                     ),
+                  _MeetingStreakLine(count: streak, style: detailStyle),
                 ],
               ),
             ),
@@ -147,6 +166,55 @@ class _RankingYouCardState extends State<RankingYouCard> {
       RankingStanding.tied => Text(S.youAreTied, style: style),
       RankingStanding.aheadByParticipations => Text(S.aheadByParticipations, style: style),
     };
+  }
+}
+
+/// The meeting streak line of the You card: an icon and "X reuniões
+/// seguidas". It grows in when the streak appears, counts from the old value
+/// to the new one when it changes (the final value at once under reduce
+/// motion) and shrinks away with no notice when the streak drops to 0.
+// REQ-081
+class _MeetingStreakLine extends StatelessWidget {
+  const _MeetingStreakLine({required this.count, required this.style});
+
+  final int count;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final line = count > 0
+        ? Padding(
+            key: GamificationKeys.youCardStreak,
+            padding: const EdgeInsets.only(top: AppSpacing.s8),
+            child: Row(
+              children: [
+                Icon(AppIcons.fire.fill, color: theme.colorScheme.primary, size: style?.fontSize),
+                const SizedBox(width: AppSpacing.s4),
+                Flexible(
+                  child: AnimatedCount(
+                    value: count,
+                    format: (shown) => S.meetingStreak(count, shown: shown.toInt()),
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : const SizedBox.shrink();
+    final duration = motionDuration(context, context.motion.medium);
+    return AnimatedSwitcher(
+      duration: duration,
+      switchInCurve: context.motion.enter,
+      switchOutCurve: context.motion.exitCurve,
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+      transitionBuilder: (child, animation) => SizeTransition(
+        sizeFactor: animation,
+        alignment: Alignment.topCenter,
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(count > 0), child: line),
+    );
   }
 }
 

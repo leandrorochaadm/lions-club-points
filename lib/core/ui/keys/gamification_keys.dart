@@ -8,4 +8,5 @@ abstract final class GamificationKeys {
   static const Key youCardClimb = Key('gamification-you-card-climb');
   static const Key youCardStanding = Key('gamification-you-card-standing');
   static const Key youCardPassWarning = Key('gamification-you-card-pass-warning');
+  static const Key youCardStreak = Key('gamification-you-card-streak');
 }

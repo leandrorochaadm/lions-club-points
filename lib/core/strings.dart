@@ -102,6 +102,14 @@ abstract final class S {
     return points == 1 ? 'Você tem $number ponto de vantagem' : 'Você tem $number pontos de vantagem';
   }
 
+  /// Sequência de reuniões do Associado (REQ-081). [count] é o valor final e
+  /// decide singular ou plural; [shown] é o número na tela enquanto ele conta
+  /// até o valor final.
+  static String meetingStreak(int count, {int? shown}) {
+    final number = shown ?? count;
+    return count == 1 ? '$number reunião seguida' : '$number reuniões seguidas';
+  }
+
   /// Associado empatado com outro na mesma posição (REQ-079).
   static const String youAreTied = 'Você está empatado. 1 ponto e você passa.';
 

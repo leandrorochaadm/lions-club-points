@@ -164,7 +164,7 @@ Cenários:
 ## REQ-081 Sequência de reuniões [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R81; Gamificação: efeitos na tela, R81.
-Implementado: não
+Implementado: sim (passo gamification/08, impressão 5f750228c4a3)
 
 O sistema deve mostrar no Cartão Você (REQ-076) a Sequência de reuniões: quantos Eventos seguidos, do mais recente para
 trás, com Tipo de evento marcado como Conta na sequência (REQ-082), o Associado tem Presença aprovada em pelo menos um
