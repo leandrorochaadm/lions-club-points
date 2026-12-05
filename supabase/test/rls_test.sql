@@ -18435,6 +18435,323 @@ rollback to savepoint caso_do_prazo;
 
 rollback to savepoint antes_do_prazo_da_enquete;
 
+savepoint antes_da_enquete_de_varios_dias;
+
+-- ═════ multi-day poll (REQ-064) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João and Club B with Ana. In Club A, a campaign from 20 to 22 days ahead whose single poll deadline is
+-- 1 minute ahead (19h59 of a 20h00 deadline; now() is fixed inside the transaction).
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_ana      uuid;
+  v_type_a   uuid;
+  v_campaign uuid;
+  v_poll     uuid;
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'mdp-joao@example.test'),
+    (v_user_b, 'mdp-ana@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Vários Dias A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80444000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955570001', 'Marta Costa', '69955570002', 'test-multi-day-poll-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Vários Dias B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80444000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955570003', 'Rita Alves', '69955570004', 'test-multi-day-poll-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955570005'),
+    (v_club_b, v_ana, v_user_b, '69955570006');
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Campanha do agasalho', club_today(v_club_a) + 20, club_today(v_club_a) + 22, 10)
+  returning id into v_campaign;
+  insert into activity_poll (club_id, activity_id, deadline)
+  values (v_club_a, v_campaign, now() + interval '1 minute')
+  returning id into v_poll;
+
+  perform set_config('test.mdp_joao', v_joao::text, true);
+  perform set_config('test.mdp_campaign', v_campaign::text, true);
+  perform set_config('test.mdp_poll', v_poll::text, true);
+  perform set_config('test.mdp_d1', to_char(club_today(v_club_a) + 20, 'YYYY-MM-DD'), true);
+  perform set_config('test.mdp_d2', to_char(club_today(v_club_a) + 21, 'YYYY-MM-DD'), true);
+  perform set_config('test.mdp_d3', to_char(club_today(v_club_a) + 22, 'YYYY-MM-DD'), true);
+  perform set_config('test.mdp_outside', to_char(club_today(v_club_a) + 23, 'YYYY-MM-DD'), true);
+  perform set_config('test.mdp_user_a', v_user_a::text, true);
+  perform set_config('test.mdp_user_b', v_user_b::text, true);
+end
+$$;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: campaign of 3 days, João goes on the second day only and takes 2: 1 response with 3 days and 2 guests
+do $$
+declare
+  v_result text;
+  v_days   text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: campaign answer answered % instead of answered', v_result;
+  end if;
+  reset role;
+  if (select count(*) from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid) <> 1
+     or (select count(*)
+           from poll_response r
+          where r.activity_poll_id = current_setting('test.mdp_poll')::uuid
+            and r.member_id = current_setting('test.mdp_joao')::uuid
+            and r.guest_count = 2) <> 1 then
+    raise exception 'FALHOU: campaign answer: expected 1 response of João with 2 guests';
+  end if;
+  select string_agg(to_char(d.day, 'YYYY-MM-DD') || '=' || d.choice, ',' order by d.day) into v_days
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_days is distinct from concat_ws(',',
+       current_setting('test.mdp_d1') || '=not_going',
+       current_setting('test.mdp_d2') || '=going',
+       current_setting('test.mdp_d3') || '=not_going') then
+    raise exception 'FALHOU: campaign answer: saved days %', v_days;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: the third day has no choice: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: missing third day answered % instead of choice_missing', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: a day outside the campaign along with its 3 days: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going',
+    current_setting('test.mdp_outside'), 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: day outside the campaign answered % instead of choice_missing', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: João changes the third day to going 1 minute before the deadline: still 1 response, 3 days and 2 guests
+do $$
+declare
+  v_result text;
+  v_days   text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: campaign answer answered % instead of answered', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: change before the deadline answered % instead of answered', v_result;
+  end if;
+  reset role;
+  if (select count(*) from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid) <> 1
+     or (select count(*)
+           from poll_response r
+          where r.activity_poll_id = current_setting('test.mdp_poll')::uuid
+            and r.member_id = current_setting('test.mdp_joao')::uuid
+            and r.guest_count = 2) <> 1 then
+    raise exception 'FALHOU: change before the deadline: expected 1 response of João with 2 guests';
+  end if;
+  select string_agg(to_char(d.day, 'YYYY-MM-DD') || '=' || d.choice, ',' order by d.day) into v_days
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_days is distinct from concat_ws(',',
+       current_setting('test.mdp_d1') || '=not_going',
+       current_setting('test.mdp_d2') || '=going',
+       current_setting('test.mdp_d3') || '=going') then
+    raise exception 'FALHOU: change before the deadline: saved days %', v_days;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: at the deadline João tries to change the third day: 0 changes in the 3 days and in the guests
+do $$
+declare
+  v_result text;
+  v_days   text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: campaign answer answered % instead of answered', v_result;
+  end if;
+  reset role;
+  -- now() is fixed inside the transaction, so this is the exact deadline instant.
+  update activity_poll set deadline = now() where id = current_setting('test.mdp_poll')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'going'), 5);
+  if v_result is distinct from 'poll_closed' then
+    raise exception 'FALHOU: change at the deadline answered % instead of poll_closed', v_result;
+  end if;
+  reset role;
+  if (select count(*) from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid) <> 1
+     or (select count(*)
+           from poll_response r
+          where r.activity_poll_id = current_setting('test.mdp_poll')::uuid
+            and r.member_id = current_setting('test.mdp_joao')::uuid
+            and r.guest_count = 2) <> 1 then
+    raise exception 'FALHOU: change at the deadline: expected 1 response of João with 2 guests';
+  end if;
+  select string_agg(to_char(d.day, 'YYYY-MM-DD') || '=' || d.choice, ',' order by d.day) into v_days
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_days is distinct from concat_ws(',',
+       current_setting('test.mdp_d1') || '=not_going',
+       current_setting('test.mdp_d2') || '=going',
+       current_setting('test.mdp_d3') || '=not_going') then
+    raise exception 'FALHOU: change at the deadline: saved days %', v_days;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: Ana of Club B cannot answer the campaign of Club A: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.mdp_user_b'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going'), 2);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: club B answered % instead of poll_not_found', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+savepoint caso_da_enquete_de_varios_dias;
+-- REQ-064: without sign in nobody answers the campaign: 0 responses
+do $$
+declare
+  v_count int;
+begin
+  set local role anon;
+  begin
+    perform answer_activity_poll(current_setting('test.mdp_campaign')::uuid, jsonb_build_object(
+    current_setting('test.mdp_d1'), 'not_going',
+    current_setting('test.mdp_d2'), 'going',
+    current_setting('test.mdp_d3'), 'not_going'), 2);
+    raise exception 'FALHOU: anon answered the campaign poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  select count(*) into v_count from poll_response where activity_poll_id = current_setting('test.mdp_poll')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_da_enquete_de_varios_dias;
+
+rollback to savepoint antes_da_enquete_de_varios_dias;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
