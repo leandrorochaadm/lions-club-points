@@ -443,6 +443,48 @@
       ],
       "waiting": null
     },
+    "REQ-038": {
+      "module": "approval_notices",
+      "steps": [
+        {
+          "step": "approval_notices/01",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-039": {
+      "module": "approval_notices",
+      "steps": [
+        {
+          "step": "approval_notices/03",
+          "done_at": null
+        },
+        {
+          "step": "approval_notices/04",
+          "done_at": null
+        },
+        {
+          "step": "approval_notices/05",
+          "done_at": null
+        },
+        {
+          "step": "approval_notices/06",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-040": {
+      "module": "approval_notices",
+      "steps": [
+        {
+          "step": "approval_notices/02",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-041": {
       "module": "member_access",
       "steps": [
