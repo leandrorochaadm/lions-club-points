@@ -1,11 +1,10 @@
 # Cadastro de evento
 
-Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
+Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
 
 ## REQ-073 Horário do clube nos prazos [pronto]
 
 Fonte: docs/member-login/requirements.md, Horário dos prazos, R73 (H2, H4, H8).
-Implementado: não
 
 O sistema deve contar todo prazo e todo horário no Horário do clube: o dia começa às 0h00 e termina às 23h59 nesse
 horário. Vale para o dia em que a Presença abre (REQ-019), o Prazo para marcar (REQ-020, REQ-021), o Prazo da
@@ -24,7 +23,6 @@ Cenários:
 ## REQ-051 Data de início e Data de fim [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R51 (H2).
-Implementado: não
 
 O sistema deve pedir a Data de início e a Data de fim do Evento. No Evento de um dia só, as duas são iguais. Se a
 Data de fim for antes da Data de início, então o sistema não deve salvar.
@@ -37,7 +35,6 @@ Cenários:
 ## REQ-055 Campos do Cadastro de evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R55 (H2).
-Implementado: sim (passo activities/06, impressão 4f98bf91fd77)
 
 O sistema deve pedir Tipo de evento, nome, Pontos (vindos do Tipo de evento), causa global, "O que aconteceu?", Data
 de início e Data de fim. O sistema não deve pedir horário no Evento.
@@ -48,7 +45,6 @@ Cenários:
 ## REQ-056 Aviso de Evento repetido [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R56 (H7).
-Implementado: sim (passo activities/08, impressão 2058f7e8dbb9)
 
 Se já existir outro Evento não cancelado do mesmo Tipo de evento em algum dos dias, então o sistema deve avisar "Já
 existe um evento desse tipo neste dia" e o sistema só deve salvar se a Diretoria confirmar. Vale no cadastro, na
@@ -67,7 +63,6 @@ Cenários:
 ## REQ-060 Atalho Nova reunião [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Nova reunião, R60 (H7).
-Implementado: não
 
 Quando a Diretoria tocar em "Nova reunião" e escolher o Tipo de evento, o sistema deve cadastrar o Evento com a data
 de hoje no Horário do clube, mostrar "Reunião de hoje cadastrada" e deixar a Diretoria na tela em que estava, sem
@@ -81,7 +76,6 @@ Cenários:
 ## REQ-057 Cancelar Evento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R57 (H7).
-Implementado: não
 
 Quando a Diretoria cancelar o Evento, o sistema deve mudar todas as Presenças pendentes ou aprovadas dele para
 "cancelada", sem contar Pontos, e tirar o Evento da lista de Eventos (REQ-053) e das Aprovações pendentes (REQ-054).
@@ -94,7 +88,6 @@ Cenários:
 ## REQ-074 Confirmar o cancelamento [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R74 (H7).
-Implementado: sim (passo activities/10, impressão 0e3d0d547e9d)
 
 Quando a Diretoria tocar em "Cancelar evento", o sistema deve pedir confirmação com "O cancelamento não pode ser
 desfeito. Cancelar o evento?". O sistema não deve oferecer reativar Evento cancelado; para corrigir, a Diretoria
@@ -108,7 +101,6 @@ Cenários:
 ## REQ-075 Data travada com Presenças [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R75 (H2).
-Implementado: não
 
 Se o Evento já tiver alguma Presença, pendente, aprovada ou recusada, então o sistema não deve deixar mudar a Data de
 início nem a Data de fim, e o sistema deve mostrar "Este evento já tem presenças. Para mudar a data, cancele e
@@ -122,7 +114,6 @@ Cenários:
 ## REQ-053 Evento cancelado na lista do Associado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R53 (H7, H8).
-Implementado: não
 
 Se a Diretoria cancelar o Evento, então o sistema deve tirá-lo da lista do Associado. Onde o Evento tiver Enquete, o
 sistema deve mantê-lo na lista marcado como "Cancelado" até o fim do primeiro dia dele, no Horário do clube (ver
@@ -137,7 +128,6 @@ Cenários:
 ## REQ-058 Evento com Enquete e Prazo da enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R58 (H8).
-Implementado: não
 
 O sistema deve deixar a Diretoria escolher, no cadastro, se o Evento tem Enquete; sem essa escolha, o Evento não tem
 Enquete. Com Enquete, o sistema deve exigir a data e a hora do Prazo da enquete, no Horário do clube, sem limite de
@@ -153,7 +143,6 @@ Cenários:
 ## REQ-059 Mudar a data do Evento com Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Cadastro de evento, R59 (H8).
-Implementado: não
 
 Se a Diretoria mudar a data de um Evento com Enquete, então o sistema deve pedir um Prazo da enquete novo, apagar as
 Respostas da enquete e recomeçar a Enquete.

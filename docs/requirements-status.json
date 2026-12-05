@@ -27,7 +27,8 @@
           "done_at": "2026-12-03 21:09:24"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "afa91789a135"
     },
     "REQ-003": {
       "module": "member_access",
@@ -37,7 +38,8 @@
           "done_at": "2026-12-03 21:13:10"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c0d70d27c22c"
     },
     "REQ-004": {
       "module": "member_access",
@@ -47,7 +49,8 @@
           "done_at": "2026-12-03 21:02:46"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "795bd9dee276"
     },
     "REQ-005": {
       "module": "club_lookup",
@@ -117,7 +120,8 @@
           "done_at": "2026-12-03 19:42:26"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "63ee3823b1b2"
     },
     "REQ-010": {
       "module": "member_access",
@@ -131,7 +135,8 @@
           "done_at": "2026-12-03 20:08:04"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "10cd42e007d4"
     },
     "REQ-011": {
       "module": "member_access",
@@ -141,7 +146,8 @@
           "done_at": "2026-12-03 20:15:59"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "99de03886717"
     },
     "REQ-012": {
       "module": "member_access",
@@ -151,7 +157,8 @@
           "done_at": "2026-12-03 20:37:51"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "f87340341252"
     },
     "REQ-013": {
       "module": "member_access",
@@ -175,7 +182,8 @@
           "done_at": "2026-12-03 20:46:23"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d96394770ec4"
     },
     "REQ-015": {
       "module": "member_access",
@@ -203,7 +211,8 @@
           "done_at": "2026-12-03 23:04:34"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "178883b129d3"
     },
     "REQ-017": {
       "module": "member_access",
@@ -213,7 +222,8 @@
           "done_at": "2026-12-03 23:00:29"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "62732b2f1793"
     },
     "REQ-018": {
       "module": "attendance",
@@ -227,7 +237,8 @@
           "done_at": "2026-12-04 12:06:28"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "1c5a5c7f221e"
     },
     "REQ-019": {
       "module": "attendance",
@@ -237,7 +248,8 @@
           "done_at": "2026-12-04 12:30:54"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d56a2207f2d3"
     },
     "REQ-020": {
       "module": "attendance",
@@ -247,7 +259,8 @@
           "done_at": "2026-12-04 12:40:56"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "7a40fb0d2698"
     },
     "REQ-021": {
       "module": "attendance",
@@ -261,7 +274,8 @@
           "done_at": "2026-12-04 12:54:33"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "f171e3f9afe8"
     },
     "REQ-022": {
       "module": "attendance",
@@ -275,7 +289,8 @@
           "done_at": "2026-12-04 12:19:19"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c88cb2bfa346"
     },
     "REQ-023": {
       "module": "attendance",
@@ -285,7 +300,8 @@
           "done_at": "2026-12-04 13:03:15"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "73ecff175e16"
     },
     "REQ-024": {
       "module": "attendance",
@@ -295,7 +311,8 @@
           "done_at": "2026-12-04 13:09:22"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "cfa3c6ac385d"
     },
     "REQ-025": {
       "module": "attendance",
@@ -305,7 +322,8 @@
           "done_at": "2026-12-04 13:15:32"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "2823d96b4bca"
     },
     "REQ-026": {
       "module": "attendance",
@@ -315,7 +333,8 @@
           "done_at": "2026-12-04 16:06:49"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d956a1543b94"
     },
     "REQ-027": {
       "module": "attendance",
@@ -329,7 +348,8 @@
           "done_at": "2026-12-04 16:22:08"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "460ce8faf516"
     },
     "REQ-028": {
       "module": "attendance",
@@ -339,7 +359,8 @@
           "done_at": "2026-12-04 16:31:00"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "bd17eaf38c87"
     },
     "REQ-029": {
       "module": "attendance",
@@ -349,7 +370,8 @@
           "done_at": "2026-12-04 16:35:32"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d69a65192990"
     },
     "REQ-030": {
       "module": "attendance",
@@ -359,7 +381,8 @@
           "done_at": "2026-12-04 16:41:08"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "2886ea3f3279"
     },
     "REQ-031": {
       "module": "attendance",
@@ -369,7 +392,8 @@
           "done_at": "2026-12-04 16:44:55"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "df8eb46084e4"
     },
     "REQ-032": {
       "module": "attendance",
@@ -379,7 +403,8 @@
           "done_at": "2026-12-04 17:49:13"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c8a7947bf4b6"
     },
     "REQ-033": {
       "module": "member_access",
@@ -407,7 +432,8 @@
           "done_at": "2026-12-04 16:58:33"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "e32325b8b6a4"
     },
     "REQ-035": {
       "module": "attendance",
@@ -417,7 +443,8 @@
           "done_at": "2026-12-04 17:10:42"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "6ce126a6c6fe"
     },
     "REQ-036": {
       "module": "attendance",
@@ -427,7 +454,8 @@
           "done_at": "2026-12-04 17:35:38"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "f7de2b20b6f9"
     },
     "REQ-037": {
       "module": "member_access",
@@ -441,7 +469,8 @@
           "done_at": "2026-12-03 20:31:54"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d7220700c4db"
     },
     "REQ-038": {
       "module": "approval_notices",
@@ -451,7 +480,8 @@
           "done_at": "2026-12-04 21:49:59"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "172fcaceb9bb"
     },
     "REQ-039": {
       "module": "approval_notices",
@@ -473,7 +503,8 @@
           "done_at": "2026-12-04 22:39:24"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "17a26782b2a3"
     },
     "REQ-040": {
       "module": "approval_notices",
@@ -483,7 +514,8 @@
           "done_at": "2026-12-04 21:58:22"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "b2b9eba3d722"
     },
     "REQ-041": {
       "module": "member_access",
@@ -493,7 +525,8 @@
           "done_at": "2026-12-04 00:05:14"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "reopened": "a spec dizia `Implementado: não`"
     },
     "REQ-042": {
       "module": "attendance",
@@ -503,7 +536,8 @@
           "done_at": "2026-12-04 17:58:19"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "546ac3beade8"
     },
     "REQ-043": {
       "module": "attendance",
@@ -513,7 +547,8 @@
           "done_at": "2026-12-04 18:01:42"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "577ec512f3fe"
     },
     "REQ-044": {
       "module": "attendance",
@@ -523,7 +558,8 @@
           "done_at": "2026-12-04 18:18:31"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "a77d13ad50cc"
     },
     "REQ-045": {
       "module": "attendance",
@@ -533,7 +569,8 @@
           "done_at": "2026-12-04 21:07:42"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d1629798a2fd"
     },
     "REQ-046": {
       "module": "attendance",
@@ -543,7 +580,8 @@
           "done_at": "2026-12-04 21:25:35"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "e014ea48d6d5"
     },
     "REQ-047": {
       "module": "member_access",
@@ -557,7 +595,8 @@
           "done_at": "2026-12-03 21:30:05"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "b4e80031338f"
     },
     "REQ-048": {
       "module": "member_access",
@@ -567,7 +606,8 @@
           "done_at": "2026-12-03 22:42:46"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "6c16fac283a6"
     },
     "REQ-049": {
       "module": "member_access",
@@ -577,7 +617,8 @@
           "done_at": "2026-12-03 22:51:17"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "ef8b41b9e12d"
     },
     "REQ-050": {
       "module": "member_access",
@@ -631,7 +672,8 @@
           "done_at": "2026-12-05 08:35:45"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d816e7565cf9"
     },
     "REQ-053": {
       "module": "activities",
@@ -650,7 +692,8 @@
           "done_at": "2026-12-04 17:54:03"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "f22c91edd41c"
     },
     "REQ-055": {
       "module": "activities",
@@ -660,7 +703,8 @@
           "done_at": "2026-12-04 01:11:59"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "4f98bf91fd77"
     },
     "REQ-056": {
       "module": "activities",
@@ -670,7 +714,8 @@
           "done_at": "2026-12-04 10:28:52"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "2058f7e8dbb9"
     },
     "REQ-057": {
       "module": "activities",
@@ -735,7 +780,8 @@
           "done_at": "2026-12-05 08:40:31"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "dfcc23f1fd12"
     },
     "REQ-062": {
       "module": "activity_poll",
@@ -753,7 +799,8 @@
           "done_at": "2026-12-05 09:00:07"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "0b2078802424"
     },
     "REQ-063": {
       "module": "activity_poll",
@@ -763,7 +810,8 @@
           "done_at": "2026-12-05 09:07:17"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "98c07b29dcda"
     },
     "REQ-064": {
       "module": "activity_poll",
@@ -773,7 +821,8 @@
           "done_at": "2026-12-05 09:13:06"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "93c988700b2a"
     },
     "REQ-065": {
       "module": "activity_poll",
@@ -783,7 +832,8 @@
           "done_at": "2026-12-05 09:16:33"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "55ef1c8daf2b"
     },
     "REQ-066": {
       "module": "activity_poll",
@@ -797,7 +847,8 @@
           "done_at": "2026-12-05 09:29:27"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "902e78c0bab7"
     },
     "REQ-067": {
       "module": "activity_poll",
@@ -815,7 +866,8 @@
           "done_at": "2026-12-05 09:48:30"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "7c7928a9a62c"
     },
     "REQ-068": {
       "module": "activity_poll",
@@ -829,7 +881,8 @@
           "done_at": "2026-12-05 09:56:19"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "e197db09bb8d"
     },
     "REQ-069": {
       "module": "activity_poll",
@@ -843,7 +896,8 @@
           "done_at": "2026-12-05 10:08:55"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "eb8eedf3e37b"
     },
     "REQ-070": {
       "module": "activity_poll",
@@ -853,7 +907,8 @@
           "done_at": "2026-12-05 10:40:16"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c8cbd293a771"
     },
     "REQ-071": {
       "module": "member_access",
@@ -877,7 +932,8 @@
           "done_at": "2026-12-03 23:55:25"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "b44c5a5d12a2"
     },
     "REQ-073": {
       "module": "activities",
@@ -901,7 +957,8 @@
           "done_at": "2026-12-04 10:48:31"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "0e3d0d547e9d"
     },
     "REQ-075": {
       "module": "activities",
@@ -925,7 +982,8 @@
           "done_at": "2026-12-05 11:11:07"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "14ebba149af2"
     },
     "REQ-077": {
       "module": "gamification",
@@ -935,7 +993,8 @@
           "done_at": "2026-12-05 11:14:17"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "326a7d315be9"
     },
     "REQ-078": {
       "module": "gamification",
@@ -945,7 +1004,8 @@
           "done_at": "2026-12-05 11:16:41"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c4f78520d45a"
     },
     "REQ-079": {
       "module": "gamification",
@@ -955,7 +1015,8 @@
           "done_at": "2026-12-05 11:20:22"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "d1e62a88c457"
     },
     "REQ-080": {
       "module": "gamification",
@@ -969,7 +1030,8 @@
           "done_at": "2026-12-05 13:19:38"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "92dc014e6ee3"
     },
     "REQ-081": {
       "module": "gamification",
@@ -983,7 +1045,8 @@
           "done_at": "2026-12-05 13:05:13"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "5f750228c4a3"
     },
     "REQ-082": {
       "module": "gamification",
@@ -997,7 +1060,8 @@
           "done_at": "2026-12-05 11:32:34"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c8babc50a056"
     },
     "REQ-083": {
       "module": "gamification",
@@ -1007,7 +1071,8 @@
           "done_at": "2026-12-05 13:28:09"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "95e8ab39636b"
     },
     "REQ-084": {
       "module": "gamification",
@@ -1017,7 +1082,8 @@
           "done_at": "2026-12-05 13:35:13"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "154acb362de5"
     },
     "REQ-085": {
       "module": "gamification",
@@ -1027,7 +1093,8 @@
           "done_at": "2026-12-05 13:42:37"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "0f0a8e8a1510"
     },
     "REQ-086": {
       "module": "gamification",
@@ -1041,7 +1108,8 @@
           "done_at": "2026-12-05 14:24:33"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c38a394c04e5"
     },
     "REQ-087": {
       "module": "gamification",
@@ -1051,7 +1119,8 @@
           "done_at": "2026-12-05 13:47:22"
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "e2bee121189d"
     },
     "REQ-101": {
       "module": "zip_code_api",

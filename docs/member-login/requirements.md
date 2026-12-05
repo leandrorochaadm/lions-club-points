@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.4 | Data: 04/12/2026
+Versão: 1.6 | Data: 05/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -22,8 +22,9 @@ antes de acontecer.
 ### 1.1 Por onde a pessoa passa
 
 1. **Entrar** → WhatsApp e senha
-   - Cadastro aprovado → associado vai para **Eventos para marcar presença**; a diretoria
-     vai para a tela inicial de hoje, que ganha o atalho **Nova reunião**
+   - Cadastro aprovado → associado vai para a aba **Presença**, na parte **Marcar** (Eventos
+     para marcar presença), com a barra embaixo (R88); a diretoria vai para a tela inicial
+     de hoje, que ganha o atalho **Nova reunião**
    - Cadastro aguardando aprovação ou recusado → aviso, e a pessoa continua em Entrar
    - "Criar cadastro" → **Criar cadastro**
 2. **Criar cadastro** → cidade, clube, nome, WhatsApp e senha
@@ -34,7 +35,9 @@ antes de acontecer.
    - Quem ainda não entrou passa por Entrar e volta direto para a enquete
 5. **Eventos para marcar presença** (associado)
    - Evento com enquete → **Responder enquete**
-   - Menu → **Minhas presenças** e **Meu acesso**
+   - Barra embaixo → **Ranking**, **Presença** (Marcar e Minhas presenças), **Extrato** e
+     **Perfil** (R88)
+   - Perfil → **Meu acesso**, sair e a versão do aplicativo (R89)
 6. **Aprovações pendentes** (diretoria), aberta pelo número na tela inicial ou pelo aviso
    no celular
 7. **Nova reunião**, **Lista de presença do evento**, **Link de acesso** e **Cadastro de
@@ -59,7 +62,10 @@ flowchart TD
     Q -->|Não| A
     C --> R
     C --> I[Minhas presenças]
-    C --> J[Meu acesso]
+    C --> U[Ranking]
+    C --> V[Extrato]
+    C --> W[Perfil]
+    W --> J[Meu acesso]
     D --> S[Nova reunião]
     D --> K[Aprovações pendentes]
     D --> L[Lista de presença do evento]
@@ -70,7 +76,7 @@ flowchart TD
 
 ### 1.3 Telas que só abrem para quem já entrou
 
-- Eventos para marcar presença, Responder enquete, Minhas presenças e Meu acesso
+- Eventos para marcar presença, Responder enquete, Minhas presenças, Perfil e Meu acesso
 - Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro
   de evento e Resultado da enquete
 
@@ -81,7 +87,7 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 | Tipo de usuário | Telas que abre | Telas que não abre |
 |---|---|---|
 | Quem ainda não entrou | Entrar, Criar cadastro, Criar senha pelo link, ranking e extrato pelo link do clube | Todas as outras |
-| Associado | Eventos para marcar presença, Responder enquete, Minhas presenças, Meu acesso, ranking e extrato | Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro de evento, Resultado da enquete |
+| Associado | Eventos para marcar presença, Responder enquete, Minhas presenças, Perfil, Meu acesso, ranking e extrato | Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro de evento, Resultado da enquete |
 | Diretoria | Todas as de hoje, mais Nova reunião, Aprovações pendentes, Lista de presença do evento, Link de acesso, Cadastro de evento e Resultado da enquete | — |
 
 ### 1.5 Links que a diretoria envia
@@ -96,7 +102,35 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 
 **Histórias:** H1, H8
 
-### 1.6 Horário dos prazos
+### 1.6 Barra do associado
+
+**Histórias:** H1, H2, H3
+
+- **R88** — Enquanto o associado estiver em qualquer tela dele, o aplicativo deve mostrar
+  uma barra embaixo com 4 abas, nesta ordem: Ranking, Presença, Extrato e Perfil. Ranking
+  mostra o ranking do clube do ano atual. Presença tem duas partes, Marcar (os eventos
+  para marcar presença) e Minhas (Minhas presenças), e abre em Marcar. Extrato mostra o
+  extrato dele no ano atual. A barra continua nas telas abertas a partir das abas, como
+  Responder enquete e Meu acesso.
+  - Exemplo: o João está em Presença e toca em Ranking → vê o ranking do clube do ano
+    atual, com 1 Cartão Você.
+  - Exemplo: o João, em Presença, toca em Minhas → vê as presenças dele, com 1 aba marcada
+    na barra, a de Presença.
+  - Exemplo: o João tem 120 pontos no ano e toca em Extrato → vê o extrato dele, com 120
+    pontos.
+  - Exemplo: o João abre Responder enquete do jantar de 20/12 → a barra continua embaixo,
+    com 4 abas.
+  - Exemplo: o presidente entra → 0 barras embaixo; a diretoria continua com o menu de
+    hoje.
+- **R89** — Quando o associado tocar em Perfil, o aplicativo deve mostrar Meu acesso, o
+  botão de sair e a versão do aplicativo: número da versão, número da compilação e o
+  código da última alteração publicada.
+  - Exemplo: o João toca em Perfil no aplicativo da versão 1.2.0, compilação 45, última
+    alteração 81232bc → vê "Versão 1.2.0 (45) · 81232bc", 1 item Meu acesso e 1 botão
+    Sair.
+  - Exemplo: o João toca em Sair no Perfil → volta para Entrar, com 0 abas na barra.
+
+### 1.7 Horário dos prazos
 
 **Histórias:** H2, H4, H8
 
@@ -129,11 +163,16 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 **Como funciona:**
 
 - **R01** — Quando a pessoa informar o WhatsApp e a senha de um cadastro aprovado, o
-  aplicativo deve abrir a tela dela: Eventos para marcar presença, para o associado; a
-  tela inicial de hoje, para a diretoria. Se ela chegou por um link da enquete, abre a
-  enquete (ver R61).
+  aplicativo deve abrir a tela dela: para o associado, a aba Presença da barra embaixo
+  (R88), na parte Marcar, que mostra os eventos para marcar presença; para a diretoria, a
+  tela inicial de hoje. Se ela chegou por um link da enquete, abre a enquete (ver R61).
   - Exemplo: no dia seguinte ao cadastro aprovado, o João digita o WhatsApp dele e a
-    senha → entra e vê os eventos para marcar presença.
+    senha → entra nos eventos para marcar presença, com 1 aba marcada na barra, a de
+    Presença.
+  - Exemplo: o presidente digita o WhatsApp dele e a senha → entra na tela inicial de
+    hoje, com 1 atalho Nova reunião e 0 barras embaixo.
+  - Exemplo: o João chegou pelo link da enquete do jantar de 20/12 e entra → abre a
+    enquete do jantar de 20/12.
 - **R72** — A diretoria também entra com o WhatsApp e a senha. Quem da diretoria entra hoje
   com nome de usuário recebe um link de acesso (R15), gerado por outro membro da
   diretoria ou pelo administrador da plataforma, e cadastra o WhatsApp; depois disso, o
@@ -403,13 +442,43 @@ as enquetes.
   cadastro, antes do dia dele, para o associado responder (ver R61). A presença continua
   abrindo só no dia do evento (R19).
   - Exemplo: a diretoria cadastra em 01/12 o jantar de 20/12 com enquete → o João vê o
-    jantar na lista em 02/12, com "Responda até 19/12 às 18h00", e responde "Vou, levo 2".
+    jantar na lista em 02/12, com a faixa "Falta responder a enquete" e "Responda até 19/12
+    às 18h00" (R90), e responde "Vou, levo 2".
 - **R53** — Se a diretoria cancelar o evento, então o aplicativo deve tirá-lo da lista. O
   evento com enquete é a exceção: fica na lista até o primeiro dia dele, marcado como
   "Cancelado" (ver R66).
   - Exemplo: a diretoria cancela a reunião de 12/08 → ela sai da lista do João.
   - Exemplo: a campanha de 20 a 22/12, com enquete, é cancelada → aparece como "Cancelado"
     até 20/12 e sai da lista em 21/12.
+- **R90** — Onde o evento tiver enquete, o aplicativo deve mostrar no cartão do evento uma
+  faixa larga, que abre Responder enquete ao ser tocada (R61), com a situação da enquete
+  para o associado, por ícone, cor e frase:
+  - enquanto ele não respondeu e o prazo não passou: "Falta responder a enquete", em tom de
+    alerta, com "Responda até" e o prazo logo abaixo;
+  - quando ele já respondeu: "Enquete respondida", em tom de sucesso, mesmo depois do
+    prazo;
+  - se o prazo passou e ele não respondeu: "Enquete encerrada", em tom neutro.
+
+  No evento cancelado, a marca "Cancelado" fica no lugar da faixa (R66).
+  - Exemplo: jantar de 20/12, prazo 19/12 às 18h00; o João ainda não respondeu e abre a
+    lista às 17h59 de 19/12 → 1 faixa "Falta responder a enquete", com "Responda até 19/12
+    às 18h00".
+  - Exemplo: o mesmo jantar, às 18h00 de 19/12, sem resposta do João → 1 faixa "Enquete
+    encerrada".
+  - Exemplo: o João respondeu "Vou" em 10/12 e abre a lista às 18h01 de 19/12 → 1 faixa
+    "Enquete respondida".
+  - Exemplo: o João toca na faixa do jantar de 20/12 → abre a enquete do jantar de 20/12.
+  - Exemplo: reunião de 23/12 sem enquete → 0 faixas de enquete no cartão.
+- **R91** — O aplicativo deve mostrar cada evento num cartão com o nome, o dia da semana e
+  a data, o tipo, a faixa da enquete (R90) e, para cada dia já aberto, o botão "Marcar
+  presença" na largura do cartão. Enquanto o dia do evento não chegar (R19), no lugar do
+  botão, deve aparecer a frase "A presença abre no dia do evento.". Para caber mais na
+  tela, o cartão junta e corta o que se repete, sem diminuir letra nem botão.
+  - Exemplo: jantar de sábado, 20/12, social → o cartão mostra "Sábado, 20/12 · Social".
+  - Exemplo: em 20/12 o João abre o jantar de 20/12 → 1 botão "Marcar presença", da
+    largura do cartão.
+  - Exemplo: em 19/12 o João abre o jantar de 20/12 → 0 botões "Marcar presença" e 1 frase
+    "A presença abre no dia do evento.".
 
 **O que a pessoa vê em cada situação:**
 
@@ -425,9 +494,8 @@ as enquetes.
 |---|---|
 | "Marcar presença" | A presença fica pendente (R22) |
 | "Desfazer" | A presença pendente é desfeita (R23) |
-| "Responder", no evento com enquete | Abre Responder enquete (R52) |
-| "Minhas presenças" | Abre Minhas presenças |
-| "Meu acesso" | Abre Meu acesso |
+| Faixa da enquete, no evento com enquete | Abre Responder enquete (R90) |
+| "Minhas", no topo da aba Presença | Mostra Minhas presenças (R88) |
 
 ---
 
@@ -1122,11 +1190,12 @@ movimento.
 
 ### Menu
 
-Associado:
+Associado: barra embaixo com 4 abas (R88), em todas as telas dele.
 
-1. Eventos para marcar presença
-2. Minhas presenças
-3. Meu acesso
+1. Ranking
+2. Presença — Marcar (abre ao entrar) e Minhas
+3. Extrato
+4. Perfil — Meu acesso, Sair e a versão do aplicativo (R89)
 
 Diretoria: o menu de hoje, mais Aprovações pendentes. A tela inicial ganha o atalho "Nova
 reunião".
@@ -1147,6 +1216,10 @@ reunião".
 | Link que não vale mais | "Este link não vale mais. Peça um novo à diretoria." |
 | Evento, presença recusada | "Sua presença foi recusada. Fale com a diretoria." |
 | Evento com enquete, prazo | "Responda até 19/12 às 18h00" |
+| Evento com enquete, sem resposta | "Falta responder a enquete" |
+| Evento com enquete, respondida | "Enquete respondida" |
+| Evento com enquete, prazo passou sem resposta | "Enquete encerrada" |
+| Evento, antes do dia | "A presença abre no dia do evento." |
 | Cadastro de evento, prazo em branco | "Informe a data e a hora do prazo da enquete." |
 | Enquete fora do prazo | "Enquete encerrada." |
 | Evento cancelado | "Cancelado" |
@@ -1254,8 +1327,8 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.4 |
-| Data da aprovação | 04/12/2026 |
+| Versão aprovada | 1.6 |
+| Data da aprovação | 05/12/2026 |
 | Aprovado por | Leandro |
 
 Histórico de versões:
@@ -1274,6 +1347,14 @@ Histórico de versões:
   R87), com ajuste no R41.
 - 1.4 (04/12/2026) — efeitos na tela da gamificação, com componentes do tekton_core e a
   skill flutter-ui-design (R76 a R86).
+- 1.5 (05/12/2026) — o associado entra direto em Eventos para marcar presença (R01) e
+  navega por uma barra embaixo com Ranking, Presença (Marcar e Minhas), Extrato e Perfil
+  (R88); o Perfil reúne Meu acesso, sair e a versão do aplicativo (R89). O extrato deixa
+  de ser a tela inicial dele.
+- 1.6 (05/12/2026) — cartão do evento mais enxuto para o público de 50 anos ou mais: faixa
+  da enquete com a situação "Falta responder", "Respondida" ou "Encerrada" no lugar do
+  botão "Responder" (R90, ajuste no R52), dia da semana na data, botão "Marcar presença"
+  na largura do cartão e frase quando a presença ainda não abriu (R91).
 
 ---
 

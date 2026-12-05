@@ -1,25 +1,23 @@
 # Enquete do evento
 
-Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
+Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
 
 ## REQ-052 Evento com Enquete aparece antes do dia [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R52 (H8).
-Implementado: sim (passo activity_poll/02, impressão d816e7565cf9)
 
-Onde o Evento tiver Enquete, o sistema deve mostrá-lo na lista do Associado desde o cadastro, antes do dia dele, com o
-Prazo da enquete em destaque e o botão "Responder". A Presença continua abrindo só no dia do Evento (REQ-019).
+Onde o Evento tiver Enquete, o sistema deve mostrá-lo na lista do Associado desde o cadastro, antes do dia dele, com a
+faixa da Enquete (REQ-090). A Presença continua abrindo só no dia do Evento (REQ-019).
 
 Cenários:
-- jantar de 20/12 com Enquete e prazo 19/12 às 18h00 cadastrado em 01/12: em 02/12, 1 Evento com "Responda até 19/12
-  às 18h00"
+- jantar de 20/12 com Enquete e prazo 19/12 às 18h00 cadastrado em 01/12: em 02/12, 1 Evento com "Falta responder a
+  enquete" e "Responda até 19/12 às 18h00"
 - em 02/12, João tenta marcar Presença no jantar de 20/12: 0 Presenças
 - reunião de 20/12 sem Enquete cadastrada em 01/12: em 02/12, 0 Eventos de 20/12 para marcar
 
 ## REQ-061 Abrir a Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R61 (H8).
-Implementado: sim (passo activity_poll/03, impressão dfcc23f1fd12)
 
 O sistema deve abrir a Enquete pelo link que a Diretoria enviou ou pelo Evento na lista (REQ-052). Quando quem ainda
 não entrou abrir o link, o sistema deve passar por Entrar e, depois de entrar, abrir direto a Enquete.
@@ -32,7 +30,6 @@ Cenários:
 ## REQ-062 Respostas Vou e Não vou [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R62 (H8).
-Implementado: sim (passo activity_poll/06, impressão 0b2078802424)
 
 O sistema deve oferecer só as respostas "Vou" e "Não vou". Com algum "Vou", o sistema deve exigir Pessoas que leva
 junto, número inteiro, zero ou mais, sem limite. Se faltar a escolha, então o sistema deve avisar "Escolha se você
@@ -51,7 +48,6 @@ Cenários:
 ## REQ-063 Prazo da enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R63 (H8).
-Implementado: sim (passo activity_poll/07, impressão 98c07b29dcda)
 
 Enquanto não chegar a data e a hora do Prazo da enquete (REQ-058), no Horário do clube, o sistema deve deixar o
 Associado responder e mudar a resposta, mostrando o prazo em destaque com data e hora. Quando chegar o prazo, o
@@ -69,7 +65,6 @@ Cenários:
 ## REQ-064 Enquete de vários dias [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R64 (H8).
-Implementado: sim (passo activity_poll/08, impressão 93c988700b2a)
 
 Onde o Evento durar mais de um dia, o sistema deve pedir "Vou" ou "Não vou" para cada dia, com um Prazo da enquete
 só para todos os dias, e um só número de Pessoas que leva junto para o Evento inteiro.
@@ -83,7 +78,6 @@ Cenários:
 ## REQ-065 Vou não é Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R65 (H8).
-Implementado: sim (passo activity_poll/09, impressão 55ef1c8daf2b)
 
 O sistema não deve contar "Vou" como Presença. No dia do Evento, o Associado marca a Presença como em qualquer
 Evento (REQ-022).
@@ -95,7 +89,6 @@ Cenários:
 ## REQ-066 Enquete de Evento cancelado [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R66 (H8).
-Implementado: sim (passo activity_poll/11, impressão 902e78c0bab7)
 
 Se a Diretoria cancelar o Evento, então o sistema deve mostrar a Enquete como "Este evento foi cancelado." até o fim
 do primeiro dia do Evento, sem aceitar resposta, e o sistema não deve mandar aviso no celular (ver REQ-032 e
@@ -110,7 +103,6 @@ Cenários:
 ## REQ-067 Total da Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R67 (H8).
-Implementado: sim (passo activity_poll/14, impressão 7c7928a9a62c)
 
 O sistema deve mostrar à Diretoria o Total de pessoas do Evento inteiro (quem vai em algum dia, mais as Pessoas que
 leva junto de cada um) e, em cada dia, a lista de quem vai e de quem não vai, em ordem alfabética, sem quantidade por
@@ -125,7 +117,6 @@ Cenários:
 ## REQ-068 Quem ainda não respondeu [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R68 (H8).
-Implementado: sim (passo activity_poll/16, impressão e197db09bb8d)
 
 O sistema deve mostrar em "Sem resposta" todos os Associados do Clube que ainda não responderam, em ordem
 alfabética, com os botões "Ligar" e "WhatsApp", que abrem a ligação ou a conversa no WhatsApp do Acesso. Onde o
@@ -140,7 +131,6 @@ Cenários:
 ## REQ-069 Diretoria marca a resposta [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R69 (H8).
-Implementado: sim (passo activity_poll/18, impressão eb8eedf3e37b)
 
 O sistema deve deixar a Diretoria marcar a resposta de qualquer Associado do Clube, ao lado do nome: "Vou", com as
 Pessoas que leva junto, ou "Não vou". A Diretoria também responde por si, e a resposta entra no Total de pessoas. O
@@ -155,10 +145,30 @@ Cenários:
 ## REQ-070 Enviar o link da Enquete [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Resultado da enquete, R70 (H8).
-Implementado: sim (passo activity_poll/19, impressão c8cbd293a771)
 
 O sistema deve deixar a Diretoria copiar ou compartilhar o link da Enquete.
 
 Cenários:
 - Diretoria toca em "Copiar link": 1 link da Enquete copiado
 - Diretoria toca em "Enviar link" e escolhe o grupo do Clube: 1 link compartilhado
+
+## REQ-090 Situação da Enquete no cartão do Evento [pronto]
+
+Fonte: docs/member-login/requirements.md, Tela Eventos para marcar presença, R90 (H8).
+
+Onde o Evento tiver Enquete, o sistema deve mostrar no cartão do Evento uma faixa larga (`PollStatusBanner`), que abre a
+Enquete ao ser tocada (REQ-061), com a situação da Enquete para o Associado (`MemberPollStatus`), por ícone, cor e
+frase. Enquanto o Associado não tiver respondido e o Prazo da enquete não tiver passado, o sistema deve mostrar "Falta
+responder a enquete", em tom de alerta, com "Responda até" e o Prazo da enquete logo abaixo. Quando o Associado tiver
+respondido, o sistema deve mostrar "Enquete respondida", em tom de sucesso, mesmo depois do Prazo da enquete. Se o
+Prazo da enquete passou sem resposta do Associado, então o sistema deve mostrar "Enquete encerrada", em tom neutro.
+Se o Evento foi cancelado, então o sistema deve mostrar a marca "Cancelado" no lugar da faixa (REQ-066).
+
+Cenários:
+- jantar de 20/12, prazo 19/12 às 18h00, sem resposta do João, às 17h59 de 19/12: 1 faixa "Falta responder a
+  enquete", com "Responda até 19/12 às 18h00"
+- mesmo jantar, sem resposta do João, às 18h00 de 19/12: 1 faixa "Enquete encerrada"
+- mesmo jantar, sem resposta do João, às 18h01 de 19/12: 1 faixa "Enquete encerrada"
+- João respondeu "Vou" em 10/12, às 18h01 de 19/12: 1 faixa "Enquete respondida"
+- João toca na faixa do jantar de 20/12: abre 1 Enquete, a do jantar de 20/12
+- reunião de 23/12 sem Enquete: 0 faixas de Enquete no cartão

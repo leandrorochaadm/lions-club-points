@@ -1,11 +1,10 @@
 # Contrato: CEP (ViaCEP) e localidades (IBGE)
 
-Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
+Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
 
 ## REQ-101 ViaCEP — CEP encontrado [pronto]
 
 Fonte: docs/adr/ADR-002-zip-code-and-city-lists.md (ViaCEP e IBGE) e documentação em https://viacep.com.br, lida em 03/12/2026.
-Implementado: não
 
 Quando a pessoa informar um CEP com 8 dígitos, o sistema deve consultar `GET https://viacep.com.br/ws/<cep>/json/`,
 com o CEP só com os dígitos. Na resposta, o sistema deve usar `uf` como sigla do Estado, `localidade` como nome da
@@ -22,7 +21,6 @@ Cenários:
 ## REQ-102 ViaCEP — CEP não encontrado ou falha [pronto]
 
 Fonte: docs/adr/ADR-002-zip-code-and-city-lists.md (Consequências) e documentação em https://viacep.com.br, lida em 03/12/2026.
-Implementado: não
 
 Se a resposta do ViaCEP trouxer `"erro": true`, vier com código 400 ou não voltar, então o sistema deve tratar como
 CEP não encontrado (REQ-007) e deixar a pessoa escolher nas listas.
@@ -35,7 +33,6 @@ Cenários:
 ## REQ-103 IBGE — lista de Estados [rascunho]
 
 Fonte: docs/adr/ADR-002-zip-code-and-city-lists.md (Decisão).
-Implementado: não
 
 O sistema deve listar os Estados pela API de localidades do IBGE, `/api/v1/localidades/estados`.
 [PENDENTE: confirmar na documentação do IBGE (https://servicodados.ibge.gov.br/api/docs/localidades, que recusou a
@@ -52,7 +49,6 @@ Cenários:
 ## REQ-104 IBGE — Cidades do Estado [rascunho]
 
 Fonte: docs/adr/ADR-002-zip-code-and-city-lists.md (Decisão).
-Implementado: não
 
 Quando a pessoa escolher o Estado, o sistema deve listar as Cidades pela API de localidades do IBGE,
 `/api/v1/localidades/estados/<UF>/municipios`, guardando o código IBGE de cada uma.

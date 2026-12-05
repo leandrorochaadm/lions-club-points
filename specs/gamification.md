@@ -1,11 +1,10 @@
 # Gamificação
 
-Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
+Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
 
 ## REQ-076 Cartão Você no ranking [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R76; Gamificação: efeitos na tela, R76.
-Implementado: sim (passo gamification/01, impressão 14ebba149af2)
 
 Quando o Associado logado abrir o Ranking do ano atual e estiver entre os que concorrem nele, o sistema deve mostrar no
 topo o Cartão Você, com a posição dele, a Vizinhança no ranking (REQ-077 a REQ-079) e a Sequência de reuniões (REQ-081).
@@ -46,7 +45,6 @@ Cenários:
 ## REQ-077 Quanto falta para passar quem está acima [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R77; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: sim (passo gamification/02, impressão 326a7d315be9)
 
 Enquanto houver no ranking uma posição melhor que a do Associado e ele não estiver empatado (REQ-079), o sistema deve
 mostrar no Cartão Você "Faltam X pontos para você subir de posição", em que X é os Pontos de quem está logo acima menos
@@ -71,7 +69,6 @@ Cenários:
 ## REQ-078 Aviso sobre quem está abaixo [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R78; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: sim (passo gamification/03, impressão c4f78520d45a)
 
 Enquanto houver no ranking uma posição pior que a do Associado e ele não estiver em 1º lugar sozinho (REQ-079), o
 sistema deve mostrar no Cartão Você "Faltam X pontos para alguém te passar", em que X é os Pontos dele menos os Pontos
@@ -93,7 +90,6 @@ Cenários:
 ## REQ-079 Primeiro lugar e empate [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R79; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: sim (passo gamification/04, impressão d1e62a88c457)
 
 Enquanto o Associado estiver em 1º lugar sem ninguém na mesma posição, o sistema deve mostrar no Cartão Você só "Você tem
 X pontos de vantagem", em que X é os Pontos dele menos os Pontos do 2º colocado. Com X igual a 1: "Você tem 1 ponto de
@@ -128,7 +124,6 @@ Cenários:
 ## REQ-080 Comemoração da Presença aprovada [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R80; Gamificação: efeitos na tela, R80.
-Implementado: sim (passo gamification/10, impressão 92dc014e6ee3)
 
 Quando o Associado abrir o aplicativo, ou voltar a ele, e houver Presenças aprovadas dele que ele ainda não viu naquele
 aparelho, o sistema deve comemorar uma vez (`ApprovalCelebration`): confete leve (`CelebrationBurst`, a criar no
@@ -164,7 +159,6 @@ Cenários:
 ## REQ-081 Sequência de reuniões [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R81; Gamificação: efeitos na tela, R81.
-Implementado: sim (passo gamification/08, impressão 5f750228c4a3)
 
 O sistema deve mostrar no Cartão Você (REQ-076) a Sequência de reuniões: quantos Eventos seguidos, do mais recente para
 trás, com Tipo de evento marcado como Conta na sequência (REQ-082), o Associado tem Presença aprovada em pelo menos um
@@ -205,7 +199,6 @@ Cenários:
 ## REQ-082 Tipo de evento que conta na sequência [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R82; Gamificação: efeitos na tela, R82.
-Implementado: sim (passo gamification/06, impressão c8babc50a056)
 
 O sistema deve deixar a Diretoria marcar ou desmarcar, em cada Tipo de evento, a opção Conta na sequência. O Tipo
 "Reunião ordinária" com que todo Clube nasce deve vir marcado; os outros, desmarcados. Nos Clubes que já existem, o Tipo
@@ -228,7 +221,6 @@ Cenários:
 ## REQ-083 Associados esperando a aprovação [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R83; Gamificação: efeitos na tela, R83.
-Implementado: sim (passo gamification/11, impressão 95e8ab39636b)
 
 Enquanto houver Presenças pendentes, o sistema deve mostrar à Diretoria, na tela inicial, abaixo do número de
 Aprovações pendentes (REQ-038), "X associados esperam para ver os pontos" e "A mais antiga espera há N dias". X conta
@@ -263,7 +255,6 @@ Cenários:
 ## REQ-084 Comemoração da fila zerada [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R84; Gamificação: efeitos na tela, R84.
-Implementado: sim (passo gamification/12, impressão 154acb362de5)
 
 Quando alguém da Diretoria aprovar ou recusar a última Aprovação pendente do Clube, contando Presenças e Pedidos de
 cadastro, o sistema deve mostrar a essa pessoa "Tudo em dia!" com confete leve (`CelebrationBurst`), o sinal de pronto
@@ -291,7 +282,6 @@ Cenários:
 ## REQ-085 Resposta da Enquete na conferência [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R85; Gamificação: efeitos na tela, R85.
-Implementado: sim (passo gamification/13, impressão 0f0a8e8a1510)
 
 Onde o Evento tiver Enquete, o sistema deve mostrar à Diretoria, ao lado de cada Presença pendente em Aprovações
 pendentes (REQ-034) e na Lista de presença do evento (REQ-044), o que o Associado respondeu para aquele dia: "Disse que
@@ -316,7 +306,6 @@ Cenários:
 ## REQ-086 Associado vê a espera e fala com a Diretoria [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R86; Gamificação: efeitos na tela, R86.
-Implementado: sim (passo gamification/16, impressão c38a394c04e5)
 
 Enquanto a Presença do Associado estiver pendente há 3 dias ou mais, o sistema deve mostrar a ele, ao lado da Presença,
 em Minhas presenças (REQ-027) e no Evento (REQ-026), "Sua presença espera a aprovação há N dias" e o botão "Falar com a
@@ -348,7 +337,6 @@ Cenários:
 ## REQ-087 WhatsApp da Diretoria para os Associados do Clube [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R87.
-Implementado: sim (passo gamification/14, impressão e2bee121189d)
 
 O sistema deve mostrar o WhatsApp de quem é da Diretoria do ano aos Associados logados do mesmo Clube, só para o botão
 "Falar com a Diretoria" (REQ-086). O sistema não deve mostrar o WhatsApp da Diretoria a Associado de outro Clube, a

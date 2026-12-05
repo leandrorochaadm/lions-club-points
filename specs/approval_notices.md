@@ -1,11 +1,10 @@
 # Avisos de aprovações pendentes
 
-Origem: docs/member-login/requirements.md, v1.4, hash e85f7c0f8570
+Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
 
 ## REQ-038 Número de Aprovações pendentes [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R38 (H4, H1).
-Implementado: sim (passo approval_notices/01, impressão 172fcaceb9bb)
 
 O sistema deve mostrar à Diretoria, na tela inicial, o número de Aprovações pendentes, separando Presenças e Pedidos
 de cadastro. Quando a Diretoria tocar no número, o sistema deve abrir Aprovações pendentes.
@@ -18,7 +17,6 @@ Cenários:
 ## REQ-039 Aviso de pendências no celular da Diretoria [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R39 (H4).
-Implementado: sim (passo approval_notices/06, impressão 17a26782b2a3)
 
 Quando houver Aprovações pendentes, o sistema deve mandar à Diretoria um aviso só no celular, agrupando Presenças e
 Pedidos de cadastro, 1 hora depois do último pedido ou Presença marcada; um pedido novo antes disso adia o aviso para
@@ -39,7 +37,6 @@ Cenários:
 ## REQ-040 Passo a passo no iPhone [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R40 (H4).
-Implementado: sim (passo approval_notices/02, impressão b2b9eba3d722)
 
 Quando alguém da Diretoria entrar pela primeira vez num iPhone, o sistema deve mostrar um passo a passo curto para
 colocar o aplicativo na tela inicial. O número de Aprovações pendentes (REQ-038) deve funcionar sempre, com ou sem o
