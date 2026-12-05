@@ -186,6 +186,21 @@ apply() {
   done <<<"$lista"
 }
 
+# Tabelas de `public` sem `select` para `authenticated` **de propósito**: a
+# migration delas faz `revoke all`, e o app só chega a elas por função
+# `security definer`. O `verify` cobra o grant de todas as outras; tabela nova
+# fechada assim entra nesta lista, na mesma mudança.
+#
+#   schema_migration    0019  manutenção; a versão do schema não se publica
+#   membership_request  0022  pedido de entrada, só por função
+#   access_link         0028  link de acesso; só algumas colunas têm grant
+#   approval_reminder   0057  agenda dos lembretes, só do servidor
+#   push_subscription   0058  inscrição de aviso no celular, só por função
+#   poll_response       0061  resposta da enquete, só por função
+#   poll_response_day   0061  idem, por dia
+TABELAS_FECHADAS="'schema_migration', 'membership_request', 'access_link', 'approval_reminder',
+  'push_subscription', 'poll_response', 'poll_response_day'"
+
 # Afirma o que o schema **precisa ter**, em vez de comparar nomes de arquivo.
 #
 # **É a pergunta que o `status` não responde.** Ele compara os nomes do diretório
@@ -226,15 +241,13 @@ verify() {
       --
       -- Sem acento e sem crase nestes comentarios de proposito: eles vivem dentro
       -- de uma string com aspas duplas do shell, onde a crase e substituicao de
-      -- comando -- o bash tentaria executar `oid` como programa.
+      -- comando -- o bash tentaria executar a palavra entre crases como programa.
       and not exists (select 1 from pg_class c
                        join pg_namespace n on n.oid = c.relnamespace
                       where n.nspname = 'public' and c.relkind = 'r'
-                        -- schema_migration fica de fora: a 0019 revoga o acesso
-                        -- dela de proposito. A tabela e da manutencao, nao do
-                        -- aplicativo, e a versao do schema nao se publica num
-                        -- endpoint aberto.
-                        and c.relname <> 'schema_migration'
+                        -- As tabelas fechadas de proposito ficam de fora: lista
+                        -- em TABELAS_FECHADAS, acima desta funcao.
+                        and c.relname not in ($TABELAS_FECHADAS)
                         and not has_table_privilege('authenticated', c.oid, 'select'))
       -- RLS ligada em TODA tabela de public.
       --
@@ -281,7 +294,7 @@ verify() {
            not exists (select 1 from pg_class c
                         join pg_namespace n on n.oid = c.relnamespace
                        where n.nspname = 'public' and c.relkind = 'r'
-                         and c.relname <> 'schema_migration'
+                         and c.relname not in ($TABELAS_FECHADAS)
                          and not has_table_privilege('authenticated', c.oid, 'select'))
              as tabelas_com_grant,
            not exists (select 1 from pg_class c
