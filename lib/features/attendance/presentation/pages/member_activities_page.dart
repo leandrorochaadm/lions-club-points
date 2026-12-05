@@ -20,11 +20,13 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_mark_error_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_undo_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/member_activity_date_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
+import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
 import 'package:tekton_core/tekton_core.dart'
@@ -39,29 +41,29 @@ class MemberActivitiesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
     key: MemberActivitiesKeys.page,
     title: S.memberActivitiesTitle,
-    actions: [
-      // REQ-027
-      IconButton(
-        key: MemberActivitiesKeys.myAttendances,
-        icon: const Icon(Icons.fact_check_outlined),
-        tooltip: S.myAttendancesTitle,
-        onPressed: () => context.go(Routes.myAttendances),
-      ),
-    ],
-    body: AsyncView(
-      value: ref.watch(memberActivitiesProvider),
-      onRetry: () => ref.invalidate(memberActivitiesProvider),
-      data: (items) => items.isEmpty
-          ? const StaggeredEntrance(
-              index: 0,
-              enabled: true,
-              child: EmptyView(
-                key: MemberActivitiesKeys.empty,
-                icon: Icons.event_busy_outlined,
-                title: S.noOpenActivities,
-              ),
-            )
-          : _MemberActivityList(items: items),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // REQ-088
+        const AttendanceTabBar(selected: AttendanceTab.mark),
+        Expanded(
+          child: AsyncView(
+            value: ref.watch(memberActivitiesProvider),
+            onRetry: () => ref.invalidate(memberActivitiesProvider),
+            data: (items) => items.isEmpty
+                ? const StaggeredEntrance(
+                    index: 0,
+                    enabled: true,
+                    child: EmptyView(
+                      key: MemberActivitiesKeys.empty,
+                      icon: Icons.event_busy_outlined,
+                      title: S.noOpenActivities,
+                    ),
+                  )
+                : _MemberActivityList(items: items),
+          ),
+        ),
+      ],
     ),
   );
 }

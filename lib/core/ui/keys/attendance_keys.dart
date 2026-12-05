@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 
 /// Keys of the screen with the activities of the member's club.
 abstract final class MemberActivitiesKeys {
@@ -42,4 +43,19 @@ abstract final class MyAttendancesKeys {
   static Key date(String attendanceId) => Key('my-attendances-date-$attendanceId');
   static Key points(String attendanceId) => Key('my-attendances-points-$attendanceId');
   static Key undoButton(String attendanceId) => Key('my-attendances-undo-$attendanceId');
+}
+
+/// Keys of the strip with the two parts of the Presença tab.
+// REQ-088
+abstract final class AttendanceTabKeys {
+  static const Key bar = Key('attendance-tab-bar');
+
+  /// The chosen part, which is not a button.
+  static const Key selected = Key('attendance-tab-selected');
+
+  static Key option(AttendanceTab tab) => switch (tab) {
+    AttendanceTab.mark => const Key('attendance-tab-mark'),
+    // The same key of the former app bar icon, which keeps the protected tests of REQ-027 tapping it.
+    AttendanceTab.mine => MemberActivitiesKeys.myAttendances,
+  };
 }

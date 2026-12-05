@@ -323,6 +323,8 @@ abstract final class S {
   static const String memberTabAttendance = 'Presença';
   static const String memberTabStatement = 'Extrato';
   static const String memberTabProfile = 'Perfil';
+  static const String attendanceTabMark = 'Marcar'; // REQ-088
+  static const String attendanceTabMine = 'Minhas';
 
   // ── Tela — Meu acesso ──
   static const String myAccessTitle = 'Meu acesso';

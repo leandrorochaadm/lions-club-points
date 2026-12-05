@@ -185,7 +185,8 @@ GoRouter appRouter(Ref ref) {
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
-            builder: (context, state) => _memberShell(state, const MemberActivitiesPage()),
+            // REQ-088: switching parts of the Presença tab does not slide the page.
+            pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberActivitiesPage())),
             routes: [
               // REQ-052
               GoRoute(
@@ -198,7 +199,8 @@ GoRouter appRouter(Ref ref) {
           // REQ-027
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.myAttendances),
-            builder: (context, state) => _memberShell(state, const MyAttendancesPage()),
+            // REQ-088: switching parts of the Presença tab does not slide the page.
+            pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MyAttendancesPage())),
           ),
         ],
       ),

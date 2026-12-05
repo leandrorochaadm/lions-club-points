@@ -16,8 +16,10 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter_label.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_tile.dart';
+import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_undo_button.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
@@ -52,6 +54,8 @@ class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // REQ-088
+          const AttendanceTabBar(selected: AttendanceTab.mine),
           _FilterBar(selected: _filter, onSelected: _choose),
           Expanded(
             child: AnimatedSwitcher(

@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 67 |
-| em parte | 21 |
+| feito | 68 |
+| em parte | 20 |
 | planejado | 3 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 67 |
+| sim | 68 |
 | reaberto | 0 |
-| não | 26 |
+| não | 25 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -141,7 +141,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-033 | Apagar o próprio Acesso | em parte | não | member_access/23 ✅, member_access/33 | — |
 | REQ-041 | Quem vê o WhatsApp do Associado | em parte | não | member_access/25 ✅, member_access/35 | — |
 | REQ-071 | Links abrem no aplicativo instalado | em parte | não | member_access/26 ✅, member_access/36 | — |
-| REQ-088 | Barra do associado | em parte | não | member_access/27 ✅, member_access/28 | — |
+| REQ-088 | Barra do associado | feito | sim | member_access/27 ✅, member_access/28 ✅ | — |
 | REQ-089 | Perfil do associado | planejado | não | member_access/29 | — |
 
 ## zip_code_api
