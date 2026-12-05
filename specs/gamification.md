@@ -348,7 +348,7 @@ Cenários:
 ## REQ-087 WhatsApp da Diretoria para os Associados do Clube [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R87.
-Implementado: não
+Implementado: sim (passo gamification/14, impressão e2bee121189d)
 
 O sistema deve mostrar o WhatsApp de quem é da Diretoria do ano aos Associados logados do mesmo Clube, só para o botão
 "Falar com a Diretoria" (REQ-086). O sistema não deve mostrar o WhatsApp da Diretoria a Associado de outro Clube, a
