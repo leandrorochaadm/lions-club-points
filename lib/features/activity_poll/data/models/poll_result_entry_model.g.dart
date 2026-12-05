@@ -15,4 +15,5 @@ PollResultEntryModel _$PollResultEntryModelFromJson(
   choices: (json['choices'] as Map<String, dynamic>?)?.map(
     (k, e) => MapEntry(k, e as String),
   ),
+  whatsApp: json['whatsapp'] as String?,
 );

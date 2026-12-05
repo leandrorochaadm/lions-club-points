@@ -84,6 +84,36 @@ void main() {
       ]);
     });
 
+    // REQ-068: Carlos without an answer with Access (69) 99999-0004, and Antônio without Access: 1 entry with the
+    // WhatsApp and 1 entry without
+    test('should read the WhatsApp of the Access of each member, null without Access', () async {
+      final supabase = _FakeSupabase(
+        result: [
+          {
+            'member_id': 'antonio',
+            'full_name': 'Antônio Ribeiro',
+            'guest_count': null,
+            'choices': null,
+            'whatsapp': null,
+          },
+          {
+            'member_id': 'carlos',
+            'full_name': 'Carlos Menezes',
+            'guest_count': null,
+            'choices': null,
+            'whatsapp': '69999990004',
+          },
+        ],
+      );
+
+      final entries = await supabase.dataSource.ofActivity('a1');
+
+      expect(entries, const [
+        PollResultEntry(memberId: 'antonio', fullName: 'Antônio Ribeiro', response: null),
+        PollResultEntry(memberId: 'carlos', fullName: 'Carlos Menezes', response: null, whatsApp: '69999990004'),
+      ]);
+    });
+
     // REQ-067: the function and its parameter keep their names
     test('should name the function and its parameter', () {
       expect(PollResultRemoteDataSource.resultFunction, 'activity_poll_result');

@@ -8,12 +8,18 @@ final _day20 = DateTime(2026, 12, 20);
 final _day21 = DateTime(2026, 12, 21);
 final _day22 = DateTime(2026, 12, 22);
 
-PollResultEntry _entry(String memberId, String fullName, Map<DateTime, PollChoice>? choices, {int guestCount = 0}) =>
-    PollResultEntry(
-      memberId: memberId,
-      fullName: fullName,
-      response: choices == null ? null : PollResponse(memberId: memberId, choices: choices, guestCount: guestCount),
-    );
+PollResultEntry _entry(
+  String memberId,
+  String fullName,
+  Map<DateTime, PollChoice>? choices, {
+  int guestCount = 0,
+  String? whatsApp,
+}) => PollResultEntry(
+  memberId: memberId,
+  fullName: fullName,
+  response: choices == null ? null : PollResponse(memberId: memberId, choices: choices, guestCount: guestCount),
+  whatsApp: whatsApp,
+);
 
 List<String> _names(List<PollResultEntry> entries) => [for (final entry in entries) entry.fullName];
 
@@ -130,6 +136,68 @@ void main() {
     });
   });
 
+  group('PollResult.withoutResponse', () {
+    // REQ-068: on 12/19, Carlos without an answer, with Access (69) 99999-0004: 1 name with the WhatsApp
+    test('should list Carlos without an answer with the WhatsApp of his Access', () {
+      final result = PollResult(
+        days: [_day20],
+        entries: [
+          _entry('joao', 'João Silva', {_day20: PollChoice.going}, whatsApp: '69999990001'),
+          _entry('carlos', 'Carlos Menezes', null, whatsApp: '69999990004'),
+        ],
+      );
+
+      expect(result.withoutResponse, [_entry('carlos', 'Carlos Menezes', null, whatsApp: '69999990004')]);
+      expect(result.withoutResponse.single.whatsApp, '69999990004');
+      expect(result.allResponded, isFalse);
+    });
+
+    // REQ-068: Antônio without a cell phone and without Access: 1 name without WhatsApp
+    test('should list Antônio without an answer and without WhatsApp when he has no Access', () {
+      final result = PollResult(
+        days: [_day20],
+        entries: [
+          _entry('maria', 'Maria Souza', {_day20: PollChoice.notGoing}, whatsApp: '69999990002'),
+          _entry('antonio', 'Antônio Ribeiro', null),
+        ],
+      );
+
+      expect(result.withoutResponse, [_entry('antonio', 'Antônio Ribeiro', null)]);
+      expect(result.withoutResponse.single.whatsApp, isNull);
+      expect(result.allResponded, isFalse);
+    });
+
+    // REQ-068: all 30 members answered: 0 names without an answer
+    test('should list nobody when all 30 members answered', () {
+      final result = PollResult(
+        days: [_day20],
+        entries: [
+          for (var i = 1; i <= 30; i++)
+            _entry('m$i', 'Associado $i', {_day20: i.isEven ? PollChoice.going : PollChoice.notGoing}),
+        ],
+      );
+
+      expect(result.withoutResponse, isEmpty);
+      expect(result.allResponded, isTrue);
+    });
+
+    // REQ-068: the members without an answer come in alphabetical order, ignoring accents and case
+    test('should list the members without an answer in alphabetical order', () {
+      final result = PollResult(
+        days: [_day20],
+        entries: [
+          _entry('carlos', 'Carlos Menezes', null, whatsApp: '69999990004'),
+          _entry('joao', 'João Silva', {_day20: PollChoice.going}),
+          _entry('beto', 'beto Ramos', null),
+          _entry('antonio', 'Antônio Ribeiro', null),
+          _entry('alvaro', 'Álvaro Lima', null),
+        ],
+      );
+
+      expect(_names(result.withoutResponse), ['Álvaro Lima', 'Antônio Ribeiro', 'beto Ramos', 'Carlos Menezes']);
+    });
+  });
+
   group('PollResultEntry and PollResult equality', () {
     test('should be equal with the same fields and different when one field changes', () {
       final response = PollResponse(memberId: 'joao', choices: {_day20: PollChoice.going}, guestCount: 2);
@@ -141,6 +209,10 @@ void main() {
       expect(entry, isNot(PollResultEntry(memberId: 'maria', fullName: 'João Silva', response: response)));
       expect(entry, isNot(PollResultEntry(memberId: 'joao', fullName: 'Maria Souza', response: response)));
       expect(entry, isNot(const PollResultEntry(memberId: 'joao', fullName: 'João Silva', response: null)));
+      expect(
+        entry,
+        isNot(PollResultEntry(memberId: 'joao', fullName: 'João Silva', response: response, whatsApp: '69999990001')),
+      );
 
       final result = PollResult(days: [_day20], entries: [entry]);
       final sameResult = PollResult(days: [_day20], entries: [same]);

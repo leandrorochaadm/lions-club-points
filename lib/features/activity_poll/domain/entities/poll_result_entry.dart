@@ -4,7 +4,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 /// A member of the club and their answer to the poll, if any.
 // REQ-067
 class PollResultEntry extends Equatable {
-  const PollResultEntry({required this.memberId, required this.fullName, required this.response});
+  const PollResultEntry({required this.memberId, required this.fullName, required this.response, this.whatsApp});
 
   final String memberId;
 
@@ -13,6 +13,9 @@ class PollResultEntry extends Equatable {
   /// `null` when the member has not answered yet.
   final PollResponse? response;
 
+  /// REQ-068: WhatsApp of the member's Access, digits only; `null` when the member has no Access.
+  final String? whatsApp;
+
   @override
-  List<Object?> get props => [memberId, fullName, response];
+  List<Object?> get props => [memberId, fullName, response, whatsApp];
 }

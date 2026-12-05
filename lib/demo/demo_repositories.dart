@@ -615,6 +615,7 @@ class DemoPollResultRepository implements PollResultRepository {
   final DemoStore _store;
 
   // REQ-067: every active member of the club; the demo keeps no answers, so nobody has answered yet
+  // REQ-068: the demo keeps no member Access, so no row has a WhatsApp
   @override
   Future<Result<List<PollResultEntry>>> ofActivity(String activityId) => _ok([
     for (final member in _store.members)

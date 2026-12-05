@@ -23,13 +23,22 @@ class PollResult extends Equatable {
   /// REQ-067: who is not going on [day], in alphabetical order.
   List<PollResultEntry> notGoingOn(DateTime day) => _choosing(PollChoice.notGoing, day);
 
-  List<PollResultEntry> _choosing(PollChoice choice, DateTime day) {
-    final chosen = [
-      for (final entry in entries)
-        if (entry.response?.choices[day] == choice) entry,
-    ];
-    return chosen..sort((a, b) => Member.comparableNameOf(a.fullName).compareTo(Member.comparableNameOf(b.fullName)));
-  }
+  /// REQ-068: who has not answered yet, in alphabetical order.
+  List<PollResultEntry> get withoutResponse => _sorted([
+    for (final entry in entries)
+      if (entry.response == null) entry,
+  ]);
+
+  /// REQ-068: every member has answered.
+  bool get allResponded => entries.every((entry) => entry.response != null);
+
+  List<PollResultEntry> _choosing(PollChoice choice, DateTime day) => _sorted([
+    for (final entry in entries)
+      if (entry.response?.choices[day] == choice) entry,
+  ]);
+
+  static List<PollResultEntry> _sorted(List<PollResultEntry> chosen) =>
+      chosen..sort((a, b) => Member.comparableNameOf(a.fullName).compareTo(Member.comparableNameOf(b.fullName)));
 
   @override
   List<Object?> get props => [days, entries];

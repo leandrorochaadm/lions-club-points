@@ -7,7 +7,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 part 'poll_result_entry_model.g.dart';
 
 /// An `activity_poll_result` row.
-// REQ-067
+// REQ-067, REQ-068
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class PollResultEntryModel extends Equatable {
   const PollResultEntryModel({
@@ -15,6 +15,7 @@ class PollResultEntryModel extends Equatable {
     required this.fullName,
     required this.guestCount,
     required this.choices,
+    this.whatsApp,
   });
 
   factory PollResultEntryModel.fromJson(Map<String, dynamic> json) => _$PollResultEntryModelFromJson(json);
@@ -28,8 +29,12 @@ class PollResultEntryModel extends Equatable {
   /// Choice of each day, both as sent by the server (`yyyy-MM-dd`); `null` when the member has not answered.
   final Map<String, String>? choices;
 
+  /// REQ-068: WhatsApp of the member's Access; `null` when the member has no Access.
+  @JsonKey(name: 'whatsapp')
+  final String? whatsApp;
+
   @override
-  List<Object?> get props => [memberId, fullName, guestCount, choices];
+  List<Object?> get props => [memberId, fullName, guestCount, choices, whatsApp];
 
   /// Throws a [FormatException] for an unknown choice.
   PollResultEntry toEntity() {
@@ -44,6 +49,7 @@ class PollResultEntryModel extends Equatable {
               choices: {for (final MapEntry(:key, :value) in choices.entries) _day(key): PollChoice.fromApi(value)},
               guestCount: guestCount ?? 0,
             ),
+      whatsApp: whatsApp,
     );
   }
 
