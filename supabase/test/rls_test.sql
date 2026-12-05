@@ -19238,6 +19238,235 @@ rollback to savepoint caso_cancelada_outro_clube;
 
 rollback to savepoint antes_da_enquete_cancelada;
 
+savepoint antes_do_resultado_da_enquete;
+
+-- ═════ result of an activity poll (REQ-067) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João and Maria (member access), Carlos (no answer), Lúcia (inactive) and Pedro (board); Club B with
+-- Paulo (board). A dinner of Club A in 4 days, with a poll whose deadline is 3 days ahead.
+do $$
+declare
+  v_club_a  uuid;
+  v_club_b  uuid;
+  v_joao    uuid;
+  v_maria   uuid;
+  v_carlos  uuid;
+  v_lucia   uuid;
+  v_board   uuid;
+  v_paulo   uuid;
+  v_type_a  uuid;
+  v_dinner  uuid;
+  v_user_j  uuid := gen_random_uuid();
+  v_user_m  uuid := gen_random_uuid();
+  v_user_p  uuid := gen_random_uuid();
+  v_user_b  uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'pr-joao@example.test'),
+    (v_user_m, 'pr-maria@example.test'),
+    (v_user_p, 'pr-board@example.test'),
+    (v_user_b, 'pr-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Resultado Enquete A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80667000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955590001', 'Marta Costa', '69955590002', 'test-poll-result-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Resultado Enquete B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80667000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955590003', 'Rita Alves', '69955590004', 'test-poll-result-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Maria', 'Souza') returning id into v_maria;
+  insert into member (club_id, first_name, last_name)
+  values (v_club_a, 'Carlos', 'Menezes') returning id into v_carlos;
+  insert into member (club_id, first_name, last_name, active)
+  values (v_club_a, 'Lúcia', 'Prado', false) returning id into v_lucia;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_paulo;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955590005'),
+    (v_club_a, v_maria, v_user_m, '69955590006');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board, v_user_p),
+    (v_club_b, 'president', v_paulo, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 4, 10)
+  returning id into v_dinner;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_dinner, now() + interval '3 days');
+
+  perform set_config('test.pr_club_a', v_club_a::text, true);
+  perform set_config('test.pr_joao', v_joao::text, true);
+  perform set_config('test.pr_maria', v_maria::text, true);
+  perform set_config('test.pr_carlos', v_carlos::text, true);
+  perform set_config('test.pr_lucia', v_lucia::text, true);
+  perform set_config('test.pr_board', v_board::text, true);
+  perform set_config('test.pr_dinner', v_dinner::text, true);
+  perform set_config('test.pr_day', to_char(club_today(v_club_a) + 4, 'YYYY-MM-DD'), true);
+  perform set_config('test.pr_user_j', v_user_j::text, true);
+  perform set_config('test.pr_user_m', v_user_m::text, true);
+  perform set_config('test.pr_user_p', v_user_p::text, true);
+  perform set_config('test.pr_user_b', v_user_b::text, true);
+end
+$$;
+
+-- João answers "Vou" and takes 2; Maria answers "Não vou".
+do $$
+declare
+  v_result text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pr_user_j'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.pr_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.pr_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: João answered % instead of answered', v_result;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pr_user_m'))::text, true);
+  v_result := answer_activity_poll(current_setting('test.pr_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.pr_day'), 'not_going'), 0);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: Maria answered % instead of answered', v_result;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+savepoint caso_resultado_diretoria;
+-- REQ-067: dinner of 12/20, João "Vou" with 2 and Maria "Não vou": the board gets 1 row per active member, with the
+-- choices and the number
+do $$
+declare
+  v_count  int;
+  v_active int;
+  v_row    record;
+begin
+  select count(*) into v_active from member where club_id = current_setting('test.pr_club_a')::uuid and active;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pr_user_p'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from activity_poll_result(current_setting('test.pr_dinner')::uuid);
+  if v_count <> v_active then
+    raise exception 'FALHOU: the result has % rows instead of % (1 per active member)', v_count, v_active;
+  end if;
+
+  select * into v_row from activity_poll_result(current_setting('test.pr_dinner')::uuid)
+   where member_id = current_setting('test.pr_joao')::uuid;
+  if v_row.full_name is distinct from 'João Silva'
+     or v_row.guest_count is distinct from 2
+     or v_row.choices is distinct from jsonb_build_object(current_setting('test.pr_day'), 'going') then
+    raise exception 'FALHOU: row of João is % / % / % instead of João Silva / 2 / going',
+      v_row.full_name, v_row.guest_count, v_row.choices;
+  end if;
+
+  select * into v_row from activity_poll_result(current_setting('test.pr_dinner')::uuid)
+   where member_id = current_setting('test.pr_maria')::uuid;
+  if v_row.full_name is distinct from 'Maria Souza'
+     or v_row.guest_count is distinct from 0
+     or v_row.choices is distinct from jsonb_build_object(current_setting('test.pr_day'), 'not_going') then
+    raise exception 'FALHOU: row of Maria is % / % / % instead of Maria Souza / 0 / not_going',
+      v_row.full_name, v_row.guest_count, v_row.choices;
+  end if;
+
+  select * into v_row from activity_poll_result(current_setting('test.pr_dinner')::uuid)
+   where member_id = current_setting('test.pr_carlos')::uuid;
+  if not found then
+    raise exception 'FALHOU: Carlos, active without answer, is not in the result';
+  end if;
+  if v_row.full_name is distinct from 'Carlos Menezes' or v_row.guest_count is not null or v_row.choices is not null then
+    raise exception 'FALHOU: row of Carlos is % / % / % instead of Carlos Menezes / null / null',
+      v_row.full_name, v_row.guest_count, v_row.choices;
+  end if;
+
+  select count(*) into v_count from activity_poll_result(current_setting('test.pr_dinner')::uuid)
+   where member_id = current_setting('test.pr_board')::uuid and choices is null;
+  if v_count <> 1 then
+    raise exception 'FALHOU: Pedro, active without answer, has % rows instead of 1', v_count;
+  end if;
+
+  select count(*) into v_count from activity_poll_result(current_setting('test.pr_dinner')::uuid)
+   where member_id = current_setting('test.pr_lucia')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: the inactive Lúcia has % rows instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_resultado_diretoria;
+
+savepoint caso_resultado_outro_clube;
+-- REQ-067: the board of Club B gets 0 rows of Club A: the result is refused
+do $$
+declare
+  v_count int := 0;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pr_user_b'))::text, true);
+  set local role authenticated;
+  begin
+    select count(*) into v_count from activity_poll_result(current_setting('test.pr_dinner')::uuid);
+    raise exception 'FALHOU: club B board read % rows of the club A result', v_count;
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_resultado_outro_clube;
+
+savepoint caso_resultado_associado;
+-- REQ-067: a member (João, who answered) asking for the result is refused
+do $$
+declare
+  v_count int := 0;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pr_user_j'))::text, true);
+  set local role authenticated;
+  begin
+    select count(*) into v_count from activity_poll_result(current_setting('test.pr_dinner')::uuid);
+    raise exception 'FALHOU: a member read % rows of the result', v_count;
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_resultado_associado;
+
+savepoint caso_resultado_anonimo;
+-- REQ-067: without sign in nobody reads the result
+do $$
+begin
+  set local role anon;
+  begin
+    perform * from activity_poll_result(current_setting('test.pr_dinner')::uuid);
+    raise exception 'FALHOU: anon read the poll result';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_resultado_anonimo;
+
+rollback to savepoint antes_do_resultado_da_enquete;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

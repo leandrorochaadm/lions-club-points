@@ -7,7 +7,9 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
+import 'package:lions_club_points/features/activity_poll/domain/repositories/poll_result_repository.dart';
 import 'package:lions_club_points/features/approval_notices/domain/entities/reminder_subscription_error.dart';
 import 'package:lions_club_points/features/approval_notices/domain/repositories/approval_reminder_subscription_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
@@ -605,6 +607,19 @@ class DemoActivityPollRepository implements ActivityPollRepository {
     _store.activityPolls[index] = restarted;
     return _ok(restarted);
   }
+}
+
+class DemoPollResultRepository implements PollResultRepository {
+  DemoPollResultRepository(this._store);
+
+  final DemoStore _store;
+
+  // REQ-067: every active member of the club; the demo keeps no answers, so nobody has answered yet
+  @override
+  Future<Result<List<PollResultEntry>>> ofActivity(String activityId) => _ok([
+    for (final member in _store.members)
+      if (member.active) PollResultEntry(memberId: member.id, fullName: member.fullName, response: null),
+  ]);
 }
 
 class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
