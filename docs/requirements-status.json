@@ -790,7 +790,7 @@
       "steps": [
         {
           "step": "activity_poll/10",
-          "done_at": null
+          "done_at": "2026-12-05 09:23:47"
         },
         {
           "step": "activity_poll/11",

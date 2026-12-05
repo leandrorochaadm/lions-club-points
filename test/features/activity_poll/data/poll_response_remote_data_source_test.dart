@@ -102,6 +102,11 @@ void main() {
       expect(await _answer(_FakeSupabase(result: 'poll_closed')), PollAnswerError.pollClosed);
     });
 
+    // REQ-066: the server refuses an answer to a canceled activity
+    test('should read activity_canceled as activityCanceled', () async {
+      expect(await _answer(_FakeSupabase(result: 'activity_canceled')), PollAnswerError.activityCanceled);
+    });
+
     // REQ-062: an unknown result of the server is not taken as saved
     test('should throw when the result is unknown', () async {
       await expectLater(_answer(_FakeSupabase(result: 'something_else')), throwsA(isA<AppException>()));

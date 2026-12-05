@@ -18,9 +18,18 @@ class ListMemberActivities {
       // REQ-020: an activity whose deadline has passed leaves the member list
       Success(:final value) => Result.success([
         for (final item in value)
-          if (!item.activity.isSelfCheckInDeadlinePassedOn(today)) item,
+          if (!item.activity.isSelfCheckInDeadlinePassedOn(today) && !_isCanceledPollGoneOn(item, today)) item,
       ]),
       Failed() => result,
     };
+  }
+
+  /// Whether [item] is a canceled activity with a poll whose first day has ended by [today].
+  /// Mirrors the server list (`member_activities`).
+  // REQ-066: shown until the end of the first day of the activity
+  static bool _isCanceledPollGoneOn(MemberActivity item, DateTime today) {
+    if (!item.hasPoll || !item.activity.isCanceled) return false;
+    final start = item.activity.startDate;
+    return DateTime(today.year, today.month, today.day).isAfter(DateTime(start.year, start.month, start.day));
   }
 }

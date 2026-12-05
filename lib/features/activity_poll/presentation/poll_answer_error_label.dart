@@ -8,5 +8,6 @@ extension PollAnswerErrorLabel on PollAnswerError {
     PollAnswerError.guestCountMissing => S.pollGuestCountMissing,
     PollAnswerError.pollNotFound => S.pollNotFound,
     PollAnswerError.pollClosed => S.pollClosed, // REQ-063
+    PollAnswerError.activityCanceled => S.pollActivityCanceled, // REQ-066
   };
 }

@@ -18888,6 +18888,356 @@ rollback to savepoint caso_do_vou_nao_e_presenca;
 
 rollback to savepoint antes_do_vou_nao_e_presenca;
 
+savepoint antes_da_enquete_cancelada;
+
+-- ═════ poll of a canceled activity (REQ-066) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João (member access) and Pedro (board), Club B with Ana. In Club A, all with a poll: a dinner in 4 days
+-- whose deadline is 3 days ahead (canceled inside the cases), a canceled dinner of today, a canceled dinner of
+-- yesterday and a dinner of yesterday that is not canceled.
+do $$
+declare
+  v_club_a    uuid;
+  v_club_b    uuid;
+  v_joao      uuid;
+  v_ana       uuid;
+  v_board     uuid;
+  v_type_a    uuid;
+  v_dinner    uuid;
+  v_today     uuid;
+  v_yesterday uuid;
+  v_kept      uuid;
+  v_user_a    uuid := gen_random_uuid();
+  v_user_b    uuid := gen_random_uuid();
+  v_user_p    uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'cp-joao@example.test'),
+    (v_user_b, 'cp-ana@example.test'),
+    (v_user_p, 'cp-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Enquete Cancelada A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80666000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955580001', 'Marta Costa', '69955580002', 'test-canceled-poll-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Enquete Cancelada B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80666000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955580003', 'Rita Alves', '69955580004', 'test-canceled-poll-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955580005'),
+    (v_club_b, v_ana, v_user_b, '69955580006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 4, 10)
+  returning id into v_dinner;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_dinner, now() + interval '3 days');
+
+  insert into activity (club_id, activity_type_id, name, date, points, canceled_at)
+  values (v_club_a, v_type_a, 'Jantar cancelado de hoje', club_today(v_club_a), 10, now())
+  returning id into v_today;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_today, now() - interval '1 day');
+
+  insert into activity (club_id, activity_type_id, name, date, points, canceled_at)
+  values (v_club_a, v_type_a, 'Jantar cancelado de ontem', club_today(v_club_a) - 1, 10, now())
+  returning id into v_yesterday;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_yesterday, now() - interval '2 days');
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de ontem', club_today(v_club_a) - 1, 10)
+  returning id into v_kept;
+  insert into activity_poll (club_id, activity_id, deadline) values (v_club_a, v_kept, now() - interval '2 days');
+
+  perform set_config('test.cp_joao', v_joao::text, true);
+  perform set_config('test.cp_dinner', v_dinner::text, true);
+  perform set_config('test.cp_today', v_today::text, true);
+  perform set_config('test.cp_yesterday', v_yesterday::text, true);
+  perform set_config('test.cp_kept', v_kept::text, true);
+  perform set_config('test.cp_day', to_char(club_today(v_club_a) + 4, 'YYYY-MM-DD'), true);
+  perform set_config('test.cp_user_a', v_user_a::text, true);
+  perform set_config('test.cp_user_b', v_user_b::text, true);
+  perform set_config('test.cp_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_cancelada_na_lista;
+-- REQ-066: João answered "Vou" on the dinner of 12/20, canceled on 12/15, and opens it on 12/16: 1 canceled dinner
+-- with its poll in the list
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: going before the cancel answered % instead of answered', v_result;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_p'))::text, true);
+  update activity set canceled_at = now(), canceled_by = current_setting('test.cp_user_p')::uuid
+   where id = current_setting('test.cp_dinner')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  select count(*) into v_count
+    from member_activities() m
+   where m.id = current_setting('test.cp_dinner')::uuid
+     and m.canceled_at is not null
+     and m.poll_id is not null;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % canceled dinners with a poll in the list instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_na_lista;
+
+savepoint caso_cancelada_recusa_resposta;
+-- REQ-066: João answered "Vou" on the dinner of 12/20, canceled on 12/15, and answers again on 12/16: refused with
+-- activity_canceled, 0 answers accepted (the saved "Vou" with 2 stays as it was)
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: going before the cancel answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  update activity set canceled_at = now() where id = current_setting('test.cp_dinner')::uuid;
+
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'not_going'), 0);
+  if v_result is distinct from 'activity_canceled' then
+    raise exception 'FALHOU: answer to a canceled dinner answered % instead of activity_canceled', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'going'), 5);
+  if v_result is distinct from 'activity_canceled' then
+    raise exception 'FALHOU: second answer to a canceled dinner answered % instead of activity_canceled', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.cp_joao')::uuid
+     and r.guest_count = 2
+     and d.day = current_setting('test.cp_day')::date
+     and d.choice = 'going';
+  if v_count <> 1
+     or (select count(*) from poll_response where member_id = current_setting('test.cp_joao')::uuid) <> 1 then
+    raise exception 'FALHOU: the answer changed after the cancel';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_recusa_resposta;
+
+savepoint caso_cancelada_sem_resposta;
+-- REQ-066: a canceled dinner without any earlier answer: refused with activity_canceled, 0 answers saved
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  update activity set canceled_at = now() where id = current_setting('test.cp_dinner')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'going'), 2);
+  if v_result is distinct from 'activity_canceled' then
+    raise exception 'FALHOU: first answer to a canceled dinner answered % instead of activity_canceled', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join activity_poll p on p.id = r.activity_poll_id
+   where p.activity_id = current_setting('test.cp_dinner')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_sem_resposta;
+
+savepoint caso_cancelada_no_dia;
+-- REQ-066: the canceled dinner of 12/20 stays in the list until the end of 12/20
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count
+    from member_activities() m
+   where m.id = current_setting('test.cp_today')::uuid
+     and m.canceled_at is not null;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % canceled dinners of today instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_no_dia;
+
+savepoint caso_cancelada_some_no_dia_seguinte;
+-- REQ-066: on 12/21: 0 activities of the canceled dinner of 12/20 in the list
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities() where id = current_setting('test.cp_yesterday')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % canceled dinners of yesterday instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_some_no_dia_seguinte;
+
+savepoint caso_nao_cancelada_fica;
+-- REQ-066: on 12/21, the dinner of 12/20 with a poll that is not canceled stays in the list
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from member_activities() where id = current_setting('test.cp_kept')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % dinners of yesterday not canceled instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_nao_cancelada_fica;
+
+savepoint caso_cancelada_sem_aviso;
+-- REQ-066: the dinner of 12/20 is canceled: 0 notices on the phone (no new row in any notice table)
+do $$
+declare
+  v_reminders     int;
+  v_subscriptions int;
+begin
+  select count(*) into v_reminders from approval_reminder;
+  select count(*) into v_subscriptions from push_subscription;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_p'))::text, true);
+  set local role authenticated;
+  update activity set canceled_at = now(), canceled_by = current_setting('test.cp_user_p')::uuid
+   where id = current_setting('test.cp_dinner')::uuid;
+  reset role;
+
+  if not exists (select 1 from activity where id = current_setting('test.cp_dinner')::uuid
+                                          and canceled_at is not null) then
+    raise exception 'FALHOU: the board could not cancel the dinner';
+  end if;
+  if (select count(*) from approval_reminder) <> v_reminders then
+    raise exception 'FALHOU: the cancel created an approval reminder';
+  end if;
+  if (select count(*) from push_subscription) <> v_subscriptions then
+    raise exception 'FALHOU: the cancel created a push subscription';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_sem_aviso;
+
+savepoint caso_cancelada_anonimo;
+-- REQ-066: without sign in nobody lists nor answers the canceled dinner
+do $$
+begin
+  update activity set canceled_at = now() where id = current_setting('test.cp_dinner')::uuid;
+  set local role anon;
+  begin
+    perform * from member_activities();
+    raise exception 'FALHOU: anon listed the member activities';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    perform answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                 jsonb_build_object(current_setting('test.cp_day'), 'going'), 2);
+    raise exception 'FALHOU: anon answered a canceled poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_anonimo;
+
+savepoint caso_cancelada_outro_clube;
+-- REQ-066: Ana of Club B gets poll_not_found on the canceled dinner of Club A and does not list it: the cancel is not
+-- revealed
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  update activity set canceled_at = now() where id = current_setting('test.cp_dinner')::uuid;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.cp_user_b'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.cp_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.cp_day'), 'going'), 2);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: club B on a canceled poll answered % instead of poll_not_found', v_result;
+  end if;
+  select count(*) into v_count
+    from member_activities()
+   where id in (current_setting('test.cp_dinner')::uuid, current_setting('test.cp_today')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: club B listed % canceled dinners of club A instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_cancelada_outro_clube;
+
+rollback to savepoint antes_da_enquete_cancelada;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

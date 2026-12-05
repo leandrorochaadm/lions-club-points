@@ -23,6 +23,9 @@ class AnswerActivityPoll {
     required DateTime now,
     int? guestCount,
   }) async {
+    // REQ-066: a canceled activity takes no answer, whatever the deadline and the answer
+    if (activity.isCanceled) return const Result.success(PollAnswerError.activityCanceled);
+
     // REQ-063: the deadline comes before any check of the answer
     if (!poll.isOpenAt(now)) return const Result.success(PollAnswerError.pollClosed);
 

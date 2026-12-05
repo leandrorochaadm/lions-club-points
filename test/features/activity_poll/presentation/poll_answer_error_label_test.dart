@@ -21,4 +21,9 @@ void main() {
   test('should label the closed poll', () {
     expect(PollAnswerError.pollClosed.label, 'Enquete encerrada.');
   });
+
+  // REQ-066: answering a canceled activity shows "Este evento foi cancelado."
+  test('should label the canceled activity', () {
+    expect(PollAnswerError.activityCanceled.label, 'Este evento foi cancelado.');
+  });
 }

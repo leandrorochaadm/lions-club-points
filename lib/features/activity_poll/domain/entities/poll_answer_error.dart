@@ -9,7 +9,10 @@ enum PollAnswerError {
   pollNotFound('poll_not_found'),
 
   // REQ-063
-  pollClosed('poll_closed');
+  pollClosed('poll_closed'),
+
+  // REQ-066
+  activityCanceled('activity_canceled');
 
   const PollAnswerError(this.apiValue);
 

@@ -874,5 +874,6 @@ abstract final class S {
   static const String pollChoiceMissing = 'Escolha se você vai.'; // REQ-062
   static const String pollGuestCountMissing = 'Informe quantas pessoas você leva. Se for sozinho, deixe 0.'; // REQ-062
   static const String pollClosed = 'Enquete encerrada.'; // REQ-063
+  static const String pollActivityCanceled = 'Este evento foi cancelado.'; // REQ-066
   static String pollAnswerSent(String when) => 'Resposta enviada. Você pode mudar até $when.'; // REQ-063
 }
