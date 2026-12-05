@@ -16535,6 +16535,399 @@ rollback to savepoint caso_travado_para_o_app;
 
 rollback to savepoint antes_do_aviso_de_pendencias;
 
+savepoint antes_da_inscricao_de_aviso;
+
+-- ═════ push subscription of the board devices (REQ-039) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A and Club B, each with its president, and one member of Club A.
+do $$
+declare
+  v_a        uuid;
+  v_b        uuid;
+  v_board_a  uuid;
+  v_board_b  uuid;
+  v_member   uuid;
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+  v_member_user uuid := gen_random_uuid();
+begin
+  delete from member_access where whatsapp = '69999990041';
+  delete from auth.users where email = '69999990041@clube.invalid';
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('test.ps_club_a', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '66555444000303', 'Rua Um, 1',
+          'Rosa Dias', '69999990042', 'Caio Nunes', '69999990043', 'test-ps-club-a')
+  returning id into v_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('test.ps_club_b', 'Vila Exemplo', 'RO', 'A', 'LD-4', '66555444000404', 'Rua Dois, 2',
+          'Lia Moura', '69999990044', 'Davi Rocha', '69999990045', 'test-ps-club-b')
+  returning id into v_b;
+
+  insert into member (club_id, first_name, last_name) values (v_a, 'Rosa', 'Dias') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_b, 'Lia', 'Moura') returning id into v_board_b;
+  insert into member (club_id, first_name, last_name) values (v_a, 'João', 'Silva') returning id into v_member;
+
+  insert into auth.users (id, email) values
+    (v_user_a,      'diretoria.ps.a@exemplo.test'),
+    (v_user_b,      'diretoria.ps.b@exemplo.test'),
+    (v_member_user, '69999990041@clube.invalid');
+
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_a, 'president', v_board_a, v_user_a),
+    (v_b, 'president', v_board_b, v_user_b);
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_a, v_member, v_member_user, '69999990041');
+
+  perform set_config('test.ps_club_a', v_a::text, true);
+  perform set_config('test.ps_club_b', v_b::text, true);
+  perform set_config('test.ps_user_a', v_user_a::text, true);
+  perform set_config('test.ps_user_b', v_user_b::text, true);
+  perform set_config('test.ps_member', v_member_user::text, true);
+end;
+$$;
+
+-- Signs the transaction in as this account.
+create function test_ps_session(p_user uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user)::text, true);
+end;
+$$;
+
+-- Saves a subscription as this account, through the app role, and returns the answer.
+create function test_ps_save(p_user uuid, p_endpoint text, p_key text default 'p256dh-1', p_auth text default 'auth-1')
+returns text
+language plpgsql as $$
+declare
+  v_answer text;
+begin
+  perform test_ps_session(p_user);
+  set local role authenticated;
+  v_answer := save_my_push_subscription(p_endpoint, p_key, p_auth);
+  reset role;
+  return v_answer;
+end;
+$$;
+
+-- Removes a subscription as this account, through the app role.
+create function test_ps_delete(p_user uuid, p_endpoint text) returns void
+language plpgsql as $$
+begin
+  perform test_ps_session(p_user);
+  set local role authenticated;
+  perform delete_my_push_subscription(p_endpoint);
+  reset role;
+end;
+$$;
+
+-- Every stored subscription as "endpoint|club|user|p256dh|auth", read by the owner of the database.
+create function test_ps_rows() returns text
+language sql as $$
+  select coalesce(
+    string_agg(
+      concat_ws('|', endpoint,
+        case club_id::text
+          when current_setting('test.ps_club_a') then 'club_a'
+          when current_setting('test.ps_club_b') then 'club_b'
+        end,
+        case auth_user_id::text
+          when current_setting('test.ps_user_a') then 'user_a'
+          when current_setting('test.ps_user_b') then 'user_b'
+        end,
+        p256dh, auth),
+      ',' order by endpoint),
+    '')
+    from push_subscription;
+$$;
+
+create function test_ps_expect(p_label text, p_got text, p_expected text) returns void
+language plpgsql as $$
+begin
+  if p_got is distinct from p_expected then
+    raise exception 'FALHOU: %: expected "%", got "%"', p_label, p_expected, p_got;
+  end if;
+end;
+$$;
+
+savepoint caso_anonimo_sem_acesso;
+-- REQ-039: permission: without login neither the functions nor the table are reachable
+do $$
+declare
+  v_sql text;
+begin
+  perform test_ps_save(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a');
+  perform set_config('request.jwt.claims', null, true);
+
+  if has_function_privilege('anon', 'save_my_push_subscription(text, text, text)', 'execute')
+     or has_function_privilege('anon', 'delete_my_push_subscription(text)', 'execute') then
+    raise exception 'FALHOU: anon may execute the push subscription functions';
+  end if;
+
+  set local role anon;
+  foreach v_sql in array array[
+    'select save_my_push_subscription(''https://push.exemplo.test/x'', ''p'', ''a'')',
+    'select delete_my_push_subscription(''https://push.exemplo.test/a'')',
+    'select * from push_subscription',
+    'insert into push_subscription (club_id, auth_user_id, endpoint, p256dh, auth) '
+      || 'values (gen_random_uuid(), gen_random_uuid(), ''https://push.exemplo.test/x'', ''p'', ''a'')',
+    'update push_subscription set auth = ''x''',
+    'delete from push_subscription'
+  ] loop
+    begin
+      execute v_sql;
+      raise exception 'FALHOU: anon ran: %', v_sql;
+    exception when insufficient_privilege then
+      null;
+    end;
+  end loop;
+  reset role;
+
+  perform test_ps_expect('subscription after the anonymous attempts', test_ps_rows(),
+    'https://push.exemplo.test/a|club_a|user_a|p256dh-1|auth-1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_sem_acesso;
+
+savepoint caso_diretoria_grava_a_propria;
+-- REQ-039: the board of Club A saves its device: the row belongs to Club A and to the signed-in user
+do $$
+begin
+  perform test_ps_expect('answer to the board',
+    test_ps_save(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a'), 'saved');
+  perform test_ps_expect('stored subscription', test_ps_rows(),
+    'https://push.exemplo.test/a|club_a|user_a|p256dh-1|auth-1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_grava_a_propria;
+
+savepoint caso_associado_recebe_not_board;
+-- REQ-039: a member, or an account without a club, asks for the reminder: not_board and 0 rows
+do $$
+begin
+  perform test_ps_expect('answer to a member',
+    test_ps_save(current_setting('test.ps_member')::uuid, 'https://push.exemplo.test/a'), 'not_board');
+  perform test_ps_expect('answer to an account without a club',
+    test_ps_save(gen_random_uuid(), 'https://push.exemplo.test/b'), 'not_board');
+
+  perform set_config('request.jwt.claims', null, true);
+  set local role authenticated;
+  perform test_ps_expect('answer without a user',
+    save_my_push_subscription('https://push.exemplo.test/c', 'p', 'a'), 'not_board');
+  reset role;
+
+  perform test_ps_expect('stored subscriptions', test_ps_rows(), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_recebe_not_board;
+
+savepoint caso_mesmo_endpoint_atualiza;
+-- REQ-039: the board saves the same device again: 1 row only, with the new keys
+do $$
+declare
+  v_user uuid := current_setting('test.ps_user_a')::uuid;
+begin
+  perform test_ps_save(v_user, 'https://push.exemplo.test/a');
+  perform test_ps_expect('answer to the second save',
+    test_ps_save(v_user, 'https://push.exemplo.test/a', 'p256dh-2', 'auth-2'), 'saved');
+  perform test_ps_expect('stored subscription', test_ps_rows(),
+    'https://push.exemplo.test/a|club_a|user_a|p256dh-2|auth-2');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_mesmo_endpoint_atualiza;
+
+savepoint caso_sem_acesso_direto;
+-- REQ-039: permission: signed in, nobody reads or writes the table directly, not even the board
+do $$
+declare
+  v_sql text;
+begin
+  perform test_ps_save(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a');
+  perform test_ps_save(current_setting('test.ps_user_b')::uuid, 'https://push.exemplo.test/b');
+
+  perform test_ps_session(current_setting('test.ps_user_a')::uuid);
+  set local role authenticated;
+  foreach v_sql in array array[
+    'select * from push_subscription',
+    'update push_subscription set auth = ''stolen''',
+    'delete from push_subscription',
+    format('insert into push_subscription (club_id, auth_user_id, endpoint, p256dh, auth) '
+             || 'values (%L, %L, ''https://push.exemplo.test/x'', ''p'', ''a'')',
+           current_setting('test.ps_club_b'), current_setting('test.ps_user_b'))
+  ] loop
+    begin
+      execute v_sql;
+      raise exception 'FALHOU: authenticated ran: %', v_sql;
+    exception when insufficient_privilege then
+      null;
+    end;
+  end loop;
+  reset role;
+
+  perform test_ps_expect('subscriptions after the direct attempts', test_ps_rows(),
+    'https://push.exemplo.test/a|club_a|user_a|p256dh-1|auth-1,'
+      || 'https://push.exemplo.test/b|club_b|user_b|p256dh-1|auth-1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_acesso_direto;
+
+savepoint caso_a_nao_apaga_a_de_b;
+-- REQ-039: permission: the board of Club A removes the endpoint of Club B: nothing is removed, no error
+do $$
+begin
+  perform test_ps_save(current_setting('test.ps_user_b')::uuid, 'https://push.exemplo.test/b');
+  perform test_ps_delete(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/b');
+  perform test_ps_delete(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/missing');
+  perform test_ps_expect('subscription of Club B', test_ps_rows(),
+    'https://push.exemplo.test/b|club_b|user_b|p256dh-1|auth-1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_a_nao_apaga_a_de_b;
+
+savepoint caso_apaga_a_propria;
+-- REQ-039: the board removes its own device: 0 rows of Club A
+do $$
+begin
+  perform test_ps_save(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a');
+  perform test_ps_save(current_setting('test.ps_user_b')::uuid, 'https://push.exemplo.test/b');
+  perform test_ps_delete(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a');
+  perform test_ps_expect('subscriptions left', test_ps_rows(),
+    'https://push.exemplo.test/b|club_b|user_b|p256dh-1|auth-1');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_apaga_a_propria;
+
+savepoint caso_aparelho_passa_para_quem_entrou;
+-- REQ-039: the board of Club B saves the device that was of Club A: the row moves to the user and Club B
+do $$
+begin
+  perform test_ps_save(current_setting('test.ps_user_a')::uuid, 'https://push.exemplo.test/a');
+  perform test_ps_expect('answer to the new user',
+    test_ps_save(current_setting('test.ps_user_b')::uuid, 'https://push.exemplo.test/a', 'p256dh-2', 'auth-2'),
+    'saved');
+  perform test_ps_expect('stored subscription', test_ps_rows(),
+    'https://push.exemplo.test/a|club_b|user_b|p256dh-2|auth-2');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aparelho_passa_para_quem_entrou;
+
+savepoint caso_endpoint_invalido;
+-- REQ-039: an empty endpoint, one without https, too long, or empty or oversized keys are refused
+do $$
+declare
+  v_case text[];
+begin
+  perform test_ps_session(current_setting('test.ps_user_a')::uuid);
+  foreach v_case slice 1 in array array[
+    ['', 'p', 'a'],
+    ['http://push.exemplo.test/a', 'p', 'a'],
+    ['push.exemplo.test/a', 'p', 'a'],
+    ['https://push.exemplo.test/' || repeat('x', 2048), 'p', 'a'],
+    ['https://push.exemplo.test/a', '', 'a'],
+    ['https://push.exemplo.test/a', 'p', ''],
+    ['https://push.exemplo.test/a', repeat('p', 257), 'a'],
+    ['https://push.exemplo.test/a', 'p', repeat('a', 257)]
+  ] loop
+    begin
+      set local role authenticated;
+      perform save_my_push_subscription(v_case[1], v_case[2], v_case[3]);
+      raise exception 'FALHOU: saved an invalid subscription: %', left(array_to_string(v_case, '|'), 80);
+    exception when check_violation then
+      null;
+    end;
+    reset role;
+  end loop;
+  perform test_ps_expect('stored subscriptions', test_ps_rows(), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_endpoint_invalido;
+
+savepoint caso_conta_apagada_leva_a_inscricao;
+-- REQ-039: the account is deleted: its subscription goes with it
+do $$
+declare
+  v_user uuid := current_setting('test.ps_user_a')::uuid;
+begin
+  perform test_ps_expect('answer to the board', test_ps_save(v_user, 'https://push.exemplo.test/a'), 'saved');
+  perform set_config('request.jwt.claims', null, true);
+
+  delete from club_access where auth_user_id = v_user;
+  delete from auth.users where id = v_user;
+  perform test_ps_expect('subscriptions left', test_ps_rows(), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_conta_apagada_leva_a_inscricao;
+
+savepoint caso_permissoes;
+-- REQ-039: permission: only a signed-in account executes the functions; the app roles have nothing on the table
+do $$
+declare
+  v_function text;
+  v_role     text;
+  v_count    int;
+begin
+  foreach v_function in array array['save_my_push_subscription(text, text, text)', 'delete_my_push_subscription(text)']
+  loop
+    if not has_function_privilege('authenticated', v_function, 'execute') then
+      raise exception 'FALHOU: authenticated cannot execute %', v_function;
+    end if;
+    if has_function_privilege('anon', v_function, 'execute') then
+      raise exception 'FALHOU: anon may execute %', v_function;
+    end if;
+    select count(*) into v_count
+      from pg_proc p
+      cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+     where p.oid = v_function::regprocedure and acl.grantee = 0 and acl.privilege_type = 'EXECUTE';
+    if v_count <> 0 then
+      raise exception 'FALHOU: public may execute %', v_function;
+    end if;
+  end loop;
+
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if has_table_privilege(v_role, 'push_subscription', 'select, insert, update, delete, truncate') then
+      raise exception 'FALHOU: % has privileges on push_subscription', v_role;
+    end if;
+  end loop;
+
+  if not (select relrowsecurity from pg_class where oid = 'push_subscription'::regclass) then
+    raise exception 'FALHOU: push_subscription without row level security';
+  end if;
+  select count(*) into v_count from pg_policy where polrelid = 'push_subscription'::regclass;
+  if v_count <> 0 then
+    raise exception 'FALHOU: push_subscription has % policies', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_permissoes;
+
+rollback to savepoint antes_da_inscricao_de_aviso;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

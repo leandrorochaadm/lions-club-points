@@ -16,6 +16,10 @@ abstract final class AppConfig {
     'SUPABASE_ANON_KEY',
   );
 
+  /// Public VAPID key of the push reminders. Public by nature; empty outside the production build, which leaves the
+  /// reminder unavailable.
+  static const String vapidPublicKey = String.fromEnvironment('VAPID_PUBLIC_KEY');
+
   /// Host usado para montar o link divulgável do ranking.
   ///
   /// **Vai com `https://`.** O endereço termina numa mensagem de WhatsApp, e
