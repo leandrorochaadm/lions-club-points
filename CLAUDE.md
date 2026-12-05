@@ -34,3 +34,10 @@
     responder, encerre com `STATUS: FAIL`. Nunca invente regra ou valor de negócio.
     Decisão técnica trivial: aplique o padrão do projeto e declare a escolha na resposta.
 14. Fora da `/spec`, nunca edite arquivos dentro de `specs/`.
+15. Público 50+: os associados têm, em geral, 50 anos ou mais. Tela intuitiva, com texto
+    fácil de ler e botão fácil de tocar. Para ganhar espaço, junte ou corte o que se repete;
+    nunca diminua letra nem botão. Ação em botão ou faixa larga (nunca só um link pequeno),
+    estado com ícone, cor e frase completa, palavra sem duplo sentido ("Falta responder",
+    não "Pendente" quando "pendente" já é da presença) e, quando faltar uma ação, uma frase
+    dizendo por quê. Única exceção ao "sem termo técnico": o Perfil mostra o código da
+    última alteração ao lado da versão (R89), pedido do dono para o suporte.
