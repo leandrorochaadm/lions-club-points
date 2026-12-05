@@ -6,9 +6,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 |---|---:|
 | feito | 46 |
 | em parte | 18 |
-| planejado | 0 |
+| planejado | 11 |
 | esperando | 2 |
-| sem plano | 23 |
+| sem plano | 12 |
 
 ## activities
 
@@ -30,17 +30,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
-| REQ-052 | Evento com Enquete aparece antes do dia | sem plano | — | — |
-| REQ-061 | Abrir a Enquete | sem plano | — | — |
-| REQ-062 | Respostas Vou e Não vou | sem plano | — | — |
-| REQ-063 | Prazo da enquete | sem plano | — | — |
-| REQ-064 | Enquete de vários dias | sem plano | — | — |
-| REQ-065 | Vou não é Presença | sem plano | — | — |
-| REQ-066 | Enquete de Evento cancelado | sem plano | — | — |
-| REQ-067 | Total da Enquete | sem plano | — | — |
-| REQ-068 | Quem ainda não respondeu | sem plano | — | — |
-| REQ-069 | Diretoria marca a resposta | sem plano | — | — |
-| REQ-070 | Enviar o link da Enquete | sem plano | — | — |
+| REQ-052 | Evento com Enquete aparece antes do dia | planejado | activity_poll/01, activity_poll/02 | — |
+| REQ-061 | Abrir a Enquete | planejado | activity_poll/03 | — |
+| REQ-062 | Respostas Vou e Não vou | planejado | activity_poll/04, activity_poll/05, activity_poll/06 | — |
+| REQ-063 | Prazo da enquete | planejado | activity_poll/07 | — |
+| REQ-064 | Enquete de vários dias | planejado | activity_poll/08 | — |
+| REQ-065 | Vou não é Presença | planejado | activity_poll/09 | — |
+| REQ-066 | Enquete de Evento cancelado | planejado | activity_poll/10, activity_poll/11 | — |
+| REQ-067 | Total da Enquete | planejado | activity_poll/12, activity_poll/13, activity_poll/14 | — |
+| REQ-068 | Quem ainda não respondeu | planejado | activity_poll/15, activity_poll/16 | — |
+| REQ-069 | Diretoria marca a resposta | planejado | activity_poll/17, activity_poll/18 | — |
+| REQ-070 | Enviar o link da Enquete | planejado | activity_poll/19 | — |
 
 ## approval_notices
 

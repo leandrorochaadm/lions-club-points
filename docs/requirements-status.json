@@ -619,6 +619,20 @@
         "folder": "activities"
       }
     },
+    "REQ-052": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/01",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/02",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-053": {
       "module": "activities",
       "steps": [],
@@ -712,6 +726,134 @@
         "reason": "Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário \"Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada\"",
         "folder": "activities"
       }
+    },
+    "REQ-061": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/03",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-062": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/04",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/05",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/06",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-063": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/07",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-064": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/08",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-065": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/09",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-066": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/10",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/11",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-067": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/12",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/13",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/14",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-068": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/15",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/16",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-069": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/17",
+          "done_at": null
+        },
+        {
+          "step": "activity_poll/18",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
+    "REQ-070": {
+      "module": "activity_poll",
+      "steps": [
+        {
+          "step": "activity_poll/19",
+          "done_at": null
+        }
+      ],
+      "waiting": null
     },
     "REQ-071": {
       "module": "member_access",
