@@ -17466,6 +17466,672 @@ rollback to savepoint caso_anonimo_sem_lista;
 
 rollback to savepoint antes_da_enquete_na_lista;
 
+savepoint antes_das_respostas_da_enquete;
+
+-- ═════ poll answers "going" and "not going" (REQ-062) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João (member access) and Pedro (board access only), Club B with Ana. In Club A: a dinner in 18 days
+-- with a poll, a 3 day campaign in 20 days with a poll and a meeting without one. In Club B: a dinner with a poll.
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_ana      uuid;
+  v_board    uuid;
+  v_type_a   uuid;
+  v_type_b   uuid;
+  v_dinner   uuid;
+  v_campaign uuid;
+  v_meeting  uuid;
+  v_other    uuid;
+  v_deadline timestamptz := now() + interval '17 days';
+  v_user_a   uuid := gen_random_uuid();
+  v_user_b   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'rq-joao@example.test'),
+    (v_user_b, 'rq-ana@example.test'),
+    (v_user_p, 'rq-board@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Resposta A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80222000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955590001', 'Marta Costa', '69955590002', 'test-poll-answer-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Resposta B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80222000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955590003', 'Rita Alves', '69955590004', 'test-poll-answer-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_a, '69955590005'),
+    (v_club_b, v_ana, v_user_b, '69955590006');
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_club_a, 'president', v_board, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 18, 10)
+  returning id into v_dinner;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Campanha de três dias', club_today(v_club_a) + 20, club_today(v_club_a) + 22, 10)
+  returning id into v_campaign;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Reunião sem enquete', club_today(v_club_a) + 18, 10)
+  returning id into v_meeting;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_b, v_type_b, 'Jantar do clube B', club_today(v_club_a) + 18, 10)
+  returning id into v_other;
+  insert into activity_poll (club_id, activity_id, deadline) values
+    (v_club_a, v_dinner, v_deadline),
+    (v_club_a, v_campaign, v_deadline),
+    (v_club_b, v_other, v_deadline);
+
+  perform set_config('test.rq_joao', v_joao::text, true);
+  perform set_config('test.rq_dinner', v_dinner::text, true);
+  perform set_config('test.rq_campaign', v_campaign::text, true);
+  perform set_config('test.rq_meeting', v_meeting::text, true);
+  perform set_config('test.rq_day', to_char(club_today(v_club_a) + 18, 'YYYY-MM-DD'), true);
+  perform set_config('test.rq_day1', to_char(club_today(v_club_a) + 20, 'YYYY-MM-DD'), true);
+  perform set_config('test.rq_day2', to_char(club_today(v_club_a) + 21, 'YYYY-MM-DD'), true);
+  perform set_config('test.rq_day3', to_char(club_today(v_club_a) + 22, 'YYYY-MM-DD'), true);
+  perform set_config('test.rq_outside', to_char(club_today(v_club_a) + 23, 'YYYY-MM-DD'), true);
+  perform set_config('test.rq_user_a', v_user_a::text, true);
+  perform set_config('test.rq_user_b', v_user_b::text, true);
+  perform set_config('test.rq_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_vou_leva_dois;
+-- REQ-062: João answers "going" and takes 2: 1 response with 2 guests and 1 day going
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: going with 2 answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 2
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 2 guests and 1 day going';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vou_leva_dois;
+
+savepoint caso_nao_vou_sem_pessoas;
+-- REQ-062: João answers "not going" (sending 3 guests): 0 guests and the day not going
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'not_going'), 3);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: not going answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 0
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'not_going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 0 guests and 1 day not_going';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_nao_vou_sem_pessoas;
+
+savepoint caso_sem_escolha;
+-- REQ-062: sending without choosing is refused: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, '{}'::jsonb, 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: empty choices answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, null, 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: null choices answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, '[]'::jsonb, 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: array choices answered % instead of choice_missing', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_escolha;
+
+savepoint caso_escolha_invalida;
+-- REQ-062: a day with a value other than going or not going, or null, is refused: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'maybe'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: unknown choice answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), null::text), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: JSON null choice answered % instead of choice_missing', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_escolha_invalida;
+
+savepoint caso_dia_faltando_ou_fora;
+-- REQ-062: 3 day campaign with 2 days, a day outside it or a key that is not a date: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_campaign')::uuid, jsonb_build_object(current_setting('test.rq_day1'), 'going', current_setting('test.rq_day2'), 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: 2 of 3 days answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_campaign')::uuid, jsonb_build_object(current_setting('test.rq_day1'), 'going', current_setting('test.rq_day2'), 'going') || jsonb_build_object(current_setting('test.rq_outside'), 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: day outside the activity answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_campaign')::uuid, jsonb_build_object(current_setting('test.rq_day1'), 'going', current_setting('test.rq_day2'), 'going') || jsonb_build_object(current_setting('test.rq_day3'), 'going') || jsonb_build_object(current_setting('test.rq_outside'), 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: extra day answered % instead of choice_missing', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_campaign')::uuid, jsonb_build_object(current_setting('test.rq_day1'), 'going', current_setting('test.rq_day2'), 'going') || jsonb_build_object('amanha', 'going'), 2);
+  if v_result is distinct from 'choice_missing' then
+    raise exception 'FALHOU: key that is not a date answered % instead of choice_missing', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_dia_faltando_ou_fora;
+
+savepoint caso_tres_dias;
+-- REQ-062: 3 day campaign going on 1 day and taking 2: 1 response with 3 days
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_campaign')::uuid, jsonb_build_object(current_setting('test.rq_day1'), 'going', current_setting('test.rq_day2'), 'not_going', current_setting('test.rq_day3'), 'not_going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: 3 days answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid and r.guest_count = 2;
+  if v_count <> 3 or (select count(*) from poll_response) <> 1 then
+    raise exception 'FALHOU: % days instead of 3 in 1 response', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_tres_dias;
+
+savepoint caso_vou_sem_numero;
+-- REQ-062: "going" without the number of guests is refused: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), null);
+  if v_result is distinct from 'guest_count_missing' then
+    raise exception 'FALHOU: going without number answered % instead of guest_count_missing', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_vou_sem_numero;
+
+savepoint caso_numero_negativo;
+-- REQ-062: "going" with -1 guests is refused: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), -1);
+  if v_result is distinct from 'guest_count_missing' then
+    raise exception 'FALHOU: going with -1 answered % instead of guest_count_missing', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_numero_negativo;
+
+savepoint caso_zero_e_quarenta;
+-- REQ-062: "going" with 0 and with 40 guests is accepted, with no upper limit
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 0);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: going with 0 answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 0
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 0 guests and 1 day going';
+  end if;
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 40);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: going with 40 answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 40
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 40 guests and 1 day going';
+  end if;
+  set local role authenticated;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_zero_e_quarenta;
+
+savepoint caso_responder_de_novo;
+-- REQ-062: answering again ("going" with 2, then "not going") replaces the only response of the member
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: first answer answered % instead of answered', v_result;
+  end if;
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'not_going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: second answer answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 0
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'not_going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 0 guests and 1 day not_going';
+  end if;
+
+  select count(*) into v_count from poll_response where updated_by = current_setting('test.rq_user_a')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % responses updated by João instead of 1', v_count;
+  end if;
+
+  -- Two equal submissions at once cannot create a second response.
+  begin
+    insert into poll_response (club_id, activity_poll_id, member_id)
+    select club_id, activity_poll_id, member_id from poll_response;
+    raise exception 'FALHOU: a second response of the same member was stored';
+  exception
+    when unique_violation then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_responder_de_novo;
+
+savepoint caso_minha_resposta;
+-- REQ-062: after answering, João reads his response with 2 guests and the day going
+do $$
+declare
+  v_result text;
+  v_count  int;
+  v_matches int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: answer answered % instead of answered', v_result;
+  end if;
+
+  select count(*), count(*) filter (where m.member_id = current_setting('test.rq_joao')::uuid
+                                      and m.guest_count = 2
+                                      and m.choices = jsonb_build_object(current_setting('test.rq_day'), 'going'))
+    into v_count, v_matches
+    from my_poll_response(current_setting('test.rq_dinner')::uuid) m;
+  if v_count <> 1 or v_matches <> 1 then
+    raise exception 'FALHOU: % rows and % matching instead of 1 and 1', v_count, v_matches;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_minha_resposta;
+
+savepoint caso_sem_resposta;
+-- REQ-062: a member who has not answered reads 0 rows
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  select count(*) into v_count from my_poll_response(current_setting('test.rq_dinner')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: % rows without a response instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_resposta;
+
+savepoint caso_evento_sem_enquete;
+-- REQ-062: an activity without a poll, or that does not exist, cannot be answered
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_meeting')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: activity without poll answered % instead of poll_not_found', v_result;
+  end if;
+  v_result := answer_activity_poll(gen_random_uuid(), jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: unknown activity answered % instead of poll_not_found', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_evento_sem_enquete;
+
+savepoint caso_outro_clube;
+-- REQ-062: Ana of Club B neither answers nor reads the poll of Club A, and its responses stay intact
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: João answered % instead of answered', v_result;
+  end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_b'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'not_going'), 0);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: member of club B answered % instead of poll_not_found', v_result;
+  end if;
+  select count(*) into v_count from my_poll_response(current_setting('test.rq_dinner')::uuid);
+  if v_count <> 0 then
+    raise exception 'FALHOU: member of club B reads % responses of club A', v_count;
+  end if;
+
+  reset role;
+  select count(*) into v_count
+    from poll_response r
+    join poll_response_day d on d.poll_response_id = r.id
+   where r.member_id = current_setting('test.rq_joao')::uuid
+     and r.guest_count = 2
+     and d.day = current_setting('test.rq_day')::date
+     and d.choice = 'going';
+  if v_count <> 1 or (select count(*) from poll_response) <> 1 or (select count(*) from poll_response_day) <> 1 then
+    raise exception 'FALHOU: expected 1 response with 2 guests and 1 day going';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outro_clube;
+
+savepoint caso_diretoria_sem_acesso;
+-- REQ-062: board access without member access cannot answer: 0 responses
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_p'))::text, true);
+  set local role authenticated;
+
+  v_result := answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+  if v_result is distinct from 'poll_not_found' then
+    raise exception 'FALHOU: board without member access answered % instead of poll_not_found', v_result;
+  end if;
+
+  reset role;
+  select count(*) into v_count from poll_response;
+  if v_count <> 0 then
+    raise exception 'FALHOU: % responses instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_sem_acesso;
+
+savepoint caso_anonimo;
+-- REQ-062: without sign in nobody answers or reads a response
+do $$
+begin
+  if has_function_privilege('anon', 'answer_activity_poll(uuid, jsonb, int)', 'execute') then
+    raise exception 'FALHOU: anon may execute answer_activity_poll(uuid, jsonb, int)';
+  end if;
+  if not has_function_privilege('authenticated', 'answer_activity_poll(uuid, jsonb, int)', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute answer_activity_poll(uuid, jsonb, int)';
+  end if;
+  if has_function_privilege('anon', 'my_poll_response(uuid)', 'execute') then
+    raise exception 'FALHOU: anon may execute my_poll_response(uuid)';
+  end if;
+  if not has_function_privilege('authenticated', 'my_poll_response(uuid)', 'execute') then
+    raise exception 'FALHOU: authenticated may not execute my_poll_response(uuid)';
+  end if;
+
+  set local role anon;
+  begin
+    perform answer_activity_poll(current_setting('test.rq_dinner')::uuid, jsonb_build_object(current_setting('test.rq_day'), 'going'), 2);
+    raise exception 'FALHOU: anon ran answer_activity_poll';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    perform my_poll_response(current_setting('test.rq_dinner')::uuid);
+    raise exception 'FALHOU: anon ran my_poll_response';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo;
+
+savepoint caso_tabelas_travadas;
+-- REQ-062: the response tables have no direct access: only the functions reach them
+do $$
+declare
+  v_role      text;
+  v_table     text;
+  v_privilege text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.rq_user_a'))::text, true);
+  set local role authenticated;
+
+  reset role;
+  foreach v_role in array array['anon', 'authenticated'] loop
+    foreach v_table in array array['poll_response', 'poll_response_day'] loop
+      foreach v_privilege in array array['select', 'insert', 'update', 'delete'] loop
+        if has_table_privilege(v_role, v_table, v_privilege) then
+          raise exception 'FALHOU: % may % on %', v_role, v_privilege, v_table;
+        end if;
+      end loop;
+    end loop;
+  end loop;
+
+  set local role authenticated;
+  begin
+    perform 1 from poll_response;
+    raise exception 'FALHOU: member read poll_response directly';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from poll_response_day;
+    raise exception 'FALHOU: member read poll_response_day directly';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_tabelas_travadas;
+
+rollback to savepoint antes_das_respostas_da_enquete;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
