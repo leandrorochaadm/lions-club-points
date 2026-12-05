@@ -7,6 +7,8 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 import 'package:lions_club_points/features/activity_poll/domain/repositories/poll_response_repository.dart';
 
 /// Answers the poll of an activity.
+// REQ-065: an answer is not an attendance. This use case only gets the [PollResponseRepository], so "going" never
+// creates nor counts an attendance; on the activity day the member marks it like in any other activity.
 class AnswerActivityPoll {
   const AnswerActivityPoll(this._responses);
 

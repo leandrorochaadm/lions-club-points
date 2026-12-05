@@ -83,7 +83,7 @@ Cenários:
 ## REQ-065 Vou não é Presença [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R65 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/09, impressão 55ef1c8daf2b)
 
 O sistema não deve contar "Vou" como Presença. No dia do Evento, o Associado marca a Presença como em qualquer
 Evento (REQ-022).

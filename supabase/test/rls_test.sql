@@ -18752,6 +18752,142 @@ rollback to savepoint caso_da_enquete_de_varios_dias;
 
 rollback to savepoint antes_da_enquete_de_varios_dias;
 
+savepoint antes_do_vou_nao_e_presenca;
+
+-- ═════ "Vou" is not attendance (REQ-065) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João and Pedro. A dinner today whose poll deadline is still 1 minute ahead, so both can answer "Vou"
+-- and the attendance of the day is already open (now() is fixed inside the transaction).
+do $$
+declare
+  v_club   uuid;
+  v_joao   uuid;
+  v_pedro  uuid;
+  v_type   uuid;
+  v_dinner uuid;
+  v_day    date;
+  v_user_j uuid := gen_random_uuid();
+  v_user_p uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'gna-joao@example.test'),
+    (v_user_p, 'gna-pedro@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Vou Não É Presença', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80555000000101', 'Rua Um, 1',
+          'Carlos Lima', '69955580001', 'Marta Costa', '69955580002', 'test-going-is-not-attendance')
+  returning id into v_club;
+
+  insert into member (club_id, first_name, last_name) values (v_club, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club, 'Pedro', 'Alves') returning id into v_pedro;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club, v_joao, v_user_j, '69955580005'),
+    (v_club, v_pedro, v_user_p, '69955580006');
+
+  select id into strict v_type from activity_type where club_id = v_club and archived_at is null
+   order by name limit 1;
+
+  v_day := club_today(v_club);
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club, v_type, 'Jantar de confraternização', v_day, v_day, 10)
+  returning id into v_dinner;
+  insert into activity_poll (club_id, activity_id, deadline)
+  values (v_club, v_dinner, now() + interval '1 minute');
+
+  perform set_config('test.gna_club', v_club::text, true);
+  perform set_config('test.gna_joao', v_joao::text, true);
+  perform set_config('test.gna_pedro', v_pedro::text, true);
+  perform set_config('test.gna_dinner', v_dinner::text, true);
+  perform set_config('test.gna_day', to_char(v_day, 'YYYY-MM-DD'), true);
+  perform set_config('test.gna_year', lions_year(v_day)::text, true);
+  perform set_config('test.gna_user_j', v_user_j::text, true);
+  perform set_config('test.gna_user_p', v_user_p::text, true);
+end
+$$;
+
+savepoint caso_do_vou_nao_e_presenca;
+-- REQ-065: João answered "Vou" and marks attendance on 20/12: 1 pending attendance
+do $$
+declare
+  v_result text;
+  v_count  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.gna_user_j'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.gna_dinner')::uuid,
+    jsonb_build_object(current_setting('test.gna_day'), 'going'), 0);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: João answer answered % instead of answered', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = current_setting('test.gna_dinner')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: "Vou" created % attendance(s) instead of 0', v_count;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.gna_user_j'))::text, true);
+  set local role authenticated;
+  v_result := mark_my_attendance(current_setting('test.gna_dinner')::uuid, current_setting('test.gna_day')::date);
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: João marked % instead of marked', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where activity_id = current_setting('test.gna_dinner')::uuid;
+  if v_count <> 1 then
+    raise exception 'FALHOU: % attendance(s) instead of 1', v_count;
+  end if;
+  select count(*) into v_count from attendance
+   where activity_id = current_setting('test.gna_dinner')::uuid
+     and member_id = current_setting('test.gna_joao')::uuid
+     and day = current_setting('test.gna_day')::date and status = 'pending';
+  if v_count <> 1 then
+    raise exception 'FALHOU: João attendance is not pending on the dinner day';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_do_vou_nao_e_presenca;
+
+savepoint caso_do_vou_nao_e_presenca;
+-- REQ-065: Pedro answered "Vou" and neither went nor marked attendance: 0 attendances, 0 points
+do $$
+declare
+  v_result text;
+  v_count  int;
+  v_points int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.gna_user_p'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.gna_dinner')::uuid,
+    jsonb_build_object(current_setting('test.gna_day'), 'going'), 0);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: Pedro answer answered % instead of answered', v_result;
+  end if;
+  reset role;
+  select count(*) into v_count from attendance where member_id = current_setting('test.gna_pedro')::uuid;
+  if v_count <> 0 then
+    raise exception 'FALHOU: Pedro has % attendance(s) instead of 0', v_count;
+  end if;
+  select coalesce(sum(r.points), 0) into v_points
+    from club_ranking(current_setting('test.gna_club')::uuid, current_setting('test.gna_year')::int) r
+   where r.member_id = current_setting('test.gna_pedro')::uuid;
+  if v_points <> 0 then
+    raise exception 'FALHOU: Pedro got % points instead of 0', v_points;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_do_vou_nao_e_presenca;
+
+rollback to savepoint antes_do_vou_nao_e_presenca;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
