@@ -1150,6 +1150,16 @@
       ],
       "waiting": null
     },
+    "REQ-091": {
+      "module": "attendance",
+      "steps": [
+        {
+          "step": "attendance/30",
+          "done_at": null
+        }
+      ],
+      "waiting": null
+    },
     "REQ-101": {
       "module": "zip_code_api",
       "steps": [
