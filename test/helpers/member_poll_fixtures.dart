@@ -3,6 +3,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_response_providers.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
@@ -13,6 +14,7 @@ import 'package:lions_club_points/features/member_access/presentation/providers/
 import 'member_access_fakes.dart';
 import 'member_activity_fakes.dart';
 import 'member_attendance_fakes.dart';
+import 'poll_response_fakes.dart' show FakePollResponseRepository;
 
 /// 10h00 of 02/12/2026 on the São Paulo clock.
 final pollNow = ClubTimeZone.saoPaulo.instantOf(DateTime(2026, 12, 2, 10));
@@ -55,12 +57,14 @@ ProviderContainer memberPollContainer(
   FakeMemberActivityRepository activities, {
   FakeMemberAttendanceRepository? attendances,
   ClubTimeZone timeZone = ClubTimeZone.saoPaulo,
+  FakePollResponseRepository? responses,
 }) => ProviderContainer(
   retry: (_, _) => null,
   overrides: [
     memberActivityRepositoryProvider.overrideWithValue(activities),
     memberAttendanceRepositoryProvider.overrideWithValue(attendances ?? FakeMemberAttendanceRepository()),
     nowProvider.overrideWithValue(pollNow),
+    pollResponseRepositoryProvider.overrideWithValue(responses ?? FakePollResponseRepository()),
     memberAccessRepositoryProvider.overrideWithValue(
       FakeMemberAccessRepository()..mineResult = Result.success(memberAccessIn(timeZone)),
     ),

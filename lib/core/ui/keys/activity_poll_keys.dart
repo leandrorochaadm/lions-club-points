@@ -7,4 +7,16 @@ abstract final class ActivityPollAnswerKeys {
   static const Key activityName = Key('activity-poll-answer-activity-name');
   static const Key activityDates = Key('activity-poll-answer-activity-dates');
   static const Key deadline = Key('activity-poll-answer-deadline');
+  static const Key form = Key('activity-poll-answer-form');
+  static const Key choiceError = Key('activity-poll-answer-choice-error');
+  static const Key guestCount = Key('activity-poll-answer-guest-count');
+  static const Key sendButton = Key('activity-poll-answer-send');
+  static const Key formError = Key('activity-poll-answer-form-error');
+  static const Key responseError = Key('activity-poll-answer-response-error');
+
+  static Key choice(DateTime day, String choiceApiValue) =>
+      Key('activity-poll-answer-choice-${_date(day)}-$choiceApiValue');
+
+  static String _date(DateTime day) =>
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 }

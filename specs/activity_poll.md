@@ -32,7 +32,7 @@ Cenários:
 ## REQ-062 Respostas Vou e Não vou [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R62 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/06, impressão 0b2078802424)
 
 O sistema deve oferecer só as respostas "Vou" e "Não vou". Com algum "Vou", o sistema deve exigir Pessoas que leva
 junto, número inteiro, zero ou mais, sem limite. Se faltar a escolha, então o sistema deve avisar "Escolha se você

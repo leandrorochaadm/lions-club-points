@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
@@ -8,6 +9,8 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/poll_deadline_label.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_response_providers.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_form.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/attendance/presentation/member_activity_date_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
@@ -95,6 +98,32 @@ class _PollContent extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppTheme.space16),
+        StaggeredEntrance(
+          index: 2,
+          enabled: true,
+          child: KeyedSubtree(
+            key: ActivityPollAnswerKeys.responseError,
+            child: AsyncView(
+              value: ref.watch(myPollResponseProvider(activity.id)),
+              onRetry: () => ref.invalidate(myPollResponseProvider(activity.id)),
+              loading: const ListSkeleton(rows: 2, shrinkWrap: true),
+              // REQ-062: the form opens with the saved answer of the member
+              data: (response) => PollAnswerForm(
+                key: ActivityPollAnswerKeys.form,
+                activity: activity,
+                initial: response,
+                onSubmit: ({required choices, guestCount}) => ref.read(answerActivityPollProvider)(
+                  activity: activity,
+                  poll: poll,
+                  choices: choices,
+                  guestCount: guestCount,
+                  now: ref.read(nowProvider),
+                ),
+              ),
             ),
           ),
         ),
