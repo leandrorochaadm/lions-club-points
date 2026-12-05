@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 60 |
+| feito | 61 |
 | em parte | 18 |
-| planejado | 9 |
+| planejado | 8 |
 | esperando | 2 |
 | sem plano | 0 |
 
@@ -96,7 +96,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-076 | Cartão Você no ranking | feito | gamification/01 ✅ | — |
 | REQ-077 | Quanto falta para passar quem está acima | feito | gamification/02 ✅ | — |
 | REQ-078 | Aviso sobre quem está abaixo | feito | gamification/03 ✅ | — |
-| REQ-079 | Primeiro lugar e empate | planejado | gamification/04 | — |
+| REQ-079 | Primeiro lugar e empate | feito | gamification/04 ✅ | — |
 | REQ-080 | Comemoração da Presença aprovada | planejado | gamification/09, gamification/10 | — |
 | REQ-081 | Sequência de reuniões | planejado | gamification/07, gamification/08 | — |
 | REQ-082 | Tipo de evento que conta na sequência | planejado | gamification/05, gamification/06 | — |

@@ -93,7 +93,7 @@ Cenários:
 ## REQ-079 Primeiro lugar e empate [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R79; Gamificação: efeitos na tela, R77, R78 e R79.
-Implementado: não
+Implementado: sim (passo gamification/04, impressão d1e62a88c457)
 
 Enquanto o Associado estiver em 1º lugar sem ninguém na mesma posição, o sistema deve mostrar no Cartão Você só "Você tem
 X pontos de vantagem", em que X é os Pontos dele menos os Pontos do 2º colocado. Com X igual a 1: "Você tem 1 ponto de

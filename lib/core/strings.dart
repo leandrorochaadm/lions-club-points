@@ -94,6 +94,20 @@ abstract final class S {
     return points == 1 ? 'Falta $number ponto para alguém te passar' : 'Faltam $number pontos para alguém te passar';
   }
 
+  /// Vantagem do Associado em 1º lugar sozinho (REQ-079). [points] é o valor
+  /// final e decide singular ou plural; [shown] é o número na tela enquanto
+  /// ele conta até o valor final.
+  static String leadPoints(int points, {int? shown}) {
+    final number = shown ?? points;
+    return points == 1 ? 'Você tem $number ponto de vantagem' : 'Você tem $number pontos de vantagem';
+  }
+
+  /// Associado empatado com outro na mesma posição (REQ-079).
+  static const String youAreTied = 'Você está empatado. 1 ponto e você passa.';
+
+  /// Associado em 1º com os mesmos pontos do 2º, na frente pelo desempate (REQ-079).
+  static const String aheadByParticipations = 'Você está na frente pelo número de participações';
+
   /// Diz "copiar", não "compartilhar" nem "enviar": o app não abre o WhatsApp
   /// nem manda nada — quem cola é a pessoa.
   static const String copyToWhatsApp = 'Copiar ranking para o WhatsApp';

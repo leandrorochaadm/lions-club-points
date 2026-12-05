@@ -291,6 +291,119 @@ void main() {
     });
   });
 
+  group('RankingNeighborhood.standing', () {
+    RankingNeighborhood? joaoIn(List<MemberScore> scores) => RankingNeighborhood.of(
+      ranking: _ranking(scores: scores),
+      memberId: _joao,
+      currentYear: _currentYear,
+    );
+
+    // REQ-079: João 1st with 50 points, 2nd with 42: "Você tem 8 pontos de vantagem", 0 warnings about the one below
+    test('should give a lead of 8 when João is 1st with 50 and the 2nd has 42', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 50, participations: 5),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 42, participations: 4),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 10, participations: 1),
+      ]);
+
+      expect(neighborhood!.position, 1);
+      expect(neighborhood.standing, RankingStanding.lead);
+      expect(neighborhood.leadPoints, 8);
+      expect(neighborhood.isTied, isFalse);
+      expect(neighborhood.pointsToClimb, isNull);
+      expect(neighborhood.pointsToBePassed, isNull);
+    });
+
+    // REQ-079: João 1st with 43 points, 2nd with 42: "Você tem 1 ponto de vantagem"
+    test('should give a lead of 1 when João is 1st with 43 and the 2nd has 42', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 43, participations: 4),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 42, participations: 4),
+      ]);
+
+      expect(neighborhood!.standing, RankingStanding.lead);
+      expect(neighborhood.leadPoints, 1);
+    });
+
+    // REQ-079: João 1st with 42 points and more participations, 2nd with 42: 0 points of lead,
+    // "Você está na frente pelo número de participações"
+    test('should be ahead by participations with 0 points of lead when the 2nd has the same points', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 42, participations: 6),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 42, participations: 4),
+      ]);
+
+      expect(neighborhood!.position, 1);
+      expect(neighborhood.isTied, isFalse);
+      expect(neighborhood.leadPoints, 0);
+      expect(neighborhood.standing, RankingStanding.aheadByParticipations);
+      expect(neighborhood.pointsToBePassed, isNull);
+    });
+
+    // REQ-079: João and Maria 1st with 42 points, 3rd with 30: "Você está empatado. 1 ponto e você passa." and
+    // "Faltam 13 pontos para alguém te passar"
+    test('should be tied and keep the warning of 13 when João shares the 1st place', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 42, participations: 4),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 42, participations: 4),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 30, participations: 3),
+      ]);
+
+      expect(neighborhood!.position, 1);
+      expect(neighborhood.standing, RankingStanding.tied);
+      expect(neighborhood.isTied, isTrue);
+      expect(neighborhood.leadPoints, isNull);
+      expect(neighborhood.pointsToClimb, isNull);
+      expect(neighborhood.pointsToBePassed, 13);
+    });
+
+    // REQ-079: João and Maria 3rd with 20 points, 2nd with 25, nobody below: "Você está empatado. 1 ponto e você
+    // passa.", 0 phrases of climbing a position, 0 warnings
+    test('should be tied with no climb and no warning when João shares the last position', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: 'ana', fullName: 'Ana Costa', points: 30, participations: 3),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 25, participations: 3),
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 20, participations: 2),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 20, participations: 2),
+      ]);
+
+      expect(neighborhood!.position, 3);
+      expect(neighborhood.standing, RankingStanding.tied);
+      expect(neighborhood.isTied, isTrue);
+      expect(neighborhood.pointsToClimb, isNull);
+      expect(neighborhood.pointsToBePassed, isNull);
+      expect(neighborhood.leadPoints, isNull);
+    });
+
+    // REQ-079: every member with 0 points: "Você está empatado. 1 ponto e você passa.", 0 warnings
+    test('should be tied with no warning when every member has 0 points', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 0, participations: 0),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 0, participations: 0),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 0, participations: 0),
+      ]);
+
+      expect(neighborhood!.standing, RankingStanding.tied);
+      expect(neighborhood.isTied, isTrue);
+      expect(neighborhood.pointsToBePassed, isNull);
+      expect(neighborhood.leadPoints, isNull);
+    });
+
+    // REQ-079: below the 1st place and not tied, the card keeps the climb phrase (REQ-077), with no lead
+    test('should be climbing with no lead when João is below the 1st place and not tied', () {
+      final neighborhood = joaoIn(const [
+        MemberScore(memberId: _maria, fullName: 'Maria Silva', points: 40, participations: 4),
+        MemberScore(memberId: _joao, fullName: 'João Pereira', points: 32, participations: 3),
+        MemberScore(memberId: 'carlos', fullName: 'Carlos Souza', points: 25, participations: 2),
+      ]);
+
+      expect(neighborhood!.standing, RankingStanding.climb);
+      expect(neighborhood.isTied, isFalse);
+      expect(neighborhood.leadPoints, isNull);
+      expect(neighborhood.pointsToClimb, 9);
+    });
+  });
+
   group('RankingNeighborhood equality', () {
     test('should be equal when every field is equal', () {
       const a = RankingNeighborhood(position: 3);
@@ -326,6 +439,28 @@ void main() {
 
       expect(a, b);
       expect(a.hashCode, b.hashCode);
+    });
+
+    test('should be equal when every field, standing and leadPoints included, is equal', () {
+      const a = RankingNeighborhood(position: 1, pointsToBePassed: 9, standing: RankingStanding.lead, leadPoints: 8);
+      const b = RankingNeighborhood(position: 1, pointsToBePassed: 9, standing: RankingStanding.lead, leadPoints: 8);
+
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+
+    test('should differ when the standing differs', () {
+      expect(
+        const RankingNeighborhood(position: 1, standing: RankingStanding.tied),
+        isNot(const RankingNeighborhood(position: 1, standing: RankingStanding.lead)),
+      );
+    });
+
+    test('should differ when leadPoints differs', () {
+      expect(
+        const RankingNeighborhood(position: 1, standing: RankingStanding.lead, leadPoints: 8),
+        isNot(const RankingNeighborhood(position: 1, standing: RankingStanding.lead, leadPoints: 5)),
+      );
     });
 
     test('should differ when pointsToBePassed differs', () {

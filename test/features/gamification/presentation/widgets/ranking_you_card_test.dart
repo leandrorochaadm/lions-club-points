@@ -22,8 +22,9 @@ double _revealOpacity(WidgetTester tester) => tester
     .opacity
     .value;
 
+/// The slide of the position; the main phrase has its own (REQ-079).
 ValueSwitcher _switcher(WidgetTester tester) =>
-    tester.widget<ValueSwitcher>(find.descendant(of: _card, matching: find.byType(ValueSwitcher)));
+    tester.widget<ValueSwitcher>(find.byKey(GamificationKeys.youCardPosition));
 
 Finder get _climb => find.byKey(GamificationKeys.youCardClimb);
 
@@ -35,6 +36,24 @@ String _climbPhrase(WidgetTester tester) => tester
 
 /// The number of points inside the climb phrase.
 int _climbNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_climbPhrase(tester))!.group(0)!);
+
+/// The main phrase of the card (climb, tie, lead or ahead by participations), swapped by its own slide.
+Finder get _standing => find.byKey(GamificationKeys.youCardStanding);
+
+/// A main phrase inside the card, old and new while they swap.
+Finder _standingText(String text) => find.descendant(of: _standing, matching: find.text(text));
+
+/// The main phrase as the member reads it, however the card splits it in texts.
+String _standingPhrase(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: _standing, matching: find.byType(Text), matchRoot: true))
+    .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+    .join();
+
+/// The number of points inside the lead phrase.
+int _leadNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_standingPhrase(tester))!.group(0)!);
+
+const _tiedPhrase = 'Você está empatado. 1 ponto e você passa.';
+const _aheadPhrase = 'Você está na frente pelo número de participações';
 
 Finder get _passWarning => find.byKey(GamificationKeys.youCardPassWarning);
 
@@ -54,10 +73,18 @@ Future<ValueNotifier<RankingNeighborhood>> _pumpCard(
   required int position,
   int? pointsToClimb,
   int? pointsToBePassed,
+  RankingStanding standing = RankingStanding.climb,
+  int? leadPoints,
   bool reduceMotion = false,
 }) async {
   final neighborhood = ValueNotifier(
-    RankingNeighborhood(position: position, pointsToClimb: pointsToClimb, pointsToBePassed: pointsToBePassed),
+    RankingNeighborhood(
+      position: position,
+      pointsToClimb: pointsToClimb,
+      pointsToBePassed: pointsToBePassed,
+      standing: standing,
+      leadPoints: leadPoints,
+    ),
   );
   addTearDown(neighborhood.dispose);
 
@@ -404,6 +431,163 @@ void main() {
       await tester.pump();
 
       expect(_passWarningPhrase(tester), 'Faltam 3 pontos para alguém te passar');
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('RankingYouCard lead and tie', () {
+    // REQ-079: João 1st with 50 points, 2nd with 42: "Você tem 8 pontos de vantagem", 0 warnings about the one below
+    testWidgets('should show only "Você tem 8 pontos de vantagem" when João is 1st alone', (tester) async {
+      await _pumpCard(tester, position: 1, standing: RankingStanding.lead, leadPoints: 8);
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: _card, matching: _standing), findsOneWidget);
+      expect(_standingPhrase(tester), 'Você tem 8 pontos de vantagem');
+      expect(_passWarning, findsNothing);
+      expect(find.textContaining('alguém te passar'), findsNothing);
+      expect(_climb, findsNothing);
+      expect(find.textContaining('subir de posição'), findsNothing);
+    });
+
+    // REQ-079: João 1st with 43 points, 2nd with 42: "Você tem 1 ponto de vantagem"
+    testWidgets('should show the singular "Você tem 1 ponto de vantagem"', (tester) async {
+      await _pumpCard(tester, position: 1, standing: RankingStanding.lead, leadPoints: 1);
+      await tester.pumpAndSettle();
+
+      expect(_standingPhrase(tester), 'Você tem 1 ponto de vantagem');
+    });
+
+    // REQ-079: João 1st with 42 points and more participations, 2nd with 42: 0 points of lead,
+    // "Você está na frente pelo número de participações"
+    testWidgets('should show "Você está na frente pelo número de participações" with 0 points of lead', (tester) async {
+      await _pumpCard(tester, position: 1, standing: RankingStanding.aheadByParticipations, leadPoints: 0);
+      await tester.pumpAndSettle();
+
+      expect(_standingPhrase(tester), _aheadPhrase);
+      expect(find.textContaining('vantagem'), findsNothing);
+      expect(_passWarning, findsNothing);
+    });
+
+    // REQ-079: João and Maria 1st with 42 points, 3rd with 30: "Você está empatado. 1 ponto e você passa." and
+    // "Faltam 13 pontos para alguém te passar"
+    testWidgets('should show the tie phrase and keep "Faltam 13 pontos para alguém te passar"', (tester) async {
+      await _pumpCard(tester, position: 1, standing: RankingStanding.tied, pointsToBePassed: 13);
+      await tester.pumpAndSettle();
+
+      expect(_standingPhrase(tester), _tiedPhrase);
+      expect(find.descendant(of: _card, matching: _passWarning), findsOneWidget);
+      expect(_passWarningPhrase(tester), 'Faltam 13 pontos para alguém te passar');
+      expect(find.textContaining('vantagem'), findsNothing);
+    });
+
+    // REQ-079: João and Maria 3rd with 20 points, 2nd with 25, nobody below: "Você está empatado. 1 ponto e você
+    // passa.", 0 phrases of climbing a position, 0 warnings
+    testWidgets('should show the tie phrase with no climb phrase and no warning in the last position', (tester) async {
+      await _pumpCard(tester, position: 3, standing: RankingStanding.tied);
+      await tester.pumpAndSettle();
+
+      expect(_standingPhrase(tester), _tiedPhrase);
+      expect(_climb, findsNothing);
+      expect(find.textContaining('subir de posição'), findsNothing);
+      expect(_passWarning, findsNothing);
+      expect(find.textContaining('alguém te passar'), findsNothing);
+    });
+
+    // REQ-079: every member with 0 points: "Você está empatado. 1 ponto e você passa.", 0 warnings
+    testWidgets('should show the tie phrase with no warning when every member has 0 points', (tester) async {
+      await _pumpCard(tester, position: 1, standing: RankingStanding.tied);
+      await tester.pumpAndSettle();
+
+      expect(_standingPhrase(tester), _tiedPhrase);
+      expect(_passWarning, findsNothing);
+    });
+
+    // REQ-079: below the 1st place and not tied, the main phrase is the climb phrase (REQ-077)
+    testWidgets('should show the climb phrase as the main phrase when João is climbing', (tester) async {
+      await _pumpCard(tester, position: 2, pointsToClimb: 9);
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: _standing, matching: _climb), findsOneWidget);
+      expect(_standingPhrase(tester), 'Faltam 9 pontos para você subir de posição');
+    });
+
+    // REQ-079: "Você tem 8 pontos de vantagem", refreshes and goes to 5: 1 count from 8 to 5
+    testWidgets('should count from 8 down to 5 when the lead shrinks', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 1, standing: RankingStanding.lead, leadPoints: 8);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 1, standing: RankingStanding.lead, leadPoints: 5);
+      await tester.pump();
+
+      final seen = <int>[_leadNumber(tester)];
+      expect(tester.hasRunningAnimations, isTrue);
+      while (tester.hasRunningAnimations) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(_leadNumber(tester));
+      }
+
+      expect(
+        tester.widget<AnimatedCount>(find.descendant(of: _standing, matching: find.byType(AnimatedCount))).value,
+        5,
+      );
+      // One count: it walks down from 8 to 5, passing through the numbers in between.
+      expect(seen.first, 8);
+      expect(seen.last, 5);
+      expect(seen.any((n) => n > 5 && n < 8), isTrue);
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], lessThanOrEqualTo(seen[i - 1]));
+      }
+      expect(_standingPhrase(tester), 'Você tem 5 pontos de vantagem');
+    });
+
+    // REQ-079: "Faltam 2 pontos para você subir de posição" goes to "Você está empatado. 1 ponto e você passa.":
+    // 1 phrase swap
+    testWidgets('should slide the tie phrase in when the climb phrase turns into a tie', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 3, pointsToClimb: 2);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(position: 2, standing: RankingStanding.tied);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.widget<ValueSwitcher>(_standing).valueKey, RankingStanding.tied);
+      // Mid-swap the old and the new phrase overlap: 1 swap.
+      expect(_standingText('Faltam 2 pontos para você subir de posição'), findsOneWidget);
+      expect(_standingText(_tiedPhrase), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(_standingText('Faltam 2 pontos para você subir de posição'), findsNothing);
+      expect(_standingText(_tiedPhrase), findsOneWidget);
+    });
+
+    // REQ-079: "Você está empatado. 1 ponto e você passa." stays the same on refresh: 0 phrase swaps
+    testWidgets('should not swap when the tie stays on refresh', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 1, standing: RankingStanding.tied, pointsToBePassed: 13);
+      await tester.pumpAndSettle();
+
+      neighborhood.value = const RankingNeighborhood(
+        position: 1,
+        standing: RankingStanding.tied,
+        pointsToBePassed: 13,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_standingText(_tiedPhrase), findsOneWidget);
+    });
+
+    // REQ-079: "reduce motion" on, the tie turns into "Você tem 1 ponto de vantagem": 1 new phrase at once, 0 slides
+    testWidgets('should show "Você tem 1 ponto de vantagem" at once with reduce motion on', (tester) async {
+      final neighborhood = await _pumpCard(tester, position: 1, standing: RankingStanding.tied, reduceMotion: true);
+      await tester.pump();
+
+      neighborhood.value = const RankingNeighborhood(position: 1, standing: RankingStanding.lead, leadPoints: 1);
+      await tester.pump();
+      await tester.pump();
+
+      expect(_standingText(_tiedPhrase), findsNothing);
+      expect(_standingText('Você tem 1 ponto de vantagem'), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
     });
   });

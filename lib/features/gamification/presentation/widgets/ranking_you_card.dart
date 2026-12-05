@@ -18,9 +18,10 @@ const double _titleSkeletonHeight = 14;
 /// The You card: the signed-in member's own position in the current year.
 ///
 /// Enters once when it appears; a new position slides in rising when the
-/// member climbs and falling when they drop. Below it, how many points are
-/// left to climb a position and how many are left for the member below to
-/// pass, each counting when its gap changes.
+/// member climbs and falling when they drop. Below it, the main phrase (points
+/// left to climb, tie, lead or ahead by participations), sliding when it
+/// changes kind, and how many points are left for the member below to pass,
+/// each number counting when its gap changes.
 // REQ-076
 class RankingYouCard extends StatefulWidget {
   const RankingYouCard({required this.neighborhood, super.key});
@@ -48,12 +49,13 @@ class _RankingYouCardState extends State<RankingYouCard> {
     final theme = Theme.of(context);
     final position = widget.neighborhood.position;
     final label = S.rankingYouPosition(position);
-    final pointsToClimb = widget.neighborhood.pointsToClimb;
-    final pointsToBePassed = widget.neighborhood.pointsToBePassed;
+    final neighborhood = widget.neighborhood;
+    final pointsToBePassed = neighborhood.pointsToBePassed;
+    final standingLabel = _standingLabel(neighborhood);
     final semanticLabel = [
       S.rankingYouTitle,
       label,
-      if (pointsToClimb != null) S.pointsToClimb(pointsToClimb),
+      ?standingLabel,
       if (pointsToBePassed != null) S.pointsToBePassed(pointsToBePassed),
     ];
     final detailStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
@@ -80,17 +82,13 @@ class _RankingYouCardState extends State<RankingYouCard> {
                     direction: _direction,
                     child: Text(label, style: theme.textTheme.headlineSmall?.tabular),
                   ),
-                  // REQ-077: counts from the old gap to the new one; the
-                  // phrase takes the singular or plural of the final value.
-                  if (pointsToClimb != null)
-                    KeyedSubtree(
-                      key: GamificationKeys.youCardClimb,
-                      child: AnimatedCount(
-                        value: pointsToClimb,
-                        format: (shown) => S.pointsToClimb(pointsToClimb, shown: shown.toInt()),
-                        style: detailStyle,
-                      ),
-                    ),
+                  // REQ-079: the phrase slides in when it changes kind; the
+                  // same kind keeps its place and only its number counts.
+                  ValueSwitcher(
+                    key: GamificationKeys.youCardStanding,
+                    valueKey: neighborhood.standing,
+                    child: _standingPhrase(neighborhood, detailStyle),
+                  ),
                   // REQ-078: counts from the old gap below to the new one; the
                   // phrase takes the singular or plural of the final value.
                   if (pointsToBePassed != null)
@@ -109,6 +107,46 @@ class _RankingYouCardState extends State<RankingYouCard> {
         ),
       ),
     );
+  }
+
+  /// The main phrase as one text, for the screen reader; `null` when there is
+  /// no phrase to show.
+  // REQ-079
+  static String? _standingLabel(RankingNeighborhood neighborhood) {
+    final pointsToClimb = neighborhood.pointsToClimb;
+    final leadPoints = neighborhood.leadPoints;
+    return switch (neighborhood.standing) {
+      RankingStanding.climb => pointsToClimb == null ? null : S.pointsToClimb(pointsToClimb),
+      RankingStanding.tied => S.youAreTied,
+      RankingStanding.lead => leadPoints == null ? null : S.leadPoints(leadPoints),
+      RankingStanding.aheadByParticipations => S.aheadByParticipations,
+    };
+  }
+
+  /// The main phrase of the card; numbers count from the old value to the new
+  /// one, and the phrase takes the singular or plural of the final value.
+  // REQ-077, REQ-079
+  static Widget _standingPhrase(RankingNeighborhood neighborhood, TextStyle? style) {
+    final pointsToClimb = neighborhood.pointsToClimb;
+    final leadPoints = neighborhood.leadPoints;
+    return switch (neighborhood.standing) {
+      RankingStanding.climb when pointsToClimb != null => KeyedSubtree(
+        key: GamificationKeys.youCardClimb,
+        child: AnimatedCount(
+          value: pointsToClimb,
+          format: (shown) => S.pointsToClimb(pointsToClimb, shown: shown.toInt()),
+          style: style,
+        ),
+      ),
+      RankingStanding.lead when leadPoints != null => AnimatedCount(
+        value: leadPoints,
+        format: (shown) => S.leadPoints(leadPoints, shown: shown.toInt()),
+        style: style,
+      ),
+      RankingStanding.climb || RankingStanding.lead => const SizedBox.shrink(),
+      RankingStanding.tied => Text(S.youAreTied, style: style),
+      RankingStanding.aheadByParticipations => Text(S.aheadByParticipations, style: style),
+    };
   }
 }
 
