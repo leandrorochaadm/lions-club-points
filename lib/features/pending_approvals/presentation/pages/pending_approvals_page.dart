@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -24,6 +25,7 @@ import 'package:lions_club_points/features/pending_approvals/domain/entities/pen
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/membership_request_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/widgets/queue_cleared_celebration.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
@@ -41,6 +43,10 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
 
   // The attendance button whose decision is being sent.
   Key? _actingKey;
+
+  // A decision on this screen emptied the list: "Tudo em dia!" takes the place of the empty message.
+  // REQ-084
+  bool _cleared = false;
 
   // REQ-035
   Future<void> _approveAttendance(PendingAttendance item) => _decideAttendance(
@@ -72,14 +78,15 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
       _busy = true;
       _actingKey = actingKey;
     });
+    final before = ref.read(pendingApprovalsProvider).value;
     try {
       final result = await send();
       if (!mounted) return;
 
       switch (result) {
         case Success(value: null):
-          ref.invalidate(pendingApprovalsProvider);
           ref.invalidate(clubRankingProvider);
+          await _reloadAfterDecision(before);
         case Success(value: final error?):
           showDone(context, error.label);
           ref.invalidate(pendingApprovalsProvider);
@@ -100,6 +107,7 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   Future<void> _decide(MembershipRequest request, {required bool approve}) async {
     if (_busy) return;
     setState(() => _busy = true);
+    final before = ref.read(pendingApprovalsProvider).value;
     try {
       final result = approve
           ? await ref.read(approveMembershipRequestProvider)(request)
@@ -108,8 +116,8 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
 
       switch (result) {
         case Success(value: null):
-          ref.invalidate(pendingApprovalsProvider);
           if (approve) ref.invalidate(clubMembersProvider);
+          await _reloadAfterDecision(before);
         case Success(value: final error?):
           showDone(context, error.label);
           ref.invalidate(pendingApprovalsProvider);
@@ -121,8 +129,26 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
     }
   }
 
+  /// Reads the list again after a decision of this person and celebrates when it was the last pending approval.
+  // REQ-084
+  Future<void> _reloadAfterDecision(PendingApprovals? before) async {
+    final PendingApprovals after;
+    try {
+      after = await ref.refresh(pendingApprovalsProvider.future);
+    } on Failure {
+      // The list shows its own error, with "try again".
+      return;
+    }
+    if (!mounted || before == null || !after.isClearedBy(before: before)) return;
+    setState(() => _cleared = true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // REQ-084: pending approvals coming back end the celebration; emptying again without a decision is not celebrated.
+    ref.listen(pendingApprovalsProvider, (_, next) {
+      if (_cleared && next.value?.isEmpty == false) setState(() => _cleared = false);
+    });
     return AppScaffold(
       title: S.pendingApprovalsTitle,
       body: AsyncView<PendingApprovals>(
@@ -135,11 +161,13 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
 
   // REQ-034: the attendance groups come before the membership requests, both in the order received.
   Widget _buildApprovals(PendingApprovals approvals) => AnimatedSwitcher(
-    // The empty message fades in after the last decision.
+    // The empty message, or "Tudo em dia!" after the last decision here, fades in.
     duration: context.duration((motion) => motion.medium),
-    child: approvals.isEmpty
-        ? const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals)
-        : _buildList(approvals),
+    child: switch (approvals.isEmpty) {
+      true when _cleared => const QueueClearedCelebration(),
+      true => const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals),
+      false => _buildList(approvals),
+    },
   );
 
   Widget _buildList(PendingApprovals approvals) {

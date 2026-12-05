@@ -12,6 +12,8 @@ abstract final class PendingApprovalsKeys {
 
   static const Key list = Key('pending-approvals-list');
 
+  static const Key allCaughtUp = Key('pending-approvals-all-caught-up');
+
   static Key attendanceGroup(String activityId) => Key('pending-approvals-attendance-group-$activityId');
 
   static Key attendanceGroupTitle(String activityId) => Key('pending-approvals-attendance-group-title-$activityId');

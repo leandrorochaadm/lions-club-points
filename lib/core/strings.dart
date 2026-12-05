@@ -389,6 +389,7 @@ abstract final class S {
   static String pendingAttendanceGroup(String name, int count) => '$name ($count)'; // REQ-034
   static const String membershipRequestsSection = 'Cadastros';
   static const String noPendingApprovals = 'Nenhuma aprovação pendente.';
+  static const String allCaughtUp = 'Tudo em dia!'; // REQ-084
   static const String approve = 'Aprovar';
   static const String reject = 'Recusar';
   static const String approveAll = 'Aprovar todas'; // REQ-035

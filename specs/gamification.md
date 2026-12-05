@@ -263,7 +263,7 @@ Cenários:
 ## REQ-084 Comemoração da fila zerada [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R84; Gamificação: efeitos na tela, R84.
-Implementado: não
+Implementado: sim (passo gamification/12, impressão 154acb362de5)
 
 Quando alguém da Diretoria aprovar ou recusar a última Aprovação pendente do Clube, contando Presenças e Pedidos de
 cadastro, o sistema deve mostrar a essa pessoa "Tudo em dia!" com confete leve (`CelebrationBurst`), o sinal de pronto

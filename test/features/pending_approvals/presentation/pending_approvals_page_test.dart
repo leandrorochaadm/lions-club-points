@@ -167,7 +167,9 @@ void main() {
       expect(repository.rejected, ['r1']);
       expect(repository.approved, isEmpty);
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsNothing);
-      expect(find.text(S.noPendingApprovals), findsOneWidget);
+      // REQ-084: the board decided the last pending approval, so it reads "Tudo em dia!" instead of the empty message
+      expect(find.text(S.allCaughtUp), findsOneWidget);
+      expect(find.text(S.noPendingApprovals), findsNothing);
     });
 
     // REQ-037: the board approves the request from "João Silva": 1 Member created
@@ -711,7 +713,8 @@ void main() {
     });
 
     // REQ-036: rejecting the last pending attendance leaves nothing to approve
-    testWidgets('should show empty message after rejecting the last attendance', (tester) async {
+    // REQ-084: 1 pending attendance and 0 requests, the board rejects: 1 "Tudo em dia!"
+    testWidgets('should show "Tudo em dia!" after rejecting the last attendance', (tester) async {
       final attendances = _attendancesWith([_meetingWithJoao().first]);
       await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances);
 
@@ -721,7 +724,8 @@ void main() {
 
       expect(attendances.rejectedIds, [_joaoAttendanceId]);
       expect(find.byKey(PendingApprovalsKeys.attendanceGroup(meeting.id)), findsNothing);
-      expect(find.text(S.noPendingApprovals), findsOneWidget);
+      expect(find.text(S.allCaughtUp), findsOneWidget);
+      expect(find.text(S.noPendingApprovals), findsNothing);
     });
 
     // REQ-036: a decision reads the ranking again

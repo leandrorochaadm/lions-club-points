@@ -14,6 +14,11 @@ class PendingApprovals extends Equatable {
   // REQ-034
   bool get isEmpty => attendanceGroups.isEmpty && membershipRequests.isEmpty;
 
+  /// Whether a decision just emptied the list: [before] had something waiting and nothing is left now. An empty
+  /// list on opening, or one emptied without a decision, is told apart by who calls it.
+  // REQ-084
+  bool isClearedBy({required PendingApprovals before}) => !before.isEmpty && isEmpty;
+
   // REQ-038
   int get attendanceCount => attendanceGroups.fold(0, (total, group) => total + group.count);
 

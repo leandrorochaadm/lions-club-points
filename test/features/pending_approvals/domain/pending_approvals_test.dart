@@ -214,4 +214,48 @@ void main() {
       expect(pendingOf(of(Iterable<int>.generate(7))).waitingMemberCount, 7);
     });
   });
+
+  group('PendingApprovals.isClearedBy', () {
+    final request = requestCreatedAt('r1', DateTime.utc(2026, 12, 1, 12));
+
+    PendingApprovals attendancesOf(int count) => PendingApprovals(
+      attendanceGroups: [PendingAttendanceGroup(activity: meeting, attendances: pendingAttendancesOf(meeting, count))],
+    );
+
+    // REQ-084: 1 pending attendance and 0 requests, the board approves: 1 "Tudo em dia!"
+    test('should be cleared when the only pending attendance leaves the list', () {
+      expect(const PendingApprovals().isClearedBy(before: attendancesOf(1)), isTrue);
+    });
+
+    // REQ-084: 25 pending attendances, the board taps "Aprovar todas": 1 "Tudo em dia!"
+    test('should be cleared when 25 pending attendances leave the list at once', () {
+      expect(const PendingApprovals().isClearedBy(before: attendancesOf(25)), isTrue);
+    });
+
+    // REQ-084: 0 pending attendances and 1 membership request, the board approves the request: 1 "Tudo em dia!"
+    test('should be cleared when the only membership request leaves the list', () {
+      expect(const PendingApprovals().isClearedBy(before: PendingApprovals(membershipRequests: [request])), isTrue);
+    });
+
+    // REQ-084: 1 pending attendance and 1 membership request, the board approves the attendance: 0 celebrations
+    test('should not be cleared while a membership request is still pending', () {
+      final before = PendingApprovals(
+        attendanceGroups: attendancesOf(1).attendanceGroups,
+        membershipRequests: [request],
+      );
+      final after = PendingApprovals(membershipRequests: [request]);
+
+      expect(after.isClearedBy(before: before), isFalse);
+    });
+
+    // REQ-084: the board opens the pending approvals already empty: 0 celebrations
+    test('should not be cleared when the list was already empty', () {
+      expect(const PendingApprovals().isClearedBy(before: const PendingApprovals()), isFalse);
+    });
+
+    // REQ-084: attendances still pending after a decision: no celebration
+    test('should not be cleared while attendances are still pending', () {
+      expect(attendancesOf(24).isClearedBy(before: attendancesOf(25)), isFalse);
+    });
+  });
 }
