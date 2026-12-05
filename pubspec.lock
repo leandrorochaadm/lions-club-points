@@ -1047,7 +1047,7 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: c8638c088b3609fe21ceeca1a63053e7aee45b00
+      resolved-ref: a7dc44ccfaeb0a62607a92a87127d5bba11621a9
       url: "https://github.com/leandrorochaadm/tekton_core.git"
     source: git
     version: "0.8.0"
