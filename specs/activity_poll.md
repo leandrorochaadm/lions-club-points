@@ -69,7 +69,7 @@ Cenários:
 ## REQ-064 Enquete de vários dias [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Responder enquete, R64 (H8).
-Implementado: não
+Implementado: sim (passo activity_poll/08, impressão 93c988700b2a)
 
 Onde o Evento durar mais de um dia, o sistema deve pedir "Vou" ou "Não vou" para cada dia, com um Prazo da enquete
 só para todos os dias, e um só número de Pessoas que leva junto para o Evento inteiro.

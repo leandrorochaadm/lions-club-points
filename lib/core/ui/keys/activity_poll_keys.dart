@@ -15,6 +15,8 @@ abstract final class ActivityPollAnswerKeys {
   static const Key formError = Key('activity-poll-answer-form-error');
   static const Key responseError = Key('activity-poll-answer-response-error');
 
+  static Key day(DateTime day) => Key('activity-poll-answer-day-${_date(day)}');
+
   static Key choice(DateTime day, String choiceApiValue) =>
       Key('activity-poll-answer-choice-${_date(day)}-$choiceApiValue');
 

@@ -26,23 +26,40 @@ final dinnerDeadline = ClubTimeZone.saoPaulo.instantOf(DateTime(2026, 12, 19, 18
 
 final dinnerPoll = ActivityPoll(id: 'p1', activityId: 'a-dinner', deadline: dinnerDeadline);
 
-MemberActivity _item(String id, String name, String typeName, {ActivityPoll? poll}) => MemberActivity(
-  activity: Activity(
-    id: id,
-    clubId: '',
-    activityTypeId: '',
-    typeName: typeName,
-    name: name,
-    startDate: dinnerDay,
-    endDate: dinnerDay,
-    points: 10,
-  ),
-  poll: poll,
-);
+MemberActivity _item(String id, String name, String typeName, {ActivityPoll? poll, DateTime? endDate}) =>
+    MemberActivity(
+      activity: Activity(
+        id: id,
+        clubId: '',
+        activityTypeId: '',
+        typeName: typeName,
+        name: name,
+        startDate: dinnerDay,
+        endDate: endDate ?? dinnerDay,
+        points: 10,
+      ),
+      poll: poll,
+    );
 
 final dinnerWithPoll = _item('a-dinner', 'Jantar de confraternização', 'Confraternização', poll: dinnerPoll);
 
 final meetingWithoutPoll = _item('a-meeting', 'Reunião de 20 de dezembro', 'Reunião');
+
+/// Days of the campaign from 20/12 to 22/12.
+final campaignDays = [DateTime(2026, 12, 20), DateTime(2026, 12, 21), DateTime(2026, 12, 22)];
+
+/// 18/12 at 20h00 on the São Paulo clock.
+final campaignDeadline = ClubTimeZone.saoPaulo.instantOf(DateTime(2026, 12, 18, 20));
+
+final campaignPoll = ActivityPoll(id: 'p-campaign', activityId: 'a-campaign', deadline: campaignDeadline);
+
+final campaignWithPoll = _item(
+  'a-campaign',
+  'Campanha do agasalho',
+  'Campanha',
+  poll: campaignPoll,
+  endDate: campaignDays.last,
+);
 
 MemberAccess memberAccessIn(ClubTimeZone timeZone) => MemberAccess(
   id: 'access-1',

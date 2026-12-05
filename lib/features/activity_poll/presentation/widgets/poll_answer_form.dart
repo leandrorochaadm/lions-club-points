@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_answer_error.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_response.dart';
@@ -93,7 +94,14 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final day in _choices.keys)
+        // REQ-064: one choice per day; activities longer than one day show the date above each choice
+        for (final (index, day) in _choices.keys.indexed) ...[
+          if (index > 0) const SizedBox(height: AppTheme.space12),
+          if (_choices.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppTheme.space4),
+              child: Text(Fmt.dayMonth(day), key: ActivityPollAnswerKeys.day(day), style: context.text.titleSmall),
+            ),
           Wrap(
             spacing: AppTheme.space8,
             children: [
@@ -106,6 +114,7 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
                 ),
             ],
           ),
+        ],
         _FormError(areaKey: ActivityPollAnswerKeys.choiceError, message: choiceError),
         ExpandReveal(
           expanded: _isGoing,
