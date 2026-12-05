@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 62 |
-| em parte | 18 |
-| planejado | 7 |
+| em parte | 19 |
+| planejado | 6 |
 | esperando | 2 |
 | sem plano | 0 |
 
@@ -98,7 +98,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-078 | Aviso sobre quem está abaixo | feito | gamification/03 ✅ | — |
 | REQ-079 | Primeiro lugar e empate | feito | gamification/04 ✅ | — |
 | REQ-080 | Comemoração da Presença aprovada | planejado | gamification/09, gamification/10 | — |
-| REQ-081 | Sequência de reuniões | planejado | gamification/07, gamification/08 | — |
+| REQ-081 | Sequência de reuniões | em parte | gamification/07 ✅, gamification/08 | — |
 | REQ-082 | Tipo de evento que conta na sequência | feito | gamification/05 ✅, gamification/06 ✅ | — |
 | REQ-083 | Associados esperando a aprovação | planejado | gamification/11 | — |
 | REQ-084 | Comemoração da fila zerada | planejado | gamification/12 | — |
