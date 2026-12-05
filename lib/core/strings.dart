@@ -406,6 +406,20 @@ abstract final class S {
     return parts.isEmpty ? '' : '${parts.join(' e ')} para aprovar';
   }
 
+  /// Members waiting for the board (REQ-083). [count] is the final value and decides singular or plural; [shown]
+  /// is the number on screen while it counts to the final value.
+  static String waitingMembers(int count, {int? shown}) {
+    final number = shown ?? count;
+    return count == 1 ? '$number associado espera para ver os pontos' : '$number associados esperam para ver os pontos';
+  }
+
+  /// Days the oldest pending attendance waits (REQ-083).
+  static String oldestWait(int days) =>
+      days == 1 ? 'A mais antiga espera há 1 dia' : 'A mais antiga espera há $days dias';
+
+  /// The oldest pending attendance was marked today (REQ-083).
+  static const String oldestWaitToday = 'A mais antiga é de hoje';
+
   // ── Tela — Avisos de aprovações ──────────────────────────────────────────
   static const String installGuideTitle = 'Coloque o aplicativo na tela inicial'; // REQ-040
   static const String installGuideStep1 = '1. Toque em Compartilhar, embaixo da tela.';

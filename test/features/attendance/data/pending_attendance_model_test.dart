@@ -8,6 +8,7 @@ Map<String, dynamic> _row({
   String memberId = 'mem-1',
   String day = '2026-08-05',
   String status = 'pending',
+  String createdAt = '2026-08-05T15:00:00+00:00',
   String firstName = 'João',
   String activityName = 'Reunião de 5 de agosto',
 }) => {
@@ -16,6 +17,7 @@ Map<String, dynamic> _row({
   'member_id': memberId,
   'day': day,
   'status': status,
+  'created_at': createdAt,
   'member': <String, dynamic>{
     'id': memberId,
     'club_id': 'club-a',
@@ -47,11 +49,21 @@ void main() {
       expect(pending.attendance.memberId, 'mem-1');
       expect(pending.attendance.day, DateTime(2026, 8, 5));
       expect(pending.attendance.status, AttendanceStatus.pending);
+      expect(pending.attendance.createdAt, DateTime.utc(2026, 8, 5, 15));
       expect(pending.member.fullName, 'João Silva');
       expect(pending.activity.name, 'Reunião de 5 de agosto');
       expect(pending.activity.startDate, DateTime(2026, 8, 5));
       expect(pending.activity.endDate, DateTime(2026, 8, 5));
       expect(pending.activity.typeName, 'Reunião');
+    });
+
+    // REQ-083: attendance marked at 23h30 of 08/05 in Ji-Paraná: created_at is the UTC instant 03h30 of 08/06
+    test('should read created_at as the UTC instant the attendance was marked', () {
+      final pending = PendingAttendanceModel.fromJson(_row(createdAt: '2026-08-06T03:30:00+00:00')).toEntity();
+
+      expect(pending.attendance.createdAt, DateTime.utc(2026, 8, 6, 3, 30));
+      expect(pending.attendance.createdAt!.isUtc, isTrue);
+      expect(PendingAttendanceModel.fromJson(_row()).createdAt, DateTime.utc(2026, 8, 5, 15));
     });
 
     // REQ-034: an unknown status is never listed as a raw string
@@ -71,6 +83,7 @@ void main() {
         _row(memberId: 'mem-2'),
         _row(day: '2026-08-06'),
         _row(status: 'approved'),
+        _row(createdAt: '2026-08-06T15:00:00+00:00'),
         _row(firstName: 'Pedro'),
         _row(activityName: 'Campanha de 9 de agosto'),
       ]) {

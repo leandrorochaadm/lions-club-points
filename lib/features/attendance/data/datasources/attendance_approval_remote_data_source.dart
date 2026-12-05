@@ -21,7 +21,8 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
   static const String activityRelation = 'activity';
   static const String activityCanceledAtFilter = 'activity.canceled_at';
   static const String pendingColumns =
-      'id, activity_id, member_id, day, status, member:member_id(id, club_id, first_name, last_name, active), '
+      'id, activity_id, member_id, day, status, created_at, '
+      'member:member_id(id, club_id, first_name, last_name, active), '
       'activity:activity_id(id, club_id, activity_type_id, name, date, end_date, points, canceled_at, '
       'activity_type:activity_type_id(name))';
 

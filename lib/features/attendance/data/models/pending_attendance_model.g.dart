@@ -16,4 +16,5 @@ PendingAttendanceModel _$PendingAttendanceModelFromJson(
   status: AttendanceStatus.fromApi(json['status'] as String),
   member: json['member'] as Map<String, dynamic>,
   activity: json['activity'] as Map<String, dynamic>,
+  createdAt: utcInstantOrNull(json['created_at'] as String?),
 );

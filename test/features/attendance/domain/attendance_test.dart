@@ -51,6 +51,24 @@ void main() {
       expect(listed(points: null), isNot(listed()));
     });
 
+    // REQ-083: the instant an attendance was marked is part of its value
+    test('should differ when the instant it was marked changes', () {
+      Attendance marked(DateTime? createdAt) => Attendance(
+        id: 'att-1',
+        activityId: 'act-1',
+        memberId: 'mem-1',
+        day: DateTime(2026, 8, 5),
+        status: AttendanceStatus.pending,
+        createdAt: createdAt,
+      );
+
+      expect(marked(DateTime.utc(2026, 8, 5, 15)), marked(DateTime.utc(2026, 8, 5, 15)));
+      expect(marked(DateTime.utc(2026, 8, 5, 15)).hashCode, marked(DateTime.utc(2026, 8, 5, 15)).hashCode);
+      expect(marked(DateTime.utc(2026, 8, 6, 15)), isNot(marked(DateTime.utc(2026, 8, 5, 15))));
+      expect(marked(null), isNot(marked(DateTime.utc(2026, 8, 5, 15))));
+      expect(marked(null).createdAt, isNull);
+    });
+
     // REQ-023: João marked the 12/08 meeting by mistake and may undo it while it is pending
     test('canBeUndone should be true for a pending attendance', () {
       expect(attendance().canBeUndone, isTrue);

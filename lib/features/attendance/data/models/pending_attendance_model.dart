@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
+import 'package:lions_club_points/features/attendance/data/models/attendance_model.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
@@ -19,6 +20,7 @@ class PendingAttendanceModel extends Equatable {
     required this.status,
     required this.member,
     required this.activity,
+    this.createdAt,
   });
 
   factory PendingAttendanceModel.fromJson(Map<String, dynamic> json) => _$PendingAttendanceModelFromJson(json);
@@ -31,6 +33,11 @@ class PendingAttendanceModel extends Equatable {
   @JsonKey(fromJson: AttendanceStatus.fromApi)
   final AttendanceStatus status;
 
+  /// UTC instant the attendance was marked.
+  // REQ-083
+  @JsonKey(fromJson: utcInstantOrNull)
+  final DateTime? createdAt;
+
   /// The embedded `member:member_id(...)` relation.
   final Map<String, dynamic> member;
 
@@ -39,11 +46,18 @@ class PendingAttendanceModel extends Equatable {
 
   // REQ-034
   PendingAttendance toEntity() => PendingAttendance(
-    attendance: Attendance(id: id, activityId: activityId, memberId: memberId, day: day, status: status),
+    attendance: Attendance(
+      id: id,
+      activityId: activityId,
+      memberId: memberId,
+      day: day,
+      status: status,
+      createdAt: createdAt,
+    ),
     member: MemberModel.fromJson(member).toEntity(),
     activity: ActivityModel.fromJson(activity).toEntity(),
   );
 
   @override
-  List<Object?> get props => [id, activityId, memberId, day, status, member, activity];
+  List<Object?> get props => [id, activityId, memberId, day, status, createdAt, member, activity];
 }

@@ -66,6 +66,30 @@ void main() {
       expect(model({...base, 'points': 20}), isNot(model(base)));
     });
 
+    // REQ-083: the instant the attendance was marked is read from created_at, in UTC
+    test('should read created_at as a UTC instant', () {
+      final entity = model({'created_at': '2026-08-06T03:30:00+00:00'}).toEntity();
+
+      expect(entity.createdAt, DateTime.utc(2026, 8, 6, 3, 30));
+      expect(entity.createdAt!.isUtc, isTrue);
+      expect(model({'created_at': '2026-08-06T03:30:00+00:00'}).createdAt, DateTime.utc(2026, 8, 6, 3, 30));
+    });
+
+    // REQ-083: created_at is optional: rows of member_activities and my_attendances may not bring it
+    test('should leave createdAt null without created_at', () {
+      expect(model().createdAt, isNull);
+      expect(model().toEntity().createdAt, isNull);
+    });
+
+    // REQ-083: models with a different created_at are different
+    test('should differ when created_at changes', () {
+      const base = <String, dynamic>{'created_at': '2026-08-05T15:00:00+00:00'};
+
+      expect(model(base), model(base));
+      expect(model({'created_at': '2026-08-06T15:00:00+00:00'}), isNot(model(base)));
+      expect(model(), isNot(model(base)));
+    });
+
     test('should throw for an unknown status', () {
       expect(() => model({'status': 'unknown'}), throwsFormatException);
     });

@@ -14,4 +14,5 @@ AttendanceModel _$AttendanceModelFromJson(Map<String, dynamic> json) => Attendan
   status: AttendanceStatus.fromApi(json['status'] as String),
   activityName: json['activity_name'] as String?,
   points: (json['points'] as num?)?.toInt(),
+  createdAt: utcInstantOrNull(json['created_at'] as String?),
 );

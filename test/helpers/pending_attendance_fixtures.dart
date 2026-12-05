@@ -30,6 +30,7 @@ PendingAttendance pendingAttendanceOf(
   Member? member,
   DateTime? day,
   AttendanceStatus status = AttendanceStatus.pending,
+  DateTime? createdAt,
 }) {
   final owner = member ?? memberNamed('member-$id', 'João');
   return PendingAttendance(
@@ -39,14 +40,18 @@ PendingAttendance pendingAttendanceOf(
       memberId: owner.id,
       day: day ?? activity.startDate,
       status: status,
+      createdAt: createdAt,
     ),
     member: owner,
     activity: activity,
   );
 }
 
-List<PendingAttendance> pendingAttendancesOf(Activity activity, int count) => [
-  for (var i = 0; i < count; i++) pendingAttendanceOf('${activity.id}-$i', activity: activity),
+/// [count] pending attendances of [activity], each of a different member unless [member] is given.
+// REQ-083: [createdAt] is the instant the attendance was marked
+List<PendingAttendance> pendingAttendancesOf(Activity activity, int count, {DateTime? createdAt, Member? member}) => [
+  for (var i = 0; i < count; i++)
+    pendingAttendanceOf('${activity.id}-$i', activity: activity, createdAt: createdAt, member: member),
 ];
 
 MembershipRequest requestCreatedAt(String id, DateTime createdAt) => MembershipRequest(

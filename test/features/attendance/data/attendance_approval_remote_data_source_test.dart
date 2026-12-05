@@ -40,6 +40,7 @@ Map<String, dynamic> _row(String id, {bool withMember = true, bool withActivity 
   'member_id': 'mem-1',
   'day': '2026-08-05',
   'status': 'pending',
+  'created_at': '2026-08-05T15:00:00+00:00',
   'member': withMember
       ? {'id': 'mem-1', 'club_id': 'club-a', 'first_name': 'João', 'last_name': 'Silva', 'active': true}
       : null,
@@ -60,7 +61,8 @@ Map<String, dynamic> _row(String id, {bool withMember = true, bool withActivity 
 
 void main() {
   group('AttendanceApprovalRemoteDataSource', () {
-    // REQ-034: the board reads the pending attendances of the club with the member and the activity
+    // REQ-034, REQ-083: the board reads the pending attendances of the club with the member, the activity and the
+    // instant each one was marked
     test('should read pending attendances with member and activity', () async {
       final supabase = _FakeSupabase(answer: [_row('att-1')]);
 
@@ -69,6 +71,8 @@ void main() {
       expect(pending.single.attendance.id, 'att-1');
       expect(pending.single.member.fullName, 'João Silva');
       expect(pending.single.activity.name, 'Reunião de 5 de agosto');
+      // REQ-083: the instant of the marking feeds "A mais antiga espera há N dias".
+      expect(pending.single.attendance.createdAt, DateTime.utc(2026, 8, 5, 15));
       final (method, uri) = supabase.calls.single;
       expect(method, 'GET');
       expect(uri.path, '/rest/v1/attendance');
@@ -80,7 +84,8 @@ void main() {
       );
       expect(
         AttendanceApprovalRemoteDataSource.pendingColumns,
-        'id, activity_id, member_id, day, status, member:member_id(id, club_id, first_name, last_name, active), '
+        'id, activity_id, member_id, day, status, created_at, '
+        'member:member_id(id, club_id, first_name, last_name, active), '
         'activity:activity_id(id, club_id, activity_type_id, name, date, end_date, points, canceled_at, '
         'activity_type:activity_type_id(name))',
       );

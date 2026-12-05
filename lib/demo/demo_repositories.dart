@@ -719,6 +719,7 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
         status: AttendanceStatus.rejected,
         activityName: attendance.activityName,
         points: attendance.points,
+        createdAt: attendance.createdAt,
       ),
       member: item.member,
       activity: item.activity,

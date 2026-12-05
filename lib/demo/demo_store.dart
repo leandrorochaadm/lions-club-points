@@ -411,7 +411,7 @@ class DemoStore {
     // No máximo 12: `monthsFrom + i` passa de 12 e o `DateTime` rola para o ano
     // civil seguinte — que é o certo para julho–junho, mas só até junho.
     _seedYear(previous, monthsFrom: 7, count: 12);
-    _seedPendingAttendances(current);
+    _seedPendingAttendances(current, now);
 
     // Ano anterior encerrado: o ranking dele é resultado oficial e a escrita
     // está travada.
@@ -497,10 +497,14 @@ class DemoStore {
     }
   }
 
-  /// Three attendances of two members in two activities of [year].
-  void _seedPendingAttendances(LionsYear year) {
+  /// Three attendances of two members in two activities of [year], the oldest marked 3 days before [now].
+  void _seedPendingAttendances(LionsYear year, DateTime now) {
     final open = activities.where((activity) => activity.lionsYear == year && !activity.isCanceled).toList();
-    for (final (activity, member) in [(open[0], members[4]), (open[0], members[5]), (open[1], members[4])]) {
+    for (final (activity, member, daysAgo) in [
+      (open[0], members[4], 3),
+      (open[0], members[5], 1),
+      (open[1], members[4], 0),
+    ]) {
       pendingAttendances.add(
         PendingAttendance(
           attendance: Attendance(
@@ -509,6 +513,7 @@ class DemoStore {
             memberId: member.id,
             day: activity.startDate,
             status: AttendanceStatus.pending,
+            createdAt: now.toUtc().subtract(Duration(days: daysAgo)),
           ),
           member: member,
           activity: activity,

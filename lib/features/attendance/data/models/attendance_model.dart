@@ -5,6 +5,10 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 
 part 'attendance_model.g.dart';
 
+/// Reads an optional timestamp as a UTC instant.
+// REQ-083
+DateTime? utcInstantOrNull(String? value) => value == null ? null : DateTime.parse(value).toUtc();
+
 /// An item of the `attendances` column returned by `member_activities()`, or a row of `my_attendances()`.
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class AttendanceModel extends Equatable {
@@ -16,6 +20,7 @@ class AttendanceModel extends Equatable {
     required this.status,
     this.activityName,
     this.points,
+    this.createdAt,
   });
 
   factory AttendanceModel.fromJson(Map<String, dynamic> json) => _$AttendanceModelFromJson(json);
@@ -34,6 +39,11 @@ class AttendanceModel extends Equatable {
   /// Only sent by `my_attendances()`.
   final int? points;
 
+  /// UTC instant the attendance was marked; not sent by `member_activities()` nor `my_attendances()`.
+  // REQ-083
+  @JsonKey(fromJson: utcInstantOrNull)
+  final DateTime? createdAt;
+
   // REQ-022, REQ-027
   Attendance toEntity() => Attendance(
     id: id,
@@ -43,8 +53,9 @@ class AttendanceModel extends Equatable {
     status: status,
     activityName: activityName,
     points: points,
+    createdAt: createdAt,
   );
 
   @override
-  List<Object?> get props => [id, activityId, memberId, day, status, activityName, points];
+  List<Object?> get props => [id, activityId, memberId, day, status, activityName, points, createdAt];
 }

@@ -228,7 +228,7 @@ Cenários:
 ## REQ-083 Associados esperando a aprovação [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R83; Gamificação: efeitos na tela, R83.
-Implementado: não
+Implementado: sim (passo gamification/11, impressão 95e8ab39636b)
 
 Enquanto houver Presenças pendentes, o sistema deve mostrar à Diretoria, na tela inicial, abaixo do número de
 Aprovações pendentes (REQ-038), "X associados esperam para ver os pontos" e "A mais antiga espera há N dias". X conta
