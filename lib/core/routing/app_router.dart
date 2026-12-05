@@ -30,7 +30,9 @@ import 'package:lions_club_points/features/club/presentation/pages/close_year_pa
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_home_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
 import 'package:lions_club_points/features/membership_request/presentation/pages/membership_request_page.dart';
@@ -167,29 +169,36 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
 
+      // REQ-088: declared before `memberHome`, so the literal path matches before the parent with children.
+      GoRoute(
+        path: Routes.memberRanking,
+        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberRankingPage())),
+      ),
+      // REQ-088: every member screen is wrapped in the bar. No `ShellRoute`: the route tree stays as it is.
       GoRoute(
         path: Routes.memberHome,
-        builder: (context, state) => const MemberHomePage(),
+        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberHomePage())),
         routes: [
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.myAccess),
-            builder: (context, state) => const MyAccessPage(),
+            builder: (context, state) => _memberShell(state, const MyAccessPage()),
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
-            builder: (context, state) => const MemberActivitiesPage(),
+            builder: (context, state) => _memberShell(state, const MemberActivitiesPage()),
             routes: [
               // REQ-052
               GoRoute(
                 path: Routes.relativeTo(Routes.memberActivities, Routes.memberActivityPoll),
-                builder: (context, state) => ActivityPollAnswerPage(activityId: state.pathParameters['id']!),
+                builder: (context, state) =>
+                    _memberShell(state, ActivityPollAnswerPage(activityId: state.pathParameters['id']!)),
               ),
             ],
           ),
           // REQ-027
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.myAttendances),
-            builder: (context, state) => const MyAttendancesPage(),
+            builder: (context, state) => _memberShell(state, const MyAttendancesPage()),
           ),
         ],
       ),
@@ -357,3 +366,6 @@ class NotFoundPage extends StatelessWidget {
     ),
   );
 }
+
+// REQ-088
+Widget _memberShell(GoRouterState state, Widget page) => MemberShell(location: state.uri.path, child: page);

@@ -1135,14 +1135,15 @@
       "steps": [
         {
           "step": "member_access/27",
-          "done_at": null
+          "done_at": "2026-12-05 18:32:06"
         },
         {
           "step": "member_access/28",
           "done_at": null
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "424439bfbf9e"
     },
     "REQ-089": {
       "module": "member_access",

@@ -22,3 +22,18 @@ abstract final class MyAccessKeys {
 abstract final class MemberWhatsAppKeys {
   static const Key tile = Key('member-whatsapp-tile');
 }
+
+/// Keys of the bottom bar of the member.
+abstract final class MemberShellKeys {
+  static const Key bar = Key('member-shell-bar');
+  static const Key ranking = Key('member-shell-ranking');
+  static const Key attendance = Key('member-shell-attendance');
+  static const Key statement = Key('member-shell-statement');
+  static const Key profile = Key('member-shell-profile');
+}
+
+/// Keys of the ranking tab of the member.
+abstract final class MemberRankingKeys {
+  static const Key page = Key('member-ranking-page');
+  static const Key noAccess = Key('member-ranking-no-access');
+}

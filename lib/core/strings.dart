@@ -318,6 +318,12 @@ abstract final class S {
   static const String memberHomeNoAccessTitle = 'Acesso não encontrado';
   static const String memberHomeNoAccessHint = 'Fale com a diretoria do seu clube.';
 
+  // ── Barra do associado ──
+  static const String memberTabRanking = 'Ranking'; // REQ-088
+  static const String memberTabAttendance = 'Presença';
+  static const String memberTabStatement = 'Extrato';
+  static const String memberTabProfile = 'Perfil';
+
   // ── Tela — Meu acesso ──
   static const String myAccessTitle = 'Meu acesso';
   static const String myAccessHint =

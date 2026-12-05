@@ -56,6 +56,10 @@ abstract final class Routes {
   /// Home screen of the signed-in member. A root: there is nowhere to go back to.
   static const String memberHome = '/associado';
 
+  // REQ-088
+  /// Ranking tab of the member bar. A root: the bar is the way around.
+  static const String memberRanking = '/associado/ranking';
+
   // REQ-033
   /// Where the member deletes their own access or signs out.
   static const String myAccess = '/associado/meu-acesso';
@@ -190,6 +194,7 @@ abstract final class Routes {
     club,
     admin,
     memberHome,
+    memberRanking,
     newPassword,
     invite,
     membershipRequest,

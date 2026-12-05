@@ -11,6 +11,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/statement_view.dart';
 import 'package:tekton_core/tekton_core.dart' show AppIconButton, AppIcons, StaggeredEntrance;
@@ -29,39 +30,43 @@ class MemberHomePage extends ConsumerWidget {
       key: MemberHomeKeys.page,
       title: access.value?.clubName ?? '',
       showBack: false,
-      actions: [
-        // REQ-076: the current year ranking of the member's club, where the You card shows their position.
-        AppIconButton(
-          key: MemberHomeKeys.ranking,
-          icon: AppIcons.ranking.regular,
-          tooltip: S.rankingTitle,
-          onPressed: slug == null
-              ? null
-              : () => context.push(Routes.toPublicRanking(slug, LionsYear.fromDate(ref.read(nowProvider)).label)),
-        ),
-        // REQ-018
-        IconButton(
-          key: MemberHomeKeys.activities,
-          icon: const Icon(Icons.event_available_outlined),
-          tooltip: S.memberActivitiesTitle,
-          onPressed: () => context.go(Routes.memberActivities),
-        ),
-        // REQ-027
-        IconButton(
-          key: MemberHomeKeys.myAttendances,
-          icon: const Icon(Icons.fact_check_outlined),
-          tooltip: S.myAttendancesTitle,
-          onPressed: () => context.go(Routes.myAttendances),
-        ),
-        // REQ-033
-        IconButton(
-          key: MemberHomeKeys.myAccess,
-          icon: const Icon(Icons.manage_accounts_outlined),
-          tooltip: S.myAccessTitle,
-          onPressed: () => context.go(Routes.myAccess),
-        ),
-        const SignOutButton(),
-      ],
+      // REQ-088: inside the `MemberShell` the bar already leads to Ranking, Presença and Perfil (which has "Sair");
+      // repeating the icons is what the 50+ audience rule says to cut.
+      actions: MemberShell.isAround(context)
+          ? null
+          : [
+              // REQ-076: the current year ranking of the member's club, where the You card shows their position.
+              AppIconButton(
+                key: MemberHomeKeys.ranking,
+                icon: AppIcons.ranking.regular,
+                tooltip: S.rankingTitle,
+                onPressed: slug == null
+                    ? null
+                    : () => context.push(Routes.toPublicRanking(slug, LionsYear.fromDate(ref.read(nowProvider)).label)),
+              ),
+              // REQ-018
+              IconButton(
+                key: MemberHomeKeys.activities,
+                icon: const Icon(Icons.event_available_outlined),
+                tooltip: S.memberActivitiesTitle,
+                onPressed: () => context.go(Routes.memberActivities),
+              ),
+              // REQ-027
+              IconButton(
+                key: MemberHomeKeys.myAttendances,
+                icon: const Icon(Icons.fact_check_outlined),
+                tooltip: S.myAttendancesTitle,
+                onPressed: () => context.go(Routes.myAttendances),
+              ),
+              // REQ-033
+              IconButton(
+                key: MemberHomeKeys.myAccess,
+                icon: const Icon(Icons.manage_accounts_outlined),
+                tooltip: S.myAccessTitle,
+                onPressed: () => context.go(Routes.myAccess),
+              ),
+              const SignOutButton(),
+            ],
       body: AsyncView(
         value: access,
         onRetry: () => ref.invalidate(myMemberAccessProvider),
