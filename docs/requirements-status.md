@@ -5,8 +5,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Situação | Requisitos |
 |---|---:|
 | feito | 45 |
-| em parte | 18 |
-| planejado | 1 |
+| em parte | 19 |
+| planejado | 0 |
 | esperando | 2 |
 | sem plano | 23 |
 
@@ -47,7 +47,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | Requisito | Título | Situação | Passos | Esperando |
 |---|---|---|---|---|
 | REQ-038 | Número de Aprovações pendentes | feito | approval_notices/01 ✅ | — |
-| REQ-039 | Aviso de pendências no celular da Diretoria | planejado | approval_notices/03, approval_notices/04, approval_notices/05, approval_notices/06 | — |
+| REQ-039 | Aviso de pendências no celular da Diretoria | em parte | approval_notices/03 ✅, approval_notices/04, approval_notices/05, approval_notices/06 | — |
 | REQ-040 | Passo a passo no iPhone | feito | approval_notices/02 ✅ | — |
 
 ## attendance

@@ -16136,6 +16136,405 @@ rollback to savepoint caso_cancelada_nao_aprova;
 
 rollback to savepoint antes_da_correcao_da_recusa;
 
+savepoint antes_do_aviso_de_pendencias;
+
+-- ═════ pending approvals reminder of the board (REQ-039) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+do $$
+declare
+  v_club_a    uuid;
+  v_club_b    uuid;
+  v_board_a   uuid;
+  v_board_b   uuid;
+  v_type_a    uuid;
+  v_type_b    uuid;
+  v_meeting_a uuid;
+  v_meeting_b uuid;
+  v_canceled  uuid;
+  v_user_a    uuid := gen_random_uuid();
+  v_user_b    uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_a, 'approval-reminder-board-a@example.test'),
+    (v_user_b, 'approval-reminder-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Aviso A', 'Cidade Exemplo', 'SP', 'A', 'LD-4', '80252000000581', 'Rua Um, 1',
+          'Pedro Lima', '11955798001', 'Marta Costa', '11955798002', 'test-approval-reminder-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Aviso B', 'Ji-Paraná', 'RO', 'A', 'LD-4', '80252000000582', 'Rua Dois, 2',
+          'Paulo Reis', '69955798003', 'Rita Alves', '69955798004', 'test-approval-reminder-b')
+  returning id into v_club_b;
+
+  if (select time_zone from club where id = v_club_b) <> 'America/Porto_Velho' then
+    raise exception 'FALHOU: the club of Ji-Paraná is not on the Rondônia clock';
+  end if;
+
+  insert into member (club_id, first_name, last_name)
+  select v_club_a, 'Associado', 'Número ' || lpad(n::text, 2, '0') from generate_series(1, 25) n;
+  insert into member (club_id, first_name, last_name)
+  select v_club_b, 'Associado', 'Número ' || lpad(n::text, 2, '0') from generate_series(1, 3) n;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_board_a;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_board_b;
+
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_board_a, v_user_a),
+    (v_club_b, 'president', v_board_b, v_user_b);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Reunião de 5 de agosto', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_meeting_a;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_a, v_type_a, 'Campanha cancelada', date '2026-08-05', date '2026-08-05', 10)
+  returning id into v_canceled;
+  insert into activity (club_id, activity_type_id, name, date, end_date, points)
+  values (v_club_b, v_type_b, 'Reunião de 4 de agosto', date '2026-08-04', date '2026-08-04', 10)
+  returning id into v_meeting_b;
+
+  perform set_config('test.ar_club_a', v_club_a::text, true);
+  perform set_config('test.ar_club_b', v_club_b::text, true);
+  perform set_config('test.ar_meeting_a', v_meeting_a::text, true);
+  perform set_config('test.ar_meeting_b', v_meeting_b::text, true);
+  perform set_config('test.ar_canceled', v_canceled::text, true);
+  perform set_config('test.ar_user_a', v_user_a::text, true);
+end
+$$;
+
+-- Canceled after the setup so that the attendances of the case can still point to it.
+update activity set canceled_at = timestamptz '2026-08-05 20:00:00-03'
+ where id = current_setting('test.ar_canceled')::uuid;
+
+-- Inserts `p_count` attendances of different members, all created at `p_created_at`, skipping the first `p_skip`.
+create function test_ar_attend(p_activity uuid, p_count int, p_created_at timestamptz,
+                               p_status text default 'pending', p_skip int default 0)
+returns void
+language sql
+as $f$
+  insert into attendance (club_id, activity_id, member_id, day, status, created_at)
+  select a.club_id, a.id, m.id, a.date, p_status, p_created_at
+    from activity a
+    join member m on m.club_id = a.club_id and m.first_name = 'Associado'
+   where a.id = p_activity
+   order by m.last_name
+  offset p_skip
+   limit p_count;
+$f$;
+
+create function test_ar_request(p_club uuid, p_number int, p_created_at timestamptz,
+                                p_status membership_request_status default 'pending')
+returns void
+language sql
+as $f$
+  insert into membership_request (club_id, full_name, whatsapp, password_hash, status, created_at, decided_at)
+  values (p_club, 'Pessoa Nova', '119557981' || lpad(p_number::text, 2, '0'), 'x', p_status, p_created_at,
+          case when p_status <> 'pending' then p_created_at end);
+$f$;
+
+-- Approves `p_count` pending attendances of the activity.
+create function test_ar_approve(p_activity uuid, p_count int)
+returns void
+language sql
+as $f$
+  update attendance set status = 'approved'
+   where id in (select id from attendance
+                 where activity_id = p_activity and status = 'pending'
+                 order by id
+                 limit p_count);
+$f$;
+
+-- Calls the claim once and describes the rows of one club as `attendances;requests;body`; no row gives ''.
+create function test_ar_claim(p_club uuid, p_at timestamptz)
+returns text
+language sql
+volatile
+as $f$
+  select coalesce(string_agg(format('%s;%s;%s', c.attendance_count, c.request_count, c.body), '|'), '')
+    from claim_due_approval_reminders(p_at) c
+   where c.club_id = p_club;
+$f$;
+
+create function test_ar_expect(p_label text, p_actual text, p_expected text)
+returns void
+language plpgsql
+as $f$
+begin
+  if p_actual is distinct from p_expected then
+    raise exception 'FALHOU: %: got "%" instead of "%"', p_label, p_actual, p_expected;
+  end if;
+end
+$f$;
+
+savepoint caso_texto_do_aviso;
+-- REQ-039: the reminder text groups attendances and membership requests
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_expect('text of (1, 0)', approval_reminder_text(1, 0), '1 presença para aprovar');
+  perform test_ar_expect('text of (0, 1)', approval_reminder_text(0, 1), '1 cadastro para aprovar');
+  perform test_ar_expect('text of (0, 2)', approval_reminder_text(0, 2), '2 cadastros para aprovar');
+  perform test_ar_expect('text of (1, 1)', approval_reminder_text(1, 1), '1 presença e 1 cadastro para aprovar');
+  perform test_ar_expect('text of (0, 0)', approval_reminder_text(0, 0), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_texto_do_aviso;
+
+savepoint caso_ainda_no_silencio;
+-- REQ-039: last attendance at 21h30, at 22h29 no reminder yet: 0 reminders
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  perform test_ar_expect('reminder at 22h29',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:29:00-03'), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_ainda_no_silencio;
+
+savepoint caso_aviso_uma_hora_depois;
+-- REQ-039: last attendance marked at 21h30, nothing new after it: 1 reminder at 22h30 "25 presenças para aprovar"
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  perform test_ar_expect('reminder at 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '25;0;25 presenças para aprovar');
+  if not exists (select 1 from approval_reminder r
+                  where r.club_id = v_club_a and r.last_sent_at = timestamptz '2026-08-05 22:30:00-03') then
+    raise exception 'FALHOU: the last reminder of the club was not recorded at 22h30';
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_aviso_uma_hora_depois;
+
+savepoint caso_presencas_e_cadastros;
+-- REQ-039: on the same night, 2 membership requests and 25 attendances, the last at 21h30: 1 reminder at 22h30 "25 presenças e 2 cadastros para aprovar"
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 25, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_request(v_club_a, 1, timestamptz '2026-08-05 21:10:00-03');
+  perform test_ar_request(v_club_a, 2, timestamptz '2026-08-05 21:30:00-03');
+  perform test_ar_expect('reminder before 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:29:00-03'), '');
+  perform test_ar_expect('reminder at 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '25;2;25 presenças e 2 cadastros para aprovar');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_presencas_e_cadastros;
+
+savepoint caso_item_novo_adia;
+-- REQ-039: attendance at 21h30 and another at 22h00: 1 reminder at 23h00
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 22:00:00-03', p_skip => 1);
+  perform test_ar_expect('reminder at 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '');
+  perform test_ar_expect('reminder at 23h00',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 23:00:00-03'), '2;0;2 presenças para aprovar');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_item_novo_adia;
+
+savepoint caso_chamada_repetida;
+-- REQ-039: the same reminder is not sent twice
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  perform test_ar_expect('first call',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '25;0;25 presenças para aprovar');
+  perform test_ar_expect('second call',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_chamada_repetida;
+
+savepoint caso_repete_as_nove;
+-- REQ-039: the board approves 20 of 25 on the night: reminder at 9h00 of the next day "5 presenças para aprovar", repeated at 9h00 until 0 are left
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  perform test_ar_expect('reminder at 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '25;0;25 presenças para aprovar');
+  perform test_ar_approve(v_meeting_a, 20);
+  perform test_ar_expect('reminder at 8h59 of day 2',
+    test_ar_claim(v_club_a, timestamptz '2026-08-06 08:59:00-03'), '');
+  perform test_ar_expect('reminder at 9h00 of day 2',
+    test_ar_claim(v_club_a, timestamptz '2026-08-06 09:00:00-03'), '5;0;5 presenças para aprovar');
+  perform test_ar_expect('reminder at 9h01 of day 2',
+    test_ar_claim(v_club_a, timestamptz '2026-08-06 09:01:00-03'), '');
+  perform test_ar_expect('reminder at 9h00 of day 3',
+    test_ar_claim(v_club_a, timestamptz '2026-08-07 09:00:00-03'), '5;0;5 presenças para aprovar');
+  perform test_ar_approve(v_meeting_a, 5);
+  perform test_ar_expect('reminder at 9h00 of day 4',
+    test_ar_claim(v_club_a, timestamptz '2026-08-08 09:00:00-03'), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_repete_as_nove;
+
+savepoint caso_sem_pendencias;
+-- REQ-039: the board approves all 25 before the next morning: 0 reminders at 9h00
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  perform test_ar_expect('reminder at 22h30',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '25;0;25 presenças para aprovar');
+  perform test_ar_approve(v_meeting_a, 25);
+  perform test_ar_expect('reminder at 9h00',
+    test_ar_claim(v_club_a, timestamptz '2026-08-06 09:00:00-03'), '');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_sem_pendencias;
+
+savepoint caso_so_conta_pendente;
+-- REQ-039: only pending attendances of activities not canceled and pending membership requests count
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+begin
+  perform test_ar_attend(current_setting('test.ar_canceled')::uuid, 3, timestamptz '2026-08-05 22:00:00-03');
+  perform test_ar_attend(v_meeting_a, 2, timestamptz '2026-08-05 22:00:00-03', 'rejected');
+  perform test_ar_attend(v_meeting_a, 2, timestamptz '2026-08-05 22:00:00-03', 'canceled', 2);
+  perform test_ar_request(v_club_a, 1, timestamptz '2026-08-05 22:00:00-03', 'approved');
+  perform test_ar_request(v_club_a, 2, timestamptz '2026-08-05 22:00:00-03', 'rejected');
+  perform test_ar_expect('club with nothing pending',
+    test_ar_claim(v_club_a, timestamptz '2026-08-06 09:00:00-03'), '');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 4);
+  perform test_ar_request(v_club_a, 3, timestamptz '2026-08-05 21:30:00-03');
+  perform test_ar_expect('counts with one pending item of each kind',
+    test_ar_claim(v_club_a, timestamptz '2026-08-05 22:30:00-03'), '1;1;1 presença e 1 cadastro para aprovar');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_so_conta_pendente;
+
+savepoint caso_horario_de_rondonia;
+-- REQ-039: club in Ji-Paraná: daily reminder at 9h00 of Rondônia, 10h00 in Brasília
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+  v_club_b    uuid := current_setting('test.ar_club_b')::uuid;
+begin
+  perform test_ar_attend(current_setting('test.ar_meeting_b')::uuid, 3, timestamptz '2026-08-04 12:00:00+00');
+  insert into approval_reminder (club_id, last_sent_at) values (v_club_b, timestamptz '2026-08-04 13:00:00+00');
+  perform test_ar_expect('reminder at 12h59 UTC',
+    test_ar_claim(v_club_b, timestamptz '2026-08-05 12:59:00+00'), '');
+  perform test_ar_expect('reminder at 13h00 UTC',
+    test_ar_claim(v_club_b, timestamptz '2026-08-05 13:00:00+00'), '3;0;3 presenças para aprovar');
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_horario_de_rondonia;
+
+savepoint caso_travado_para_o_app;
+-- REQ-039: nobody on the app side, signed in or not, reaches the reminder in the database
+do $$
+declare
+  v_club_a    uuid := current_setting('test.ar_club_a')::uuid;
+  v_meeting_a uuid := current_setting('test.ar_meeting_a')::uuid;
+  v_role      text;
+  v_sql       text;
+  v_count     int;
+begin
+  perform test_ar_attend(v_meeting_a, 24, timestamptz '2026-08-05 21:00:00-03');
+  perform test_ar_attend(v_meeting_a, 1, timestamptz '2026-08-05 21:30:00-03', p_skip => 24);
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if v_role = 'authenticated' then
+      perform set_config('request.jwt.claims',
+                         json_build_object('sub', current_setting('test.ar_user_a'))::text, true);
+    end if;
+    execute format('set local role %I', v_role);
+    foreach v_sql in array array[
+      'select * from claim_due_approval_reminders()',
+      'select approval_reminder_text(1, 0)',
+      'select approval_reminder_is_due(now(), 1, now(), null::timestamptz, ''America/Sao_Paulo'')',
+      'select * from approval_reminder',
+      format('insert into approval_reminder (club_id, last_sent_at) values (%L, now())', v_club_a),
+      'update approval_reminder set last_sent_at = now()',
+      'delete from approval_reminder'
+    ] loop
+      begin
+        execute v_sql;
+        raise exception 'FALHOU: % ran: %', v_role, v_sql;
+      exception when insufficient_privilege then
+        null;
+      end;
+    end loop;
+    reset role;
+    perform set_config('request.jwt.claims', null, true);
+  end loop;
+
+  set local role service_role;
+  select count(*) into v_count
+    from claim_due_approval_reminders(timestamptz '2026-08-05 22:30:00-03') c
+   where c.club_id = v_club_a;
+  if v_count <> 1 then
+    raise exception 'FALHOU: service_role got % reminder(s) instead of 1', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_travado_para_o_app;
+
+rollback to savepoint antes_do_aviso_de_pendencias;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 
