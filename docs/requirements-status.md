@@ -4,9 +4,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 42 |
+| feito | 43 |
 | em parte | 18 |
-| planejado | 1 |
+| planejado | 0 |
 | esperando | 2 |
 | sem plano | 26 |
 
@@ -77,7 +77,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-043 | Diretoria lança depois do Prazo para marcar | feito | attendance/26 ✅ | — |
 | REQ-044 | Pendente na Lista de presença do evento | feito | attendance/27 ✅ | — |
 | REQ-045 | Diretoria não duplica Presença | feito | attendance/28 ✅ | — |
-| REQ-046 | Corrigir recusa por engano | planejado | attendance/29 | — |
+| REQ-046 | Corrigir recusa por engano | feito | attendance/29 ✅ | — |
 
 ## club_lookup
 

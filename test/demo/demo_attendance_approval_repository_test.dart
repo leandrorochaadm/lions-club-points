@@ -147,6 +147,48 @@ void main() {
     });
   });
 
+  group('DemoAttendanceApprovalRepository rejection fix', () {
+    // REQ-046: João appears in the photo and the board changes from "recusada" to "aprovada": 1 approved attendance
+    test('should approve a rejected attendance', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final first = (await repository.pending()).valueOrNull!.first;
+      await repository.reject(first.attendance.id);
+
+      final listed = (await repository.ofActivity(first.activity.id)).valueOrNull!;
+      expect(listed.singleWhere((item) => item.id == first.attendance.id).status, AttendanceStatus.rejected);
+      expect(store.rejectedAttendances.map((item) => item.attendance.id), [first.attendance.id]);
+
+      final result = await repository.approve(first.attendance.id);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      expect(store.rejectedAttendances, isEmpty);
+      final after = (await repository.ofActivity(first.activity.id)).valueOrNull!;
+      expect(after.map((item) => item.id), isNot(contains(first.attendance.id)));
+      expect(store.attendance[first.activity.id], contains(first.member.id));
+      expect((await repository.approve(first.attendance.id)).valueOrNull, AttendanceApprovalError.notPending);
+    });
+
+    // REQ-046: only the board changing it one by one fixes a rejection: "Aprovar todas" and the pending approvals
+    // leave the rejected attendance out
+    test('should keep a rejected attendance out of the pending list and of approve all', () async {
+      final repository = DemoAttendanceApprovalRepository(store);
+      final first = (await repository.pending()).valueOrNull!.first;
+      await repository.reject(first.attendance.id);
+
+      await repository.approveAllOf(first.activity.id);
+
+      expect(
+        (await repository.pending()).valueOrNull!.map((item) => item.attendance.id),
+        isNot(contains(first.attendance.id)),
+      );
+      final listed = (await repository.ofActivity(first.activity.id)).valueOrNull!;
+      expect(listed.single.id, first.attendance.id);
+      expect(listed.single.status, AttendanceStatus.rejected);
+      expect(store.attendance[first.activity.id]?.contains(first.member.id) ?? false, isFalse);
+    });
+  });
+
   group('DemoMembershipDecisionRepository', () {
     const repository = DemoMembershipDecisionRepository();
 

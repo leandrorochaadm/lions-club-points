@@ -144,9 +144,30 @@ void main() {
       expect(jsonDecode(supabase.bodies.single), {'status': 'approved'});
       expect(AttendanceApprovalRemoteDataSource.idColumn, 'id');
       expect(uri.queryParameters['id'], 'eq.att-joao');
-      expect(uri.queryParameters['status'], 'eq.pending');
+      expect(uri.queryParameters['status'], 'in.(pending,rejected)');
       expect(uri.queryParameters['select'], 'id');
       expect(uri.queryParameters, isNot(contains('club_id')));
+    });
+
+    // REQ-046: João appears in the photo of 05/08 and the board changes from "recusada" to "aprovada": 1 approved
+    // attendance, 10 points in the ranking
+    test('should approve a rejected attendance by id', () async {
+      final supabase = _FakeSupabase(
+        answer: [
+          {'id': 'att-joao'},
+        ],
+      );
+
+      final error = await AttendanceApprovalRemoteDataSource(supabase.client).approve('att-joao');
+
+      expect(error, isNull);
+      expect(AttendanceApprovalRemoteDataSource.approvableStatuses, ['pending', 'rejected']);
+      final (method, uri) = supabase.calls.single;
+      expect(method, 'PATCH');
+      expect(uri.path, '/rest/v1/attendance');
+      expect(jsonDecode(supabase.bodies.single), {'status': 'approved'});
+      expect(uri.queryParameters['id'], 'eq.att-joao');
+      expect(uri.queryParameters['status'], 'in.(pending,rejected)');
     });
 
     // REQ-035: 25 pending of the 05/08 meeting and the board taps "Aprovar todas": 25 approved, 0 pending of 05/08

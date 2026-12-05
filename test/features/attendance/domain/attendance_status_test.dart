@@ -26,9 +26,13 @@ void main() {
     test('should count points only when approved', () {
       expect(AttendanceStatus.values.where((status) => status.countsPoints), [AttendanceStatus.approved]);
     });
-    // REQ-035: the board approves pending attendances
-    test('should allow approving only a pending attendance', () {
-      expect(AttendanceStatus.values.where((status) => status.canBeApproved), [AttendanceStatus.pending]);
+
+    // REQ-046: the board changes a "recusada" attendance to "aprovada"; approved and canceled ones are not approved
+    test('should allow approving a pending or rejected attendance', () {
+      expect(AttendanceStatus.values.where((status) => status.canBeApproved), [
+        AttendanceStatus.pending,
+        AttendanceStatus.rejected,
+      ]);
     });
 
     // REQ-036: the board rejects pending attendances

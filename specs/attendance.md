@@ -296,7 +296,7 @@ Cenários:
 ## REQ-046 Corrigir recusa por engano [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Lista de presença do evento, R46 (H5).
-Implementado: não
+Implementado: sim (passo attendance/29, impressão e014ea48d6d5)
 
 O sistema deve mostrar a Presença recusada como "recusada" na Lista de presença do evento e deixar a Diretoria
 mudá-la para aprovada.

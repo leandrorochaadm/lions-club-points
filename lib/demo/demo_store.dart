@@ -82,6 +82,9 @@ class DemoStore {
   /// Attendances waiting for the decision of the board.
   final List<PendingAttendance> pendingAttendances = [];
 
+  /// Rejected attendances, which the board can still approve.
+  final List<PendingAttendance> rejectedAttendances = [];
+
   /// Convite pendente do outro dirigente. Nulo até alguém emitir — é o que faz
   /// o cartão da tela de acessos ter os três estados na vitrine.
   PartnerInvite? partnerInvite;

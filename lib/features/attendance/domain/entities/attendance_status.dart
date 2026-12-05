@@ -22,10 +22,12 @@ enum AttendanceStatus {
     pending || rejected || canceled => false,
   };
 
-  // REQ-035
   bool get canBeApproved => switch (this) {
+    // REQ-035
     pending => true,
-    approved || rejected || canceled => false,
+    // REQ-046
+    rejected => true,
+    approved || canceled => false,
   };
 
   // REQ-036

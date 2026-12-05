@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/activities/domain/repositories/activi
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
 import 'package:lions_club_points/features/activity_poll/domain/repositories/activity_poll_repository.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
+import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/repositories/attendance_approval_repository.dart';
@@ -612,7 +613,7 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
   // REQ-044
   @override
   Future<Result<List<Attendance>>> ofActivity(String activityId) => _ok([
-    for (final item in _store.pendingAttendances)
+    for (final item in [..._store.pendingAttendances, ..._store.rejectedAttendances])
       if (item.activity.id == activityId) item.attendance,
   ]);
 
@@ -627,7 +628,11 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
   // REQ-035
   @override
   Future<Result<AttendanceApprovalError?>> approve(String attendanceId) {
-    final found = _store.pendingAttendances.where((item) => item.attendance.id == attendanceId).toList();
+    // REQ-046: a rejected attendance can be approved too
+    final found = [
+      ..._store.pendingAttendances,
+      ..._store.rejectedAttendances,
+    ].where((item) => item.attendance.id == attendanceId).toList();
     if (found.isEmpty) return _ok(AttendanceApprovalError.notPending);
     _approve(found);
     return _ok(null);
@@ -645,13 +650,34 @@ class DemoAttendanceApprovalRepository implements AttendanceApprovalRepository {
   Future<Result<AttendanceApprovalError?>> reject(String attendanceId) {
     final found = _store.pendingAttendances.where((item) => item.attendance.id == attendanceId).toList();
     if (found.isEmpty) return _ok(AttendanceApprovalError.notPending);
-    found.forEach(_store.pendingAttendances.remove);
+    for (final item in found) {
+      _store.pendingAttendances.remove(item);
+      _store.rejectedAttendances.add(_rejected(item));
+    }
     return _ok(null);
+  }
+
+  PendingAttendance _rejected(PendingAttendance item) {
+    final attendance = item.attendance;
+    return PendingAttendance(
+      attendance: Attendance(
+        id: attendance.id,
+        activityId: attendance.activityId,
+        memberId: attendance.memberId,
+        day: attendance.day,
+        status: AttendanceStatus.rejected,
+        activityName: attendance.activityName,
+        points: attendance.points,
+      ),
+      member: item.member,
+      activity: item.activity,
+    );
   }
 
   void _approve(List<PendingAttendance> items) {
     for (final item in items) {
       _store.pendingAttendances.remove(item);
+      _store.rejectedAttendances.remove(item);
       _store.attendance.putIfAbsent(item.activity.id, () => {}).add(item.member.id);
     }
   }

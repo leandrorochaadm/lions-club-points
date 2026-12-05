@@ -35,9 +35,19 @@ void main() {
       expect(repository.approvedIds, ['att-joao']);
     });
 
-    // REQ-035: only a pending attendance can be approved
+    // REQ-046: João appears in the photo of 05/08 and the board changes from "recusada" to "aprovada": 1 approved
+    // attendance, 10 points in the ranking
+    test('should call the repository when the attendance is rejected', () async {
+      final result = await approveAttendance(_attendance(AttendanceStatus.rejected));
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, isNull);
+      expect(repository.approvedIds, ['att-joao']);
+    });
+
+    // REQ-035, REQ-046: only a pending or rejected attendance can be approved
     test('should not call the repository when the attendance is not pending', () async {
-      for (final status in [AttendanceStatus.approved, AttendanceStatus.rejected, AttendanceStatus.canceled]) {
+      for (final status in [AttendanceStatus.approved, AttendanceStatus.canceled]) {
         final result = await approveAttendance(_attendance(status));
 
         expect(result.valueOrNull, AttendanceApprovalError.notPending, reason: status.name);

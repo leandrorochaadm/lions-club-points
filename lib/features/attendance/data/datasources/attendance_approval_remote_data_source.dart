@@ -27,6 +27,13 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
 
   static const String activityAttendanceColumns = 'id, activity_id, member_id, day, status, activity:activity_id(date)';
 
+  /// The statuses that an approval of one attendance accepts.
+  // REQ-046
+  static final List<String> approvableStatuses = [
+    for (final status in AttendanceStatus.values)
+      if (status.canBeApproved) status.apiValue,
+  ];
+
   final SupabaseClient _client;
 
   /// The row level security restricts the rows to the club of the board.
@@ -58,14 +65,15 @@ class AttendanceApprovalRemoteDataSource with RemoteDataSource {
     ];
   });
 
-  /// No row updated means the attendance is no longer pending.
+  /// No row updated means the attendance can no longer be approved.
   // REQ-035
   Future<AttendanceApprovalError?> approve(String attendanceId) => run(() async {
     final rows = await _client
         .from(table)
         .update(_approved)
         .eq(idColumn, attendanceId)
-        .eq(statusColumn, AttendanceStatus.pending.apiValue)
+        // REQ-046: written by hand because `inFilter` quotes each value.
+        .filter(statusColumn, 'in', '(${approvableStatuses.join(',')})')
         .select(idColumn);
     return rows.isEmpty ? AttendanceApprovalError.notPending : null;
   });

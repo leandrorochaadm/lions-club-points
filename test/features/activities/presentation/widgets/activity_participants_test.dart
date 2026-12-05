@@ -165,6 +165,16 @@ void _expectPendingRow(WidgetTester tester) {
   expect(find.byKey(_joaoTile), findsNothing);
 }
 
+void _expectRejectedRow(WidgetTester tester) {
+  expect(find.byKey(_decision), findsOneWidget);
+  expect(find.descendant(of: find.byKey(_decision), matching: find.text('João Silva')), findsOneWidget);
+  expect(tester.widget<AttendanceStatusBadge>(find.byKey(_status)).status, AttendanceStatus.rejected);
+  expect(_inStatus(S.attendanceRejected), findsOneWidget);
+  expect(find.byKey(_approve), findsOneWidget);
+  expect(find.byKey(_reject), findsNothing);
+  expect(find.byKey(_joaoTile), findsNothing);
+}
+
 void main() {
   group('ActivityParticipants', () {
     // REQ-044: list of the meeting of 05/08 with "João Silva — pendente"
@@ -212,7 +222,7 @@ void main() {
       expect(repository.rejectedIds, [_attendanceId]);
       expect(repository.approveCalls, 0);
       expect(_inStatus(S.attendanceRejected), findsOneWidget);
-      expect(find.byKey(_approve), findsNothing);
+      expect(find.byKey(_approve), findsOneWidget);
       expect(find.byKey(_reject), findsNothing);
       expect(find.byKey(_joaoTile), findsNothing);
       expect(screen.approved, isEmpty);
@@ -233,7 +243,7 @@ void main() {
       expect(screen.approved, isEmpty);
       expect(repository.ofActivityCalls, 2);
       expect(_inStatus(S.attendanceRejected), findsOneWidget);
-      expect(find.byKey(_approve), findsNothing);
+      expect(find.byKey(_approve), findsOneWidget);
       expect(find.text(S.participantsCounter(0, 2)), findsOneWidget);
     });
 
@@ -330,15 +340,82 @@ void main() {
       expect(find.byKey(_reject), findsNothing);
     });
 
-    // REQ-044: João's attendance of 05/08 was already rejected: the list shows "recusada" without decisions
-    testWidgets('should show a rejected attendance without actions', (tester) async {
+    // REQ-046: João's attendance of 05/08 was rejected: the list shows it as "recusada" and lets the board approve it
+    testWidgets('should show a rejected attendance with only approve', (tester) async {
       await _pump(tester, _repositoryWith(AttendanceStatus.rejected));
 
-      expect(find.byKey(_decision), findsOneWidget);
-      expect(_inStatus(S.attendanceRejected), findsOneWidget);
-      expect(find.byKey(_approve), findsNothing);
-      expect(find.byKey(_reject), findsNothing);
-      expect(find.byKey(_joaoTile), findsNothing);
+      _expectRejectedRow(tester);
+      expect(find.descendant(of: find.byKey(_approve), matching: find.text(S.approve)), findsOneWidget);
+      expect(_isEnabled(tester, _approve), isTrue);
+      expect(find.text(S.participantsCounter(0, 2)), findsOneWidget);
+    });
+
+    // REQ-046: João appears in the photo of 05/08 and the board changes from "recusada" to "aprovada": 1 approved
+    // attendance, 10 points in the ranking
+    testWidgets('should approve a rejected attendance and mark the member', (tester) async {
+      final repository = _repositoryWith(AttendanceStatus.rejected);
+      final screen = await _pump(tester, repository);
+      final rankingReads = screen.rankingReads;
+
+      repository.activityAttendances = [_attendanceOfJoao(AttendanceStatus.approved)];
+      await _tap(tester, _approve);
+
+      expect(repository.approvedIds, [_attendanceId]);
+      expect(repository.rejectCalls, 0);
+      expect(repository.ofActivityCalls, 2);
+      expect(screen.rankingReads, rankingReads + 1);
+      expect(screen.approved, ['m-joao']);
+      expect(find.byKey(_decision), findsNothing);
+      expect(_tile(tester, _joaoTile).value, isTrue);
+      expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
+    });
+
+    // REQ-046: the board taps "Aprovar" twice on "João Silva — recusada": 1 approval
+    testWidgets('should approve a rejected attendance only once when tapped twice', (tester) async {
+      final held = Completer<Result<AttendanceApprovalError?>>();
+      final repository = _repositoryWith(AttendanceStatus.rejected)..approveHeld = held;
+      await _pump(tester, repository);
+
+      await tester.tap(find.byKey(_approve));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(_approve), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(repository.approveCalls, 1);
+      expect(_isEnabled(tester, _approve), isFalse);
+      expect(
+        find.descendant(of: find.byKey(_approve), matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+      );
+
+      held.complete(const Result<AttendanceApprovalError?>.success(null));
+      await tester.pumpAndSettle();
+
+      expect(repository.approveCalls, 1);
+    });
+
+    // REQ-046: the board approves "João Silva — recusada" without connection: the attendance stays "recusada"
+    testWidgets('should keep the attendance rejected when approving it fails', (tester) async {
+      final repository = _repositoryWith(AttendanceStatus.rejected)
+        ..approveResult = const Result<AttendanceApprovalError?>.failure(NetworkFailure());
+      final screen = await _pump(tester, repository);
+
+      await _tap(tester, _approve);
+
+      expect(repository.approveCalls, 1);
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+      expect(screen.approved, isEmpty);
+      _expectRejectedRow(tester);
+      expect(_isEnabled(tester, _approve), isTrue);
+    });
+
+    // REQ-046: while the activity is being saved, the board cannot approve "João Silva — recusada"
+    testWidgets('should disable approving a rejected attendance while the form is saving', (tester) async {
+      final repository = _repositoryWith(AttendanceStatus.rejected);
+
+      await _pump(tester, repository, enabled: false);
+
+      expect(_isEnabled(tester, _approve), isFalse);
     });
 
     // REQ-045: João with a pending attendance on 05/08, the board tries to register with "mark all": 1 attendance of

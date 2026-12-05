@@ -62,6 +62,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
   Key? _actingKey;
 
   // REQ-044: the board approves or rejects an attendance in the activity list
+  // REQ-046: approving also fixes a rejection made by mistake
   Future<void> _decide(Key actingKey, Attendance attendance, {required bool approve}) async {
     if (_busy || !widget.enabled) return;
     unawaited(HapticFeedback.lightImpact());
@@ -247,6 +248,7 @@ class _DecisionRow extends StatelessWidget {
               spacing: AppTheme.space8,
               overflowSpacing: AppTheme.space8,
               children: [
+                // REQ-046
                 if (status.canBeApproved)
                   FilledButton.tonal(
                     key: ActivityFormKeys.participantApprove(attendance.id),
