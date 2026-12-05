@@ -16,6 +16,7 @@ import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
+import 'package:lions_club_points/features/gamification/presentation/widgets/approval_celebration_host.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -125,7 +126,7 @@ class LionsClubPointsApp extends ConsumerWidget {
         return MediaQuery.withClampedTextScaling(
           minScaleFactor: scale.scale(1),
           maxScaleFactor: scale.scale(1),
-          child: child ?? const SizedBox.shrink(),
+          child: ApprovalCelebrationHost(child: child ?? const SizedBox.shrink()),
         );
       },
     );

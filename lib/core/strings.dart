@@ -89,6 +89,13 @@ abstract final class S {
   /// Quanto falta para quem está logo abaixo passar o Associado (REQ-078).
   /// [points] é o valor final e decide singular ou plural; [shown] é o número
   /// na tela enquanto ele conta até o valor final.
+  /// The approved points celebrated when the member opens the app; [shown] is the number while it counts.
+  // REQ-080
+  static String approvalCelebration(int points, {int? shown}) {
+    final number = shown ?? points;
+    return points == 1 ? '+$number ponto' : '+$number pontos';
+  }
+
   static String pointsToBePassed(int points, {int? shown}) {
     final number = shown ?? points;
     return points == 1 ? 'Falta $number ponto para alguém te passar' : 'Faltam $number pontos para alguém te passar';

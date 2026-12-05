@@ -82,3 +82,9 @@ abstract final class AppScaffoldKeys {
   /// botão do sistema nem barra do navegador.
   static const Key backButton = Key('app-scaffold-back');
 }
+
+/// Keys of `CelebrationBurst`.
+abstract final class CelebrationBurstKeys {
+  /// The confetti particles, drawn only while the burst plays.
+  static const Key particles = Key('celebration-burst-particles');
+}

@@ -128,7 +128,7 @@ Cenários:
 ## REQ-080 Comemoração da Presença aprovada [pronto]
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, comemoração e sequência, R80; Gamificação: efeitos na tela, R80.
-Implementado: não
+Implementado: sim (passo gamification/10, impressão 92dc014e6ee3)
 
 Quando o Associado abrir o aplicativo, ou voltar a ele, e houver Presenças aprovadas dele que ele ainda não viu naquele
 aparelho, o sistema deve comemorar uma vez (`ApprovalCelebration`): confete leve (`CelebrationBurst`, a criar no
