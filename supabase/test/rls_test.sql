@@ -19999,6 +19999,276 @@ rollback to savepoint caso_marcacao_anonimo;
 
 rollback to savepoint antes_da_marcacao_da_diretoria;
 
+savepoint antes_da_marca_de_sequencia;
+
+-- ═════ the activity type that counts in the meeting streak (REQ-082) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A (new): João (member access) and Pedro (president); Club B (new) with Paulo (president).
+-- Club Antigo and Club Renomeado stand for clubs that existed before the flag: every type unmarked, as they were
+-- before migration 0067. Club Renomeado renamed 'Reunião ordinária' to 'Reunião semanal'. Club Cheio archived
+-- 'Reunião ordinária' and offers 20 other types, the ceiling: marking the archived type must not trip it.
+do $$
+declare
+  v_club_a  uuid;
+  v_club_b  uuid;
+  v_club_o  uuid;
+  v_club_r  uuid;
+  v_club_f  uuid;
+  v_joao    uuid;
+  v_pedro   uuid;
+  v_paulo   uuid;
+  v_user_j  uuid := gen_random_uuid();
+  v_user_p  uuid := gen_random_uuid();
+  v_user_b  uuid := gen_random_uuid();
+  v_offered int;
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'st-joao@example.test'),
+    (v_user_p, 'st-board@example.test'),
+    (v_user_b, 'st-board-b@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sequência A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955592001', 'Marta Costa', '69955592002', 'test-streak-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sequência B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955592003', 'Rita Alves', '69955592004', 'test-streak-b')
+  returning id into v_club_b;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sequência Antigo', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000103', 'Rua Três, 3',
+          'Ana Souza', '69955592005', 'Bia Lopes', '69955592006', 'test-streak-old')
+  returning id into v_club_o;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sequência Renomeado', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000104', 'Rua Quatro, 4',
+          'Caio Dias', '69955592007', 'Duda Melo', '69955592008', 'test-streak-renamed')
+  returning id into v_club_r;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Sequência Cheio', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80682000000105', 'Rua Cinco, 5',
+          'Edu Pires', '69955592009', 'Fabi Nunes', '69955592010', 'test-streak-full')
+  returning id into v_club_f;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_pedro;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Paulo', 'Reis') returning id into v_paulo;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955592011');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_pedro, v_user_p),
+    (v_club_b, 'president', v_paulo, v_user_b);
+
+  -- The state before the flag existed: nobody marked.
+  update activity_type set name = 'Reunião semanal' where club_id = v_club_r and name = 'Reunião ordinária';
+  update activity_type set archived_at = now() where club_id = v_club_f and name = 'Reunião ordinária';
+  select count(*) into v_offered from activity_type where club_id = v_club_f and archived_at is null;
+  insert into activity_type (club_id, name, default_points)
+  select v_club_f, 'Tipo extra ' || g, 5 from generate_series(1, 20 - v_offered) g;
+  update activity_type set counts_for_streak = false where club_id in (v_club_o, v_club_r, v_club_f);
+
+  perform set_config('test.st_club_a', v_club_a::text, true);
+  perform set_config('test.st_club_b', v_club_b::text, true);
+  perform set_config('test.st_club_o', v_club_o::text, true);
+  perform set_config('test.st_club_r', v_club_r::text, true);
+  perform set_config('test.st_club_f', v_club_f::text, true);
+  perform set_config('test.st_user_j', v_user_j::text, true);
+  perform set_config('test.st_user_p', v_user_p::text, true);
+  perform set_config('test.st_user_b', v_user_b::text, true);
+end
+$$;
+
+-- Runs migration 0067 again over the clubs above, as it ran over the clubs that already existed. It has to be
+-- re-runnable inside this transaction: `add column if not exists`, `create or replace`, and no `begin`/`commit`.
+\ir ../migrations/0067_activity_type_counts_for_streak.sql
+
+-- REQ-082: new club with the default types: 1 type with the flag ('Reunião ordinária')
+do $$
+declare
+  v_names text[];
+begin
+  select array_agg(name order by name) into v_names from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_names is distinct from array['Reunião ordinária'] then
+    raise exception 'FALHOU: a new club has % marked instead of only Reunião ordinária', v_names;
+  end if;
+  if (select count(*) from activity_type
+       where club_id = current_setting('test.st_club_a')::uuid and not counts_for_streak) < 2 then
+    raise exception 'FALHOU: a new club should keep its other default types unmarked';
+  end if;
+end
+$$;
+
+-- REQ-082: a club that already existed with 'Reunião ordinária': 1 type with the flag
+do $$
+declare
+  v_names text[];
+begin
+  select array_agg(name order by name) into v_names from activity_type
+   where club_id = current_setting('test.st_club_o')::uuid and counts_for_streak;
+  if v_names is distinct from array['Reunião ordinária'] then
+    raise exception 'FALHOU: an existing club has % marked instead of only Reunião ordinária', v_names;
+  end if;
+end
+$$;
+
+-- REQ-082: a club that renamed the type to 'Reunião semanal': 0 types with the flag
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_r')::uuid and counts_for_streak;
+  if v_count <> 0 then
+    raise exception 'FALHOU: a club that renamed the meeting type has % types marked instead of 0', v_count;
+  end if;
+end
+$$;
+
+-- REQ-082: a club at the ceiling with 'Reunião ordinária' archived: the migration marks it, the ceiling stays quiet
+do $$
+declare
+  v_names text[];
+begin
+  select array_agg(name order by name) into v_names from activity_type
+   where club_id = current_setting('test.st_club_f')::uuid and counts_for_streak;
+  if v_names is distinct from array['Reunião ordinária'] then
+    raise exception 'FALHOU: a full club has % marked instead of the archived Reunião ordinária', v_names;
+  end if;
+end
+$$;
+
+savepoint caso_diretoria_marca_campanha;
+-- REQ-082: the board marks 'Campanha comunitária': 1 more type with the flag
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.st_user_p'))::text, true);
+  set local role authenticated;
+  update activity_type set counts_for_streak = true
+   where club_id = current_setting('test.st_club_a')::uuid and name = 'Campanha comunitária';
+  reset role;
+
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_count <> 2 then
+    raise exception 'FALHOU: after the board marked Campanha comunitária, % types are marked instead of 2', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_marca_campanha;
+
+savepoint caso_diretoria_desmarca_reuniao;
+-- REQ-082: the board unmarks 'Reunião ordinária': 0 types with the flag
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.st_user_p'))::text, true);
+  set local role authenticated;
+  update activity_type set counts_for_streak = false
+   where club_id = current_setting('test.st_club_a')::uuid and name = 'Reunião ordinária';
+  reset role;
+
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_count <> 0 then
+    raise exception 'FALHOU: after the board unmarked Reunião ordinária, % types are marked instead of 0', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_diretoria_desmarca_reuniao;
+
+savepoint caso_outra_diretoria;
+-- REQ-082: the board of Club B does not change the flag of a type of Club A
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.st_user_b'))::text, true);
+  set local role authenticated;
+  update activity_type set counts_for_streak = true
+   where club_id = current_setting('test.st_club_a')::uuid and name = 'Campanha comunitária';
+  reset role;
+
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_count <> 1 then
+    raise exception 'FALHOU: the board of Club B changed the flag of Club A (% marked instead of 1)', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_outra_diretoria;
+
+savepoint caso_associado_nao_marca;
+-- REQ-082: a member (member access, not board) does not change the flag
+do $$
+declare
+  v_count int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.st_user_j'))::text, true);
+  set local role authenticated;
+  begin
+    update activity_type set counts_for_streak = true
+     where club_id = current_setting('test.st_club_a')::uuid and name = 'Campanha comunitária';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_count <> 1 then
+    raise exception 'FALHOU: a member changed the flag (% marked instead of 1)', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_associado_nao_marca;
+
+savepoint caso_anonimo_nao_marca;
+-- REQ-082: without sign in nobody changes the flag
+do $$
+declare
+  v_count int;
+begin
+  set local role anon;
+  begin
+    update activity_type set counts_for_streak = true
+     where club_id = current_setting('test.st_club_a')::uuid and name = 'Campanha comunitária';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+
+  select count(*) into v_count from activity_type
+   where club_id = current_setting('test.st_club_a')::uuid and counts_for_streak;
+  if v_count <> 1 then
+    raise exception 'FALHOU: anon changed the flag (% marked instead of 1)', v_count;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_anonimo_nao_marca;
+
+rollback to savepoint antes_da_marca_de_sequencia;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

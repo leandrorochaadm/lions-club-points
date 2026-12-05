@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/exceptions.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/data/models/activity_model.dart';
 import 'package:lions_club_points/features/activities/data/repositories/activity_repository_impl.dart';
@@ -835,6 +836,51 @@ void main() {
 
       expect(result.failureOrNull, isA<ActivityTypeLimitReached>());
       expect((result.failureOrNull! as FieldFailure).field, 'name');
+    });
+
+    // REQ-082: the same repository of the catalog writes the flag Conta na sequência
+    test('ActivityTypeRepositoryImpl is an ActivityTypeStreakWriter', () {
+      expect(ActivityTypeRepositoryImpl(_MockActivityDataSource()), isA<ActivityTypeStreakWriter>());
+    });
+
+    // REQ-082: 'Reunião ordinária' arrives converted with the flag
+    test('the type arrives with countsForStreak', () async {
+      final remote = _MockActivityDataSource();
+      when(() => remote.listTypes('c1', onlyOffered: true)).thenAnswer(
+        (_) async => const [
+          ActivityTypeModel(id: 't1', clubId: 'c1', name: 'Reunião ordinária', defaultPoints: 5, countsForStreak: true),
+        ],
+      );
+
+      final result = await ActivityTypeRepositoryImpl(remote).list('c1');
+
+      expect(result.valueOrNull!.single.countsForStreak, isTrue);
+    });
+
+    // REQ-082: the board marks 'Campanha comunitária': the repository passes id and value to the data source
+    test('setCountsForStreak passes id and value to the data source', () async {
+      final remote = _MockActivityDataSource();
+      when(() => remote.setTypeCountsForStreak(id: 't3', value: true)).thenAnswer((_) async {});
+
+      final result = await ActivityTypeRepositoryImpl(remote).setCountsForStreak(id: 't3', value: true);
+
+      expect(result, isA<Success<void>>());
+      verify(() => remote.setTypeCountsForStreak(id: 't3', value: true)).called(1);
+    });
+
+    // REQ-082: a network failure while writing the flag arrives typed
+    test('setCountsForStreak turns a network exception into a typed failure', () async {
+      final remote = _MockActivityDataSource();
+      when(
+        () => remote.setTypeCountsForStreak(
+          id: any(named: 'id'),
+          value: any(named: 'value'),
+        ),
+      ).thenThrow(const NetworkException());
+
+      final result = await ActivityTypeRepositoryImpl(remote).setCountsForStreak(id: 't3', value: true);
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
     });
 
     test('as causas globais chegam convertidas', () async {

@@ -137,6 +137,49 @@ void main() {
   });
 
   group('tipo de participação', () {
+    // REQ-082: 'Reunião ordinária' comes from the database with the flag Conta na sequência
+    test('reads counts_for_streak into countsForStreak', () {
+      final type = ActivityTypeModel.fromJson({
+        'id': 't1',
+        'club_id': 'c1',
+        'name': 'Reunião ordinária',
+        'description': null,
+        'default_points': 5,
+        'archived_at': null,
+        'counts_for_streak': true,
+      }).toEntity();
+
+      expect(type.countsForStreak, isTrue);
+    });
+
+    // REQ-082: a type without the flag, like 'Campanha comunitária', comes unmarked
+    test('a row with counts_for_streak false stays unmarked', () {
+      final type = ActivityTypeModel.fromJson({
+        'id': 't2',
+        'club_id': 'c1',
+        'name': 'Campanha comunitária',
+        'description': null,
+        'default_points': 60,
+        'archived_at': null,
+        'counts_for_streak': false,
+      }).toEntity();
+
+      expect(type.countsForStreak, isFalse);
+    });
+
+    // REQ-082: the model writes the flag back under the column name
+    test('toJson writes counts_for_streak', () {
+      const model = ActivityTypeModel(
+        id: 't1',
+        clubId: 'c1',
+        name: 'Reunião ordinária',
+        defaultPoints: 5,
+        countsForStreak: true,
+      );
+
+      expect(model.toJson()['counts_for_streak'], isTrue);
+    });
+
     test('lê as colunas, a descrição e o arquivamento', () {
       final type = ActivityTypeModel.fromJson({
         'id': 't1',

@@ -30,6 +30,11 @@ abstract class ActivityType with _$ActivityType {
     /// Não existe exclusão: as participações passadas mantêm o tipo que tinham,
     /// e o tipo apenas some dos lançamentos novos.
     DateTime? archivedAt,
+
+    /// Conta na sequência: a participação deste tipo entra na Sequência de
+    /// reuniões. Só a Diretoria do Clube troca a marca.
+    // REQ-082
+    @Default(false) bool countsForStreak,
   }) = _ActivityType;
 
   const ActivityType._();

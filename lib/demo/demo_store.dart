@@ -33,6 +33,10 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 /// `0001_schema.sql`). O demo existe para mostrar o aplicativo real; uma lista
 /// diferente aqui é uma mentira barata que custa caro na primeira demonstração à
 /// diretoria, quando alguém procura "Visão" e não encontra.
+/// The default type born with the flag Conta na sequência, the same name the
+/// trigger `seed_default_activity_types` marks. REQ-082
+const String _meetingStreakTypeName = 'Reunião ordinária';
+
 final List<GlobalCause> demoGlobalCauses = [
   const GlobalCause(id: 'causa-1', name: 'Câncer Infantil'),
   const GlobalCause(id: 'causa-2', name: 'Diabetes'),
@@ -384,6 +388,9 @@ class DemoStore {
           name: name,
           description: description,
           defaultPoints: points,
+          // REQ-082: like the trigger `seed_default_activity_types`, only
+          // 'Reunião ordinária' is born counting in the meeting streak.
+          countsForStreak: name == _meetingStreakTypeName,
         ),
       );
     }

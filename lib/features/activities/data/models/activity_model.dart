@@ -15,6 +15,7 @@ class ActivityTypeModel {
     required this.defaultPoints,
     this.description,
     this.archivedAt,
+    this.countsForStreak = false,
   });
 
   factory ActivityTypeModel.fromJson(Map<String, dynamic> json) => _$ActivityTypeModelFromJson(json);
@@ -26,6 +27,10 @@ class ActivityTypeModel {
   final String? description;
   final DateTime? archivedAt;
 
+  // REQ-082
+  @JsonKey(defaultValue: false)
+  final bool countsForStreak;
+
   Map<String, dynamic> toJson() => _$ActivityTypeModelToJson(this);
 
   ActivityType toEntity() => ActivityType(
@@ -35,6 +40,7 @@ class ActivityTypeModel {
     defaultPoints: defaultPoints,
     description: description,
     archivedAt: archivedAt,
+    countsForStreak: countsForStreak,
   );
 }
 

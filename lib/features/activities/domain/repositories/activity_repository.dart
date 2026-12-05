@@ -39,6 +39,11 @@ abstract interface class ActivityTypeRepository {
   Future<Result<void>> restore(String id);
 }
 
+/// REQ-082: writes the flag Conta na sequência of an activity type.
+abstract interface class ActivityTypeStreakWriter {
+  Future<Result<void>> setCountsForStreak({required String id, required bool value});
+}
+
 /// Contrato das causas globais do Lions.
 ///
 /// **Só leitura, e é definitivo:** a lista é do Lions Internacional, mantida pelo

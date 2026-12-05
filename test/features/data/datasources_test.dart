@@ -213,6 +213,36 @@ void main() {
       expect((fake.lastCall.body! as Map)['canceled_at'], isNotNull);
     });
 
+    // REQ-082: the list of types brings the flag Conta na sequência
+    test('listTypes asks for counts_for_streak', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).listTypes('c1', onlyOffered: false);
+
+      expect(fake.lastCall.select, contains('counts_for_streak'));
+    });
+
+    // REQ-082: the board marks 'Campanha comunitária': only the flag of that type is written
+    test('setTypeCountsForStreak patches only counts_for_streak of the type', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).setTypeCountsForStreak(id: 't3', value: true);
+
+      expect(fake.lastCall.method, 'PATCH');
+      expect(fake.lastCall.uri.path, endsWith('/activity_type'));
+      expect(fake.lastCall.uri.queryParameters['id'], 'eq.t3');
+      expect(fake.lastCall.body, {'counts_for_streak': true});
+    });
+
+    // REQ-082: the board unmarks 'Reunião ordinária'
+    test('setTypeCountsForStreak sends false when unmarking', () async {
+      final fake = _FakeSupabase(rows: const []);
+
+      await ActivityRemoteDataSource(fake.client).setTypeCountsForStreak(id: 't1', value: false);
+
+      expect(fake.lastCall.body, {'counts_for_streak': false});
+    });
+
     test('o tipo arquivado sai pela data, não por exclusão', () async {
       final fake = _FakeSupabase(rows: const []);
 

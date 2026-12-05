@@ -261,6 +261,105 @@ final class RestoreActivityTypeProvider
 
 String _$restoreActivityTypeHash() => r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
 
+/// REQ-082: writes the flag Conta na sequência; built on the same data source
+/// as the catalog. The demo overrides it with its in-memory repository.
+
+@ProviderFor(activityTypeStreakWriter)
+final activityTypeStreakWriterProvider = ActivityTypeStreakWriterProvider._();
+
+/// REQ-082: writes the flag Conta na sequência; built on the same data source
+/// as the catalog. The demo overrides it with its in-memory repository.
+
+final class ActivityTypeStreakWriterProvider
+    extends $FunctionalProvider<ActivityTypeStreakWriter, ActivityTypeStreakWriter, ActivityTypeStreakWriter>
+    with $Provider<ActivityTypeStreakWriter> {
+  /// REQ-082: writes the flag Conta na sequência; built on the same data source
+  /// as the catalog. The demo overrides it with its in-memory repository.
+  ActivityTypeStreakWriterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'activityTypeStreakWriterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$activityTypeStreakWriterHash();
+
+  @$internal
+  @override
+  $ProviderElement<ActivityTypeStreakWriter> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ActivityTypeStreakWriter create(Ref ref) {
+    return activityTypeStreakWriter(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ActivityTypeStreakWriter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ActivityTypeStreakWriter>(value),
+    );
+  }
+}
+
+String _$activityTypeStreakWriterHash() => r'59e92b0608c4f7ab339ad2be6f47d92c62192d03';
+
+@ProviderFor(setActivityTypeCountsForStreak)
+final setActivityTypeCountsForStreakProvider = SetActivityTypeCountsForStreakProvider._();
+
+final class SetActivityTypeCountsForStreakProvider
+    extends
+        $FunctionalProvider<
+          SetActivityTypeCountsForStreak,
+          SetActivityTypeCountsForStreak,
+          SetActivityTypeCountsForStreak
+        >
+    with $Provider<SetActivityTypeCountsForStreak> {
+  SetActivityTypeCountsForStreakProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'setActivityTypeCountsForStreakProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$setActivityTypeCountsForStreakHash();
+
+  @$internal
+  @override
+  $ProviderElement<SetActivityTypeCountsForStreak> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SetActivityTypeCountsForStreak create(Ref ref) {
+    return setActivityTypeCountsForStreak(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SetActivityTypeCountsForStreak value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SetActivityTypeCountsForStreak>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$setActivityTypeCountsForStreakHash() => r'a0a581cc0ba1913f5727d628c4cbeb4bdeceae80';
+
 @ProviderFor(saveActivity)
 final saveActivityProvider = SaveActivityProvider._();
 

@@ -13,6 +13,7 @@ ActivityTypeModel _$ActivityTypeModelFromJson(Map<String, dynamic> json) => Acti
   defaultPoints: (json['default_points'] as num).toInt(),
   description: json['description'] as String?,
   archivedAt: json['archived_at'] == null ? null : DateTime.parse(json['archived_at'] as String),
+  countsForStreak: json['counts_for_streak'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ActivityTypeModelToJson(ActivityTypeModel instance) => <String, dynamic>{
@@ -22,6 +23,7 @@ Map<String, dynamic> _$ActivityTypeModelToJson(ActivityTypeModel instance) => <S
   'default_points': instance.defaultPoints,
   'description': instance.description,
   'archived_at': instance.archivedAt?.toIso8601String(),
+  'counts_for_streak': instance.countsForStreak,
 };
 
 GlobalCauseModel _$GlobalCauseModelFromJson(Map<String, dynamic> json) => GlobalCauseModel(

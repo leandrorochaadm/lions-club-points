@@ -45,6 +45,8 @@ Future<void> main() async {
   await initializeDateFormatting(Fmt.locale);
 
   final store = DemoStore.seed(DateTime.now());
+  // One instance for the catalog and for the flag Conta na sequência (REQ-082).
+  final demoActivityTypes = DemoActivityTypeRepository(store);
 
   runApp(
     ProviderScope(
@@ -70,9 +72,8 @@ Future<void> main() async {
           DemoClubAccessRepository(store),
         ),
         memberRepositoryProvider.overrideWithValue(DemoMemberRepository(store)),
-        activityTypeRepositoryProvider.overrideWithValue(
-          DemoActivityTypeRepository(store),
-        ),
+        activityTypeRepositoryProvider.overrideWithValue(demoActivityTypes),
+        activityTypeStreakWriterProvider.overrideWithValue(demoActivityTypes),
         activityRepositoryProvider.overrideWithValue(
           DemoActivityRepository(store),
         ),

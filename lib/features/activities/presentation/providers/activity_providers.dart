@@ -13,6 +13,7 @@ import 'package:lions_club_points/features/activities/domain/usecases/find_dupli
 import 'package:lions_club_points/features/activities/domain/usecases/get_activity_participants.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/restore_activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/save_activity.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/set_activity_type_counts_for_streak.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -39,6 +40,16 @@ CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(a
 
 @riverpod
 RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
+
+/// REQ-082: writes the flag Conta na sequência; built on the same data source
+/// as the catalog. The demo overrides it with its in-memory repository.
+@Riverpod(keepAlive: true)
+ActivityTypeStreakWriter activityTypeStreakWriter(Ref ref) =>
+    ActivityTypeRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));
+
+@riverpod
+SetActivityTypeCountsForStreak setActivityTypeCountsForStreak(Ref ref) =>
+    SetActivityTypeCountsForStreak(ref.watch(activityTypeStreakWriterProvider));
 
 @riverpod
 SaveActivity saveActivity(Ref ref) => SaveActivity(ref.watch(activityRepositoryProvider));

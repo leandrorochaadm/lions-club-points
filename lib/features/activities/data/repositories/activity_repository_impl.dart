@@ -8,7 +8,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/domain/entities/global_cause.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 
-class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
+class ActivityTypeRepositoryImpl implements ActivityTypeRepository, ActivityTypeStreakWriter {
   const ActivityTypeRepositoryImpl(this._remote);
 
   final ActivityRemoteDataSource _remote;
@@ -74,6 +74,13 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository {
   @override
   Future<Result<void>> restore(String id) => guard(
     () => _remote.restoreType(id),
+    notFoundLabel: 'este tipo de participação',
+  );
+
+  // REQ-082
+  @override
+  Future<Result<void>> setCountsForStreak({required String id, required bool value}) => guard(
+    () => _remote.setTypeCountsForStreak(id: id, value: value),
     notFoundLabel: 'este tipo de participação',
   );
 }

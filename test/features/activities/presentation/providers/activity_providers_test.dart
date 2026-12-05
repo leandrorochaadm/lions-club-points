@@ -11,6 +11,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity.d
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
 import 'package:lions_club_points/features/activities/domain/usecases/cancel_activity.dart';
+import 'package:lions_club_points/features/activities/domain/usecases/set_activity_type_counts_for_streak.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -104,6 +105,16 @@ void main() {
 
     test('cancelActivity devolve o caso de uso do domínio', () {
       expect(container.read(cancelActivityProvider), isA<CancelActivity>());
+    });
+
+    // REQ-082: the flag Conta na sequência is written by the same repository of the catalog
+    test('activityTypeStreakWriter builds the concrete repository', () {
+      expect(container.read(activityTypeStreakWriterProvider), isA<ActivityTypeRepositoryImpl>());
+    });
+
+    // REQ-082: the board marks or unmarks a type through the domain use case
+    test('setActivityTypeCountsForStreak returns the domain use case', () {
+      expect(container.read(setActivityTypeCountsForStreakProvider), isA<SetActivityTypeCountsForStreak>());
     });
   });
 

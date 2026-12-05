@@ -22,7 +22,9 @@ mixin _$ActivityType {
 ///
 /// Não existe exclusão: as participações passadas mantêm o tipo que tinham,
 /// e o tipo apenas some dos lançamentos novos.
- DateTime? get archivedAt;
+ DateTime? get archivedAt;/// Conta na sequência: a participação deste tipo entra na Sequência de
+/// reuniões. Só a Diretoria do Clube troca a marca.
+ bool get countsForStreak;
 /// Create a copy of ActivityType
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -33,16 +35,16 @@ $ActivityTypeCopyWith<ActivityType> get copyWith => _$ActivityTypeCopyWithImpl<A
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityType&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.name, name) || other.name == name)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.description, description) || other.description == description)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityType&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.name, name) || other.name == name)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.description, description) || other.description == description)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.countsForStreak, countsForStreak) || other.countsForStreak == countsForStreak));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,clubId,name,defaultPoints,description,archivedAt);
+int get hashCode => Object.hash(runtimeType,id,clubId,name,defaultPoints,description,archivedAt,countsForStreak);
 
 @override
 String toString() {
-  return 'ActivityType(id: $id, clubId: $clubId, name: $name, defaultPoints: $defaultPoints, description: $description, archivedAt: $archivedAt)';
+  return 'ActivityType(id: $id, clubId: $clubId, name: $name, defaultPoints: $defaultPoints, description: $description, archivedAt: $archivedAt, countsForStreak: $countsForStreak)';
 }
 
 
@@ -53,7 +55,7 @@ abstract mixin class $ActivityTypeCopyWith<$Res>  {
   factory $ActivityTypeCopyWith(ActivityType value, $Res Function(ActivityType) _then) = _$ActivityTypeCopyWithImpl;
 @useResult
 $Res call({
- String id, String clubId, String name, int defaultPoints, String? description, DateTime? archivedAt
+ String id, String clubId, String name, int defaultPoints, String? description, DateTime? archivedAt, bool countsForStreak
 });
 
 
@@ -70,7 +72,7 @@ class _$ActivityTypeCopyWithImpl<$Res>
 
 /// Create a copy of ActivityType
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clubId = null,Object? name = null,Object? defaultPoints = null,Object? description = freezed,Object? archivedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clubId = null,Object? name = null,Object? defaultPoints = null,Object? description = freezed,Object? archivedAt = freezed,Object? countsForStreak = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clubId: null == clubId ? _self.clubId : clubId // ignore: cast_nullable_to_non_nullable
@@ -78,7 +80,8 @@ as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non
 as String,defaultPoints: null == defaultPoints ? _self.defaultPoints : defaultPoints // ignore: cast_nullable_to_non_nullable
 as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,countsForStreak: null == countsForStreak ? _self.countsForStreak : countsForStreak // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -163,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt,  bool countsForStreak)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ActivityType() when $default != null:
-return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt);case _:
+return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt,_that.countsForStreak);case _:
   return orElse();
 
 }
@@ -184,10 +187,10 @@ return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.descr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt,  bool countsForStreak)  $default,) {final _that = this;
 switch (_that) {
 case _ActivityType():
-return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt);case _:
+return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt,_that.countsForStreak);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +207,10 @@ return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.descr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clubId,  String name,  int defaultPoints,  String? description,  DateTime? archivedAt,  bool countsForStreak)?  $default,) {final _that = this;
 switch (_that) {
 case _ActivityType() when $default != null:
-return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt);case _:
+return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.description,_that.archivedAt,_that.countsForStreak);case _:
   return null;
 
 }
@@ -219,7 +222,7 @@ return $default(_that.id,_that.clubId,_that.name,_that.defaultPoints,_that.descr
 
 
 class _ActivityType extends ActivityType {
-  const _ActivityType({required this.id, required this.clubId, required this.name, required this.defaultPoints, this.description, this.archivedAt}): super._();
+  const _ActivityType({required this.id, required this.clubId, required this.name, required this.defaultPoints, this.description, this.archivedAt, this.countsForStreak = false}): super._();
   
 
 @override final  String id;
@@ -236,6 +239,9 @@ class _ActivityType extends ActivityType {
 /// Não existe exclusão: as participações passadas mantêm o tipo que tinham,
 /// e o tipo apenas some dos lançamentos novos.
 @override final  DateTime? archivedAt;
+/// Conta na sequência: a participação deste tipo entra na Sequência de
+/// reuniões. Só a Diretoria do Clube troca a marca.
+@override@JsonKey() final  bool countsForStreak;
 
 /// Create a copy of ActivityType
 /// with the given fields replaced by the non-null parameter values.
@@ -247,16 +253,16 @@ _$ActivityTypeCopyWith<_ActivityType> get copyWith => __$ActivityTypeCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityType&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.name, name) || other.name == name)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.description, description) || other.description == description)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityType&&(identical(other.id, id) || other.id == id)&&(identical(other.clubId, clubId) || other.clubId == clubId)&&(identical(other.name, name) || other.name == name)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.description, description) || other.description == description)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt)&&(identical(other.countsForStreak, countsForStreak) || other.countsForStreak == countsForStreak));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,clubId,name,defaultPoints,description,archivedAt);
+int get hashCode => Object.hash(runtimeType,id,clubId,name,defaultPoints,description,archivedAt,countsForStreak);
 
 @override
 String toString() {
-  return 'ActivityType(id: $id, clubId: $clubId, name: $name, defaultPoints: $defaultPoints, description: $description, archivedAt: $archivedAt)';
+  return 'ActivityType(id: $id, clubId: $clubId, name: $name, defaultPoints: $defaultPoints, description: $description, archivedAt: $archivedAt, countsForStreak: $countsForStreak)';
 }
 
 
@@ -267,7 +273,7 @@ abstract mixin class _$ActivityTypeCopyWith<$Res> implements $ActivityTypeCopyWi
   factory _$ActivityTypeCopyWith(_ActivityType value, $Res Function(_ActivityType) _then) = __$ActivityTypeCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String clubId, String name, int defaultPoints, String? description, DateTime? archivedAt
+ String id, String clubId, String name, int defaultPoints, String? description, DateTime? archivedAt, bool countsForStreak
 });
 
 
@@ -284,7 +290,7 @@ class __$ActivityTypeCopyWithImpl<$Res>
 
 /// Create a copy of ActivityType
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clubId = null,Object? name = null,Object? defaultPoints = null,Object? description = freezed,Object? archivedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clubId = null,Object? name = null,Object? defaultPoints = null,Object? description = freezed,Object? archivedAt = freezed,Object? countsForStreak = null,}) {
   return _then(_ActivityType(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clubId: null == clubId ? _self.clubId : clubId // ignore: cast_nullable_to_non_nullable
@@ -292,7 +298,8 @@ as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non
 as String,defaultPoints: null == defaultPoints ? _self.defaultPoints : defaultPoints // ignore: cast_nullable_to_non_nullable
 as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,countsForStreak: null == countsForStreak ? _self.countsForStreak : countsForStreak // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

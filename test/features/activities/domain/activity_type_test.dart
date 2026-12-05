@@ -14,6 +14,19 @@ ActivityType _archived(String id) => ActivityType(
 
 void main() {
   group('ActivityType', () {
+    // REQ-082: a type created without the flag does not count in the meeting streak
+    test('countsForStreak is false by default', () {
+      expect(_offered('a').countsForStreak, isFalse);
+    });
+
+    // REQ-082: a type with the flag counts in the meeting streak, and the flag is part of its value
+    test('countsForStreak is kept and changes equality', () {
+      final marked = _offered('a').copyWith(countsForStreak: true);
+
+      expect(marked.countsForStreak, isTrue);
+      expect(marked, isNot(_offered('a')));
+    });
+
     test('isOffered é falso só quando há data de arquivamento', () {
       expect(_offered('a').isOffered, isTrue);
       expect(_archived('a').isOffered, isFalse);

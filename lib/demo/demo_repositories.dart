@@ -296,7 +296,7 @@ class DemoMemberRepository implements MemberRepository {
   );
 }
 
-class DemoActivityTypeRepository implements ActivityTypeRepository {
+class DemoActivityTypeRepository implements ActivityTypeRepository, ActivityTypeStreakWriter {
   DemoActivityTypeRepository(this._store);
 
   final DemoStore _store;
@@ -380,6 +380,15 @@ class DemoActivityTypeRepository implements ActivityTypeRepository {
     // O teto é conferido pelo usecase, como no aplicativo real; aqui só o
     // gatilho do banco teria voz, e o demo não tem banco.
     _store.activityTypes[index] = _store.activityTypes[index].copyWith(archivedAt: null);
+    return _ok<void>(null);
+  }
+
+  // REQ-082
+  @override
+  Future<Result<void>> setCountsForStreak({required String id, required bool value}) {
+    final index = _store.activityTypes.indexWhere((type) => type.id == id);
+    if (index < 0) return _fail<void>(const NotFound('este tipo'));
+    _store.activityTypes[index] = _store.activityTypes[index].copyWith(countsForStreak: value);
     return _ok<void>(null);
   }
 }

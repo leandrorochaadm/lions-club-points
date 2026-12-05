@@ -11,7 +11,7 @@ class ActivityRemoteDataSource with RemoteDataSource {
 
   final SupabaseClient _client;
 
-  static const String _typeColumns = 'id, club_id, name, description, default_points, archived_at';
+  static const String _typeColumns = 'id, club_id, name, description, default_points, archived_at, counts_for_streak';
 
   static const String _activityColumns =
       'id, club_id, activity_type_id, name, date, end_date, points, canceled_at, note, '
@@ -85,6 +85,13 @@ class ActivityRemoteDataSource with RemoteDataSource {
   /// desarquivar é um dos dois caminhos que consomem vaga.
   Future<void> restoreType(String id) => run(() async {
     await _client.from('activity_type').update({'archived_at': null}).eq('id', id);
+  });
+
+  /// Writes only the flag Conta na sequência of the type. The policy
+  /// `activity_type_all` lets only the board of the club change it.
+  // REQ-082
+  Future<void> setTypeCountsForStreak({required String id, required bool value}) => run(() async {
+    await _client.from('activity_type').update({'counts_for_streak': value}).eq('id', id);
   });
 
   // ── Participações ─────────────────────────────────────────────────────────
