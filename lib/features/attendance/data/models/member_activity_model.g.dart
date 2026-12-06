@@ -21,4 +21,5 @@ MemberActivityModel _$MemberActivityModelFromJson(Map<String, dynamic> json) => 
       [],
   pollId: json['poll_id'] as String?,
   pollDeadline: json['poll_deadline'] == null ? null : DateTime.parse(json['poll_deadline'] as String),
+  pollAnswered: json['poll_answered'] as bool? ?? false,
 );

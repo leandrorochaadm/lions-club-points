@@ -21,6 +21,7 @@ class MemberActivityModel extends Equatable {
     this.attendances = const [],
     this.pollId,
     this.pollDeadline,
+    this.pollAnswered = false,
   });
 
   factory MemberActivityModel.fromJson(Map<String, dynamic> json) => _$MemberActivityModelFromJson(json);
@@ -40,6 +41,10 @@ class MemberActivityModel extends Equatable {
   final String? pollId;
   final DateTime? pollDeadline;
 
+  // REQ-090
+  @JsonKey(defaultValue: false)
+  final bool pollAnswered;
+
   /// The function returns neither the club nor the activity type id: the
   /// member's screens do not use them.
   // REQ-018
@@ -58,6 +63,7 @@ class MemberActivityModel extends Equatable {
     ),
     attendances: [for (final attendance in attendances) attendance.toEntity()],
     poll: _poll(),
+    pollAnswered: pollAnswered,
   );
 
   // REQ-052
@@ -69,5 +75,17 @@ class MemberActivityModel extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, name, typeName, date, endDate, points, canceledAt, attendances, pollId, pollDeadline];
+  List<Object?> get props => [
+    id,
+    name,
+    typeName,
+    date,
+    endDate,
+    points,
+    canceledAt,
+    attendances,
+    pollId,
+    pollDeadline,
+    pollAnswered,
+  ];
 }

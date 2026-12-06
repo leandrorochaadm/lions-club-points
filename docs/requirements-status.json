@@ -1167,14 +1167,15 @@
       "steps": [
         {
           "step": "activity_poll/20",
-          "done_at": null
+          "done_at": "2026-12-05 22:07:23"
         },
         {
           "step": "activity_poll/21",
           "done_at": null
         }
       ],
-      "waiting": null
+      "waiting": null,
+      "fingerprint": "c564c53eded0"
     },
     "REQ-091": {
       "module": "attendance",

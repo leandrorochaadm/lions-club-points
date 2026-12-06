@@ -21906,6 +21906,261 @@ reset role;
 select set_config('request.jwt.claims', null, true);
 rollback to savepoint antes_do_associado_aprovado_marca_presenca;
 
+savepoint antes_da_situacao_da_enquete;
+
+-- ═════ member_activities() says whether the member already answered the poll (REQ-090) ═════
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Club A with João and Carlos (member access) and Pedro (president); Club B with Ana (member access). In Club A, a
+-- dinner in 4 days and a campaign in 6 days, both with a poll, and a meeting today without a poll. In Club B, a
+-- dinner in 4 days with a poll.
+do $$
+declare
+  v_club_a   uuid;
+  v_club_b   uuid;
+  v_joao     uuid;
+  v_carlos   uuid;
+  v_pedro    uuid;
+  v_ana      uuid;
+  v_type_a   uuid;
+  v_type_b   uuid;
+  v_dinner   uuid;
+  v_campaign uuid;
+  v_meeting  uuid;
+  v_dinner_b uuid;
+  v_user_j   uuid := gen_random_uuid();
+  v_user_c   uuid := gen_random_uuid();
+  v_user_p   uuid := gen_random_uuid();
+  v_user_a   uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values
+    (v_user_j, 'pbs-joao@example.test'),
+    (v_user_c, 'pbs-carlos@example.test'),
+    (v_user_p, 'pbs-board@example.test'),
+    (v_user_a, 'pbs-ana@example.test');
+
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Situação Enquete A', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80690000000101', 'Rua Um, 1',
+          'Pedro Lima', '69955690001', 'Marta Costa', '69955690002', 'test-poll-status-a')
+  returning id into v_club_a;
+  insert into club (name, city, state, division, district, cnpj, address, president_name, president_whatsapp,
+                    secretary_name, secretary_whatsapp, slug)
+  values ('Clube Situação Enquete B', 'Cidade Exemplo', 'RO', 'A', 'LD-4', '80690000000102', 'Rua Dois, 2',
+          'Paulo Reis', '69955690003', 'Rita Alves', '69955690004', 'test-poll-status-b')
+  returning id into v_club_b;
+
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'João', 'Silva') returning id into v_joao;
+  insert into member (club_id, first_name, last_name)
+  values (v_club_a, 'Carlos', 'Menezes') returning id into v_carlos;
+  insert into member (club_id, first_name, last_name) values (v_club_a, 'Pedro', 'Lima') returning id into v_pedro;
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Ana', 'Souza') returning id into v_ana;
+
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp) values
+    (v_club_a, v_joao, v_user_j, '69955690005'),
+    (v_club_a, v_carlos, v_user_c, '69955690006'),
+    (v_club_b, v_ana, v_user_a, '69955690007');
+  insert into club_access (club_id, role, member_id, auth_user_id) values
+    (v_club_a, 'president', v_pedro, v_user_p);
+
+  select id into strict v_type_a from activity_type where club_id = v_club_a and archived_at is null
+   order by name limit 1;
+  select id into strict v_type_b from activity_type where club_id = v_club_b and archived_at is null
+   order by name limit 1;
+
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Jantar de confraternização', club_today(v_club_a) + 4, 10)
+  returning id into v_dinner;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Campanha do agasalho', club_today(v_club_a) + 6, 10)
+  returning id into v_campaign;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_a, v_type_a, 'Reunião sem enquete', club_today(v_club_a), 10)
+  returning id into v_meeting;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club_b, v_type_b, 'Jantar do Clube B', club_today(v_club_b) + 4, 10)
+  returning id into v_dinner_b;
+  insert into activity_poll (club_id, activity_id, deadline) values
+    (v_club_a, v_dinner, now() + interval '3 days'),
+    (v_club_a, v_campaign, now() + interval '3 days'),
+    (v_club_b, v_dinner_b, now() + interval '3 days');
+
+  perform set_config('test.pbs_carlos', v_carlos::text, true);
+  perform set_config('test.pbs_dinner', v_dinner::text, true);
+  perform set_config('test.pbs_campaign', v_campaign::text, true);
+  perform set_config('test.pbs_meeting', v_meeting::text, true);
+  perform set_config('test.pbs_dinner_b', v_dinner_b::text, true);
+  perform set_config('test.pbs_day', to_char(club_today(v_club_a) + 4, 'YYYY-MM-DD'), true);
+  perform set_config('test.pbs_user_j', v_user_j::text, true);
+  perform set_config('test.pbs_user_c', v_user_c::text, true);
+  perform set_config('test.pbs_user_p', v_user_p::text, true);
+  perform set_config('test.pbs_user_a', v_user_a::text, true);
+end
+$$;
+
+savepoint caso_situacao_sem_resposta;
+-- REQ-090: without an answer the dinner comes as not answered; so does a meeting without a poll (false, never null)
+do $$
+declare
+  v_user     text;
+  v_dinner   boolean;
+  v_meeting  boolean;
+begin
+  foreach v_user in array array[current_setting('test.pbs_user_j'), current_setting('test.pbs_user_c')] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+    set local role authenticated;
+    select a.poll_answered into v_dinner from member_activities() a
+     where a.id = current_setting('test.pbs_dinner')::uuid;
+    select a.poll_answered into v_meeting from member_activities() a
+     where a.id = current_setting('test.pbs_meeting')::uuid;
+    reset role;
+
+    if v_dinner is distinct from false then
+      raise exception 'FALHOU: a dinner without an answer came with poll_answered %', v_dinner;
+    end if;
+    if v_meeting is distinct from false then
+      raise exception 'FALHOU: a meeting without a poll came with poll_answered %', v_meeting;
+    end if;
+  end loop;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_situacao_sem_resposta;
+
+savepoint caso_situacao_respondida;
+-- REQ-090: after João answers "Vou", only his dinner comes as answered, even after the deadline; his other poll and
+-- Carlos's list stay not answered; Ana, of Club B, does not see the rows of Club A
+do $$
+declare
+  v_result   text;
+  v_dinner   boolean;
+  v_campaign boolean;
+  v_own      boolean;
+  v_foreign  int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_j'))::text, true);
+  set local role authenticated;
+  v_result := answer_activity_poll(current_setting('test.pbs_dinner')::uuid,
+                                   jsonb_build_object(current_setting('test.pbs_day'), 'going'), 0);
+  if v_result is distinct from 'answered' then
+    raise exception 'FALHOU: João answered % instead of answered', v_result;
+  end if;
+  select a.poll_answered into v_dinner from member_activities() a
+   where a.id = current_setting('test.pbs_dinner')::uuid;
+  select a.poll_answered into v_campaign from member_activities() a
+   where a.id = current_setting('test.pbs_campaign')::uuid;
+  reset role;
+  if v_dinner is distinct from true or v_campaign is distinct from false then
+    raise exception 'FALHOU: after answering the dinner João got dinner % and campaign %', v_dinner, v_campaign;
+  end if;
+
+  update activity_poll set deadline = now() - interval '1 hour'
+   where activity_id = current_setting('test.pbs_dinner')::uuid;
+  set local role authenticated;
+  select a.poll_answered into v_dinner from member_activities() a
+   where a.id = current_setting('test.pbs_dinner')::uuid;
+  reset role;
+  if v_dinner is distinct from true then
+    raise exception 'FALHOU: after the deadline the answered dinner came with poll_answered %', v_dinner;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_c'))::text, true);
+  set local role authenticated;
+  select a.poll_answered into v_dinner from member_activities() a
+   where a.id = current_setting('test.pbs_dinner')::uuid;
+  reset role;
+  if v_dinner is distinct from false then
+    raise exception 'FALHOU: Carlos got poll_answered % from the answer of João', v_dinner;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_a'))::text, true);
+  set local role authenticated;
+  select count(*) into v_foreign from member_activities() a
+   where a.id in (current_setting('test.pbs_dinner')::uuid, current_setting('test.pbs_campaign')::uuid,
+                  current_setting('test.pbs_meeting')::uuid);
+  select a.poll_answered into v_own from member_activities() a
+   where a.id = current_setting('test.pbs_dinner_b')::uuid;
+  reset role;
+  if v_foreign <> 0 then
+    raise exception 'FALHOU: Ana of Club B read % activities of Club A', v_foreign;
+  end if;
+  if v_own is distinct from false then
+    raise exception 'FALHOU: the dinner of Club B came to Ana with poll_answered %', v_own;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_situacao_respondida;
+
+savepoint caso_situacao_marcada_pela_diretoria;
+-- REQ-090: the board marks "Não vou" for Carlos: his dinner comes as answered, João's does not
+do $$
+declare
+  v_result text;
+  v_carlos boolean;
+  v_joao   boolean;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_p'))::text, true);
+  set local role authenticated;
+  v_result := mark_poll_response(current_setting('test.pbs_dinner')::uuid, current_setting('test.pbs_carlos')::uuid,
+                                 jsonb_build_object(current_setting('test.pbs_day'), 'not_going'), 0);
+  reset role;
+  if v_result is distinct from 'marked' then
+    raise exception 'FALHOU: the board marked Carlos with % instead of marked', v_result;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_c'))::text, true);
+  set local role authenticated;
+  select a.poll_answered into v_carlos from member_activities() a
+   where a.id = current_setting('test.pbs_dinner')::uuid;
+  reset role;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.pbs_user_j'))::text, true);
+  set local role authenticated;
+  select a.poll_answered into v_joao from member_activities() a
+   where a.id = current_setting('test.pbs_dinner')::uuid;
+  reset role;
+
+  if v_carlos is distinct from true or v_joao is distinct from false then
+    raise exception 'FALHOU: after the board marked Carlos, Carlos got % and João got %', v_carlos, v_joao;
+  end if;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_situacao_marcada_pela_diretoria;
+
+savepoint caso_situacao_anonimo;
+-- REQ-090: without sign in nobody reads who answered; signed-in users keep the execute grant after the recreation
+do $$
+begin
+  if has_function_privilege('anon', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: anon may execute member_activities()';
+  end if;
+  if not has_function_privilege('authenticated', 'member_activities()', 'execute') then
+    raise exception 'FALHOU: authenticated lost execute on member_activities()';
+  end if;
+
+  set local role anon;
+  begin
+    perform member_activities();
+    raise exception 'FALHOU: anon read member_activities()';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+end
+$$;
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint caso_situacao_anonimo;
+
+rollback to savepoint antes_da_situacao_da_enquete;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

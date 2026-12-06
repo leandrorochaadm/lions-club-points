@@ -43,6 +43,10 @@ MemberActivity _item(String id, String name, String typeName, {ActivityPoll? pol
 
 final dinnerWithPoll = _item('a-dinner', 'Jantar de confraternização', 'Confraternização', poll: dinnerPoll);
 
+/// The dinner whose poll the signed-in member already answered.
+// REQ-090
+final answeredDinnerWithPoll = MemberActivity(activity: dinnerWithPoll.activity, poll: dinnerPoll, pollAnswered: true);
+
 final meetingWithoutPoll = _item('a-meeting', 'Reunião de 20 de dezembro', 'Reunião');
 
 /// Days of the campaign from 20/12 to 22/12.

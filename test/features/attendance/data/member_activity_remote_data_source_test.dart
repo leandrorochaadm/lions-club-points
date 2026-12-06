@@ -79,6 +79,21 @@ void main() {
       ]);
     });
 
+    // REQ-090: the function says which polls the signed-in member already answered
+    test('should read poll_answered of each activity', () async {
+      Map<String, dynamic> withPoll(String id, {required bool answered}) => {
+        ..._row(id, 'Jantar de confraternização', '2026-12-20'),
+        'poll_id': 'poll-$id',
+        'poll_deadline': '2026-12-19T21:00:00+00:00',
+        'poll_answered': answered,
+      };
+      final supabase = _FakeSupabase(answer: [withPoll('act-1', answered: true), withPoll('act-2', answered: false)]);
+
+      final activities = await MemberActivityRemoteDataSource(supabase.client).list();
+
+      expect(activities.map((item) => item.pollAnswered), [true, false]);
+    });
+
     // REQ-086: the attendance of João in the activity brings the instant it was marked, read as UTC
     test('should read created_at of each attendance of the member', () async {
       final supabase = _FakeSupabase(

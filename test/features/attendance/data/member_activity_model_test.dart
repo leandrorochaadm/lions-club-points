@@ -112,6 +112,20 @@ void main() {
       }
     });
 
+    // REQ-090: João answered the poll of the dinner: the item of his list says it is answered
+    test('should map poll_answered to the entity', () {
+      const poll = {'poll_id': 'poll-1', 'poll_deadline': '2026-12-19T21:00:00+00:00'};
+
+      expect(model({...poll, 'poll_answered': true}).toEntity().pollAnswered, isTrue);
+      expect(model({...poll, 'poll_answered': false}).toEntity().pollAnswered, isFalse);
+    });
+
+    // REQ-090: without the column, or with it null, the poll is not answered
+    test('should not have the poll answered when poll_answered is missing or null', () {
+      expect(model().toEntity().pollAnswered, isFalse);
+      expect(model({'poll_answered': null}).toEntity().pollAnswered, isFalse);
+    });
+
     test('should be equal when every field is equal', () {
       expect(model(), model());
       expect(model().hashCode, model().hashCode);
@@ -128,6 +142,7 @@ void main() {
         {'canceled_at': '2026-08-01T12:00:00Z'},
         {'poll_id': 'poll-1'},
         {'poll_deadline': '2026-12-19T21:00:00+00:00'},
+        {'poll_answered': true},
         {
           'attendances': [
             {'id': 'att-1', 'activity_id': 'act-1', 'member_id': 'mem-1', 'day': '2026-08-05', 'status': 'pending'},
