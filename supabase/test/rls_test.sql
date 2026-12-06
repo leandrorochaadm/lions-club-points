@@ -7811,6 +7811,291 @@ $$;
 reset role;
 rollback to savepoint caso_do_acesso_apagado;
 
+-- Marks the own attendance signed in as this account.
+create function test_own_mark(p_sub text, p_activity uuid, p_day date) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub)::text, true);
+  set local role authenticated;
+  v_outcome := mark_my_attendance(p_activity, p_day);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_outcome;
+end;
+$$;
+
+-- An activity of Club A on this day.
+create function test_own_activity(p_name text, p_day date, p_points int) returns uuid
+language plpgsql
+as $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_type     uuid;
+  v_activity uuid;
+begin
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null
+   order by name limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, p_name, p_day, p_points)
+  returning id into v_activity;
+  return v_activity;
+end;
+$$;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033 C1: João with 120 points and 1 pending attendance deletes the access and confirms: 120 points on the ranking,
+-- 0 pending attendances, 0 sign-ins with his number
+do $$
+declare
+  v_a         uuid := current_setting('test.club_a')::uuid;
+  v_joao      uuid := current_setting('test.own_joao')::uuid;
+  v_user      uuid := current_setting('test.own_joao_user')::uuid;
+  v_maria     uuid := current_setting('test.own_maria')::uuid;
+  v_maria_usr uuid := current_setting('test.own_maria_user')::uuid;
+  v_day       date;
+  v_activity  uuid;
+  v_slug      text;
+  v_points    int;
+  v_out       text;
+  n           int;
+begin
+  -- The approved attendance of 120 points becomes one marked by his account.
+  update attendance set created_by = v_user where member_id = v_joao;
+
+  v_day := club_today(v_a);
+  v_activity := test_own_activity('Reunião de hoje', v_day, 10);
+
+  v_out := test_own_mark(v_user::text, v_activity, v_day);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+  v_out := test_own_mark(v_maria_usr::text, v_activity, v_day);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: a Maria recebeu % ao marcar presença.', v_out;
+  end if;
+
+  v_out := test_own_delete(v_user::text);
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: apagar o acesso devolveu %, e não deleted.', v_out;
+  end if;
+
+  select count(*) into n from attendance where member_id = v_joao and status = 'pending';
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % presenças pendentes, e não 0.', n;
+  end if;
+  select count(*) into n from attendance where member_id = v_joao;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % presenças, e não 1.', n;
+  end if;
+  select count(*) into n from attendance
+   where member_id = v_joao and status = 'approved' and created_by is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças aprovadas do João sem autor, e não 1.', n;
+  end if;
+  select count(*) into n from attendance
+   where member_id = v_maria and activity_id = v_activity and status = 'pending' and created_by = v_maria_usr;
+  if n <> 1 then
+    raise exception 'FALHOU: a Maria ficou com % presenças pendentes, e não 1.', n;
+  end if;
+
+  select slug into strict v_slug from club where id = v_a;
+  set local role anon;
+  select r.points into v_points from public_ranking(v_slug) r where r.member_id = v_joao;
+  reset role;
+  if v_points is distinct from 120 then
+    raise exception 'FALHOU: o ranking mostra o João com % pontos, e não 120.', v_points;
+  end if;
+
+  select count(*) into n from auth.users where email = '69977770011@clube.invalid' or id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % contas com o número apagado.', n;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: an approved attendance of a closed year does not block the deletion
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid := current_setting('test.own_joao')::uuid;
+  v_user     uuid := current_setting('test.own_joao_user')::uuid;
+  v_day      date;
+  v_activity uuid;
+  v_out      text;
+  n          int;
+begin
+  v_day := (club_today(v_a) - interval '1 year')::date;
+  v_activity := test_own_activity('Campanha do ano passado', v_day, 50);
+  insert into attendance (club_id, activity_id, member_id, status, created_by)
+  values (v_a, v_activity, v_joao, 'approved', v_user);
+  insert into lions_year_status (club_id, lions_year, closed_at)
+  values (v_a, lions_year(v_day), now())
+  on conflict (club_id, lions_year) do update set closed_at = excluded.closed_at, reopened_at = null;
+
+  v_out := test_own_delete(v_user::text);
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: apagar o acesso devolveu %, e não deleted.', v_out;
+  end if;
+
+  select count(*) into n from attendance
+   where activity_id = v_activity and member_id = v_joao and status = 'approved' and created_by is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças aprovadas no ano encerrado sem autor, e não 1.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69977770011@clube.invalid' or id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % contas com o número apagado.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: rejected and canceled attendances stay
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid := current_setting('test.own_joao')::uuid;
+  v_user     uuid := current_setting('test.own_joao_user')::uuid;
+  v_day      date;
+  v_rejected uuid;
+  v_canceled uuid;
+  v_out      text;
+  n          int;
+begin
+  v_day := club_today(v_a);
+  v_rejected := test_own_activity('Reunião recusada', v_day, 10);
+  v_canceled := test_own_activity('Reunião cancelada', v_day, 10);
+
+  v_out := test_own_mark(v_user::text, v_rejected, v_day);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+  update attendance set status = 'rejected' where activity_id = v_rejected and member_id = v_joao;
+  insert into attendance (club_id, activity_id, member_id, status, created_by)
+  values (v_a, v_canceled, v_joao, 'canceled', v_user);
+
+  v_out := test_own_delete(v_user::text);
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: apagar o acesso devolveu %, e não deleted.', v_out;
+  end if;
+
+  select count(*) into n from attendance
+   where activity_id = v_rejected and member_id = v_joao and status = 'rejected' and created_by is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças recusadas sem autor, e não 1.', n;
+  end if;
+  select count(*) into n from attendance
+   where activity_id = v_canceled and member_id = v_joao and status = 'canceled' and created_by is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças canceladas sem autor, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
+savepoint caso_do_acesso_apagado;
+
+-- REQ-033: a member of Club B deletes the own access and nothing of Club A changes
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_b        uuid := current_setting('test.club_b')::uuid;
+  v_user     uuid := current_setting('test.own_joao_user')::uuid;
+  v_maria    uuid := current_setting('test.own_maria_user')::uuid;
+  v_pedro    uuid;
+  v_pedro_us uuid;
+  v_token    text;
+  v_day      date;
+  v_activity uuid;
+  v_before   text;
+  v_after    text;
+  v_query    text;
+  v_out      text;
+  n          int;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_b, 'Pedro', 'Lima', true)
+  returning id into v_pedro;
+
+  -- Earlier groups leave Club B without its board: give it back for this case.
+  insert into club_access (club_id, role, member_id, auth_user_id)
+  values (v_b, 'president', current_setting('test.mem_b')::uuid, current_setting('test.user_b')::uuid);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_b'))::text, true);
+  set local role authenticated;
+  select token into strict v_token from issue_access_link(v_pedro);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  v_out := test_own_redeem(v_token, '69977770013', 'senhadopedro');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o acesso do Pedro devolveu %.', v_out;
+  end if;
+  select auth_user_id into strict v_pedro_us from member_access where member_id = v_pedro;
+
+  v_day := club_today(v_a);
+  v_activity := test_own_activity('Reunião de hoje', v_day, 10);
+  v_out := test_own_mark(v_user::text, v_activity, v_day);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+
+  -- Attendances and accesses of Club A, and the accounts of João and Maria.
+  v_query := $q$
+    select jsonb_build_object(
+      'attendances', (select jsonb_agg(to_jsonb(t) order by t.id) from attendance t where t.club_id = $1),
+      'accesses',    (select jsonb_agg(to_jsonb(a) order by a.id) from member_access a where a.club_id = $1),
+      'users',       (select jsonb_agg(to_jsonb(u) order by u.id) from auth.users u where u.id in ($2, $3))
+    )::text
+  $q$;
+  execute v_query into v_before using v_a, v_user, v_maria;
+
+  v_out := test_own_delete(v_pedro_us::text);
+  if v_out is distinct from 'deleted' then
+    raise exception 'FALHOU: o Pedro recebeu %, e não deleted.', v_out;
+  end if;
+
+  execute v_query into v_after using v_a, v_user, v_maria;
+  if v_after is distinct from v_before then
+    raise exception 'FALHOU: apagar o acesso do Pedro, do Clube B, mexeu no Clube A.';
+  end if;
+  select count(*) into n from auth.users where id in (v_user, v_maria);
+  if n <> 2 then
+    raise exception 'FALHOU: há % contas do Clube A, e não 2.', n;
+  end if;
+  select count(*) into n from attendance where activity_id = v_activity and status = 'pending';
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças pendentes do João, e não 1.', n;
+  end if;
+  select count(*) into n from auth.users where id = v_pedro_us;
+  if n <> 0 then
+    raise exception 'FALHOU: a conta do Pedro não foi apagada.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_acesso_apagado;
+
 rollback to savepoint antes_do_acesso_apagado;
 
 -- ============================================================================
