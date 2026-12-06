@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 77 |
-| em parte | 14 |
+| feito | 78 |
+| em parte | 13 |
 | planejado | 0 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 77 |
+| sim | 78 |
 | reaberto | 0 |
-| não | 16 |
+| não | 15 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -49,7 +49,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-068 | Quem ainda não respondeu | feito | sim | activity_poll/15 ✅, activity_poll/16 ✅ | — |
 | REQ-069 | Diretoria marca a resposta | feito | sim | activity_poll/17 ✅, activity_poll/18 ✅ | — |
 | REQ-070 | Enviar o link da Enquete | feito | sim | activity_poll/19 ✅ | — |
-| REQ-090 | Situação da Enquete no cartão do Evento | em parte | não | activity_poll/20 ✅, activity_poll/21 | — |
+| REQ-090 | Situação da Enquete no cartão do Evento | feito | sim | activity_poll/20 ✅, activity_poll/21 ✅ | — |
 
 ## approval_notices
 

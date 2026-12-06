@@ -974,6 +974,9 @@ abstract final class S {
   static String canceledActivityTitle(String name) => '$name — Cancelado'; // REQ-066
   static const String memberActivityCanceled = 'Cancelado'; // REQ-066
   static String pollAnswerSent(String when) => 'Resposta enviada. Você pode mudar até $when.'; // REQ-063
+  static const String pollStatusNotAnswered = 'Falta responder a enquete'; // REQ-090
+  static const String pollStatusAnswered = 'Enquete respondida'; // REQ-090
+  static const String pollStatusClosed = 'Enquete encerrada'; // REQ-090
 
   // ── Tela — Resultado da enquete ── REQ-067
   static const String pollResultTitle = 'Resultado da enquete';

@@ -25,6 +25,14 @@ abstract final class ActivityPollAnswerKeys {
       '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 }
 
+/// Keys of the banner with the situation of the poll on the card of an activity.
+// REQ-090
+abstract final class PollStatusBannerKeys {
+  static const Key banner = Key('poll-status-banner');
+  static const Key label = Key('poll-status-banner-label');
+  static const Key deadline = Key('poll-status-banner-deadline');
+}
+
 /// Keys of the screen where the board sees the answers to the poll of an activity.
 // REQ-067
 abstract final class ActivityPollResultKeys {
