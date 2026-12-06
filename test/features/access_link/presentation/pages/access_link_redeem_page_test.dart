@@ -33,7 +33,7 @@ const ({String token, String whatsApp, String password}) _redemption = (
 );
 const ({String username, String password}) _signIn = (username: _digits, password: _password);
 
-final _memberHome = find.text('destino: ${Routes.memberHome}');
+final _markAttendance = find.text('destino: ${Routes.memberActivities}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -70,7 +70,7 @@ Future<void> _pumpPage(
         authRepositoryProvider.overrideWithValue(auth),
       ],
     ),
-    destinations: [Routes.memberHome],
+    destinations: [Routes.memberActivities],
   );
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
@@ -113,8 +113,8 @@ List<Object?> _autofillResets(WidgetTester tester) => tester.testTextInput.log
 
 void main() {
   group('AccessLinkRedeemPage', () {
-    // REQ-015: the access link of João Silva, with 120 points, saved with (69) 99999-0001 and an 8 character password: João gets in and sees 120 points
-    testWidgets('should redeem, sign in and go to member home when the form is valid', (tester) async {
+    // REQ-015 C1: the access link of João Silva, with 120 points, saved with (69) 99999-0001 and an 8 character password: João gets in and sees 120 points
+    testWidgets('should redeem, sign in and go to the mark part when the form is valid', (tester) async {
       final redemption = FakeAccessLinkRedemptionRepository();
       final auth = _FakeAuth();
       await _pumpPage(tester, redemption, auth);
@@ -126,7 +126,7 @@ void main() {
 
       expect(redemption.calls, [_redemption]);
       expect(auth.calls, [_signIn]);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-010: password "abcdefghi" with 9 characters, repeated: 1 access saved
@@ -139,7 +139,7 @@ void main() {
       await _send(tester);
 
       expect(redemption.calls, [(token: 'tok', whatsApp: _digits, password: 'abcdefghi')]);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-010: password "abcdefg" with 7 characters: 0 accesses saved, short password warning
@@ -158,7 +158,7 @@ void main() {
       expect(_warning(AccessLinkRedeemKeys.password, S.memberPasswordTooShort), findsOneWidget);
       expect(find.text('A senha precisa ter pelo menos 8 caracteres.'), findsOneWidget);
       expect(find.text(S.memberPasswordsDoNotMatch), findsNothing);
-      expect(_memberHome, findsNothing);
+      expect(_markAttendance, findsNothing);
     });
 
     // REQ-010: password "abcdefgh" and repeated password "abcdefgx": 0 accesses saved, warning "As senhas não são iguais."
@@ -215,7 +215,7 @@ void main() {
       expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);
       expect(_autofillResets(tester), contains(false));
       expect(_autofillResets(tester), isNot(contains(true)));
-      expect(_memberHome, findsNothing);
+      expect(_markAttendance, findsNothing);
 
       await _type(tester, AccessLinkRedeemKeys.whatsApp, '(69) 99999-0005');
 
@@ -236,7 +236,7 @@ void main() {
       expect(auth.calls, isEmpty);
       expect(_banner(S.accessLinkNotValid), findsOneWidget);
       expect(find.text('Este link não vale mais. Peça um novo à diretoria.'), findsOneWidget);
-      expect(_memberHome, findsNothing);
+      expect(_markAttendance, findsNothing);
     });
 
     // REQ-015: the address has no token: an empty token is sent and the link is not valid
@@ -272,7 +272,7 @@ void main() {
 
       expect(redemption.calls, [_redemption, _redemption]);
       expect(auth.calls, [_signIn]);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-015: the access was saved but signing in failed: a new tap only signs in again, without using the link twice
@@ -287,7 +287,7 @@ void main() {
       expect(redemption.calls, [_redemption]);
       expect(auth.calls, [_signIn]);
       expect(_banner(const AuthFailure().message), findsOneWidget);
-      expect(_memberHome, findsNothing);
+      expect(_markAttendance, findsNothing);
 
       auth.result = const Result<void>.failure(NetworkFailure());
       await _send(tester);
@@ -295,14 +295,14 @@ void main() {
       expect(redemption.calls, [_redemption]);
       expect(auth.calls, [_signIn, _signIn]);
       expect(_banner(const NetworkFailure().message), findsOneWidget);
-      expect(_memberHome, findsNothing);
+      expect(_markAttendance, findsNothing);
 
       auth.result = const Result<void>.success(null);
       await _send(tester);
 
       expect(redemption.calls, [_redemption]);
       expect(auth.calls, [_signIn, _signIn, _signIn]);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-015: double tap while the access is being saved: 1 save, button disabled and spinning until it ends
@@ -328,7 +328,7 @@ void main() {
 
       expect(redemption.calls, hasLength(1));
       expect(auth.calls, [_signIn]);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-015: a failed save and each tap on the eye of the passwords reset the browser autofill without saving

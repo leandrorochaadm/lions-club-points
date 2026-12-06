@@ -161,7 +161,7 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
               state: _submitting,
               onSubmit: _submit,
               onFieldError: _showFieldError,
-              onSuccess: () => context.go(Routes.memberHome),
+              onSuccess: () => context.go(Routes.memberActivities), // REQ-015
             )
           : null,
       body: AnimatedSwitcher(

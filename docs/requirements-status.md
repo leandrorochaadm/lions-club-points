@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 71 |
-| em parte | 19 |
+| feito | 72 |
+| em parte | 18 |
 | planejado | 1 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 71 |
+| sim | 72 |
 | reaberto | 0 |
-| não | 22 |
+| não | 21 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -131,7 +131,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-013 | Pedido de cadastro aguarda a Diretoria | em parte | não | member_access/07 ✅, member_access/32 | — |
 | REQ-014 | Novo pedido depois da recusa | feito | sim | member_access/08 ✅ | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | sim | member_access/04 ✅, member_access/05 ✅ | — |
-| REQ-015 | Criar o Acesso pelo Link de acesso | em parte | não | member_access/16 ✅, member_access/17 ✅, member_access/31 | — |
+| REQ-015 | Criar o Acesso pelo Link de acesso | feito | sim | member_access/16 ✅, member_access/17 ✅, member_access/31 ✅ | — |
 | REQ-016 | Senha esquecida e troca de número | feito | sim | member_access/21 ✅ | — |
 | REQ-017 | Link de acesso que não vale mais | feito | sim | member_access/20 ✅ | — |
 | REQ-047 | Gerar Link de acesso | feito | sim | member_access/14 ✅, member_access/15 ✅ | — |

@@ -27,7 +27,7 @@ const _whatsApp = '(69) 99999-0001';
 const _digits = '69999990001';
 const _password = 'abcdefgh';
 
-final _memberHome = find.text('destino: ${Routes.memberHome}');
+final _markAttendance = find.text('destino: ${Routes.memberActivities}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -66,7 +66,7 @@ Future<void> _openPage(
       authRepositoryProvider.overrideWithValue(auth),
     ],
   ),
-  destinations: [Routes.memberHome],
+  destinations: [Routes.memberActivities],
 );
 
 Future<void> _pumpPage(
@@ -231,7 +231,7 @@ void main() {
 
       expect(redemption.calls, [(token: 'tok', whatsApp: _digits, password: _password)]);
       expect(preview.calls, ['tok']);
-      expect(_memberHome, findsOneWidget);
+      expect(_markAttendance, findsOneWidget);
     });
 
     // REQ-017: the link not valid notice comes in with an animated switch and a staggered entrance
