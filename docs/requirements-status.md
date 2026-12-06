@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 74 |
-| em parte | 16 |
+| feito | 75 |
+| em parte | 15 |
 | planejado | 1 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 74 |
+| sim | 75 |
 | reaberto | 0 |
-| não | 19 |
+| não | 18 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -137,7 +137,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-047 | Gerar Link de acesso | feito | sim | member_access/14 ✅, member_access/15 ✅ | — |
 | REQ-048 | Validade do Link de acesso | feito | sim | member_access/18 ✅ | — |
 | REQ-049 | Cancelar Link de acesso | feito | sim | member_access/19 ✅ | — |
-| REQ-050 | Ver quem usou o link e tirar o Acesso | em parte | não | member_access/22 ✅, member_access/34 | — |
+| REQ-050 | Ver quem usou o link e tirar o Acesso | feito | sim | member_access/22 ✅, member_access/34 ✅ | — |
 | REQ-033 | Apagar o próprio Acesso | feito | sim | member_access/23 ✅, member_access/33 ✅ | — |
 | REQ-041 | Quem vê o WhatsApp do Associado | em parte | não | member_access/25 ✅, member_access/35 | — |
 | REQ-071 | Links abrem no aplicativo instalado | em parte | não | member_access/26 ✅, member_access/36 | — |

@@ -7445,6 +7445,259 @@ $$;
 reset role;
 rollback to savepoint caso_da_retirada;
 
+-- Marks the own attendance signed in as this account.
+create function test_removal_mark(p_sub text, p_activity uuid, p_day date) returns text
+language plpgsql
+as $$
+declare
+  v_outcome text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub)::text, true);
+  set local role authenticated;
+  v_outcome := mark_my_attendance(p_activity, p_day);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+  return v_outcome;
+end;
+$$;
+
+-- An activity of Club A on this day.
+create function test_removal_activity(p_name text, p_day date, p_points int) returns uuid
+language plpgsql
+as $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_type     uuid;
+  v_activity uuid;
+begin
+  select id into strict v_type from activity_type where club_id = v_a and archived_at is null
+   order by name limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_a, v_type, p_name, p_day, p_points)
+  returning id into v_activity;
+  return v_activity;
+end;
+$$;
+
+savepoint caso_da_retirada;
+
+-- REQ-050 C2: the board removes this access, which had marked 2 pending attendances and had the one of 05/08 approved:
+-- 0 pending, 1 approved, 0 sign-ins with (69) 97777-0009
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid := current_setting('test.removal_joao')::uuid;
+  v_user     uuid := current_setting('test.removal_user')::uuid;
+  v_today    date;
+  v_august   date;
+  v_approved uuid;
+  v_first    uuid;
+  v_second   uuid;
+  v_out      text;
+  n          int;
+begin
+  delete from attendance where member_id = v_joao;
+
+  v_today := club_today(v_a);
+  -- 05/08 of the current Lions year, which starts in July.
+  v_august := make_date(
+    extract(year from v_today)::int - case when extract(month from v_today) >= 7 then 0 else 1 end, 8, 5);
+  v_approved := test_removal_activity('Reunião de 05/08', v_august, 10);
+  insert into attendance (club_id, activity_id, member_id, status, created_by)
+  values (v_a, v_approved, v_joao, 'approved', v_user);
+
+  v_first := test_removal_activity('Reunião de hoje', v_today, 10);
+  v_second := test_removal_activity('Campanha de hoje', v_today, 10);
+  v_out := test_removal_mark(v_user::text, v_first, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar a primeira presença.', v_out;
+  end if;
+  v_out := test_removal_mark(v_user::text, v_second, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar a segunda presença.', v_out;
+  end if;
+  select count(*) into n from attendance where member_id = v_joao and status = 'pending' and created_by = v_user;
+  if n <> 2 then
+    raise exception 'FALHOU: o João começou com % presenças pendentes, e não 2.', n;
+  end if;
+
+  v_out := test_removal_remove(current_setting('test.user_a'), current_setting('test.removal_link')::uuid);
+  if v_out is distinct from 'removed' then
+    raise exception 'FALHOU: tirar o acesso devolveu %, e não removed.', v_out;
+  end if;
+
+  select count(*) into n from attendance where member_id = v_joao and status = 'pending';
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % presenças pendentes, e não 0.', n;
+  end if;
+  select count(*) into n from attendance where member_id = v_joao and status = 'approved';
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % presenças aprovadas, e não 1.', n;
+  end if;
+  select count(*) into n from attendance
+   where member_id = v_joao and activity_id = v_approved and status = 'approved' and created_by is null;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças aprovadas de 05/08 sem autor, e não 1.', n;
+  end if;
+  select count(*) into n from auth.users where email = '69977770009@clube.invalid' or id = v_user;
+  if n <> 0 then
+    raise exception 'FALHOU: ainda há % contas com o número tirado.', n;
+  end if;
+  select count(*) into n from member_access where member_id = v_joao;
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % acessos.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: the pending attendance of another member stays
+do $$
+declare
+  v_a          uuid := current_setting('test.club_a')::uuid;
+  v_joao       uuid := current_setting('test.removal_joao')::uuid;
+  v_user       uuid := current_setting('test.removal_user')::uuid;
+  v_maria      uuid;
+  v_maria_user uuid;
+  v_token      text;
+  v_today      date;
+  v_activity   uuid;
+  v_out        text;
+  n            int;
+begin
+  insert into member (club_id, first_name, last_name, active)
+  values (v_a, 'Maria', 'Souza', true)
+  returning id into v_maria;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  select i.token into strict v_token from issue_access_link(v_maria) i;
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  v_out := test_removal_redeem(v_token, '69977770014', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o acesso da Maria devolveu %.', v_out;
+  end if;
+  select auth_user_id into strict v_maria_user from member_access where member_id = v_maria;
+
+  v_today := club_today(v_a);
+  v_activity := test_removal_activity('Reunião de hoje', v_today, 10);
+  v_out := test_removal_mark(v_user::text, v_activity, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+  v_out := test_removal_mark(v_maria_user::text, v_activity, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: a Maria recebeu % ao marcar presença.', v_out;
+  end if;
+
+  v_out := test_removal_remove(current_setting('test.user_a'), current_setting('test.removal_link')::uuid);
+  if v_out is distinct from 'removed' then
+    raise exception 'FALHOU: tirar o acesso devolveu %, e não removed.', v_out;
+  end if;
+
+  select count(*) into n from attendance
+   where member_id = v_maria and activity_id = v_activity and status = 'pending' and created_by = v_maria_user;
+  if n <> 1 then
+    raise exception 'FALHOU: a Maria ficou com % presenças pendentes, e não 1.', n;
+  end if;
+  select count(*) into n from attendance where member_id = v_joao and status = 'pending';
+  if n <> 0 then
+    raise exception 'FALHOU: o João ficou com % presenças pendentes, e não 0.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: an old link does not undo pending attendances
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid := current_setting('test.removal_joao')::uuid;
+  v_old      uuid := current_setting('test.removal_link')::uuid;
+  v_new      record;
+  v_new_user uuid;
+  v_today    date;
+  v_activity uuid;
+  v_before   text;
+  v_out      text;
+  n          int;
+begin
+  select * into strict v_new from test_removal_issue();
+  v_out := test_removal_redeem(v_new.link_token, '69977770010', 'abcdefgh');
+  if v_out is distinct from 'redeemed' then
+    raise exception 'FALHOU: o resgate mais novo devolveu %.', v_out;
+  end if;
+  select auth_user_id into strict v_new_user from member_access where member_id = v_joao;
+
+  v_today := club_today(v_a);
+  v_activity := test_removal_activity('Reunião de hoje', v_today, 10);
+  v_out := test_removal_mark(v_new_user::text, v_activity, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+
+  v_before := test_removal_snapshot();
+  v_out := test_removal_remove(current_setting('test.user_a'), v_old);
+  if v_out is distinct from 'no_access' then
+    raise exception 'FALHOU: o link antigo devolveu %, e não no_access.', v_out;
+  end if;
+  if test_removal_snapshot() is distinct from v_before then
+    raise exception 'FALHOU: o link antigo gravou alguma coisa.';
+  end if;
+  select count(*) into n from attendance
+   where member_id = v_joao and activity_id = v_activity and status = 'pending' and created_by = v_new_user;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % presenças pendentes, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
+savepoint caso_da_retirada;
+
+-- REQ-050: Club B does not undo pending attendances of Club A
+do $$
+declare
+  v_a        uuid := current_setting('test.club_a')::uuid;
+  v_joao     uuid := current_setting('test.removal_joao')::uuid;
+  v_user     uuid := current_setting('test.removal_user')::uuid;
+  v_today    date;
+  v_activity uuid;
+  v_out      text;
+  n          int;
+begin
+  v_today := club_today(v_a);
+  v_activity := test_removal_activity('Reunião de hoje', v_today, 10);
+  v_out := test_removal_mark(v_user::text, v_activity, v_today);
+  if v_out is distinct from 'marked' then
+    raise exception 'FALHOU: o João recebeu % ao marcar presença.', v_out;
+  end if;
+
+  perform test_removal_forbidden('a Diretoria do Clube B', current_setting('test.user_b'));
+
+  select count(*) into n from attendance
+   where member_id = v_joao and activity_id = v_activity and status = 'pending' and created_by = v_user;
+  if n <> 1 then
+    raise exception 'FALHOU: o João ficou com % presenças pendentes, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_da_retirada;
+
 rollback to savepoint antes_da_retirada_do_acesso;
 
 -- ============================================================================
