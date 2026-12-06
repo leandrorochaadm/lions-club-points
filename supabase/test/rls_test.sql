@@ -21006,6 +21006,158 @@ rollback to savepoint caso_espera_anonimo;
 
 rollback to savepoint antes_da_espera_da_presenca;
 
+-- ============================================================================
+-- Approved member marks attendance (REQ-013)
+--
+-- Club A plays the role of "Lions Clube de Ji-Paraná".
+-- ============================================================================
+
+savepoint antes_do_associado_aprovado_marca_presenca;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+-- Only the request below exists inside this group.
+delete from membership_request;
+
+-- REQ-013 C2: the board approves João's request: 1 new member in the club, João signs in and marks attendance
+-- (before the approval there is no account, so nobody marks attendance)
+do $$
+declare
+  v_club     uuid := current_setting('test.club_a')::uuid;
+  v_outcome  text;
+  v_request  uuid;
+  v_type     uuid;
+  v_activity uuid;
+  v_day      date;
+  v_stranger uuid := gen_random_uuid();
+  n          int;
+begin
+  set local role anon;
+  v_outcome := submit_membership_request(v_club, 'João Silva', '(69) 99999-0001', 'abcdefgh');
+  reset role;
+
+  if v_outcome is distinct from 'submitted' then
+    raise exception 'FALHOU: o envio do pedido devolveu %.', v_outcome;
+  end if;
+  select id into strict v_request from membership_request where club_id = v_club and status = 'pending';
+
+  v_day := club_today(v_club);
+  select id into strict v_type from activity_type where club_id = v_club and archived_at is null
+   order by name limit 1;
+  insert into activity (club_id, activity_type_id, name, date, points)
+  values (v_club, v_type, 'Reunião de hoje', v_day, 10)
+  returning id into v_activity;
+
+  if exists (select 1 from auth.users where email = '69999990001@clube.invalid') then
+    raise exception 'FALHOU: o pedido aguardando já criou uma conta de entrada.';
+  end if;
+  if exists (select 1 from member_access where whatsapp = '69999990001') then
+    raise exception 'FALHOU: o pedido aguardando já criou um acesso.';
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_stranger)::text, true);
+  set local role authenticated;
+  v_outcome := mark_my_attendance(v_activity, v_day);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_outcome is distinct from 'activity_not_found' then
+    raise exception 'FALHOU: a conta sem acesso recebeu % ao marcar presença.', v_outcome;
+  end if;
+  select count(*) into n from attendance where activity_id = v_activity;
+  if n <> 0 then
+    raise exception 'FALHOU: antes da aprovação há % presenças, e não 0.', n;
+  end if;
+
+  perform set_config('test.am_request', v_request::text, true);
+  perform set_config('test.am_activity', v_activity::text, true);
+  perform set_config('test.am_day', v_day::text, true);
+end;
+$$;
+
+-- REQ-013 C2: the board approves João's request: 1 new member in the club, João signs in and marks attendance
+-- (approval: 1 new member with his access)
+do $$
+declare
+  v_club    uuid := current_setting('test.club_a')::uuid;
+  v_members int;
+  v_outcome text;
+  v_member  uuid;
+  v_user    uuid;
+  n         int;
+begin
+  select count(*) into v_members from member;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.user_a'))::text, true);
+  set local role authenticated;
+  v_outcome := approve_membership_request(current_setting('test.am_request')::uuid);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_outcome is distinct from 'decided' then
+    raise exception 'FALHOU: a aprovação do pedido devolveu %.', v_outcome;
+  end if;
+  select count(*) into n from member;
+  if n <> v_members + 1 then
+    raise exception 'FALHOU: a aprovação criou % associados, e não 1.', n - v_members;
+  end if;
+  select id into v_member from member
+   where club_id = v_club and first_name = 'João' and last_name = 'Silva' and active;
+  if v_member is null then
+    raise exception 'FALHOU: o associado João Silva não nasceu ativo no clube.';
+  end if;
+  select auth_user_id into v_user from member_access where member_id = v_member and club_id = v_club;
+  if v_user is null then
+    raise exception 'FALHOU: o associado aprovado ficou sem acesso.';
+  end if;
+  if not exists (select 1 from auth.users where id = v_user and email = '69999990001@clube.invalid') then
+    raise exception 'FALHOU: o acesso do João não aponta para a conta do WhatsApp dele.';
+  end if;
+
+  perform set_config('test.am_member', v_member::text, true);
+  perform set_config('test.am_user', v_user::text, true);
+end;
+$$;
+
+-- REQ-013 C2: the board approves João's request: 1 new member in the club, João signs in and marks attendance
+-- (the approved account marks attendance: 1 pending attendance)
+do $$
+declare
+  v_activity uuid := current_setting('test.am_activity')::uuid;
+  v_outcome  text;
+  n          int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', current_setting('test.am_user'))::text, true);
+  set local role authenticated;
+  v_outcome := mark_my_attendance(v_activity, current_setting('test.am_day')::date);
+  reset role;
+  perform set_config('request.jwt.claims', null, true);
+
+  if v_outcome is distinct from 'marked' then
+    raise exception 'FALHOU: o associado aprovado recebeu % ao marcar presença.', v_outcome;
+  end if;
+  select count(*) into n from attendance
+   where activity_id = v_activity
+     and member_id = current_setting('test.am_member')::uuid
+     and club_id = current_setting('test.club_a')::uuid
+     and status = 'pending'
+     and day = current_setting('test.am_day')::date
+     and created_by = current_setting('test.am_user')::uuid;
+  if n <> 1 then
+    raise exception 'FALHOU: há % presenças pendentes do João com os valores certos, e não 1.', n;
+  end if;
+  select count(*) into n from attendance where activity_id = v_activity;
+  if n <> 1 then
+    raise exception 'FALHOU: o evento ficou com % presenças, e não 1.', n;
+  end if;
+end;
+$$;
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+rollback to savepoint antes_do_associado_aprovado_marca_presenca;
+
 -- Nada é preservado: a massa do teste existe só dentro desta transação.
 rollback;
 

@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 72 |
-| em parte | 18 |
+| feito | 73 |
+| em parte | 17 |
 | planejado | 1 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 72 |
+| sim | 73 |
 | reaberto | 0 |
-| não | 21 |
+| não | 20 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -128,7 +128,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-010 | Dados do Pedido de cadastro | feito | sim | member_access/01 ✅, member_access/02 ✅ | — |
 | REQ-011 | Nome repetido no Clube | feito | sim | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | feito | sim | member_access/06 ✅ | — |
-| REQ-013 | Pedido de cadastro aguarda a Diretoria | em parte | não | member_access/07 ✅, member_access/32 | — |
+| REQ-013 | Pedido de cadastro aguarda a Diretoria | feito | sim | member_access/07 ✅, member_access/32 ✅ | — |
 | REQ-014 | Novo pedido depois da recusa | feito | sim | member_access/08 ✅ | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | sim | member_access/04 ✅, member_access/05 ✅ | — |
 | REQ-015 | Criar o Acesso pelo Link de acesso | feito | sim | member_access/16 ✅, member_access/17 ✅, member_access/31 ✅ | — |
