@@ -27,21 +27,24 @@ Finder _deadline(String activityId) => find.byKey(MemberActivitiesKeys.pollDeadl
 
 Finder _answerButton(String activityId) => find.byKey(MemberActivitiesKeys.answerPollButton(activityId));
 
-/// The key may sit on the text itself or on a widget around it.
+/// The deadline is a line of the poll banner, which carries the key that opens the poll.
 Finder _deadlineText(String activityId, String text) =>
-    find.descendant(of: _deadline(activityId), matching: find.text(text), matchRoot: true);
+    find.descendant(of: _answerButton(activityId), matching: find.text(text));
 
 void main() {
-  // REQ-052: dinner of 20/12 with a poll and deadline 19/12 at 18h00 registered on 01/12: on 02/12, 1 activity with
-  // "Responda até 19/12 às 18h00"
-  testWidgets('should show the poll deadline and the answer button before the activity day', (tester) async {
+  // REQ-052 C1: dinner of 20/12 with a poll and deadline 19/12 at 18h00 registered on 01/12: on 02/12, 1 activity with
+  // "Falta responder a enquete" and "Responda até 19/12 às 18h00"
+  testWidgets('should show the poll deadline and the poll banner before the activity day', (tester) async {
     await _pumpPage(tester, FakeMemberActivityRepository()..activities = [dinnerWithPoll]);
 
     expect(find.byKey(MemberActivitiesKeys.tile('a-dinner')), findsOneWidget);
     expect(_deadlineText('a-dinner', 'Responda até 19/12 às 18h00'), findsOneWidget);
     expect(find.text('Responda até 19/12 às 18h00'), findsOneWidget);
     expect(_answerButton('a-dinner'), findsOneWidget);
-    expect(find.descendant(of: _answerButton('a-dinner'), matching: find.text('Responder')), findsOneWidget);
+    expect(
+      find.descendant(of: _answerButton('a-dinner'), matching: find.text('Falta responder a enquete')),
+      findsOneWidget,
+    );
   });
 
   // REQ-052: on 02/12, João tries to mark attendance at the dinner of 20/12: 0 attendances
@@ -78,9 +81,9 @@ void main() {
     expect(_deadlineText('a-dinner', 'Responda até 19/12 às 17h00'), findsOneWidget);
   });
 
-  // REQ-052: tapping "Responder" on the dinner opens its poll
+  // REQ-052: tapping the poll banner of the dinner opens its poll
   // REQ-061: João did not see the link and opens the activity in the list: the poll of the dinner of 20/12 opens
-  testWidgets('should open the poll when tapping answer', (tester) async {
+  testWidgets('should open the poll when tapping the poll banner', (tester) async {
     await pumpAppWithRouter(
       tester,
       const MemberActivitiesPage(),

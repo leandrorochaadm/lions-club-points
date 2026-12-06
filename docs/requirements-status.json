@@ -682,11 +682,11 @@
         },
         {
           "step": "activity_poll/22",
-          "done_at": null
+          "done_at": "2026-12-05 22:30:03"
         }
       ],
       "waiting": null,
-      "fingerprint": "d816e7565cf9"
+      "fingerprint": "b96ee89279e0"
     },
     "REQ-053": {
       "module": "activities",

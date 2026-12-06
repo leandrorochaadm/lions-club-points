@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
+import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -13,7 +14,9 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/activity_poll.dart';
+import 'package:lions_club_points/features/activity_poll/domain/entities/member_poll_status.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/poll_deadline_label.dart';
+import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_status_banner.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
@@ -26,9 +29,9 @@ import 'package:lions_club_points/features/attendance/presentation/weekday_label
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant, AppCard, AppIcons, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, ThemeContext;
 
-/// Card of one activity in the member's list: name, date line, poll part and one action per day.
+/// Card of one activity in the member's list: name, date line, poll situation and one action per day.
 // REQ-091
 class MemberActivityCard extends StatelessWidget {
   const MemberActivityCard({super.key, required this.item});
@@ -51,12 +54,8 @@ class MemberActivityCard extends StatelessWidget {
             title: Text(activity.name, style: context.text.titleMedium),
             subtitle: _DateLine(activity: activity),
           ),
-          // REQ-066: a canceled activity shows the mark in place of the deadline and the answer button
-          if (item.poll != null && activity.isCanceled)
-            _CanceledBadge(activityId: activity.id)
           // REQ-052
-          else if (item.poll case final poll?)
-            _PollPrompt(activityId: activity.id, poll: poll),
+          if (item.poll case final poll?) _PollSituation(item: item, poll: poll),
           // REQ-021
           for (final (index, day) in activity.days.indexed) ...[
             if (index > 0) const SizedBox(height: AppTheme.space8),
@@ -133,47 +132,29 @@ class _CanceledBadge extends StatelessWidget {
   );
 }
 
-/// Deadline of the poll of an activity, with the way to answer it.
+/// Situation of the poll of an activity for the member: the banner that opens it, or the canceled mark.
 // REQ-052
-class _PollPrompt extends ConsumerWidget {
-  const _PollPrompt({required this.activityId, required this.poll});
+// REQ-090
+class _PollSituation extends ConsumerWidget {
+  const _PollSituation({required this.item, required this.poll});
 
-  final String activityId;
+  final MemberActivity item;
   final ActivityPoll poll;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final activityId = item.activity.id;
+    final status = item.pollStatusAt(ref.watch(nowProvider))!; // never null with a poll
+    // REQ-066: a canceled activity shows the mark in place of the banner
+    if (status == MemberPollStatus.canceled) return _CanceledBadge(activityId: activityId);
     final timeZone = ref.watch(memberTimeZoneProvider).value ?? ClubTimeZone.saoPaulo;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
-      // Wraps instead of overflowing with a large system font.
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppTheme.space16,
-        runSpacing: AppTheme.space8,
-        children: [
-          Row(
-            key: MemberActivitiesKeys.pollDeadline(activityId),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(AppIcons.clock.regular, color: context.colors.primary),
-              const SizedBox(width: AppTheme.space8),
-              Flexible(
-                child: Text(
-                  S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
-                  style: context.text.titleSmall?.copyWith(color: context.colors.primary),
-                ),
-              ),
-            ],
-          ),
-          AppButton(
-            key: MemberActivitiesKeys.answerPollButton(activityId),
-            label: S.answerPoll,
-            variant: AppButtonVariant.secondary,
-            onPressed: () => context.go(Routes.toMemberActivityPoll(activityId)),
-          ),
-        ],
+      child: PollStatusBanner(
+        key: MemberActivitiesKeys.answerPollButton(activityId),
+        status: status,
+        deadlineLabel: poll.deadlineLabel(timeZone),
+        onTap: () => context.go(Routes.toMemberActivityPoll(activityId)),
       ),
     );
   }

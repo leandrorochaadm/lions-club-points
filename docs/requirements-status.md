@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 78 |
-| em parte | 13 |
+| feito | 79 |
+| em parte | 12 |
 | planejado | 0 |
 | esperando | 2 |
 | sem plano | 0 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 78 |
+| sim | 79 |
 | reaberto | 0 |
-| não | 15 |
+| não | 14 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -38,7 +38,7 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-052 | Evento com Enquete aparece antes do dia | em parte | não | activity_poll/01 ✅, activity_poll/02 ✅, activity_poll/22 | — |
+| REQ-052 | Evento com Enquete aparece antes do dia | feito | sim | activity_poll/01 ✅, activity_poll/02 ✅, activity_poll/22 ✅ | — |
 | REQ-061 | Abrir a Enquete | feito | sim | activity_poll/03 ✅ | — |
 | REQ-062 | Respostas Vou e Não vou | feito | sim | activity_poll/04 ✅, activity_poll/05 ✅, activity_poll/06 ✅ | — |
 | REQ-063 | Prazo da enquete | feito | sim | activity_poll/07 ✅ | — |

@@ -364,7 +364,6 @@ abstract final class S {
   static const String attendanceNotPending = 'Esta presença não pode mais ser desfeita. A lista foi atualizada.';
 
   static String pollAnswerUntil(String when) => 'Responda até $when'; // REQ-052
-  static const String answerPoll = 'Responder'; // REQ-052
   static const String attendanceOpensOnActivityDay = 'A presença abre no dia do evento.'; // REQ-091
   static const String weekdayMonday = 'Segunda';
   static const String weekdayTuesday = 'Terça';

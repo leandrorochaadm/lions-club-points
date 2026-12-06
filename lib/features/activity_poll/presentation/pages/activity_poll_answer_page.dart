@@ -28,15 +28,20 @@ class ActivityPollAnswerPage extends ConsumerWidget {
   final String activityId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
-    key: ActivityPollAnswerKeys.page,
-    title: S.activityPollTitle,
-    body: AsyncView(
-      value: ref.watch(memberActivitiesProvider),
-      onRetry: () => ref.invalidate(memberActivitiesProvider),
-      data: _content,
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activities = ref.watch(memberActivitiesProvider);
+    return AppScaffold(
+      key: ActivityPollAnswerKeys.page,
+      title: S.activityPollTitle,
+      body: AsyncView(
+        // REQ-052: once loaded, the page stays while the list is loaded again after an answer, even if that fails,
+        // so the form and the sent message are not lost
+        value: activities.hasValue ? AsyncData(activities.requireValue) : activities,
+        onRetry: () => ref.invalidate(memberActivitiesProvider),
+        data: _content,
+      ),
+    );
+  }
 
   // REQ-052: only an activity of the member list that has a poll opens
   Widget _content(List<MemberActivity> items) {
@@ -119,8 +124,12 @@ class _PollContent extends ConsumerWidget {
                     // REQ-063: the time of sending; it also redraws the page as closed after the deadline
                     now: ref.refresh(nowProvider),
                   ),
-                  // REQ-063
-                  onAnswered: () => showDone(context, S.pollAnswerSent(poll.deadlineLabel(timeZone))),
+                  onAnswered: () {
+                    // REQ-063
+                    showDone(context, S.pollAnswerSent(poll.deadlineLabel(timeZone)));
+                    // REQ-090: the banner of the list shows the poll as answered
+                    ref.invalidate(memberActivitiesProvider);
+                  },
                 )
               // REQ-063
               : StaggeredEntrance(
