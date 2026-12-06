@@ -12,6 +12,8 @@ class BoardContactRemoteDataSource with RemoteDataSource {
   final SupabaseClient _client;
 
   // REQ-087
+  // REQ-041: the only place a member reads a WhatsApp other than their own: the board of the year of their club; the
+  // server (club_board_contacts) filters by the member's own club.
   Future<List<BoardContact>> ofMyClub() => run(() async {
     final rows = await _client.rpc<List<dynamic>>(boardContactsFunction);
     return [for (final row in rows) BoardContactModel.fromJson(row as Map<String, dynamic>).toEntity()];

@@ -530,11 +530,11 @@
         },
         {
           "step": "member_access/35",
-          "done_at": null
+          "done_at": "2026-12-05 21:26:53"
         }
       ],
       "waiting": null,
-      "reopened": "a spec dizia `Implementado: não`"
+      "fingerprint": "a03506a4ab2d"
     },
     "REQ-042": {
       "module": "attendance",

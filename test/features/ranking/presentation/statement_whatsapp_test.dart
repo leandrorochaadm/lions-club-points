@@ -22,6 +22,9 @@ const _whatsApp = '69999990001';
 const _formattedWhatsApp = '(69) 99999-0001';
 
 const _statement = Statement(memberId: 'm1', memberName: 'João Silva', year: _year, position: null, entries: []);
+const _boardStatement = Statement(memberId: 'p1', memberName: 'Rosa Dias', year: _year, position: null, entries: []);
+const _boardWhatsApp = '69999990031';
+const _formattedBoardWhatsApp = '(69) 99999-0031';
 
 Future<void> _pumpPrivate(WidgetTester tester, ProviderContainer container) async {
   await pumpApp(
@@ -70,6 +73,31 @@ void main() {
       await tester.pumpAndSettle();
 
       _expectStatementWithoutWhatsApp(tester);
+      expect(repository.calls, isEmpty);
+    });
+
+    // REQ-041: the public statement of the president of the Club shows 0 WhatsApp
+    testWidgets('should not show the WhatsApp of a board member on the public statement', (tester) async {
+      repository.result = const Result.success(_boardWhatsApp);
+
+      await pumpApp(
+        tester,
+        const StatementPage.public(memberId: 'p1', year: _year, slug: _slug),
+        container: ProviderContainer(
+          retry: (_, _) => null,
+          overrides: [
+            publicMemberStatementProvider(_slug, _year, 'p1').overrideWith((ref) async => _boardStatement),
+            memberWhatsAppRepositoryProvider.overrideWithValue(repository),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StatementView), findsOneWidget);
+      expect(find.descendant(of: find.byType(StatementView), matching: find.text('Rosa Dias')), findsOneWidget);
+      expect(find.byKey(MemberWhatsAppKeys.tile), findsNothing);
+      expect(find.text(S.whatsApp), findsNothing);
+      expect(find.text(_formattedBoardWhatsApp), findsNothing);
       expect(repository.calls, isEmpty);
     });
 

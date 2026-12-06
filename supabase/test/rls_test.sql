@@ -8957,7 +8957,7 @@ rollback to savepoint caso_do_whatsapp;
 
 savepoint caso_do_whatsapp;
 
--- REQ-041: Maria, a member of the same club, opens the ranking and the statement of João by the club link: 0 WhatsApp
+-- REQ-041 C1: Maria, a member of the same club, opens the ranking and the statement of João by the club link: 0 WhatsApp
 do $$
 declare
   v_joao      uuid := current_setting('test.wa_joao')::uuid;
@@ -9020,7 +9020,7 @@ rollback to savepoint caso_do_whatsapp;
 
 savepoint caso_do_whatsapp;
 
--- REQ-041: the board of the club of João opens his record: 1 WhatsApp, (69) 99999-0001
+-- REQ-041 C2: the board of the club of João opens his record: 1 WhatsApp, (69) 99999-0001
 do $$
 declare
   v_rows text;
@@ -9042,7 +9042,7 @@ rollback to savepoint caso_do_whatsapp;
 
 savepoint caso_do_whatsapp;
 
--- REQ-041: the board of another club looks for João: 0 WhatsApp
+-- REQ-041 C3: the board of another club looks for João: 0 WhatsApp
 do $$
 declare
   n int;
@@ -9057,6 +9057,216 @@ begin
   if n <> 0 then
     raise exception 'FALHOU: a Diretoria de outro clube viu % acessos.', n;
   end if;
+  reset role;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+-- REQ-041 (exception): the WhatsApp of the board of the year is seen by the members of the same club (REQ-087),
+-- only through club_board_contacts(); never on the public ranking or statement, never the WhatsApp of a member.
+
+-- Gives the presidents of both clubs a login by WhatsApp. Each case calls it inside its own savepoint.
+create function test_wa_board_whatsapp() returns void
+language plpgsql as $$
+begin
+  update auth.users set email = '69999990031@clube.invalid' where id = current_setting('test.wa_board_a')::uuid;
+  update auth.users set email = '69999990033@clube.invalid' where id = current_setting('test.wa_board_b')::uuid;
+end;
+$$;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: Maria reads the WhatsApp of the president of her club
+do $$
+declare
+  v_president uuid;
+  v_rows      text[];
+begin
+  perform test_wa_board_whatsapp();
+  select member_id into strict v_president
+    from club_access where auth_user_id = current_setting('test.wa_board_a')::uuid;
+
+  perform test_wa_session(current_setting('test.wa_maria_user')::uuid);
+  set local role authenticated;
+  select array_agg(member_id::text || '|' || role || '|' || whatsapp) into v_rows from club_board_contacts();
+  reset role;
+
+  if v_rows is distinct from array[v_president::text || '|president|69999990031'] then
+    raise exception 'FALHOU: a Maria recebeu % em vez de só o presidente do clube dela.', v_rows;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: club_board_contacts never gives the WhatsApp of a member
+do $$
+declare
+  v_total int;
+  v_joao  int;
+  v_maria int;
+begin
+  perform test_wa_board_whatsapp();
+
+  perform test_wa_session(current_setting('test.wa_maria_user')::uuid);
+  set local role authenticated;
+  select count(*),
+         count(*) filter (where member_id = current_setting('test.wa_joao')::uuid or whatsapp = '69999990001'),
+         count(*) filter (where whatsapp = '69999990021')
+    into v_total, v_joao, v_maria
+    from club_board_contacts();
+  reset role;
+
+  -- Positive control: the list is not empty.
+  if v_total = 0 then
+    raise exception 'FALHOU: a lista da Diretoria veio vazia para a Maria.';
+  end if;
+  if v_joao <> 0 then
+    raise exception 'FALHOU: a lista da Diretoria trouxe % linhas do João.', v_joao;
+  end if;
+  if v_maria <> 0 then
+    raise exception 'FALHOU: a lista da Diretoria trouxe % linhas com o WhatsApp da Maria.', v_maria;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: a member of club B does not get the president of club A
+do $$
+declare
+  v_club_b      uuid;
+  v_davi        uuid;
+  v_davi_user   uuid := gen_random_uuid();
+  v_president_a uuid;
+  v_president_b uuid;
+  v_leaks       int;
+  v_rows        text[];
+begin
+  perform test_wa_board_whatsapp();
+  select id into strict v_club_b from club where slug = 'test-wa-club-b';
+  insert into member (club_id, first_name, last_name) values (v_club_b, 'Davi', 'Rocha') returning id into v_davi;
+  insert into auth.users (id, email) values (v_davi_user, '69999990041@clube.invalid');
+  insert into member_access (club_id, member_id, auth_user_id, whatsapp)
+  values (v_club_b, v_davi, v_davi_user, '69999990041');
+  select member_id into strict v_president_a
+    from club_access where auth_user_id = current_setting('test.wa_board_a')::uuid;
+  select member_id into strict v_president_b
+    from club_access where auth_user_id = current_setting('test.wa_board_b')::uuid;
+
+  perform test_wa_session(v_davi_user);
+  set local role authenticated;
+  select count(*) into v_leaks
+    from club_board_contacts()
+   where member_id = v_president_a or whatsapp = '69999990031';
+  select array_agg(member_id::text || '|' || whatsapp) into v_rows from club_board_contacts();
+  reset role;
+
+  if v_leaks <> 0 then
+    raise exception 'FALHOU: um associado do Clube B recebeu % linhas do presidente do Clube A.', v_leaks;
+  end if;
+  if v_rows is distinct from array[v_president_b::text || '|69999990033'] then
+    raise exception 'FALHOU: um associado do Clube B recebeu % em vez de só o presidente do Clube B.', v_rows;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: public ranking and statement without the WhatsApp of the board
+do $$
+declare
+  v_joao      uuid := current_setting('test.wa_joao')::uuid;
+  v_president uuid;
+  v_ranking   text;
+  v_statement text;
+begin
+  perform test_wa_board_whatsapp();
+  select member_id into strict v_president
+    from club_access where auth_user_id = current_setting('test.wa_board_a')::uuid;
+
+  perform set_config('request.jwt.claims', null, true);
+  set local role anon;
+  select jsonb_agg(to_jsonb(r))::text into v_ranking from public_ranking('test-wa-club-a') r;
+  select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb)::text into v_statement
+    from public_statement_header('test-wa-club-a', lions_year(current_date), v_president) r;
+  reset role;
+
+  -- Positive control: João is on the ranking.
+  if v_ranking is null or position(v_joao::text in v_ranking) = 0 then
+    raise exception 'FALHOU: o João não apareceu no ranking público.';
+  end if;
+  if position('69999990031' in v_ranking) > 0 or position('69999990001' in v_ranking) > 0 then
+    raise exception 'FALHOU: o ranking público mostra um WhatsApp.';
+  end if;
+  if position('69999990031' in v_statement) > 0 or position('69999990001' in v_statement) > 0 then
+    raise exception 'FALHOU: o extrato público do presidente mostra um WhatsApp.';
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: a member does not read the club row with the board WhatsApp
+do $$
+declare
+  n int;
+begin
+  perform test_wa_board_whatsapp();
+
+  -- Positive control: the row with the WhatsApp of the president exists.
+  select count(*) into n from club where slug = 'test-wa-club-a' and president_whatsapp = '69999990031';
+  if n <> 1 then
+    raise exception 'FALHOU: a massa não tem o clube com o WhatsApp do presidente.';
+  end if;
+
+  perform test_wa_session(current_setting('test.wa_maria_user')::uuid);
+  set local role authenticated;
+  select count(*) into n from club;
+  reset role;
+
+  if n <> 0 then
+    raise exception 'FALHOU: a Maria leu % linhas de clube.', n;
+  end if;
+end;
+$$;
+
+reset role;
+rollback to savepoint caso_do_whatsapp;
+
+savepoint caso_do_whatsapp;
+
+-- REQ-041: anonymous does not execute club_board_contacts
+do $$
+begin
+  perform test_wa_board_whatsapp();
+  perform set_config('request.jwt.claims', null, true);
+
+  if has_function_privilege('anon', 'club_board_contacts()', 'execute') then
+    raise exception 'FALHOU: o anônimo tem permissão de executar club_board_contacts().';
+  end if;
+
+  begin
+    set local role anon;
+    perform club_board_contacts();
+    raise exception 'FALHOU: o anônimo executou club_board_contacts().';
+  exception
+    when insufficient_privilege then null;
+  end;
   reset role;
 end;
 $$;
