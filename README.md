@@ -7,8 +7,8 @@
 <p>Substitui a apuração manual em atas de papel por um ranking público, auditável e sempre atualizado.</p>
 
 <a href="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Cobertura 92.1%" src="https://img.shields.io/badge/cobertura-92.1%25-brightgreen">
-<img alt="1046 testes" src="https://img.shields.io/badge/testes-1046%20passando-brightgreen">
+<img alt="Cobertura 95.6%" src="https://img.shields.io/badge/cobertura-95.6%25-brightgreen">
+<img alt="3110 testes" src="https://img.shields.io/badge/testes-3110%20passando-brightgreen">
 <img alt="Flutter 3.44.8" src="https://img.shields.io/badge/Flutter-3.44.8-02569B?logo=flutter&logoColor=white">
 <img alt="Dart 3.12.2" src="https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white">
 <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white">
@@ -125,11 +125,11 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 
 | | |
 |---|---|
-| Testes automatizados | **1046**, em 77 arquivos |
-| Cobertura de linhas | **92,1%** (4.104 / 4.456) — o CI barra abaixo de 80% |
-| Código de produção | 169 arquivos Dart (fora o gerado) |
-| Telas | 16 |
-| Migrations versionadas | 20 |
+| Testes automatizados | **3110**, em 427 arquivos |
+| Cobertura de linhas | **95,6%** (8.316 / 8.695) — o CI barra abaixo de 80% |
+| Código de produção | 449 arquivos Dart (fora o gerado) |
+| Telas | 29 |
+| Migrations versionadas | 73 |
 | Requisitos entregues | 18, do [documento de requisitos](docs/requirements-lions-ji-parana.md) |
 
 ---
