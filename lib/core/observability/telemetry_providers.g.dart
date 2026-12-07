@@ -27,7 +27,9 @@ final telemetryProvider = TelemetryProvider._();
 /// [NoopTelemetry] answers. **That is why no test needs an override to stay off
 /// the network.**
 
-final class TelemetryProvider extends $FunctionalProvider<Telemetry, Telemetry, Telemetry> with $Provider<Telemetry> {
+final class TelemetryProvider
+    extends $FunctionalProvider<Telemetry, Telemetry, Telemetry>
+    with $Provider<Telemetry> {
   /// The app's single [Telemetry].
   ///
   /// It is assembled from what is actually available, and the empty case is the
@@ -51,7 +53,8 @@ final class TelemetryProvider extends $FunctionalProvider<Telemetry, Telemetry, 
 
   @$internal
   @override
-  $ProviderElement<Telemetry> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<Telemetry> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   Telemetry create(Ref ref) {
@@ -67,7 +70,7 @@ final class TelemetryProvider extends $FunctionalProvider<Telemetry, Telemetry, 
   }
 }
 
-String _$telemetryHash() => r'b4df17a7d5db355f72c280707185bdf62a46130d';
+String _$telemetryHash() => r'3527920b63f19a9a683fa1f92519808e81c3adbc';
 
 /// Stopwatch behind the `duration_ms` of the funnels.
 ///
@@ -82,7 +85,8 @@ final funnelTimerProvider = FunnelTimerProvider._();
 /// It is kept alive because it spans screens: the club sign-up funnel starts on
 /// one page and ends on another.
 
-final class FunnelTimerProvider extends $FunctionalProvider<FunnelTimer, FunnelTimer, FunnelTimer>
+final class FunnelTimerProvider
+    extends $FunctionalProvider<FunnelTimer, FunnelTimer, FunnelTimer>
     with $Provider<FunnelTimer> {
   /// Stopwatch behind the `duration_ms` of the funnels.
   ///
@@ -104,7 +108,8 @@ final class FunnelTimerProvider extends $FunctionalProvider<FunnelTimer, FunnelT
 
   @$internal
   @override
-  $ProviderElement<FunnelTimer> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<FunnelTimer> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   FunnelTimer create(Ref ref) {
@@ -130,10 +135,8 @@ String _$funnelTimerHash() => r'56d725ed9aa680ccf40d0ea4dc0d1e7b9736a0e5';
 /// at all* — the worst failure mode of this feature, because the dashboard
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-/// **In the demo nobody is identified**, and that one line is what keeps funnel
-/// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
-/// opens already signed in, so every visitor would collapse into a single
-/// person with 100% retention.
+///
+/// In the demo it does nothing — see [identifiesPeople].
 ///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
@@ -149,15 +152,15 @@ final telemetryIdentitySyncProvider = TelemetryIdentitySyncProvider._();
 /// at all* — the worst failure mode of this feature, because the dashboard
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-/// **In the demo nobody is identified**, and that one line is what keeps funnel
-/// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
-/// opens already signed in, so every visitor would collapse into a single
-/// person with 100% retention.
+///
+/// In the demo it does nothing — see [identifiesPeople].
 ///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
 
-final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void, void> with $Provider<void> {
+final class TelemetryIdentitySyncProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
   /// Keeps the person bound to their events across sign-in and sign-out.
   ///
   /// **Someone has to watch this provider or it does not exist.** In Riverpod a
@@ -166,10 +169,8 @@ final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void
   /// at all* — the worst failure mode of this feature, because the dashboard
   /// keeps filling with anonymous events and looks healthy. Who watches it is
   /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-  /// **In the demo nobody is identified**, and that one line is what keeps funnel
-  /// E alive: `DemoAuthRepository.currentUserId` is a fixed string and the demo
-  /// opens already signed in, so every visitor would collapse into a single
-  /// person with 100% retention.
+  ///
+  /// In the demo it does nothing — see [identifiesPeople].
   ///
   /// Without `reset` on sign-out, the two accounts sharing the club's computer —
   /// the president's and the secretary's — collapse the same way.
@@ -189,7 +190,8 @@ final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void
 
   @$internal
   @override
-  $ProviderElement<void> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   void create(Ref ref) {
@@ -205,4 +207,5 @@ final class TelemetryIdentitySyncProvider extends $FunctionalProvider<void, void
   }
 }
 
-String _$telemetryIdentitySyncHash() => r'0a4b00cdd2fab356135e4c721c70a3f0275d33c5';
+String _$telemetryIdentitySyncHash() =>
+    r'71ca7326d314466785749f3dab42f08b7db94531';

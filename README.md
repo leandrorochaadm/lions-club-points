@@ -130,7 +130,10 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 | Código de produção | 449 arquivos Dart (fora o gerado) |
 | Telas | 29 |
 | Migrations versionadas | 73 |
-| Requisitos entregues | 79, na [situação dos requisitos](docs/requirements-status.md) |
+| Módulos de funcionalidade | 16 |
+| Linhas de código | 33.482 de produção e 65.230 de teste (fora o gerado) |
+| Banco de dados | 21 tabelas e 90 funções |
+| Requisitos entregues | 79 de 93, na [situação dos requisitos](docs/requirements-status.md) |
 
 ---
 

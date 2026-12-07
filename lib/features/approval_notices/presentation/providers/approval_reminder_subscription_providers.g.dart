@@ -15,7 +15,8 @@ final webPushClientProvider = WebPushClientProvider._();
 
 /// The Web Push of the browser; overridden in tests.
 
-final class WebPushClientProvider extends $FunctionalProvider<WebPushClient, WebPushClient, WebPushClient>
+final class WebPushClientProvider
+    extends $FunctionalProvider<WebPushClient, WebPushClient, WebPushClient>
     with $Provider<WebPushClient> {
   /// The Web Push of the browser; overridden in tests.
   WebPushClientProvider._()
@@ -34,7 +35,8 @@ final class WebPushClientProvider extends $FunctionalProvider<WebPushClient, Web
 
   @$internal
   @override
-  $ProviderElement<WebPushClient> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<WebPushClient> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   WebPushClient create(Ref ref) {
@@ -53,7 +55,8 @@ final class WebPushClientProvider extends $FunctionalProvider<WebPushClient, Web
 String _$webPushClientHash() => r'5df7732e802545ca93fa0a0277be9e03aa3a5b01';
 
 @ProviderFor(approvalReminderSubscriptionRemoteDataSource)
-final approvalReminderSubscriptionRemoteDataSourceProvider = ApprovalReminderSubscriptionRemoteDataSourceProvider._();
+final approvalReminderSubscriptionRemoteDataSourceProvider =
+    ApprovalReminderSubscriptionRemoteDataSourceProvider._();
 
 final class ApprovalReminderSubscriptionRemoteDataSourceProvider
     extends
@@ -75,7 +78,8 @@ final class ApprovalReminderSubscriptionRemoteDataSourceProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$approvalReminderSubscriptionRemoteDataSourceHash();
+  String debugGetCreateSourceHash() =>
+      _$approvalReminderSubscriptionRemoteDataSourceHash();
 
   @$internal
   @override
@@ -94,17 +98,20 @@ final class ApprovalReminderSubscriptionRemoteDataSourceProvider
   ) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<ApprovalReminderSubscriptionRemoteDataSource>(
-        value,
-      ),
+      providerOverride:
+          $SyncValueProvider<ApprovalReminderSubscriptionRemoteDataSource>(
+            value,
+          ),
     );
   }
 }
 
-String _$approvalReminderSubscriptionRemoteDataSourceHash() => r'5b67be4794a8121a81ab8e8a813cce63fd6a288c';
+String _$approvalReminderSubscriptionRemoteDataSourceHash() =>
+    r'5b67be4794a8121a81ab8e8a813cce63fd6a288c';
 
 @ProviderFor(approvalReminderSubscriptionRepository)
-final approvalReminderSubscriptionRepositoryProvider = ApprovalReminderSubscriptionRepositoryProvider._();
+final approvalReminderSubscriptionRepositoryProvider =
+    ApprovalReminderSubscriptionRepositoryProvider._();
 
 final class ApprovalReminderSubscriptionRepositoryProvider
     extends
@@ -126,7 +133,8 @@ final class ApprovalReminderSubscriptionRepositoryProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$approvalReminderSubscriptionRepositoryHash();
+  String debugGetCreateSourceHash() =>
+      _$approvalReminderSubscriptionRepositoryHash();
 
   @$internal
   @override
@@ -143,18 +151,25 @@ final class ApprovalReminderSubscriptionRepositoryProvider
   Override overrideWithValue(ApprovalReminderSubscriptionRepository value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<ApprovalReminderSubscriptionRepository>(value),
+      providerOverride:
+          $SyncValueProvider<ApprovalReminderSubscriptionRepository>(value),
     );
   }
 }
 
-String _$approvalReminderSubscriptionRepositoryHash() => r'f8148200712a5c9bc827b4d281a520e3fad3a533';
+String _$approvalReminderSubscriptionRepositoryHash() =>
+    r'f8148200712a5c9bc827b4d281a520e3fad3a533';
 
 @ProviderFor(enableApprovalReminders)
 final enableApprovalRemindersProvider = EnableApprovalRemindersProvider._();
 
 final class EnableApprovalRemindersProvider
-    extends $FunctionalProvider<EnableApprovalReminders, EnableApprovalReminders, EnableApprovalReminders>
+    extends
+        $FunctionalProvider<
+          EnableApprovalReminders,
+          EnableApprovalReminders,
+          EnableApprovalReminders
+        >
     with $Provider<EnableApprovalReminders> {
   EnableApprovalRemindersProvider._()
     : super(
@@ -190,13 +205,19 @@ final class EnableApprovalRemindersProvider
   }
 }
 
-String _$enableApprovalRemindersHash() => r'b7e3c8702984afbe7f4512ddb71392da11f40a73';
+String _$enableApprovalRemindersHash() =>
+    r'b7e3c8702984afbe7f4512ddb71392da11f40a73';
 
 @ProviderFor(disableApprovalReminders)
 final disableApprovalRemindersProvider = DisableApprovalRemindersProvider._();
 
 final class DisableApprovalRemindersProvider
-    extends $FunctionalProvider<DisableApprovalReminders, DisableApprovalReminders, DisableApprovalReminders>
+    extends
+        $FunctionalProvider<
+          DisableApprovalReminders,
+          DisableApprovalReminders,
+          DisableApprovalReminders
+        >
     with $Provider<DisableApprovalReminders> {
   DisableApprovalRemindersProvider._()
     : super(
@@ -232,7 +253,8 @@ final class DisableApprovalRemindersProvider
   }
 }
 
-String _$disableApprovalRemindersHash() => r'4fdb6eeeef77ef09df868741ba90a6a14848adb3';
+String _$disableApprovalRemindersHash() =>
+    r'4fdb6eeeef77ef09df868741ba90a6a14848adb3';
 
 /// Whether the reminder is already on in this device. A failure turns into the error of the provider.
 // REQ-039
@@ -243,7 +265,8 @@ final approvalRemindersEnabledProvider = ApprovalRemindersEnabledProvider._();
 /// Whether the reminder is already on in this device. A failure turns into the error of the provider.
 // REQ-039
 
-final class ApprovalRemindersEnabledProvider extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+final class ApprovalRemindersEnabledProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
     with $FutureModifier<bool>, $FutureProvider<bool> {
   /// Whether the reminder is already on in this device. A failure turns into the error of the provider.
   // REQ-039
@@ -263,7 +286,8 @@ final class ApprovalRemindersEnabledProvider extends $FunctionalProvider<AsyncVa
 
   @$internal
   @override
-  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<bool> create(Ref ref) {
@@ -271,4 +295,5 @@ final class ApprovalRemindersEnabledProvider extends $FunctionalProvider<AsyncVa
   }
 }
 
-String _$approvalRemindersEnabledHash() => r'e105e8ab9a063ebd3f0d7d9f1d2d6aba55b1b19b';
+String _$approvalRemindersEnabledHash() =>
+    r'e105e8ab9a063ebd3f0d7d9f1d2d6aba55b1b19b';
