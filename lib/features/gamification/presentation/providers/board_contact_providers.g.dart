@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'board_contact_providers.dart';
 
 // **************************************************************************
@@ -10,11 +12,16 @@ part of 'board_contact_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(boardContactRemoteDataSource)
-final boardContactRemoteDataSourceProvider = BoardContactRemoteDataSourceProvider._();
+final boardContactRemoteDataSourceProvider =
+    BoardContactRemoteDataSourceProvider._();
 
 final class BoardContactRemoteDataSourceProvider
     extends
-        $FunctionalProvider<BoardContactRemoteDataSource, BoardContactRemoteDataSource, BoardContactRemoteDataSource>
+        $FunctionalProvider<
+          BoardContactRemoteDataSource,
+          BoardContactRemoteDataSource,
+          BoardContactRemoteDataSource
+        >
     with $Provider<BoardContactRemoteDataSource> {
   BoardContactRemoteDataSourceProvider._()
     : super(
@@ -50,13 +57,19 @@ final class BoardContactRemoteDataSourceProvider
   }
 }
 
-String _$boardContactRemoteDataSourceHash() => r'0e9302bc27960f9fbc7e2bc30d2a1ec8bebf19ab';
+String _$boardContactRemoteDataSourceHash() =>
+    r'0e9302bc27960f9fbc7e2bc30d2a1ec8bebf19ab';
 
 @ProviderFor(boardContactRepository)
 final boardContactRepositoryProvider = BoardContactRepositoryProvider._();
 
 final class BoardContactRepositoryProvider
-    extends $FunctionalProvider<BoardContactRepository, BoardContactRepository, BoardContactRepository>
+    extends
+        $FunctionalProvider<
+          BoardContactRepository,
+          BoardContactRepository,
+          BoardContactRepository
+        >
     with $Provider<BoardContactRepository> {
   BoardContactRepositoryProvider._()
     : super(
@@ -92,7 +105,8 @@ final class BoardContactRepositoryProvider
   }
 }
 
-String _$boardContactRepositoryHash() => r'5d789564f34e2c9263b5ebbb333e43273d9b75ce';
+String _$boardContactRepositoryHash() =>
+    r'5d789564f34e2c9263b5ebbb333e43273d9b75ce';
 
 /// The board of the year of the signed-in member's club who has a WhatsApp.
 // REQ-087
@@ -104,8 +118,15 @@ final boardContactsProvider = BoardContactsProvider._();
 // REQ-087
 
 final class BoardContactsProvider
-    extends $FunctionalProvider<AsyncValue<List<BoardContact>>, List<BoardContact>, FutureOr<List<BoardContact>>>
-    with $FutureModifier<List<BoardContact>>, $FutureProvider<List<BoardContact>> {
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<BoardContact>>,
+          List<BoardContact>,
+          FutureOr<List<BoardContact>>
+        >
+    with
+        $FutureModifier<List<BoardContact>>,
+        $FutureProvider<List<BoardContact>> {
   /// The board of the year of the signed-in member's club who has a WhatsApp.
   // REQ-087
   BoardContactsProvider._()

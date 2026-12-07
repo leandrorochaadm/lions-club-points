@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'club_lookup_providers.dart';
 
 // **************************************************************************
@@ -10,10 +12,16 @@ part of 'club_lookup_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(clubLookupRemoteDataSource)
-final clubLookupRemoteDataSourceProvider = ClubLookupRemoteDataSourceProvider._();
+final clubLookupRemoteDataSourceProvider =
+    ClubLookupRemoteDataSourceProvider._();
 
 final class ClubLookupRemoteDataSourceProvider
-    extends $FunctionalProvider<ClubLookupRemoteDataSource, ClubLookupRemoteDataSource, ClubLookupRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          ClubLookupRemoteDataSource,
+          ClubLookupRemoteDataSource,
+          ClubLookupRemoteDataSource
+        >
     with $Provider<ClubLookupRemoteDataSource> {
   ClubLookupRemoteDataSourceProvider._()
     : super(
@@ -49,13 +57,19 @@ final class ClubLookupRemoteDataSourceProvider
   }
 }
 
-String _$clubLookupRemoteDataSourceHash() => r'627972ac9c4d080e86e6141c5857f64b4f71c8e8';
+String _$clubLookupRemoteDataSourceHash() =>
+    r'627972ac9c4d080e86e6141c5857f64b4f71c8e8';
 
 @ProviderFor(clubLookupRepository)
 final clubLookupRepositoryProvider = ClubLookupRepositoryProvider._();
 
 final class ClubLookupRepositoryProvider
-    extends $FunctionalProvider<ClubLookupRepository, ClubLookupRepository, ClubLookupRepository>
+    extends
+        $FunctionalProvider<
+          ClubLookupRepository,
+          ClubLookupRepository,
+          ClubLookupRepository
+        >
     with $Provider<ClubLookupRepository> {
   ClubLookupRepositoryProvider._()
     : super(
@@ -91,12 +105,14 @@ final class ClubLookupRepositoryProvider
   }
 }
 
-String _$clubLookupRepositoryHash() => r'4758cbf05ec65eacbb07af173bb48d0ee68a1205';
+String _$clubLookupRepositoryHash() =>
+    r'4758cbf05ec65eacbb07af173bb48d0ee68a1205';
 
 @ProviderFor(findCityClubs)
 final findCityClubsProvider = FindCityClubsProvider._();
 
-final class FindCityClubsProvider extends $FunctionalProvider<FindCityClubs, FindCityClubs, FindCityClubs>
+final class FindCityClubsProvider
+    extends $FunctionalProvider<FindCityClubs, FindCityClubs, FindCityClubs>
     with $Provider<FindCityClubs> {
   FindCityClubsProvider._()
     : super(
@@ -114,7 +130,8 @@ final class FindCityClubsProvider extends $FunctionalProvider<FindCityClubs, Fin
 
   @$internal
   @override
-  $ProviderElement<FindCityClubs> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<FindCityClubs> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   FindCityClubs create(Ref ref) {
@@ -136,7 +153,12 @@ String _$findCityClubsHash() => r'1bd6393b836306ac192c75e99d128d98691e1e40';
 final cityClubsProvider = CityClubsFamily._();
 
 final class CityClubsProvider
-    extends $FunctionalProvider<AsyncValue<List<CityClub>>, List<CityClub>, FutureOr<List<CityClub>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<CityClub>>,
+          List<CityClub>,
+          FutureOr<List<CityClub>>
+        >
     with $FutureModifier<List<CityClub>>, $FutureProvider<List<CityClub>> {
   CityClubsProvider._({
     required CityClubsFamily super.from,
@@ -184,7 +206,8 @@ final class CityClubsProvider
 
 String _$cityClubsHash() => r'1aa1d561bbc00a886f40c0e3d07a6bba79c44ef4';
 
-final class CityClubsFamily extends $Family with $FunctionalFamilyOverride<FutureOr<List<CityClub>>, String> {
+final class CityClubsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<CityClub>>, String> {
   CityClubsFamily._()
     : super(
         retry: null,
@@ -194,7 +217,8 @@ final class CityClubsFamily extends $Family with $FunctionalFamilyOverride<Futur
         isAutoDispose: true,
       );
 
-  CityClubsProvider call(String cityIbgeCode) => CityClubsProvider._(argument: cityIbgeCode, from: this);
+  CityClubsProvider call(String cityIbgeCode) =>
+      CityClubsProvider._(argument: cityIbgeCode, from: this);
 
   @override
   String toString() => r'cityClubsProvider';

@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'member_access_providers.dart';
 
 // **************************************************************************
@@ -10,11 +12,16 @@ part of 'member_access_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(memberAccessRemoteDataSource)
-final memberAccessRemoteDataSourceProvider = MemberAccessRemoteDataSourceProvider._();
+final memberAccessRemoteDataSourceProvider =
+    MemberAccessRemoteDataSourceProvider._();
 
 final class MemberAccessRemoteDataSourceProvider
     extends
-        $FunctionalProvider<MemberAccessRemoteDataSource, MemberAccessRemoteDataSource, MemberAccessRemoteDataSource>
+        $FunctionalProvider<
+          MemberAccessRemoteDataSource,
+          MemberAccessRemoteDataSource,
+          MemberAccessRemoteDataSource
+        >
     with $Provider<MemberAccessRemoteDataSource> {
   MemberAccessRemoteDataSourceProvider._()
     : super(
@@ -50,13 +57,19 @@ final class MemberAccessRemoteDataSourceProvider
   }
 }
 
-String _$memberAccessRemoteDataSourceHash() => r'062afeb18e3a8b22ba643cab39280b21e0345b31';
+String _$memberAccessRemoteDataSourceHash() =>
+    r'062afeb18e3a8b22ba643cab39280b21e0345b31';
 
 @ProviderFor(memberAccessRepository)
 final memberAccessRepositoryProvider = MemberAccessRepositoryProvider._();
 
 final class MemberAccessRepositoryProvider
-    extends $FunctionalProvider<MemberAccessRepository, MemberAccessRepository, MemberAccessRepository>
+    extends
+        $FunctionalProvider<
+          MemberAccessRepository,
+          MemberAccessRepository,
+          MemberAccessRepository
+        >
     with $Provider<MemberAccessRepository> {
   MemberAccessRepositoryProvider._()
     : super(
@@ -92,13 +105,19 @@ final class MemberAccessRepositoryProvider
   }
 }
 
-String _$memberAccessRepositoryHash() => r'cdfa113742cff4beb8d38339f13b4c5aa26c3e55';
+String _$memberAccessRepositoryHash() =>
+    r'cdfa113742cff4beb8d38339f13b4c5aa26c3e55';
 
 @ProviderFor(myMemberAccess)
 final myMemberAccessProvider = MyMemberAccessProvider._();
 
 final class MyMemberAccessProvider
-    extends $FunctionalProvider<AsyncValue<MemberAccess?>, MemberAccess?, FutureOr<MemberAccess?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<MemberAccess?>,
+          MemberAccess?,
+          FutureOr<MemberAccess?>
+        >
     with $FutureModifier<MemberAccess?>, $FutureProvider<MemberAccess?> {
   MyMemberAccessProvider._()
     : super(
@@ -129,7 +148,8 @@ final class MyMemberAccessProvider
 String _$myMemberAccessHash() => r'3a41e4d1a5b5c797ddbaf62abdc63b3bb3d1c625';
 
 @ProviderFor(memberAccessDeletionRepository)
-final memberAccessDeletionRepositoryProvider = MemberAccessDeletionRepositoryProvider._();
+final memberAccessDeletionRepositoryProvider =
+    MemberAccessDeletionRepositoryProvider._();
 
 final class MemberAccessDeletionRepositoryProvider
     extends
@@ -175,13 +195,19 @@ final class MemberAccessDeletionRepositoryProvider
   }
 }
 
-String _$memberAccessDeletionRepositoryHash() => r'08df8531d34b543f89246c5cdbb156c9a48ddbf5';
+String _$memberAccessDeletionRepositoryHash() =>
+    r'08df8531d34b543f89246c5cdbb156c9a48ddbf5';
 
 @ProviderFor(deleteMyMemberAccess)
 final deleteMyMemberAccessProvider = DeleteMyMemberAccessProvider._();
 
 final class DeleteMyMemberAccessProvider
-    extends $FunctionalProvider<DeleteMyMemberAccess, DeleteMyMemberAccess, DeleteMyMemberAccess>
+    extends
+        $FunctionalProvider<
+          DeleteMyMemberAccess,
+          DeleteMyMemberAccess,
+          DeleteMyMemberAccess
+        >
     with $Provider<DeleteMyMemberAccess> {
   DeleteMyMemberAccessProvider._()
     : super(
@@ -217,13 +243,19 @@ final class DeleteMyMemberAccessProvider
   }
 }
 
-String _$deleteMyMemberAccessHash() => r'06e01f47165cb1c7e84990fb100b11828256c55f';
+String _$deleteMyMemberAccessHash() =>
+    r'06e01f47165cb1c7e84990fb100b11828256c55f';
 
 @ProviderFor(memberWhatsAppRepository)
 final memberWhatsAppRepositoryProvider = MemberWhatsAppRepositoryProvider._();
 
 final class MemberWhatsAppRepositoryProvider
-    extends $FunctionalProvider<MemberWhatsAppRepository, MemberWhatsAppRepository, MemberWhatsAppRepository>
+    extends
+        $FunctionalProvider<
+          MemberWhatsAppRepository,
+          MemberWhatsAppRepository,
+          MemberWhatsAppRepository
+        >
     with $Provider<MemberWhatsAppRepository> {
   MemberWhatsAppRepositoryProvider._()
     : super(
@@ -259,12 +291,14 @@ final class MemberWhatsAppRepositoryProvider
   }
 }
 
-String _$memberWhatsAppRepositoryHash() => r'48d298816df6bcd603ab6bb4f6ea5b31a0a7e590';
+String _$memberWhatsAppRepositoryHash() =>
+    r'48d298816df6bcd603ab6bb4f6ea5b31a0a7e590';
 
 @ProviderFor(memberWhatsApp)
 final memberWhatsAppProvider = MemberWhatsAppFamily._();
 
-final class MemberWhatsAppProvider extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+final class MemberWhatsAppProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
     with $FutureModifier<String?>, $FutureProvider<String?> {
   MemberWhatsAppProvider._({
     required MemberWhatsAppFamily super.from,
@@ -289,7 +323,8 @@ final class MemberWhatsAppProvider extends $FunctionalProvider<AsyncValue<String
 
   @$internal
   @override
-  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<String?> create(Ref ref) {
@@ -310,7 +345,8 @@ final class MemberWhatsAppProvider extends $FunctionalProvider<AsyncValue<String
 
 String _$memberWhatsAppHash() => r'41f54b9f81c89fc6d9ee2eebad5bf53458bf3ca1';
 
-final class MemberWhatsAppFamily extends $Family with $FunctionalFamilyOverride<FutureOr<String?>, String> {
+final class MemberWhatsAppFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<String?>, String> {
   MemberWhatsAppFamily._()
     : super(
         retry: null,
@@ -320,7 +356,8 @@ final class MemberWhatsAppFamily extends $Family with $FunctionalFamilyOverride<
         isAutoDispose: true,
       );
 
-  MemberWhatsAppProvider call(String memberId) => MemberWhatsAppProvider._(argument: memberId, from: this);
+  MemberWhatsAppProvider call(String memberId) =>
+      MemberWhatsAppProvider._(argument: memberId, from: this);
 
   @override
   String toString() => r'memberWhatsAppProvider';

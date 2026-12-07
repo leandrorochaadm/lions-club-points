@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'city_club_model.dart';
 
 // **************************************************************************

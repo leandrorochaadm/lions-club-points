@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'meeting_streak_providers.dart';
 
 // **************************************************************************
@@ -10,11 +12,16 @@ part of 'meeting_streak_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(meetingStreakRemoteDataSource)
-final meetingStreakRemoteDataSourceProvider = MeetingStreakRemoteDataSourceProvider._();
+final meetingStreakRemoteDataSourceProvider =
+    MeetingStreakRemoteDataSourceProvider._();
 
 final class MeetingStreakRemoteDataSourceProvider
     extends
-        $FunctionalProvider<MeetingStreakRemoteDataSource, MeetingStreakRemoteDataSource, MeetingStreakRemoteDataSource>
+        $FunctionalProvider<
+          MeetingStreakRemoteDataSource,
+          MeetingStreakRemoteDataSource,
+          MeetingStreakRemoteDataSource
+        >
     with $Provider<MeetingStreakRemoteDataSource> {
   MeetingStreakRemoteDataSourceProvider._()
     : super(
@@ -52,13 +59,19 @@ final class MeetingStreakRemoteDataSourceProvider
   }
 }
 
-String _$meetingStreakRemoteDataSourceHash() => r'91bcbcf966924aec4d5bb4ec2c0930bf68ae3fc8';
+String _$meetingStreakRemoteDataSourceHash() =>
+    r'91bcbcf966924aec4d5bb4ec2c0930bf68ae3fc8';
 
 @ProviderFor(meetingStreakRepository)
 final meetingStreakRepositoryProvider = MeetingStreakRepositoryProvider._();
 
 final class MeetingStreakRepositoryProvider
-    extends $FunctionalProvider<MeetingStreakRepository, MeetingStreakRepository, MeetingStreakRepository>
+    extends
+        $FunctionalProvider<
+          MeetingStreakRepository,
+          MeetingStreakRepository,
+          MeetingStreakRepository
+        >
     with $Provider<MeetingStreakRepository> {
   MeetingStreakRepositoryProvider._()
     : super(
@@ -94,12 +107,19 @@ final class MeetingStreakRepositoryProvider
   }
 }
 
-String _$meetingStreakRepositoryHash() => r'e3223bc60b9cb7f3681820325f804dd34cc22c27';
+String _$meetingStreakRepositoryHash() =>
+    r'e3223bc60b9cb7f3681820325f804dd34cc22c27';
 
 @ProviderFor(getMeetingStreak)
 final getMeetingStreakProvider = GetMeetingStreakProvider._();
 
-final class GetMeetingStreakProvider extends $FunctionalProvider<GetMeetingStreak, GetMeetingStreak, GetMeetingStreak>
+final class GetMeetingStreakProvider
+    extends
+        $FunctionalProvider<
+          GetMeetingStreak,
+          GetMeetingStreak,
+          GetMeetingStreak
+        >
     with $Provider<GetMeetingStreak> {
   GetMeetingStreakProvider._()
     : super(
@@ -117,7 +137,8 @@ final class GetMeetingStreakProvider extends $FunctionalProvider<GetMeetingStrea
 
   @$internal
   @override
-  $ProviderElement<GetMeetingStreak> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<GetMeetingStreak> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   GetMeetingStreak create(Ref ref) {
@@ -145,7 +166,12 @@ final myMeetingStreakProvider = MyMeetingStreakProvider._();
 // REQ-081
 
 final class MyMeetingStreakProvider
-    extends $FunctionalProvider<AsyncValue<MeetingStreak>, MeetingStreak, FutureOr<MeetingStreak>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<MeetingStreak>,
+          MeetingStreak,
+          FutureOr<MeetingStreak>
+        >
     with $FutureModifier<MeetingStreak>, $FutureProvider<MeetingStreak> {
   /// The meeting streak of the signed-in member, counted with today on the club clock.
   // REQ-081

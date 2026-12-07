@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'location_providers.dart';
 
 // **************************************************************************
@@ -12,7 +14,8 @@ part of 'location_providers.dart';
 @ProviderFor(httpClient)
 final httpClientProvider = HttpClientProvider._();
 
-final class HttpClientProvider extends $FunctionalProvider<http.Client, http.Client, http.Client>
+final class HttpClientProvider
+    extends $FunctionalProvider<http.Client, http.Client, http.Client>
     with $Provider<http.Client> {
   HttpClientProvider._()
     : super(
@@ -30,7 +33,8 @@ final class HttpClientProvider extends $FunctionalProvider<http.Client, http.Cli
 
   @$internal
   @override
-  $ProviderElement<http.Client> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<http.Client> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   http.Client create(Ref ref) {
@@ -52,7 +56,12 @@ String _$httpClientHash() => r'7ec49beae0f15115de79f9aa98dbd250130e26d8';
 final viaCepRemoteDataSourceProvider = ViaCepRemoteDataSourceProvider._();
 
 final class ViaCepRemoteDataSourceProvider
-    extends $FunctionalProvider<ViaCepRemoteDataSource, ViaCepRemoteDataSource, ViaCepRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          ViaCepRemoteDataSource,
+          ViaCepRemoteDataSource,
+          ViaCepRemoteDataSource
+        >
     with $Provider<ViaCepRemoteDataSource> {
   ViaCepRemoteDataSourceProvider._()
     : super(
@@ -88,13 +97,19 @@ final class ViaCepRemoteDataSourceProvider
   }
 }
 
-String _$viaCepRemoteDataSourceHash() => r'841b98c227ebdb3cbc8998f0d993a02ca286bdc0';
+String _$viaCepRemoteDataSourceHash() =>
+    r'841b98c227ebdb3cbc8998f0d993a02ca286bdc0';
 
 @ProviderFor(zipCodeRepository)
 final zipCodeRepositoryProvider = ZipCodeRepositoryProvider._();
 
 final class ZipCodeRepositoryProvider
-    extends $FunctionalProvider<ZipCodeRepository, ZipCodeRepository, ZipCodeRepository>
+    extends
+        $FunctionalProvider<
+          ZipCodeRepository,
+          ZipCodeRepository,
+          ZipCodeRepository
+        >
     with $Provider<ZipCodeRepository> {
   ZipCodeRepositoryProvider._()
     : super(
@@ -136,7 +151,12 @@ String _$zipCodeRepositoryHash() => r'322c0bbe89f3177c4e8b897422115fd75afb4b65';
 final findCityByZipCodeProvider = FindCityByZipCodeProvider._();
 
 final class FindCityByZipCodeProvider
-    extends $FunctionalProvider<FindCityByZipCode, FindCityByZipCode, FindCityByZipCode>
+    extends
+        $FunctionalProvider<
+          FindCityByZipCode,
+          FindCityByZipCode,
+          FindCityByZipCode
+        >
     with $Provider<FindCityByZipCode> {
   FindCityByZipCodeProvider._()
     : super(

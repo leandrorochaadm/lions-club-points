@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'membership_decision_providers.dart';
 
 // **************************************************************************
@@ -10,7 +12,8 @@ part of 'membership_decision_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(membershipDecisionRemoteDataSource)
-final membershipDecisionRemoteDataSourceProvider = MembershipDecisionRemoteDataSourceProvider._();
+final membershipDecisionRemoteDataSourceProvider =
+    MembershipDecisionRemoteDataSourceProvider._();
 
 final class MembershipDecisionRemoteDataSourceProvider
     extends
@@ -32,7 +35,8 @@ final class MembershipDecisionRemoteDataSourceProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$membershipDecisionRemoteDataSourceHash();
+  String debugGetCreateSourceHash() =>
+      _$membershipDecisionRemoteDataSourceHash();
 
   @$internal
   @override
@@ -56,14 +60,20 @@ final class MembershipDecisionRemoteDataSourceProvider
   }
 }
 
-String _$membershipDecisionRemoteDataSourceHash() => r'77336a1e38e5f50044e7d067fd40051507e468b9';
+String _$membershipDecisionRemoteDataSourceHash() =>
+    r'77336a1e38e5f50044e7d067fd40051507e468b9';
 
 @ProviderFor(membershipDecisionRepository)
-final membershipDecisionRepositoryProvider = MembershipDecisionRepositoryProvider._();
+final membershipDecisionRepositoryProvider =
+    MembershipDecisionRepositoryProvider._();
 
 final class MembershipDecisionRepositoryProvider
     extends
-        $FunctionalProvider<MembershipDecisionRepository, MembershipDecisionRepository, MembershipDecisionRepository>
+        $FunctionalProvider<
+          MembershipDecisionRepository,
+          MembershipDecisionRepository,
+          MembershipDecisionRepository
+        >
     with $Provider<MembershipDecisionRepository> {
   MembershipDecisionRepositoryProvider._()
     : super(
@@ -99,7 +109,8 @@ final class MembershipDecisionRepositoryProvider
   }
 }
 
-String _$membershipDecisionRepositoryHash() => r'3b632c6cc90b9dbb0ca6f8385059cef34d1b9337';
+String _$membershipDecisionRepositoryHash() =>
+    r'3b632c6cc90b9dbb0ca6f8385059cef34d1b9337';
 
 @ProviderFor(pendingMembershipRequests)
 final pendingMembershipRequestsProvider = PendingMembershipRequestsProvider._();
@@ -111,7 +122,9 @@ final class PendingMembershipRequestsProvider
           List<MembershipRequest>,
           FutureOr<List<MembershipRequest>>
         >
-    with $FutureModifier<List<MembershipRequest>>, $FutureProvider<List<MembershipRequest>> {
+    with
+        $FutureModifier<List<MembershipRequest>>,
+        $FutureProvider<List<MembershipRequest>> {
   PendingMembershipRequestsProvider._()
     : super(
         from: null,
@@ -138,13 +151,19 @@ final class PendingMembershipRequestsProvider
   }
 }
 
-String _$pendingMembershipRequestsHash() => r'e8af897b56b7e75a3f2585bc25df92167a8c94cc';
+String _$pendingMembershipRequestsHash() =>
+    r'e8af897b56b7e75a3f2585bc25df92167a8c94cc';
 
 @ProviderFor(approveMembershipRequest)
 final approveMembershipRequestProvider = ApproveMembershipRequestProvider._();
 
 final class ApproveMembershipRequestProvider
-    extends $FunctionalProvider<ApproveMembershipRequest, ApproveMembershipRequest, ApproveMembershipRequest>
+    extends
+        $FunctionalProvider<
+          ApproveMembershipRequest,
+          ApproveMembershipRequest,
+          ApproveMembershipRequest
+        >
     with $Provider<ApproveMembershipRequest> {
   ApproveMembershipRequestProvider._()
     : super(
@@ -180,13 +199,19 @@ final class ApproveMembershipRequestProvider
   }
 }
 
-String _$approveMembershipRequestHash() => r'448dcf5a8941b2869d2b1b04f7731005b89fe077';
+String _$approveMembershipRequestHash() =>
+    r'448dcf5a8941b2869d2b1b04f7731005b89fe077';
 
 @ProviderFor(rejectMembershipRequest)
 final rejectMembershipRequestProvider = RejectMembershipRequestProvider._();
 
 final class RejectMembershipRequestProvider
-    extends $FunctionalProvider<RejectMembershipRequest, RejectMembershipRequest, RejectMembershipRequest>
+    extends
+        $FunctionalProvider<
+          RejectMembershipRequest,
+          RejectMembershipRequest,
+          RejectMembershipRequest
+        >
     with $Provider<RejectMembershipRequest> {
   RejectMembershipRequestProvider._()
     : super(
@@ -222,4 +247,5 @@ final class RejectMembershipRequestProvider
   }
 }
 
-String _$rejectMembershipRequestHash() => r'ce7856c122040b70dc7b0f6b9fc7a192377ea69c';
+String _$rejectMembershipRequestHash() =>
+    r'ce7856c122040b70dc7b0f6b9fc7a192377ea69c';

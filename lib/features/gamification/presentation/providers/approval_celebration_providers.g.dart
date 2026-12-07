@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'approval_celebration_providers.dart';
 
 // **************************************************************************
@@ -18,7 +20,12 @@ final seenApprovalRepositoryProvider = SeenApprovalRepositoryProvider._();
 // REQ-080
 
 final class SeenApprovalRepositoryProvider
-    extends $FunctionalProvider<SeenApprovalRepository, SeenApprovalRepository, SeenApprovalRepository>
+    extends
+        $FunctionalProvider<
+          SeenApprovalRepository,
+          SeenApprovalRepository,
+          SeenApprovalRepository
+        >
     with $Provider<SeenApprovalRepository> {
   /// The approved attendances seen on this device; overridden in tests.
   // REQ-080
@@ -56,13 +63,19 @@ final class SeenApprovalRepositoryProvider
   }
 }
 
-String _$seenApprovalRepositoryHash() => r'f54b1f901f40127dde970b382061cc18c8441242';
+String _$seenApprovalRepositoryHash() =>
+    r'f54b1f901f40127dde970b382061cc18c8441242';
 
 @ProviderFor(checkApprovalCelebration)
 final checkApprovalCelebrationProvider = CheckApprovalCelebrationProvider._();
 
 final class CheckApprovalCelebrationProvider
-    extends $FunctionalProvider<CheckApprovalCelebration, CheckApprovalCelebration, CheckApprovalCelebration>
+    extends
+        $FunctionalProvider<
+          CheckApprovalCelebration,
+          CheckApprovalCelebration,
+          CheckApprovalCelebration
+        >
     with $Provider<CheckApprovalCelebration> {
   CheckApprovalCelebrationProvider._()
     : super(
@@ -98,4 +111,5 @@ final class CheckApprovalCelebrationProvider
   }
 }
 
-String _$checkApprovalCelebrationHash() => r'0636f9aec4f9e09c113b61bc70a31df10a0f99a5';
+String _$checkApprovalCelebrationHash() =>
+    r'0636f9aec4f9e09c113b61bc70a31df10a0f99a5';

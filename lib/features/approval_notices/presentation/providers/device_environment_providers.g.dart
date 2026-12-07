@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'device_environment_providers.dart';
 
 // **************************************************************************
@@ -16,7 +18,12 @@ final deviceEnvironmentProvider = DeviceEnvironmentProvider._();
 /// The device the app is running on; overridden in tests.
 
 final class DeviceEnvironmentProvider
-    extends $FunctionalProvider<DeviceEnvironment, DeviceEnvironment, DeviceEnvironment>
+    extends
+        $FunctionalProvider<
+          DeviceEnvironment,
+          DeviceEnvironment,
+          DeviceEnvironment
+        >
     with $Provider<DeviceEnvironment> {
   /// The device the app is running on; overridden in tests.
   DeviceEnvironmentProvider._()

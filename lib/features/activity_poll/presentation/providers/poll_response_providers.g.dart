@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'poll_response_providers.dart';
 
 // **************************************************************************
@@ -10,11 +12,16 @@ part of 'poll_response_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(pollResponseRemoteDataSource)
-final pollResponseRemoteDataSourceProvider = PollResponseRemoteDataSourceProvider._();
+final pollResponseRemoteDataSourceProvider =
+    PollResponseRemoteDataSourceProvider._();
 
 final class PollResponseRemoteDataSourceProvider
     extends
-        $FunctionalProvider<PollResponseRemoteDataSource, PollResponseRemoteDataSource, PollResponseRemoteDataSource>
+        $FunctionalProvider<
+          PollResponseRemoteDataSource,
+          PollResponseRemoteDataSource,
+          PollResponseRemoteDataSource
+        >
     with $Provider<PollResponseRemoteDataSource> {
   PollResponseRemoteDataSourceProvider._()
     : super(
@@ -50,13 +57,19 @@ final class PollResponseRemoteDataSourceProvider
   }
 }
 
-String _$pollResponseRemoteDataSourceHash() => r'af62236cdcdd9fa33a42c5c9d3244d996bd480b7';
+String _$pollResponseRemoteDataSourceHash() =>
+    r'af62236cdcdd9fa33a42c5c9d3244d996bd480b7';
 
 @ProviderFor(pollResponseRepository)
 final pollResponseRepositoryProvider = PollResponseRepositoryProvider._();
 
 final class PollResponseRepositoryProvider
-    extends $FunctionalProvider<PollResponseRepository, PollResponseRepository, PollResponseRepository>
+    extends
+        $FunctionalProvider<
+          PollResponseRepository,
+          PollResponseRepository,
+          PollResponseRepository
+        >
     with $Provider<PollResponseRepository> {
   PollResponseRepositoryProvider._()
     : super(
@@ -92,13 +105,19 @@ final class PollResponseRepositoryProvider
   }
 }
 
-String _$pollResponseRepositoryHash() => r'443de9e758790fb3e024bbecac2d6fe13ce0693e';
+String _$pollResponseRepositoryHash() =>
+    r'443de9e758790fb3e024bbecac2d6fe13ce0693e';
 
 @ProviderFor(answerActivityPoll)
 final answerActivityPollProvider = AnswerActivityPollProvider._();
 
 final class AnswerActivityPollProvider
-    extends $FunctionalProvider<AnswerActivityPoll, AnswerActivityPoll, AnswerActivityPoll>
+    extends
+        $FunctionalProvider<
+          AnswerActivityPoll,
+          AnswerActivityPoll,
+          AnswerActivityPoll
+        >
     with $Provider<AnswerActivityPoll> {
   AnswerActivityPollProvider._()
     : super(
@@ -134,7 +153,8 @@ final class AnswerActivityPollProvider
   }
 }
 
-String _$answerActivityPollHash() => r'177f5c33a6d42f7bcc7901e3128f1b910f5f455c';
+String _$answerActivityPollHash() =>
+    r'177f5c33a6d42f7bcc7901e3128f1b910f5f455c';
 
 /// Saved answer of the signed-in member to the poll of the activity; null before answering.
 // REQ-062
@@ -146,7 +166,12 @@ final myPollResponseProvider = MyPollResponseFamily._();
 // REQ-062
 
 final class MyPollResponseProvider
-    extends $FunctionalProvider<AsyncValue<PollResponse?>, PollResponse?, FutureOr<PollResponse?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<PollResponse?>,
+          PollResponse?,
+          FutureOr<PollResponse?>
+        >
     with $FutureModifier<PollResponse?>, $FutureProvider<PollResponse?> {
   /// Saved answer of the signed-in member to the poll of the activity; null before answering.
   // REQ-062
@@ -199,7 +224,8 @@ String _$myPollResponseHash() => r'e6c27b91e6bc159d991da2383ac1409204a0c655';
 /// Saved answer of the signed-in member to the poll of the activity; null before answering.
 // REQ-062
 
-final class MyPollResponseFamily extends $Family with $FunctionalFamilyOverride<FutureOr<PollResponse?>, String> {
+final class MyPollResponseFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<PollResponse?>, String> {
   MyPollResponseFamily._()
     : super(
         retry: null,
@@ -212,7 +238,8 @@ final class MyPollResponseFamily extends $Family with $FunctionalFamilyOverride<
   /// Saved answer of the signed-in member to the poll of the activity; null before answering.
   // REQ-062
 
-  MyPollResponseProvider call(String activityId) => MyPollResponseProvider._(argument: activityId, from: this);
+  MyPollResponseProvider call(String activityId) =>
+      MyPollResponseProvider._(argument: activityId, from: this);
 
   @override
   String toString() => r'myPollResponseProvider';

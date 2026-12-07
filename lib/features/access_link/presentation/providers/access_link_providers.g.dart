@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'access_link_providers.dart';
 
 // **************************************************************************
@@ -10,10 +12,16 @@ part of 'access_link_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(accessLinkRemoteDataSource)
-final accessLinkRemoteDataSourceProvider = AccessLinkRemoteDataSourceProvider._();
+final accessLinkRemoteDataSourceProvider =
+    AccessLinkRemoteDataSourceProvider._();
 
 final class AccessLinkRemoteDataSourceProvider
-    extends $FunctionalProvider<AccessLinkRemoteDataSource, AccessLinkRemoteDataSource, AccessLinkRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          AccessLinkRemoteDataSource,
+          AccessLinkRemoteDataSource,
+          AccessLinkRemoteDataSource
+        >
     with $Provider<AccessLinkRemoteDataSource> {
   AccessLinkRemoteDataSourceProvider._()
     : super(
@@ -49,13 +57,19 @@ final class AccessLinkRemoteDataSourceProvider
   }
 }
 
-String _$accessLinkRemoteDataSourceHash() => r'2f69224daba95e038d141f9f8ac9c2415f619e91';
+String _$accessLinkRemoteDataSourceHash() =>
+    r'2f69224daba95e038d141f9f8ac9c2415f619e91';
 
 @ProviderFor(accessLinkRepository)
 final accessLinkRepositoryProvider = AccessLinkRepositoryProvider._();
 
 final class AccessLinkRepositoryProvider
-    extends $FunctionalProvider<AccessLinkRepository, AccessLinkRepository, AccessLinkRepository>
+    extends
+        $FunctionalProvider<
+          AccessLinkRepository,
+          AccessLinkRepository,
+          AccessLinkRepository
+        >
     with $Provider<AccessLinkRepository> {
   AccessLinkRepositoryProvider._()
     : super(
@@ -91,12 +105,15 @@ final class AccessLinkRepositoryProvider
   }
 }
 
-String _$accessLinkRepositoryHash() => r'485eaafb19472c5c5d0e0485cc7ca41107c9e52b';
+String _$accessLinkRepositoryHash() =>
+    r'485eaafb19472c5c5d0e0485cc7ca41107c9e52b';
 
 @ProviderFor(issueAccessLink)
 final issueAccessLinkProvider = IssueAccessLinkProvider._();
 
-final class IssueAccessLinkProvider extends $FunctionalProvider<IssueAccessLink, IssueAccessLink, IssueAccessLink>
+final class IssueAccessLinkProvider
+    extends
+        $FunctionalProvider<IssueAccessLink, IssueAccessLink, IssueAccessLink>
     with $Provider<IssueAccessLink> {
   IssueAccessLinkProvider._()
     : super(
@@ -114,7 +131,8 @@ final class IssueAccessLinkProvider extends $FunctionalProvider<IssueAccessLink,
 
   @$internal
   @override
-  $ProviderElement<IssueAccessLink> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<IssueAccessLink> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   IssueAccessLink create(Ref ref) {
@@ -136,7 +154,12 @@ String _$issueAccessLinkHash() => r'a3b355028a0f8d812c8e16f931a8acb72660c38a';
 final adminAccessLinkRepositoryProvider = AdminAccessLinkRepositoryProvider._();
 
 final class AdminAccessLinkRepositoryProvider
-    extends $FunctionalProvider<AdminAccessLinkRepository, AdminAccessLinkRepository, AdminAccessLinkRepository>
+    extends
+        $FunctionalProvider<
+          AdminAccessLinkRepository,
+          AdminAccessLinkRepository,
+          AdminAccessLinkRepository
+        >
     with $Provider<AdminAccessLinkRepository> {
   AdminAccessLinkRepositoryProvider._()
     : super(
@@ -172,13 +195,19 @@ final class AdminAccessLinkRepositoryProvider
   }
 }
 
-String _$adminAccessLinkRepositoryHash() => r'd345e80839ed76b3c07f936c472c03c79c3cb0c0';
+String _$adminAccessLinkRepositoryHash() =>
+    r'd345e80839ed76b3c07f936c472c03c79c3cb0c0';
 
 @ProviderFor(adminIssueAccessLink)
 final adminIssueAccessLinkProvider = AdminIssueAccessLinkProvider._();
 
 final class AdminIssueAccessLinkProvider
-    extends $FunctionalProvider<AdminIssueAccessLink, AdminIssueAccessLink, AdminIssueAccessLink>
+    extends
+        $FunctionalProvider<
+          AdminIssueAccessLink,
+          AdminIssueAccessLink,
+          AdminIssueAccessLink
+        >
     with $Provider<AdminIssueAccessLink> {
   AdminIssueAccessLinkProvider._()
     : super(
@@ -214,10 +243,12 @@ final class AdminIssueAccessLinkProvider
   }
 }
 
-String _$adminIssueAccessLinkHash() => r'97b9370f79525e807de9f0bcbc7849bd8640b24f';
+String _$adminIssueAccessLinkHash() =>
+    r'97b9370f79525e807de9f0bcbc7849bd8640b24f';
 
 @ProviderFor(accessLinkRedemptionRepository)
-final accessLinkRedemptionRepositoryProvider = AccessLinkRedemptionRepositoryProvider._();
+final accessLinkRedemptionRepositoryProvider =
+    AccessLinkRedemptionRepositoryProvider._();
 
 final class AccessLinkRedemptionRepositoryProvider
     extends
@@ -263,12 +294,19 @@ final class AccessLinkRedemptionRepositoryProvider
   }
 }
 
-String _$accessLinkRedemptionRepositoryHash() => r'cc6935567eb02cd7544e60591d3fc2b01d8b72f4';
+String _$accessLinkRedemptionRepositoryHash() =>
+    r'cc6935567eb02cd7544e60591d3fc2b01d8b72f4';
 
 @ProviderFor(redeemAccessLink)
 final redeemAccessLinkProvider = RedeemAccessLinkProvider._();
 
-final class RedeemAccessLinkProvider extends $FunctionalProvider<RedeemAccessLink, RedeemAccessLink, RedeemAccessLink>
+final class RedeemAccessLinkProvider
+    extends
+        $FunctionalProvider<
+          RedeemAccessLink,
+          RedeemAccessLink,
+          RedeemAccessLink
+        >
     with $Provider<RedeemAccessLink> {
   RedeemAccessLinkProvider._()
     : super(
@@ -286,7 +324,8 @@ final class RedeemAccessLinkProvider extends $FunctionalProvider<RedeemAccessLin
 
   @$internal
   @override
-  $ProviderElement<RedeemAccessLink> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<RedeemAccessLink> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   RedeemAccessLink create(Ref ref) {
@@ -305,7 +344,8 @@ final class RedeemAccessLinkProvider extends $FunctionalProvider<RedeemAccessLin
 String _$redeemAccessLinkHash() => r'6b9313af2679a5938f1de79906fe785619d1b14f';
 
 @ProviderFor(accessLinkRevocationRepository)
-final accessLinkRevocationRepositoryProvider = AccessLinkRevocationRepositoryProvider._();
+final accessLinkRevocationRepositoryProvider =
+    AccessLinkRevocationRepositoryProvider._();
 
 final class AccessLinkRevocationRepositoryProvider
     extends
@@ -351,12 +391,19 @@ final class AccessLinkRevocationRepositoryProvider
   }
 }
 
-String _$accessLinkRevocationRepositoryHash() => r'6d6e08f1176739621bb149d530fe49a8cbd519d8';
+String _$accessLinkRevocationRepositoryHash() =>
+    r'6d6e08f1176739621bb149d530fe49a8cbd519d8';
 
 @ProviderFor(revokeAccessLink)
 final revokeAccessLinkProvider = RevokeAccessLinkProvider._();
 
-final class RevokeAccessLinkProvider extends $FunctionalProvider<RevokeAccessLink, RevokeAccessLink, RevokeAccessLink>
+final class RevokeAccessLinkProvider
+    extends
+        $FunctionalProvider<
+          RevokeAccessLink,
+          RevokeAccessLink,
+          RevokeAccessLink
+        >
     with $Provider<RevokeAccessLink> {
   RevokeAccessLinkProvider._()
     : super(
@@ -374,7 +421,8 @@ final class RevokeAccessLinkProvider extends $FunctionalProvider<RevokeAccessLin
 
   @$internal
   @override
-  $ProviderElement<RevokeAccessLink> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<RevokeAccessLink> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   RevokeAccessLink create(Ref ref) {
@@ -393,10 +441,16 @@ final class RevokeAccessLinkProvider extends $FunctionalProvider<RevokeAccessLin
 String _$revokeAccessLinkHash() => r'ab027e9c8bdcc700dcdf8d1bcffd64de7f8e5d4e';
 
 @ProviderFor(accessLinkPreviewRepository)
-final accessLinkPreviewRepositoryProvider = AccessLinkPreviewRepositoryProvider._();
+final accessLinkPreviewRepositoryProvider =
+    AccessLinkPreviewRepositoryProvider._();
 
 final class AccessLinkPreviewRepositoryProvider
-    extends $FunctionalProvider<AccessLinkPreviewRepository, AccessLinkPreviewRepository, AccessLinkPreviewRepository>
+    extends
+        $FunctionalProvider<
+          AccessLinkPreviewRepository,
+          AccessLinkPreviewRepository,
+          AccessLinkPreviewRepository
+        >
     with $Provider<AccessLinkPreviewRepository> {
   AccessLinkPreviewRepositoryProvider._()
     : super(
@@ -432,13 +486,19 @@ final class AccessLinkPreviewRepositoryProvider
   }
 }
 
-String _$accessLinkPreviewRepositoryHash() => r'6b93f8430dbc611baa83a95d07aa3c22076078ff';
+String _$accessLinkPreviewRepositoryHash() =>
+    r'6b93f8430dbc611baa83a95d07aa3c22076078ff';
 
 @ProviderFor(previewAccessLink)
 final previewAccessLinkProvider = PreviewAccessLinkProvider._();
 
 final class PreviewAccessLinkProvider
-    extends $FunctionalProvider<PreviewAccessLink, PreviewAccessLink, PreviewAccessLink>
+    extends
+        $FunctionalProvider<
+          PreviewAccessLink,
+          PreviewAccessLink,
+          PreviewAccessLink
+        >
     with $Provider<PreviewAccessLink> {
   PreviewAccessLinkProvider._()
     : super(
@@ -477,10 +537,16 @@ final class PreviewAccessLinkProvider
 String _$previewAccessLinkHash() => r'3cd449b2ee5f04b92036a2a904285cbbe9415b5d';
 
 @ProviderFor(accessLinkHistoryRepository)
-final accessLinkHistoryRepositoryProvider = AccessLinkHistoryRepositoryProvider._();
+final accessLinkHistoryRepositoryProvider =
+    AccessLinkHistoryRepositoryProvider._();
 
 final class AccessLinkHistoryRepositoryProvider
-    extends $FunctionalProvider<AccessLinkHistoryRepository, AccessLinkHistoryRepository, AccessLinkHistoryRepository>
+    extends
+        $FunctionalProvider<
+          AccessLinkHistoryRepository,
+          AccessLinkHistoryRepository,
+          AccessLinkHistoryRepository
+        >
     with $Provider<AccessLinkHistoryRepository> {
   AccessLinkHistoryRepositoryProvider._()
     : super(
@@ -516,7 +582,8 @@ final class AccessLinkHistoryRepositoryProvider
   }
 }
 
-String _$accessLinkHistoryRepositoryHash() => r'4fdaf89dbdeb13024284952841784f8fd48bbe22';
+String _$accessLinkHistoryRepositoryHash() =>
+    r'4fdaf89dbdeb13024284952841784f8fd48bbe22';
 
 @ProviderFor(accessLinkHistory)
 final accessLinkHistoryProvider = AccessLinkHistoryFamily._();
@@ -528,7 +595,9 @@ final class AccessLinkHistoryProvider
           List<AccessLinkHistoryEntry>,
           FutureOr<List<AccessLinkHistoryEntry>>
         >
-    with $FutureModifier<List<AccessLinkHistoryEntry>>, $FutureProvider<List<AccessLinkHistoryEntry>> {
+    with
+        $FutureModifier<List<AccessLinkHistoryEntry>>,
+        $FutureProvider<List<AccessLinkHistoryEntry>> {
   AccessLinkHistoryProvider._({
     required AccessLinkHistoryFamily super.from,
     required String super.argument,
@@ -576,7 +645,11 @@ final class AccessLinkHistoryProvider
 String _$accessLinkHistoryHash() => r'b2c03683f3e86bfc4e8c183b243cdae02a47ebd0';
 
 final class AccessLinkHistoryFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<List<AccessLinkHistoryEntry>>, String> {
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<AccessLinkHistoryEntry>>,
+          String
+        > {
   AccessLinkHistoryFamily._()
     : super(
         retry: null,
@@ -586,7 +659,8 @@ final class AccessLinkHistoryFamily extends $Family
         isAutoDispose: true,
       );
 
-  AccessLinkHistoryProvider call(String memberId) => AccessLinkHistoryProvider._(argument: memberId, from: this);
+  AccessLinkHistoryProvider call(String memberId) =>
+      AccessLinkHistoryProvider._(argument: memberId, from: this);
 
   @override
   String toString() => r'accessLinkHistoryProvider';
@@ -596,7 +670,12 @@ final class AccessLinkHistoryFamily extends $Family
 final removeMemberAccessProvider = RemoveMemberAccessProvider._();
 
 final class RemoveMemberAccessProvider
-    extends $FunctionalProvider<RemoveMemberAccess, RemoveMemberAccess, RemoveMemberAccess>
+    extends
+        $FunctionalProvider<
+          RemoveMemberAccess,
+          RemoveMemberAccess,
+          RemoveMemberAccess
+        >
     with $Provider<RemoveMemberAccess> {
   RemoveMemberAccessProvider._()
     : super(
@@ -632,4 +711,5 @@ final class RemoveMemberAccessProvider
   }
 }
 
-String _$removeMemberAccessHash() => r'e2e5dac9dececf9738c80f48b0c89d6b7eaf76c4';
+String _$removeMemberAccessHash() =>
+    r'e2e5dac9dececf9738c80f48b0c89d6b7eaf76c4';

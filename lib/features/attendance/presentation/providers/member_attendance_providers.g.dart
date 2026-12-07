@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'member_attendance_providers.dart';
 
 // **************************************************************************
@@ -10,7 +12,8 @@ part of 'member_attendance_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(memberAttendanceRemoteDataSource)
-final memberAttendanceRemoteDataSourceProvider = MemberAttendanceRemoteDataSourceProvider._();
+final memberAttendanceRemoteDataSourceProvider =
+    MemberAttendanceRemoteDataSourceProvider._();
 
 final class MemberAttendanceRemoteDataSourceProvider
     extends
@@ -56,13 +59,20 @@ final class MemberAttendanceRemoteDataSourceProvider
   }
 }
 
-String _$memberAttendanceRemoteDataSourceHash() => r'97d9572c6b8060c2ae87f8d3eaa02689dfa4e347';
+String _$memberAttendanceRemoteDataSourceHash() =>
+    r'97d9572c6b8060c2ae87f8d3eaa02689dfa4e347';
 
 @ProviderFor(memberAttendanceRepository)
-final memberAttendanceRepositoryProvider = MemberAttendanceRepositoryProvider._();
+final memberAttendanceRepositoryProvider =
+    MemberAttendanceRepositoryProvider._();
 
 final class MemberAttendanceRepositoryProvider
-    extends $FunctionalProvider<MemberAttendanceRepository, MemberAttendanceRepository, MemberAttendanceRepository>
+    extends
+        $FunctionalProvider<
+          MemberAttendanceRepository,
+          MemberAttendanceRepository,
+          MemberAttendanceRepository
+        >
     with $Provider<MemberAttendanceRepository> {
   MemberAttendanceRepositoryProvider._()
     : super(
@@ -98,12 +108,14 @@ final class MemberAttendanceRepositoryProvider
   }
 }
 
-String _$memberAttendanceRepositoryHash() => r'1f5ba72eaad0d6ca4c39797b052ff91e5fe0d14f';
+String _$memberAttendanceRepositoryHash() =>
+    r'1f5ba72eaad0d6ca4c39797b052ff91e5fe0d14f';
 
 @ProviderFor(markAttendance)
 final markAttendanceProvider = MarkAttendanceProvider._();
 
-final class MarkAttendanceProvider extends $FunctionalProvider<MarkAttendance, MarkAttendance, MarkAttendance>
+final class MarkAttendanceProvider
+    extends $FunctionalProvider<MarkAttendance, MarkAttendance, MarkAttendance>
     with $Provider<MarkAttendance> {
   MarkAttendanceProvider._()
     : super(
@@ -121,7 +133,8 @@ final class MarkAttendanceProvider extends $FunctionalProvider<MarkAttendance, M
 
   @$internal
   @override
-  $ProviderElement<MarkAttendance> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<MarkAttendance> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   MarkAttendance create(Ref ref) {
@@ -142,7 +155,8 @@ String _$markAttendanceHash() => r'171dd29721fd3c067c895d55c6cfee70ccc5c804';
 @ProviderFor(undoAttendance)
 final undoAttendanceProvider = UndoAttendanceProvider._();
 
-final class UndoAttendanceProvider extends $FunctionalProvider<UndoAttendance, UndoAttendance, UndoAttendance>
+final class UndoAttendanceProvider
+    extends $FunctionalProvider<UndoAttendance, UndoAttendance, UndoAttendance>
     with $Provider<UndoAttendance> {
   UndoAttendanceProvider._()
     : super(
@@ -160,7 +174,8 @@ final class UndoAttendanceProvider extends $FunctionalProvider<UndoAttendance, U
 
   @$internal
   @override
-  $ProviderElement<UndoAttendance> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<UndoAttendance> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   UndoAttendance create(Ref ref) {
@@ -182,7 +197,12 @@ String _$undoAttendanceHash() => r'b1cd527588c0bac556f2d88bc628f34d917c33e7';
 final listMyAttendancesProvider = ListMyAttendancesProvider._();
 
 final class ListMyAttendancesProvider
-    extends $FunctionalProvider<ListMyAttendances, ListMyAttendances, ListMyAttendances>
+    extends
+        $FunctionalProvider<
+          ListMyAttendances,
+          ListMyAttendances,
+          ListMyAttendances
+        >
     with $Provider<ListMyAttendances> {
   ListMyAttendancesProvider._()
     : super(
@@ -232,7 +252,12 @@ final myAttendancesProvider = MyAttendancesFamily._();
 // REQ-028
 
 final class MyAttendancesProvider
-    extends $FunctionalProvider<AsyncValue<AttendancePage>, AttendancePage, FutureOr<AttendancePage>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<AttendancePage>,
+          AttendancePage,
+          FutureOr<AttendancePage>
+        >
     with $FutureModifier<AttendancePage>, $FutureProvider<AttendancePage> {
   /// First page of the attendances of the signed-in member; a null [status] means every status.
   // REQ-027
@@ -288,7 +313,8 @@ String _$myAttendancesHash() => r'1006836c4cb0ae56a4ce748f9f76d43f2fd95e9c';
 // REQ-028
 
 final class MyAttendancesFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<AttendancePage>, AttendanceStatus?> {
+    with
+        $FunctionalFamilyOverride<FutureOr<AttendancePage>, AttendanceStatus?> {
   MyAttendancesFamily._()
     : super(
         retry: null,
@@ -302,7 +328,8 @@ final class MyAttendancesFamily extends $Family
   // REQ-027
   // REQ-028
 
-  MyAttendancesProvider call({AttendanceStatus? status}) => MyAttendancesProvider._(argument: status, from: this);
+  MyAttendancesProvider call({AttendanceStatus? status}) =>
+      MyAttendancesProvider._(argument: status, from: this);
 
   @override
   String toString() => r'myAttendancesProvider';
@@ -317,7 +344,9 @@ final memberTodayProvider = MemberTodayProvider._();
 /// Today on the clock of the member's club.
 // REQ-019
 
-final class MemberTodayProvider extends $FunctionalProvider<AsyncValue<DateTime>, DateTime, FutureOr<DateTime>>
+final class MemberTodayProvider
+    extends
+        $FunctionalProvider<AsyncValue<DateTime>, DateTime, FutureOr<DateTime>>
     with $FutureModifier<DateTime>, $FutureProvider<DateTime> {
   /// Today on the clock of the member's club.
   // REQ-019
@@ -337,7 +366,8 @@ final class MemberTodayProvider extends $FunctionalProvider<AsyncValue<DateTime>
 
   @$internal
   @override
-  $FutureProviderElement<DateTime> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<DateTime> create(Ref ref) {
@@ -357,7 +387,12 @@ final memberTimeZoneProvider = MemberTimeZoneProvider._();
 // REQ-052
 
 final class MemberTimeZoneProvider
-    extends $FunctionalProvider<AsyncValue<ClubTimeZone>, ClubTimeZone, FutureOr<ClubTimeZone>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<ClubTimeZone>,
+          ClubTimeZone,
+          FutureOr<ClubTimeZone>
+        >
     with $FutureModifier<ClubTimeZone>, $FutureProvider<ClubTimeZone> {
   /// Clock of the member's club, used to show deadlines.
   // REQ-052

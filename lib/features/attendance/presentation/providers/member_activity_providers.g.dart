@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'member_activity_providers.dart';
 
 // **************************************************************************
@@ -10,7 +12,8 @@ part of 'member_activity_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(memberActivityRemoteDataSource)
-final memberActivityRemoteDataSourceProvider = MemberActivityRemoteDataSourceProvider._();
+final memberActivityRemoteDataSourceProvider =
+    MemberActivityRemoteDataSourceProvider._();
 
 final class MemberActivityRemoteDataSourceProvider
     extends
@@ -56,13 +59,19 @@ final class MemberActivityRemoteDataSourceProvider
   }
 }
 
-String _$memberActivityRemoteDataSourceHash() => r'8917ac973453b4fb22af0ea4ecd6d07593108712';
+String _$memberActivityRemoteDataSourceHash() =>
+    r'8917ac973453b4fb22af0ea4ecd6d07593108712';
 
 @ProviderFor(memberActivityRepository)
 final memberActivityRepositoryProvider = MemberActivityRepositoryProvider._();
 
 final class MemberActivityRepositoryProvider
-    extends $FunctionalProvider<MemberActivityRepository, MemberActivityRepository, MemberActivityRepository>
+    extends
+        $FunctionalProvider<
+          MemberActivityRepository,
+          MemberActivityRepository,
+          MemberActivityRepository
+        >
     with $Provider<MemberActivityRepository> {
   MemberActivityRepositoryProvider._()
     : super(
@@ -98,13 +107,19 @@ final class MemberActivityRepositoryProvider
   }
 }
 
-String _$memberActivityRepositoryHash() => r'23711ea76d77b0e8048b6c14a8d1ec36a00773d1';
+String _$memberActivityRepositoryHash() =>
+    r'23711ea76d77b0e8048b6c14a8d1ec36a00773d1';
 
 @ProviderFor(listMemberActivities)
 final listMemberActivitiesProvider = ListMemberActivitiesProvider._();
 
 final class ListMemberActivitiesProvider
-    extends $FunctionalProvider<ListMemberActivities, ListMemberActivities, ListMemberActivities>
+    extends
+        $FunctionalProvider<
+          ListMemberActivities,
+          ListMemberActivities,
+          ListMemberActivities
+        >
     with $Provider<ListMemberActivities> {
   ListMemberActivitiesProvider._()
     : super(
@@ -140,14 +155,22 @@ final class ListMemberActivitiesProvider
   }
 }
 
-String _$listMemberActivitiesHash() => r'd89fe0ce35285a45493529d2699ec7c52e2d0128';
+String _$listMemberActivitiesHash() =>
+    r'd89fe0ce35285a45493529d2699ec7c52e2d0128';
 
 @ProviderFor(memberActivities)
 final memberActivitiesProvider = MemberActivitiesProvider._();
 
 final class MemberActivitiesProvider
-    extends $FunctionalProvider<AsyncValue<List<MemberActivity>>, List<MemberActivity>, FutureOr<List<MemberActivity>>>
-    with $FutureModifier<List<MemberActivity>>, $FutureProvider<List<MemberActivity>> {
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<MemberActivity>>,
+          List<MemberActivity>,
+          FutureOr<List<MemberActivity>>
+        >
+    with
+        $FutureModifier<List<MemberActivity>>,
+        $FutureProvider<List<MemberActivity>> {
   MemberActivitiesProvider._()
     : super(
         from: null,

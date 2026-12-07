@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'url_opener_provider.dart';
 
 // **************************************************************************
@@ -12,7 +14,9 @@ part of 'url_opener_provider.dart';
 @ProviderFor(urlOpener)
 final urlOpenerProvider = UrlOpenerProvider._();
 
-final class UrlOpenerProvider extends $FunctionalProvider<UrlOpener, UrlOpener, UrlOpener> with $Provider<UrlOpener> {
+final class UrlOpenerProvider
+    extends $FunctionalProvider<UrlOpener, UrlOpener, UrlOpener>
+    with $Provider<UrlOpener> {
   UrlOpenerProvider._()
     : super(
         from: null,
@@ -29,7 +33,8 @@ final class UrlOpenerProvider extends $FunctionalProvider<UrlOpener, UrlOpener, 
 
   @$internal
   @override
-  $ProviderElement<UrlOpener> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<UrlOpener> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   UrlOpener create(Ref ref) {

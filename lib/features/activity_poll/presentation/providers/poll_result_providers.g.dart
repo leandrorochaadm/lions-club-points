@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'poll_result_providers.dart';
 
 // **************************************************************************
@@ -10,10 +12,16 @@ part of 'poll_result_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(pollResultRemoteDataSource)
-final pollResultRemoteDataSourceProvider = PollResultRemoteDataSourceProvider._();
+final pollResultRemoteDataSourceProvider =
+    PollResultRemoteDataSourceProvider._();
 
 final class PollResultRemoteDataSourceProvider
-    extends $FunctionalProvider<PollResultRemoteDataSource, PollResultRemoteDataSource, PollResultRemoteDataSource>
+    extends
+        $FunctionalProvider<
+          PollResultRemoteDataSource,
+          PollResultRemoteDataSource,
+          PollResultRemoteDataSource
+        >
     with $Provider<PollResultRemoteDataSource> {
   PollResultRemoteDataSourceProvider._()
     : super(
@@ -49,13 +57,19 @@ final class PollResultRemoteDataSourceProvider
   }
 }
 
-String _$pollResultRemoteDataSourceHash() => r'ab4078eb66d984ce7a838cdb2e617b08738b7c81';
+String _$pollResultRemoteDataSourceHash() =>
+    r'ab4078eb66d984ce7a838cdb2e617b08738b7c81';
 
 @ProviderFor(pollResultRepository)
 final pollResultRepositoryProvider = PollResultRepositoryProvider._();
 
 final class PollResultRepositoryProvider
-    extends $FunctionalProvider<PollResultRepository, PollResultRepository, PollResultRepository>
+    extends
+        $FunctionalProvider<
+          PollResultRepository,
+          PollResultRepository,
+          PollResultRepository
+        >
     with $Provider<PollResultRepository> {
   PollResultRepositoryProvider._()
     : super(
@@ -91,12 +105,14 @@ final class PollResultRepositoryProvider
   }
 }
 
-String _$pollResultRepositoryHash() => r'782df827795e2f2dbae5786486be46f585ddfbd3';
+String _$pollResultRepositoryHash() =>
+    r'782df827795e2f2dbae5786486be46f585ddfbd3';
 
 @ProviderFor(getPollResult)
 final getPollResultProvider = GetPollResultProvider._();
 
-final class GetPollResultProvider extends $FunctionalProvider<GetPollResult, GetPollResult, GetPollResult>
+final class GetPollResultProvider
+    extends $FunctionalProvider<GetPollResult, GetPollResult, GetPollResult>
     with $Provider<GetPollResult> {
   GetPollResultProvider._()
     : super(
@@ -114,7 +130,8 @@ final class GetPollResultProvider extends $FunctionalProvider<GetPollResult, Get
 
   @$internal
   @override
-  $ProviderElement<GetPollResult> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<GetPollResult> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   GetPollResult create(Ref ref) {
@@ -135,7 +152,13 @@ String _$getPollResultHash() => r'c1c2c59ab63f6496de56d534dbfd665cbc1efc6c';
 @ProviderFor(markPollResponse)
 final markPollResponseProvider = MarkPollResponseProvider._();
 
-final class MarkPollResponseProvider extends $FunctionalProvider<MarkPollResponse, MarkPollResponse, MarkPollResponse>
+final class MarkPollResponseProvider
+    extends
+        $FunctionalProvider<
+          MarkPollResponse,
+          MarkPollResponse,
+          MarkPollResponse
+        >
     with $Provider<MarkPollResponse> {
   MarkPollResponseProvider._()
     : super(
@@ -153,7 +176,8 @@ final class MarkPollResponseProvider extends $FunctionalProvider<MarkPollRespons
 
   @$internal
   @override
-  $ProviderElement<MarkPollResponse> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<MarkPollResponse> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   MarkPollResponse create(Ref ref) {
@@ -180,7 +204,13 @@ final pollResultProvider = PollResultFamily._();
 /// Answers of every active member to the poll of the activity, for the board.
 // REQ-067
 
-final class PollResultProvider extends $FunctionalProvider<AsyncValue<PollResult>, PollResult, FutureOr<PollResult>>
+final class PollResultProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<PollResult>,
+          PollResult,
+          FutureOr<PollResult>
+        >
     with $FutureModifier<PollResult>, $FutureProvider<PollResult> {
   /// Answers of every active member to the poll of the activity, for the board.
   // REQ-067
@@ -207,7 +237,8 @@ final class PollResultProvider extends $FunctionalProvider<AsyncValue<PollResult
 
   @$internal
   @override
-  $FutureProviderElement<PollResult> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<PollResult> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<PollResult> create(Ref ref) {
@@ -231,7 +262,8 @@ String _$pollResultHash() => r'24c039c24417fb705ea2e22d6ecc80068435a075';
 /// Answers of every active member to the poll of the activity, for the board.
 // REQ-067
 
-final class PollResultFamily extends $Family with $FunctionalFamilyOverride<FutureOr<PollResult>, String> {
+final class PollResultFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<PollResult>, String> {
   PollResultFamily._()
     : super(
         retry: null,
@@ -244,7 +276,8 @@ final class PollResultFamily extends $Family with $FunctionalFamilyOverride<Futu
   /// Answers of every active member to the poll of the activity, for the board.
   // REQ-067
 
-  PollResultProvider call(String activityId) => PollResultProvider._(argument: activityId, from: this);
+  PollResultProvider call(String activityId) =>
+      PollResultProvider._(argument: activityId, from: this);
 
   @override
   String toString() => r'pollResultProvider';

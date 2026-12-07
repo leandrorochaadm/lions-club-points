@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'pending_approvals_providers.dart';
 
 // **************************************************************************
@@ -13,7 +15,12 @@ part of 'pending_approvals_providers.dart';
 final getPendingApprovalsProvider = GetPendingApprovalsProvider._();
 
 final class GetPendingApprovalsProvider
-    extends $FunctionalProvider<GetPendingApprovals, GetPendingApprovals, GetPendingApprovals>
+    extends
+        $FunctionalProvider<
+          GetPendingApprovals,
+          GetPendingApprovals,
+          GetPendingApprovals
+        >
     with $Provider<GetPendingApprovals> {
   GetPendingApprovalsProvider._()
     : super(
@@ -49,13 +56,19 @@ final class GetPendingApprovalsProvider
   }
 }
 
-String _$getPendingApprovalsHash() => r'055203095079903a13455bf34109cc3701db1b83';
+String _$getPendingApprovalsHash() =>
+    r'055203095079903a13455bf34109cc3701db1b83';
 
 @ProviderFor(pendingApprovals)
 final pendingApprovalsProvider = PendingApprovalsProvider._();
 
 final class PendingApprovalsProvider
-    extends $FunctionalProvider<AsyncValue<PendingApprovals>, PendingApprovals, FutureOr<PendingApprovals>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<PendingApprovals>,
+          PendingApprovals,
+          FutureOr<PendingApprovals>
+        >
     with $FutureModifier<PendingApprovals>, $FutureProvider<PendingApprovals> {
   PendingApprovalsProvider._()
     : super(

@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'membership_request_providers.dart';
 
 // **************************************************************************
@@ -10,7 +12,8 @@ part of 'membership_request_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(membershipRequestRemoteDataSource)
-final membershipRequestRemoteDataSourceProvider = MembershipRequestRemoteDataSourceProvider._();
+final membershipRequestRemoteDataSourceProvider =
+    MembershipRequestRemoteDataSourceProvider._();
 
 final class MembershipRequestRemoteDataSourceProvider
     extends
@@ -32,7 +35,8 @@ final class MembershipRequestRemoteDataSourceProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$membershipRequestRemoteDataSourceHash();
+  String debugGetCreateSourceHash() =>
+      _$membershipRequestRemoteDataSourceHash();
 
   @$internal
   @override
@@ -56,13 +60,20 @@ final class MembershipRequestRemoteDataSourceProvider
   }
 }
 
-String _$membershipRequestRemoteDataSourceHash() => r'18682c717f5aa33375d434f927676af562d948d9';
+String _$membershipRequestRemoteDataSourceHash() =>
+    r'18682c717f5aa33375d434f927676af562d948d9';
 
 @ProviderFor(membershipRequestRepository)
-final membershipRequestRepositoryProvider = MembershipRequestRepositoryProvider._();
+final membershipRequestRepositoryProvider =
+    MembershipRequestRepositoryProvider._();
 
 final class MembershipRequestRepositoryProvider
-    extends $FunctionalProvider<MembershipRequestRepository, MembershipRequestRepository, MembershipRequestRepository>
+    extends
+        $FunctionalProvider<
+          MembershipRequestRepository,
+          MembershipRequestRepository,
+          MembershipRequestRepository
+        >
     with $Provider<MembershipRequestRepository> {
   MembershipRequestRepositoryProvider._()
     : super(
@@ -98,13 +109,19 @@ final class MembershipRequestRepositoryProvider
   }
 }
 
-String _$membershipRequestRepositoryHash() => r'15aa13423eed6644f853ad637e2b027e26935f1a';
+String _$membershipRequestRepositoryHash() =>
+    r'15aa13423eed6644f853ad637e2b027e26935f1a';
 
 @ProviderFor(submitMembershipRequest)
 final submitMembershipRequestProvider = SubmitMembershipRequestProvider._();
 
 final class SubmitMembershipRequestProvider
-    extends $FunctionalProvider<SubmitMembershipRequest, SubmitMembershipRequest, SubmitMembershipRequest>
+    extends
+        $FunctionalProvider<
+          SubmitMembershipRequest,
+          SubmitMembershipRequest,
+          SubmitMembershipRequest
+        >
     with $Provider<SubmitMembershipRequest> {
   SubmitMembershipRequestProvider._()
     : super(
@@ -140,10 +157,12 @@ final class SubmitMembershipRequestProvider
   }
 }
 
-String _$submitMembershipRequestHash() => r'c26f0c34ea3763967fb43b74ab6c9fc7397f6a3a';
+String _$submitMembershipRequestHash() =>
+    r'c26f0c34ea3763967fb43b74ab6c9fc7397f6a3a';
 
 @ProviderFor(membershipRequestSignInRepository)
-final membershipRequestSignInRepositoryProvider = MembershipRequestSignInRepositoryProvider._();
+final membershipRequestSignInRepositoryProvider =
+    MembershipRequestSignInRepositoryProvider._();
 
 final class MembershipRequestSignInRepositoryProvider
     extends
@@ -165,7 +184,8 @@ final class MembershipRequestSignInRepositoryProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$membershipRequestSignInRepositoryHash();
+  String debugGetCreateSourceHash() =>
+      _$membershipRequestSignInRepositoryHash();
 
   @$internal
   @override
@@ -189,10 +209,12 @@ final class MembershipRequestSignInRepositoryProvider
   }
 }
 
-String _$membershipRequestSignInRepositoryHash() => r'7d27d9cdff4952d6bffe3b82394ae1d4c330a01b';
+String _$membershipRequestSignInRepositoryHash() =>
+    r'7d27d9cdff4952d6bffe3b82394ae1d4c330a01b';
 
 @ProviderFor(checkMembershipRequestOnSignIn)
-final checkMembershipRequestOnSignInProvider = CheckMembershipRequestOnSignInProvider._();
+final checkMembershipRequestOnSignInProvider =
+    CheckMembershipRequestOnSignInProvider._();
 
 final class CheckMembershipRequestOnSignInProvider
     extends
@@ -238,4 +260,5 @@ final class CheckMembershipRequestOnSignInProvider
   }
 }
 
-String _$checkMembershipRequestOnSignInHash() => r'ddb41b39a128fd06e671dbb1e981cdbbe070e04a';
+String _$checkMembershipRequestOnSignInHash() =>
+    r'ddb41b39a128fd06e671dbb1e981cdbbe070e04a';

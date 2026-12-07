@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'activity_poll_providers.dart';
 
 // **************************************************************************
@@ -10,11 +12,16 @@ part of 'activity_poll_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(activityPollRemoteDataSource)
-final activityPollRemoteDataSourceProvider = ActivityPollRemoteDataSourceProvider._();
+final activityPollRemoteDataSourceProvider =
+    ActivityPollRemoteDataSourceProvider._();
 
 final class ActivityPollRemoteDataSourceProvider
     extends
-        $FunctionalProvider<ActivityPollRemoteDataSource, ActivityPollRemoteDataSource, ActivityPollRemoteDataSource>
+        $FunctionalProvider<
+          ActivityPollRemoteDataSource,
+          ActivityPollRemoteDataSource,
+          ActivityPollRemoteDataSource
+        >
     with $Provider<ActivityPollRemoteDataSource> {
   ActivityPollRemoteDataSourceProvider._()
     : super(
@@ -50,13 +57,19 @@ final class ActivityPollRemoteDataSourceProvider
   }
 }
 
-String _$activityPollRemoteDataSourceHash() => r'3fb4abf714b51e1ceb34ad8f31f42761e9c4d54a';
+String _$activityPollRemoteDataSourceHash() =>
+    r'3fb4abf714b51e1ceb34ad8f31f42761e9c4d54a';
 
 @ProviderFor(activityPollRepository)
 final activityPollRepositoryProvider = ActivityPollRepositoryProvider._();
 
 final class ActivityPollRepositoryProvider
-    extends $FunctionalProvider<ActivityPollRepository, ActivityPollRepository, ActivityPollRepository>
+    extends
+        $FunctionalProvider<
+          ActivityPollRepository,
+          ActivityPollRepository,
+          ActivityPollRepository
+        >
     with $Provider<ActivityPollRepository> {
   ActivityPollRepositoryProvider._()
     : super(
@@ -92,13 +105,19 @@ final class ActivityPollRepositoryProvider
   }
 }
 
-String _$activityPollRepositoryHash() => r'aae9217919070cd86fa04bc45b7b6dbd1c50d4f5';
+String _$activityPollRepositoryHash() =>
+    r'aae9217919070cd86fa04bc45b7b6dbd1c50d4f5';
 
 @ProviderFor(saveActivityWithPoll)
 final saveActivityWithPollProvider = SaveActivityWithPollProvider._();
 
 final class SaveActivityWithPollProvider
-    extends $FunctionalProvider<SaveActivityWithPoll, SaveActivityWithPoll, SaveActivityWithPoll>
+    extends
+        $FunctionalProvider<
+          SaveActivityWithPoll,
+          SaveActivityWithPoll,
+          SaveActivityWithPoll
+        >
     with $Provider<SaveActivityWithPoll> {
   SaveActivityWithPollProvider._()
     : super(
@@ -134,7 +153,8 @@ final class SaveActivityWithPollProvider
   }
 }
 
-String _$saveActivityWithPollHash() => r'b7f06bd6880ab93bf9d5532b6d6940eb4c909bd3';
+String _$saveActivityWithPollHash() =>
+    r'b7f06bd6880ab93bf9d5532b6d6940eb4c909bd3';
 
 /// Null means the activity has no poll.
 // REQ-059
@@ -146,7 +166,12 @@ final activityPollProvider = ActivityPollFamily._();
 // REQ-059
 
 final class ActivityPollProvider
-    extends $FunctionalProvider<AsyncValue<ActivityPoll?>, ActivityPoll?, FutureOr<ActivityPoll?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<ActivityPoll?>,
+          ActivityPoll?,
+          FutureOr<ActivityPoll?>
+        >
     with $FutureModifier<ActivityPoll?>, $FutureProvider<ActivityPoll?> {
   /// Null means the activity has no poll.
   // REQ-059
@@ -199,7 +224,8 @@ String _$activityPollHash() => r'96794e05ab4534f77a45cd4aaae283ba3036462a';
 /// Null means the activity has no poll.
 // REQ-059
 
-final class ActivityPollFamily extends $Family with $FunctionalFamilyOverride<FutureOr<ActivityPoll?>, String> {
+final class ActivityPollFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ActivityPoll?>, String> {
   ActivityPollFamily._()
     : super(
         retry: null,
@@ -212,17 +238,24 @@ final class ActivityPollFamily extends $Family with $FunctionalFamilyOverride<Fu
   /// Null means the activity has no poll.
   // REQ-059
 
-  ActivityPollProvider call(String activityId) => ActivityPollProvider._(argument: activityId, from: this);
+  ActivityPollProvider call(String activityId) =>
+      ActivityPollProvider._(argument: activityId, from: this);
 
   @override
   String toString() => r'activityPollProvider';
 }
 
 @ProviderFor(rescheduleActivityWithPoll)
-final rescheduleActivityWithPollProvider = RescheduleActivityWithPollProvider._();
+final rescheduleActivityWithPollProvider =
+    RescheduleActivityWithPollProvider._();
 
 final class RescheduleActivityWithPollProvider
-    extends $FunctionalProvider<RescheduleActivityWithPoll, RescheduleActivityWithPoll, RescheduleActivityWithPoll>
+    extends
+        $FunctionalProvider<
+          RescheduleActivityWithPoll,
+          RescheduleActivityWithPoll,
+          RescheduleActivityWithPoll
+        >
     with $Provider<RescheduleActivityWithPoll> {
   RescheduleActivityWithPollProvider._()
     : super(
@@ -258,4 +291,5 @@ final class RescheduleActivityWithPollProvider
   }
 }
 
-String _$rescheduleActivityWithPollHash() => r'a5548dc22a5a691e19fb3f6832d3c67fcfcb5cbe';
+String _$rescheduleActivityWithPollHash() =>
+    r'a5548dc22a5a691e19fb3f6832d3c67fcfcb5cbe';

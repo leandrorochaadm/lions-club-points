@@ -1,0 +1,9 @@
+# Generated code is written at the project's width (120, as in analysis_options.yaml).
+# source_gen formats it at 80 by default and does not read analysis_options; the marker
+# below sets the width. Generated files are never passed to `dart format`.
+targets:
+  $default:
+    builders:
+      source_gen:combining_builder:
+        options:
+          preamble: "// dart format width=120"

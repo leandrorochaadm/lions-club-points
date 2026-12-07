@@ -1,5 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// dart format width=120
+
 part of 'attendance_approval_providers.dart';
 
 // **************************************************************************
@@ -10,7 +12,8 @@ part of 'attendance_approval_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(attendanceApprovalRemoteDataSource)
-final attendanceApprovalRemoteDataSourceProvider = AttendanceApprovalRemoteDataSourceProvider._();
+final attendanceApprovalRemoteDataSourceProvider =
+    AttendanceApprovalRemoteDataSourceProvider._();
 
 final class AttendanceApprovalRemoteDataSourceProvider
     extends
@@ -32,7 +35,8 @@ final class AttendanceApprovalRemoteDataSourceProvider
       );
 
   @override
-  String debugGetCreateSourceHash() => _$attendanceApprovalRemoteDataSourceHash();
+  String debugGetCreateSourceHash() =>
+      _$attendanceApprovalRemoteDataSourceHash();
 
   @$internal
   @override
@@ -56,14 +60,20 @@ final class AttendanceApprovalRemoteDataSourceProvider
   }
 }
 
-String _$attendanceApprovalRemoteDataSourceHash() => r'2083429654c3c39f7790ca4e00d07959a7881e4b';
+String _$attendanceApprovalRemoteDataSourceHash() =>
+    r'2083429654c3c39f7790ca4e00d07959a7881e4b';
 
 @ProviderFor(attendanceApprovalRepository)
-final attendanceApprovalRepositoryProvider = AttendanceApprovalRepositoryProvider._();
+final attendanceApprovalRepositoryProvider =
+    AttendanceApprovalRepositoryProvider._();
 
 final class AttendanceApprovalRepositoryProvider
     extends
-        $FunctionalProvider<AttendanceApprovalRepository, AttendanceApprovalRepository, AttendanceApprovalRepository>
+        $FunctionalProvider<
+          AttendanceApprovalRepository,
+          AttendanceApprovalRepository,
+          AttendanceApprovalRepository
+        >
     with $Provider<AttendanceApprovalRepository> {
   AttendanceApprovalRepositoryProvider._()
     : super(
@@ -99,13 +109,19 @@ final class AttendanceApprovalRepositoryProvider
   }
 }
 
-String _$attendanceApprovalRepositoryHash() => r'c905bb6302254a5ecdec2afe152002f9be48a89d';
+String _$attendanceApprovalRepositoryHash() =>
+    r'c905bb6302254a5ecdec2afe152002f9be48a89d';
 
 @ProviderFor(activityAttendances)
 final activityAttendancesProvider = ActivityAttendancesFamily._();
 
 final class ActivityAttendancesProvider
-    extends $FunctionalProvider<AsyncValue<List<Attendance>>, List<Attendance>, FutureOr<List<Attendance>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Attendance>>,
+          List<Attendance>,
+          FutureOr<List<Attendance>>
+        >
     with $FutureModifier<List<Attendance>>, $FutureProvider<List<Attendance>> {
   ActivityAttendancesProvider._({
     required ActivityAttendancesFamily super.from,
@@ -151,7 +167,8 @@ final class ActivityAttendancesProvider
   }
 }
 
-String _$activityAttendancesHash() => r'07a3e65bc5876d534b8bf1d7d128ecec2afed7a0';
+String _$activityAttendancesHash() =>
+    r'07a3e65bc5876d534b8bf1d7d128ecec2afed7a0';
 
 final class ActivityAttendancesFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<Attendance>>, String> {
@@ -175,7 +192,12 @@ final class ActivityAttendancesFamily extends $Family
 final approveAttendanceProvider = ApproveAttendanceProvider._();
 
 final class ApproveAttendanceProvider
-    extends $FunctionalProvider<ApproveAttendance, ApproveAttendance, ApproveAttendance>
+    extends
+        $FunctionalProvider<
+          ApproveAttendance,
+          ApproveAttendance,
+          ApproveAttendance
+        >
     with $Provider<ApproveAttendance> {
   ApproveAttendanceProvider._()
     : super(
@@ -214,10 +236,16 @@ final class ApproveAttendanceProvider
 String _$approveAttendanceHash() => r'732b276b16a0239da8319fdd69eedacc717469ef';
 
 @ProviderFor(approveActivityAttendances)
-final approveActivityAttendancesProvider = ApproveActivityAttendancesProvider._();
+final approveActivityAttendancesProvider =
+    ApproveActivityAttendancesProvider._();
 
 final class ApproveActivityAttendancesProvider
-    extends $FunctionalProvider<ApproveActivityAttendances, ApproveActivityAttendances, ApproveActivityAttendances>
+    extends
+        $FunctionalProvider<
+          ApproveActivityAttendances,
+          ApproveActivityAttendances,
+          ApproveActivityAttendances
+        >
     with $Provider<ApproveActivityAttendances> {
   ApproveActivityAttendancesProvider._()
     : super(
@@ -253,12 +281,19 @@ final class ApproveActivityAttendancesProvider
   }
 }
 
-String _$approveActivityAttendancesHash() => r'cfc42b231cd5b736598d51c4dd9e7968e2e41151';
+String _$approveActivityAttendancesHash() =>
+    r'cfc42b231cd5b736598d51c4dd9e7968e2e41151';
 
 @ProviderFor(rejectAttendance)
 final rejectAttendanceProvider = RejectAttendanceProvider._();
 
-final class RejectAttendanceProvider extends $FunctionalProvider<RejectAttendance, RejectAttendance, RejectAttendance>
+final class RejectAttendanceProvider
+    extends
+        $FunctionalProvider<
+          RejectAttendance,
+          RejectAttendance,
+          RejectAttendance
+        >
     with $Provider<RejectAttendance> {
   RejectAttendanceProvider._()
     : super(
@@ -276,7 +311,8 @@ final class RejectAttendanceProvider extends $FunctionalProvider<RejectAttendanc
 
   @$internal
   @override
-  $ProviderElement<RejectAttendance> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<RejectAttendance> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   RejectAttendance create(Ref ref) {
