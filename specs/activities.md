@@ -1,6 +1,6 @@
 # Cadastro de evento
 
-Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
+Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
 
 ## REQ-073 Horário do clube nos prazos [pronto]
 
@@ -64,14 +64,35 @@ Cenários:
 
 Fonte: docs/member-login/requirements.md, Tela Nova reunião, R60 (H7).
 
-Quando a Diretoria tocar em "Nova reunião" e escolher o Tipo de evento, o sistema deve cadastrar o Evento com a data
-de hoje no Horário do clube, mostrar "Reunião de hoje cadastrada" e deixar a Diretoria na tela em que estava, sem
-abrir a lista de presença. Enquanto cadastra, o sistema não deve aceitar outro toque no botão.
+Quando a Diretoria tocar em "Nova reunião" no Ranking, o sistema deve abrir o Cadastro de evento com a Data de início
+e a Data de fim de hoje, para a Diretoria escolher o Tipo de evento e salvar (REQ-055).
+
+Quando a Diretoria salvar ou voltar do Cadastro de evento aberto por "Nova reunião", o sistema deve voltar ao Ranking,
+sem abrir a lista de presença.
+
+Enquanto o Evento estiver sendo salvo, o sistema não deve aceitar outro toque no botão de salvar.
 
 Cenários:
-- Diretoria toca em "Nova reunião" em 05/08 e escolhe "Reunião ordinária": 1 Evento de 05/08, continua no Ranking
-- toque duplo no botão enquanto cadastra: 1 Evento criado
+- Diretoria toca em "Nova reunião" em 05/08: 1 Cadastro de evento aberto, Data de início 05/08 e Data de fim 05/08
+- Diretoria escolhe "Reunião ordinária" e salva: 1 Evento de 05/08, volta ao Ranking, 0 listas de presença abertas
+- Diretoria volta do Cadastro de evento sem salvar: 0 Eventos criados, volta ao Ranking
+- toque duplo no botão de salvar: 1 Evento criado
 - Antônio, sem celular, lançado pela Diretoria em 06/08 na reunião de 05/08: 1 Presença aprovada
+
+## REQ-107 Nova reunião em ano encerrado [pronto]
+
+Fonte: docs/member-login/requirements.md, Tela Nova reunião, R107 (H7).
+
+Enquanto o ano mostrado no Ranking estiver encerrado (`YearStatus.isClosed`), o sistema deve mostrar o botão "Nova
+reunião" desligado, com o texto "Ano encerrado", e não deve abrir o Cadastro de evento ao toque.
+
+Quando o ano for reaberto depois de encerrado, o sistema deve voltar a mostrar o botão "Nova reunião" ligado.
+
+Cenários:
+- ano 2026/27 aberto: 1 botão "Nova reunião" ligado
+- ano 2026/27 encerrado em 30/06/2027, Diretoria toca no botão: 1 botão "Ano encerrado" desligado, 0 Cadastros de
+  evento abertos
+- ano 2026/27 encerrado em 30/06/2027 e reaberto em 02/07/2027: 1 botão "Nova reunião" ligado
 
 ## REQ-057 Cancelar Evento [pronto]
 

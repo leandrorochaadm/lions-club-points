@@ -779,11 +779,8 @@
           "done_at": "2026-12-04 10:18:52"
         }
       ],
-      "waiting": {
-        "on": "attendance",
-        "reason": "Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário \"Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada\"",
-        "folder": "activities"
-      }
+      "waiting": null,
+      "fingerprint": "fd19607e9a6f"
     },
     "REQ-061": {
       "module": "activity_poll",
@@ -1215,6 +1212,17 @@
         "reason": "tela Criar cadastro com o aviso de CEP não encontrado (REQ-007) e as 2 listas de Estado e Cidade para escolher (a falha `ZipCodeNotFound` fica no passo 02)",
         "folder": "zip_code_api"
       }
+    },
+    "REQ-107": {
+      "module": "activities",
+      "steps": [
+        {
+          "step": "manual/01",
+          "done_at": "2026-12-11 17:35:29"
+        }
+      ],
+      "waiting": null,
+      "fingerprint": "ea1ec02ddeed"
     }
   }
 }

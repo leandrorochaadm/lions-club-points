@@ -723,14 +723,23 @@ associado marca a própria presença.
 
 **Como funciona:**
 
-- **R60** — Quando a diretoria tocar em "Nova reunião" e escolher o tipo, o aplicativo deve
-  cadastrar o evento com a data de hoje, mostrar "Reunião de hoje cadastrada" e deixar a
-  diretoria na tela em que estava, sem ir para a lista de presença. Quem marca a presença
-  é cada associado; quem não entra no aplicativo tem a presença lançada depois pela
-  diretoria (R42).
-  - Exemplo: a diretoria toca em "Nova reunião", escolhe "Reunião ordinária" → vê
-    "Reunião de hoje cadastrada" e continua no Ranking; os associados marcam a
-    própria presença naquela noite.
+- **R60** — Quando a diretoria tocar em "Nova reunião" no Ranking, o aplicativo deve abrir
+  o Cadastro de evento com a data de início e a data de fim de hoje; a diretoria escolhe o
+  tipo e salva (R55). Ao salvar ou voltar, a diretoria volta ao Ranking, sem ir para a
+  lista de presença. Quem marca a presença é cada associado; quem não entra no aplicativo
+  tem a presença lançada depois pela diretoria (R42).
+  - Exemplo: a diretoria toca em "Nova reunião" em 05/08 → abre o Cadastro de evento com
+    05/08 nas duas datas; escolhe "Reunião ordinária", salva e volta ao Ranking; os
+    associados marcam a própria presença naquela noite.
+  - Exemplo: a diretoria toca em "Nova reunião" e volta sem salvar → 0 eventos, continua
+    no Ranking.
+- **R107** — Enquanto o ano mostrado no Ranking estiver encerrado, o aplicativo deve
+  mostrar o botão "Nova reunião" desligado, com o texto "Ano encerrado", e não abrir o
+  Cadastro de evento. Se o ano for reaberto, o botão volta a ser "Nova reunião".
+  - Exemplo: o ano 2026/27 foi encerrado em 30/06/2027 → a diretoria vê "Ano encerrado"
+    no botão e, ao tocar, nada abre.
+  - Exemplo: o ano 2026/27 foi reaberto em 02/07/2027 → o botão volta a ser "Nova
+    reunião".
   - Exemplo: o Antônio não tem celular → a diretoria abre a lista de presença da reunião
     de 05/08 no dia seguinte e lança a presença dele.
 
@@ -1200,7 +1209,7 @@ movimento.
 
 | Ordem | Informação pedida | Como é preenchida | Obrigatória? | Formato / limite | Observação |
 |---|---|---|---|---|---|
-| 1 | Tipo | Escolhendo na lista | Sim | | a data é a de hoje (R60) |
+| 1 | Os campos do Cadastro de evento | Como no Cadastro de evento | | | abre com a data de hoje (R60) |
 
 ### O que a pessoa preenche em: Cadastro de evento
 
@@ -1281,7 +1290,7 @@ ganha o botão flutuante "Nova reunião".
 | Enquete fora do prazo | "Enquete encerrada." |
 | Evento cancelado | "Cancelado" |
 | Enquete, resposta enviada | "Resposta enviada. Você pode mudar até 19/12 às 18h00." |
-| Nova reunião, cadastrada | "Reunião de hoje cadastrada" |
+| Nova reunião, ano encerrado | "Ano encerrado" |
 | Evento repetido | "Já existe um evento desse tipo neste dia" |
 | Cancelar evento, confirmação | "O cancelamento não pode ser desfeito. Cancelar o evento?" |
 | Mudar data com presenças | "Este evento já tem presenças. Para mudar a data, cancele e cadastre de novo." |
@@ -1335,7 +1344,7 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | Aprovada | Presença conferida pela diretoria, ou lançada por ela. Conta no ranking. |
 | Recusada | Presença que a diretoria viu que não aconteceu. Não conta pontos. |
 | Cancelada | Presença de um evento que a diretoria cancelou. Não conta pontos. |
-| Nova reunião | Atalho da diretoria: escolhe o tipo e cadastra o evento com a data de hoje. |
+| Nova reunião | Atalho da diretoria no Ranking: abre o Cadastro de evento com a data de hoje. |
 | Enquete | Pergunta que a diretoria liga ao evento, no cadastro, para saber antes quem vai ("Vou" ou "Não vou") e com quantas pessoas. Não conta presença. |
 | Aprovações pendentes | Tela da diretoria com as presenças e os cadastros esperando decisão. |
 | Minhas presenças | Tela do associado com todas as presenças dele e a situação de cada uma. |
@@ -1427,7 +1436,9 @@ Histórico de versões:
 - 1.8 (11/12/2026) — barra da diretoria com Aprovações, Eventos, Associados, Ranking e
   Perfil (R105, R106), sem menu lateral; a diretoria entra em Aprovações pendentes (R01,
   R72), com o número de pendências no topo e selo na aba (R38, R83); "participação" vira
-  "evento" nos textos de tela (pendências 23 a 25).
+  "evento" nos textos de tela (pendências 23 a 25); "Nova reunião" abre o Cadastro de
+  evento com a data de hoje, no lugar de cadastrar direto pelo tipo (R60), e fica
+  desligado em ano encerrado (R107).
 
 ---
 

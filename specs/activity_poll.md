@@ -1,6 +1,6 @@
 # Enquete do evento
 
-Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
+Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
 
 ## REQ-052 Evento com Enquete aparece antes do dia [pronto]
 

@@ -26,7 +26,7 @@ os outros são novos e seguem o padrão do projeto.
 | Data de fim | `Activity.endDate` | Último dia do Evento, igual ou depois da Data de início. Ver REQ-051. |
 | Dias do evento | `Activity.days` | Cada data da Data de início até a Data de fim. |
 | Evento cancelado | `Activity.isCanceled` | Evento que a Diretoria cancelou; o cancelamento não volta. Ver REQ-057 e REQ-074. |
-| Nova reunião | `StartQuickMeeting` | Atalho da Diretoria que cadastra o Evento com a data de hoje. Ver REQ-060. |
+| Nova reunião | `RankingKeys.newMeetingButton` | Botão da Diretoria no Ranking que abre o Cadastro de evento com a data de hoje. Ver REQ-060. |
 | Presença | `Attendance` | Registro de que o Associado esteve em um dia do Evento. |
 | Dia da presença | `Attendance.day` | O dia do Evento a que a Presença se refere; no máximo uma Presença por Associado por dia. |
 | Situação da presença | `AttendanceStatus` | `pending` (pendente), `approved` (aprovada), `rejected` (recusada) ou `canceled` (cancelada). Só a aprovada conta Pontos. |

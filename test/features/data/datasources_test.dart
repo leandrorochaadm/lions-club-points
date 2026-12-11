@@ -309,6 +309,7 @@ void main() {
     });
 
     // REQ-042: Antônio, without a phone, registered by the board at the 05/08 meeting: 1 approved attendance
+    // REQ-060 C5: Antônio, without a phone, registered by the board on 06/08 at the 05/08 meeting: 1 approved attendance
     test('should insert one attendance without status when the board adds a member without access', () async {
       final fake = _FakeSupabase(
         rows: const [

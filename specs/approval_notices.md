@@ -1,6 +1,6 @@
 # Avisos de aprovações pendentes
 
-Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
+Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
 
 ## REQ-038 Número de Aprovações pendentes [pronto]
 

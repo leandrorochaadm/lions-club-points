@@ -855,6 +855,7 @@ abstract final class S {
   static const String yearClosedDone = 'Ano encerrado.';
 
   /// Rótulo do botão desabilitado quando o ano já foi encerrado.
+  // REQ-107
   static const String yearClosedShort = 'Ano encerrado';
 
   static String closeYearTitle(String year) => 'Encerrar $year';

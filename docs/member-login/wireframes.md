@@ -52,7 +52,7 @@ Entrar ──→ 2 Eventos para marcar presença ──→ 3 Minhas presenças
 Link de acesso recebido ──→ Criar senha pelo link ──→ 2
 Link da enquete recebido ──→ (Entrar, se ainda não entrou) ──→ 6
 Tela inicial (diretoria) ──→ 4 Aprovações pendentes
-                         ├─→ Nova reunião (fica na tela inicial)
+                         ├─→ Nova reunião ──→ Cadastro de evento (volta ao Ranking)
                          └─→ Cadastro de evento ──→ 7 Resultado da enquete
 Cadastro do associado (diretoria) ──→ 5 Link de acesso
 ```

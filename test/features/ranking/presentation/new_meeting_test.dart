@@ -120,7 +120,7 @@ final _button = find.byKey(RankingKeys.newMeetingButton);
 bool _isButtonEnabled(WidgetTester tester) => tester.widget<ButtonStyleButton>(_button).enabled;
 
 void main() {
-  // REQ-060: "Nova reunião" opens the activity form, where the board picks the type and the dates
+  // REQ-060 C1: "Nova reunião" opens the activity form, where the board picks the type and the dates
   testWidgets('should open the activity form without asking for the type', (tester) async {
     await _openHome(tester, _clubContainer());
 
@@ -131,7 +131,7 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
 
-  // REQ-060: going back from the form returns to the home screen
+  // REQ-060 C3: going back from the form without saving returns to the ranking
   testWidgets('should return to the home screen when going back from the form', (tester) async {
     await _openHome(tester, _clubContainer());
 
@@ -145,6 +145,15 @@ void main() {
     expect(_isButtonEnabled(tester), isTrue);
   });
 
+  // REQ-107 C1: open year 2026/27: 1 "Nova reunião" button enabled
+  testWidgets('should enable the "Nova reunião" button when the year is open', (tester) async {
+    await _openHome(tester, _clubContainer());
+
+    expect(_isButtonEnabled(tester), isTrue);
+    expect(find.descendant(of: _button, matching: find.text(S.newMeeting)), findsOneWidget);
+  });
+
+  // REQ-107 C2: year closed on 30/06/2027, the board taps the button: 1 "Ano encerrado" button disabled, 0 forms
   testWidgets('should keep the button disabled when the year is closed', (tester) async {
     await _openHome(
       tester,
@@ -160,6 +169,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_newActivityScreen), findsNothing);
+  });
+
+  // REQ-107 C3: year closed on 30/06/2027 and reopened on 02/07/2027: 1 "Nova reunião" button enabled
+  testWidgets('should enable the button again when the year is reopened', (tester) async {
+    await _openHome(
+      tester,
+      _clubContainer(
+        status: YearStatus(year: _year, closedAt: DateTime(2027, 6, 30), reopenedAt: DateTime(2027, 7, 2)),
+      ),
+    );
+
+    expect(_isButtonEnabled(tester), isTrue);
+    expect(find.descendant(of: _button, matching: find.text(S.newMeeting)), findsOneWidget);
   });
 
   testWidgets('should label the button "Nova reunião"', (tester) async {

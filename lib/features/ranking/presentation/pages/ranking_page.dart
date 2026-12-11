@@ -519,6 +519,7 @@ class _ClubActionsState extends ConsumerState<_ClubActions> {
                   // Ano encerrado desabilita o envio **antes** do toque, com o
                   // motivo visível — o secretário não cria a reunião para só
                   // então descobrir que o ano fechou.
+                  // REQ-107
                   onPressed: closed ? null : _newMeeting,
                   child: Text(closed ? S.yearClosedShort : S.newMeeting),
                 ),

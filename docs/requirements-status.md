@@ -4,17 +4,17 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Situação | Requisitos |
 |---|---:|
-| feito | 79 |
-| em parte | 12 |
+| feito | 81 |
+| em parte | 11 |
 | planejado | 0 |
 | esperando | 2 |
-| sem plano | 0 |
+| sem plano | 4 |
 
 | Implementado | Requisitos |
 |---|---:|
-| sim | 79 |
-| reaberto | 0 |
-| não | 14 |
+| sim | 68 |
+| reaberto | 13 |
+| não | 17 |
 
 `reaberto`: o código foi feito, mas a regra mudou depois (ou uma revisão o recusou); precisa de um novo plano.
 
@@ -26,7 +26,8 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-051 | Data de início e Data de fim | em parte | não | activities/02 ✅, activities/03 ✅, activities/04 ✅, activities/05 ✅ | `attendance`: Dia da presença (`Attendance.day`, REQ-021/REQ-024) para "1 Presença possível por dia" na campanha de 20/12 a 22/12 (os 3 dias do Evento ficam nos passos 02-05) |
 | REQ-055 | Campos do Cadastro de evento | feito | sim | activities/06 ✅ | — |
 | REQ-056 | Aviso de Evento repetido | feito | sim | activities/08 ✅ | — |
-| REQ-060 | Atalho Nova reunião | em parte | não | activities/07 ✅ | `attendance`: Presença aprovada lançada pela Diretoria (`AttendanceStatus.approved`, REQ-042) para o cenário "Antônio, sem celular, lançado em 06/08 na reunião de 05/08: 1 Presença aprovada" |
+| REQ-060 | Atalho Nova reunião | feito | sim | activities/07 ✅ | — |
+| REQ-107 | Nova reunião em ano encerrado | feito | sim | manual/01 ✅ | — |
 | REQ-057 | Cancelar Evento | esperando | não | — | `attendance`: Situação da presença (`AttendanceStatus` com `pending`/`approved`/`rejected`/`canceled`, REQ-022/REQ-036) para mudar as Presenças do Evento cancelado para "cancelada" e manter a recusada, e as listas de Eventos do Associado (REQ-018) e de Aprovações pendentes de Presenças (REQ-034/REQ-054) de onde o Evento sai |
 | REQ-074 | Confirmar o cancelamento | feito | sim | activities/10 ✅ | — |
 | REQ-075 | Data travada com Presenças | em parte | não | activities/09 ✅ | `attendance`: Presença recusada (`AttendanceStatus.rejected`, REQ-036) para o cenário "reunião de 05/08 com 1 Presença recusada, mudar para 06/08: 0 alterações" (a trava conta qualquer Presença e fica no passo 09) |
@@ -55,9 +56,9 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-038 | Número de Aprovações pendentes | feito | sim | approval_notices/01 ✅ | — |
+| REQ-038 | Número de Aprovações pendentes | feito | reaberto: a regra mudou depois do código | approval_notices/01 ✅ | — |
 | REQ-039 | Aviso de pendências no celular da Diretoria | feito | sim | approval_notices/03 ✅, approval_notices/04 ✅, approval_notices/05 ✅, approval_notices/06 ✅ | — |
-| REQ-040 | Passo a passo no iPhone | feito | sim | approval_notices/02 ✅ | — |
+| REQ-040 | Passo a passo no iPhone | feito | reaberto: a regra mudou depois do código | approval_notices/02 ✅ | — |
 
 ## attendance
 
@@ -103,14 +104,14 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-076 | Cartão Você no ranking | feito | sim | gamification/01 ✅ | — |
-| REQ-077 | Quanto falta para passar quem está acima | feito | sim | gamification/02 ✅ | — |
-| REQ-078 | Aviso sobre quem está abaixo | feito | sim | gamification/03 ✅ | — |
-| REQ-079 | Primeiro lugar e empate | feito | sim | gamification/04 ✅ | — |
+| REQ-076 | Cartão Você no ranking | feito | reaberto: a regra mudou depois do código | gamification/01 ✅ | — |
+| REQ-077 | Quanto falta para passar quem está acima | feito | reaberto: a regra mudou depois do código | gamification/02 ✅ | — |
+| REQ-078 | Aviso sobre quem está abaixo | feito | reaberto: a regra mudou depois do código | gamification/03 ✅ | — |
+| REQ-079 | Primeiro lugar e empate | feito | reaberto: a regra mudou depois do código | gamification/04 ✅ | — |
 | REQ-080 | Comemoração da Presença aprovada | feito | sim | gamification/09 ✅, gamification/10 ✅ | — |
 | REQ-081 | Sequência de reuniões | feito | sim | gamification/07 ✅, gamification/08 ✅ | — |
 | REQ-082 | Tipo de evento que conta na sequência | feito | sim | gamification/05 ✅, gamification/06 ✅ | — |
-| REQ-083 | Associados esperando a aprovação | feito | sim | gamification/11 ✅ | — |
+| REQ-083 | Associados esperando a aprovação | feito | reaberto: a regra mudou depois do código | gamification/11 ✅ | — |
 | REQ-084 | Comemoração da fila zerada | feito | sim | gamification/12 ✅ | — |
 | REQ-085 | Resposta da Enquete na conferência | feito | sim | gamification/13 ✅ | — |
 | REQ-086 | Associado vê a espera e fala com a Diretoria | feito | sim | gamification/15 ✅, gamification/16 ✅ | — |
@@ -120,11 +121,13 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 
 | Requisito | Título | Situação | Implementado | Passos | Esperando |
 |---|---|---|---|---|---|
-| REQ-001 | Entrar com WhatsApp e senha | feito | sim | member_access/09 ✅, member_access/10 ✅, member_access/30 ✅ | — |
-| REQ-072 | Diretoria entra com WhatsApp | feito | sim | member_access/24 ✅ | — |
+| REQ-001 | Entrar com WhatsApp e senha | feito | reaberto: a regra mudou depois do código | member_access/09 ✅, member_access/10 ✅, member_access/30 ✅ | — |
+| REQ-072 | Diretoria entra com WhatsApp | feito | reaberto: a regra mudou depois do código | member_access/24 ✅ | — |
 | REQ-002 | Pedido de cadastro aguardando aprovação | feito | sim | member_access/12 ✅ | — |
 | REQ-003 | Pedido de cadastro recusado | feito | sim | member_access/13 ✅ | — |
-| REQ-004 | WhatsApp ou senha não conferem | feito | sim | member_access/11 ✅ | — |
+| REQ-004 | WhatsApp ou senha não conferem | feito | reaberto: a regra mudou depois do código | member_access/11 ✅ | — |
+| REQ-092 | Trava depois de 5 senhas erradas | sem plano | não | — | — |
+| REQ-093 | Continuar conectado | sem plano | não | — | — |
 | REQ-010 | Dados do Pedido de cadastro | feito | sim | member_access/01 ✅, member_access/02 ✅ | — |
 | REQ-011 | Nome repetido no Clube | feito | sim | member_access/03 ✅ | — |
 | REQ-012 | Um Acesso por WhatsApp | feito | sim | member_access/06 ✅ | — |
@@ -132,17 +135,19 @@ Gerado pelo `gen_plans.py` e pelo `run_plans.py` a partir de `requirements-statu
 | REQ-014 | Novo pedido depois da recusa | feito | sim | member_access/08 ✅ | — |
 | REQ-037 | Diretoria decide o Pedido de cadastro | feito | sim | member_access/04 ✅, member_access/05 ✅ | — |
 | REQ-015 | Criar o Acesso pelo Link de acesso | feito | sim | member_access/16 ✅, member_access/17 ✅, member_access/31 ✅ | — |
-| REQ-016 | Senha esquecida e troca de número | feito | sim | member_access/21 ✅ | — |
+| REQ-016 | Senha esquecida e troca de número | feito | reaberto: a regra mudou depois do código | member_access/21 ✅ | — |
 | REQ-017 | Link de acesso que não vale mais | feito | sim | member_access/20 ✅ | — |
-| REQ-047 | Gerar Link de acesso | feito | sim | member_access/14 ✅, member_access/15 ✅ | — |
+| REQ-047 | Gerar Link de acesso | feito | reaberto: a regra mudou depois do código | member_access/14 ✅, member_access/15 ✅ | — |
 | REQ-048 | Validade do Link de acesso | feito | sim | member_access/18 ✅ | — |
 | REQ-049 | Cancelar Link de acesso | feito | sim | member_access/19 ✅ | — |
 | REQ-050 | Ver quem usou o link e tirar o Acesso | feito | sim | member_access/22 ✅, member_access/34 ✅ | — |
 | REQ-033 | Apagar o próprio Acesso | feito | sim | member_access/23 ✅, member_access/33 ✅ | — |
 | REQ-041 | Quem vê o WhatsApp do Associado | feito | sim | member_access/25 ✅, member_access/35 ✅ | — |
 | REQ-071 | Links abrem no aplicativo instalado | feito | sim | member_access/26 ✅, member_access/36 ✅ | — |
-| REQ-088 | Barra do associado | feito | sim | member_access/27 ✅, member_access/28 ✅ | — |
+| REQ-088 | Barra do associado | feito | reaberto: a regra mudou depois do código | member_access/27 ✅, member_access/28 ✅ | — |
 | REQ-089 | Perfil do associado | feito | sim | member_access/29 ✅ | — |
+| REQ-105 | Barra da Diretoria | sem plano | não | — | — |
+| REQ-106 | Perfil da Diretoria | sem plano | não | — | — |
 
 ## zip_code_api
 

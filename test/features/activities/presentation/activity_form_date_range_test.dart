@@ -202,6 +202,29 @@ String? _errorOf(WidgetTester tester, Key field) => tester
     .errorText;
 
 void main() {
+  // REQ-060 C1: the board taps "Nova reunião" on 05/08: 1 form open, start date 05/08 and end date 05/08
+  testWidgets('should open a new activity with start and end dates of today', (tester) async {
+    final repository = _RangeActivityRepository();
+    await _openForm(tester, _container(repository, now: DateTime(2026, 8, 5, 21)));
+
+    expect(_inField(ActivityFormKeys.startDateField, '05/08/2026'), findsOneWidget);
+    expect(_inField(ActivityFormKeys.endDateField, S.endDateSameDay), findsOneWidget);
+  });
+
+  // REQ-060 C2: the board picks the type and saves: 1 activity on 05/08, back to the screen it came from
+  testWidgets('should save the activity of today and go back to the previous screen', (tester) async {
+    final repository = _RangeActivityRepository();
+    await _openForm(tester, _container(repository, now: DateTime(2026, 8, 5, 21)));
+
+    await _typeName(tester);
+    await _tap(tester, ActivityFormKeys.saveButton);
+
+    expect(repository.createWithDateRangeCalls, 1);
+    expect(repository.lastRange, (startDate: DateTime(2026, 8, 5), endDate: DateTime(2026, 8, 5)));
+    expect(find.byType(ActivityFormPage), findsNothing);
+    expect(find.byKey(_openFormKey), findsOneWidget);
+  });
+
   // REQ-051: campaign from 20/12 to 22/12 is saved with both dates
   testWidgets('should save start 20/12 and end 22/12 when the campaign spans three days', (tester) async {
     final repository = _RangeActivityRepository();
@@ -337,6 +360,7 @@ void main() {
   });
 
   // REQ-051: a double tap on save writes the activity once
+  // REQ-060 C4: double tap on the save button: 1 activity created
   testWidgets('should save once when the save button is tapped twice', (tester) async {
     final repository = _RangeActivityRepository(gated: true);
     await _openForm(tester, _container(repository));

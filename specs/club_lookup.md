@@ -1,6 +1,6 @@
 # Escolha do clube no cadastro
 
-Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
+Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
 
 ## REQ-005 Cidade pelo CEP [pronto]
 
