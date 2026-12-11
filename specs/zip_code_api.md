@@ -1,6 +1,6 @@
 # Contrato: CEP (ViaCEP) e localidades (IBGE)
 
-Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
+Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
 
 ## REQ-101 ViaCEP — CEP encontrado [pronto]
 

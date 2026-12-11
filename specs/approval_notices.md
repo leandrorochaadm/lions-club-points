@@ -1,18 +1,19 @@
 # Avisos de aprovações pendentes
 
-Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
+Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
 
 ## REQ-038 Número de Aprovações pendentes [pronto]
 
-Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R38 (H4, H1).
+Fonte: docs/member-login/requirements.md, Tela Aprovações pendentes, R38 (H4, H1); Parte 7, pendência 23 (Esclarecimento 2026-12-11, P6).
 
-O sistema deve mostrar à Diretoria, na tela inicial, o número de Aprovações pendentes, separando Presenças e Pedidos
-de cadastro. Quando a Diretoria tocar no número, o sistema deve abrir Aprovações pendentes.
+O sistema deve mostrar à Diretoria, no topo de Aprovações pendentes, o número de Aprovações pendentes, separando
+Presenças e Pedidos de cadastro, e o total no selo da aba Aprovações (REQ-105).
 
 Cenários:
 - 25 Presenças pendentes e 2 Pedidos de cadastro: "25 presenças e 2 cadastros para aprovar"
 - 5 Presenças pendentes e 0 pedidos: "5 presenças para aprovar"
-- Diretoria toca no número: abre Aprovações pendentes com 27 itens
+- 25 Presenças pendentes e 2 Pedidos de cadastro, a Diretoria entra: 1 número no topo de Aprovações pendentes e 1 selo
+  "27" na aba
 
 ## REQ-039 Aviso de pendências no celular da Diretoria [pronto]
 
@@ -46,5 +47,5 @@ Cenários:
 - presidente entra pela primeira vez num iPhone: 1 passo a passo mostrado
 - presidente entra pela segunda vez no mesmo iPhone: 0 passos a passo
 - secretário entra pela primeira vez num Android: 0 passos a passo
-- presidente no iPhone sem o aplicativo na tela inicial: 0 avisos no celular, número "25 presenças para aprovar" na
-  tela inicial
+- presidente no iPhone sem o aplicativo na tela inicial: 0 avisos no celular, número "25 presenças para aprovar" em
+  Aprovações pendentes

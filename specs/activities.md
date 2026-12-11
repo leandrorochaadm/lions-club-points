@@ -1,6 +1,6 @@
 # Cadastro de evento
 
-Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
+Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
 
 ## REQ-073 Horário do clube nos prazos [pronto]
 
@@ -69,7 +69,7 @@ de hoje no Horário do clube, mostrar "Reunião de hoje cadastrada" e deixar a D
 abrir a lista de presença. Enquanto cadastra, o sistema não deve aceitar outro toque no botão.
 
 Cenários:
-- Diretoria toca em "Nova reunião" em 05/08 e escolhe "Reunião ordinária": 1 Evento de 05/08, continua na tela inicial
+- Diretoria toca em "Nova reunião" em 05/08 e escolhe "Reunião ordinária": 1 Evento de 05/08, continua no Ranking
 - toque duplo no botão enquanto cadastra: 1 Evento criado
 - Antônio, sem celular, lançado pela Diretoria em 06/08 na reunião de 05/08: 1 Presença aprovada
 

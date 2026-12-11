@@ -41,3 +41,9 @@
     não "Pendente" quando "pendente" já é da presença) e, quando faltar uma ação, uma frase
     dizendo por quê. Única exceção ao "sem termo técnico": o Perfil mostra o código da
     última alteração ao lado da versão (R89), pedido do dono para o suporte.
+16. Criar registro novo (associado, evento, tipo de evento, reunião) é sempre botão
+    flutuante (`AppFab.extended`, sempre com o rótulo visível), nunca botão na app bar.
+    Ações secundárias da tela (copiar, baixar, abrir outra tela, editar, tirar da disputa)
+    ficam num menu na app bar, com ícone e texto completo em cada item. Exceção à regra 15,
+    pedido do dono: o menu de ícone vale só para ações secundárias; a ação principal da
+    tela fica grande (botão flutuante ou faixa).

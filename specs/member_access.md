@@ -1,6 +1,6 @@
 # Acesso do associado
 
-Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
+Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
 
 ## REQ-001 Entrar com WhatsApp e senha [pronto]
 
@@ -8,23 +8,26 @@ Fonte: docs/member-login/requirements.md, Tela Entrar, R01 (H1).
 
 Quando a pessoa informar o WhatsApp e a senha de um Acesso com Pedido de cadastro aprovado, o sistema deve abrir, para o
 Associado, a aba Presença da barra do Associado (REQ-088), na parte Marcar, com os Eventos para marcar presença, e, para
-a Diretoria, a tela inicial de hoje. Se a pessoa chegou por um link da Enquete, então o sistema deve abrir a Enquete
+a Diretoria, Aprovações pendentes, com a aba Aprovações marcada na barra da Diretoria (REQ-105). Se a pessoa chegou por um link da Enquete, então o sistema deve abrir a Enquete
 (ver REQ-061).
 
 Cenários:
 - João, Associado aprovado, WhatsApp (69) 99999-0001 e senha certa: entra nos Eventos para marcar presença, com 1 aba
   marcada na barra, a de Presença
-- presidente, WhatsApp (69) 99999-0002 e senha certa: entra na tela inicial de hoje, com 1 atalho Nova reunião e 0
-  barras do Associado
+- presidente, WhatsApp (69) 99999-0002 e senha certa: entra em Aprovações pendentes, com 1 aba marcada na barra, a de
+  Aprovações, e 0 barras do Associado
 - João, aprovado, chegou pelo link da Enquete do jantar de 20/12 e entra: abre a Enquete do jantar de 20/12
 
 ## REQ-072 Diretoria entra com WhatsApp [pronto]
 
-Fonte: docs/member-login/requirements.md, Tela Entrar, R72 (H1).
+Fonte: docs/member-login/requirements.md, Tela Entrar, R72 (H1); Parte 7, pendência 24 (Esclarecimento 2026-12-11, P7).
 
 O sistema deve fazer a Diretoria entrar com WhatsApp e senha, como o Associado. Quando alguém da Diretoria que entra
 hoje com nome de usuário salvar o WhatsApp e a senha pelo Link de acesso (REQ-015), gerado por outro membro da
 Diretoria ou pelo administrador da plataforma, o sistema deve deixar de aceitar o nome de usuário dele.
+
+Quando alguém da Diretoria salvar o WhatsApp e a senha pelo Link de acesso, o sistema deve abrir Aprovações pendentes,
+como na entrada (REQ-001).
 
 Cenários:
 - secretário entra hoje como "secretario.jp", recebe o link do presidente e salva (69) 99999-0003 com senha nova:
@@ -32,6 +35,7 @@ Cenários:
 - depois disso, o secretário tenta entrar com "secretario.jp": recusado, 0 entradas, aviso "WhatsApp ou senha não
   conferem"
 - secretário ainda sem WhatsApp salvo entra com "secretario.jp": entra, 1 entrada aceita
+- secretário salva (69) 99999-0003 pelo link do presidente: abre Aprovações pendentes, 0 barras do Associado
 
 ## REQ-002 Pedido de cadastro aguardando aprovação [pronto]
 
@@ -57,18 +61,56 @@ Cenários:
 
 ## REQ-004 WhatsApp ou senha não conferem [pronto]
 
-Fonte: docs/member-login/requirements.md, Tela Entrar, R04 (H1).
+Fonte: docs/member-login/requirements.md, Tela Entrar, R04 (H1); Parte 7, pendência 22 (Esclarecimento 2026-12-11, P5).
 
 Se o WhatsApp ou a senha não conferirem, então o sistema deve avisar "WhatsApp ou senha não conferem. Esqueceu a
 senha? Fale com a diretoria." (ver REQ-016).
 
-Se o WhatsApp não for informado com DDD, então o sistema deve avisar "Informe o seu WhatsApp com DDD.", e se a senha
-estiver vazia, o sistema deve avisar "Informe a sua senha.".
+Se o WhatsApp não tiver exatamente 11 dígitos, contando o DDD, então o sistema deve avisar "Informe o seu WhatsApp
+com DDD.", e se a senha estiver vazia, o sistema deve avisar "Informe a sua senha.". O sistema deve aplicar a mesma
+regra de 11 dígitos no Pedido de cadastro (REQ-010) e no Link de acesso (REQ-015).
 
 Cenários:
 - João, WhatsApp (69) 99999-0001 e senha errada: 0 entradas, aviso "WhatsApp ou senha não conferem"
 - WhatsApp 99999-0001, sem DDD: 0 entradas, aviso de WhatsApp com DDD
+- WhatsApp (69) 3421-0001, com 10 dígitos: 0 entradas, 1 aviso de WhatsApp com DDD
+- WhatsApp (69) 99999-0001, com 11 dígitos, e senha certa: 1 entrada aceita
+- WhatsApp (69) 99999-00012, com 12 dígitos: 0 entradas, 1 aviso de WhatsApp com DDD
+- "João Silva" pede cadastro com (69) 3421-0001, com 10 dígitos: 0 pedidos, 1 aviso de WhatsApp com DDD
 - WhatsApp (69) 99999-0001 e senha vazia: 0 entradas, aviso "Informe a sua senha."
+
+## REQ-092 Trava depois de 5 senhas erradas [pronto]
+
+Fonte: docs/member-login/requirements.md, Tela Entrar, R92 (H1); Parte 7, pendência 21 (Esclarecimento 2026-12-11, P4).
+
+Se a senha de um mesmo WhatsApp for errada 5 vezes seguidas, então o sistema deve travar esse WhatsApp por 15 minutos,
+contados do 5º erro, sem deixar entrar mesmo com a senha certa, e avisar "Muitas tentativas erradas. Tente de novo em N
+minutos ou fale com a diretoria.", com N igual aos minutos que faltam.
+
+Quando a pessoa entrar com a senha certa, o sistema deve zerar a contagem de erros desse WhatsApp.
+
+Cenários:
+- João erra a senha 4 vezes seguidas e acerta na 5ª: 1 entrada aceita
+- João erra a senha 5 vezes seguidas, a 5ª às 10h00: 0 entradas, 1 aviso "Tente de novo em 15 minutos"
+- João erra a senha 6 vezes seguidas, a 6ª às 10h01, ainda travado: 0 entradas, 1 aviso "Tente de novo em 14 minutos"
+- travado desde 10h00, João usa a senha certa às 10h14, 14 minutos depois: 0 entradas, 1 aviso "Tente de novo em 1
+  minuto"
+- travado desde 10h00, João usa a senha certa às 10h15, 15 minutos depois: 1 entrada aceita
+- travado desde 10h00, João usa a senha certa às 10h16, 16 minutos depois: 1 entrada aceita
+- João erra 3 vezes, entra com a senha certa e depois erra mais 3: 0 travas, 3 erros na contagem
+
+## REQ-093 Continuar conectado [pronto]
+
+Fonte: docs/member-login/requirements.md, Tela Entrar, R93 (H1); Parte 7, pendência 20 (Esclarecimento 2026-12-11, P3).
+
+Enquanto a pessoa não tocar em "Sair", não salvar um novo Link de acesso (REQ-016), não apagar o Acesso (REQ-033) e a
+Diretoria não tirar o Acesso (REQ-050), o sistema deve manter a entrada aberta naquele aparelho, sem pedir o WhatsApp e
+a senha de novo. O sistema não deve encerrar a entrada por tempo sem uso.
+
+Cenários:
+- João entra em 01/08 e abre o aplicativo de novo 60 dias depois: abre a aba Presença, 0 pedidos de senha
+- presidente entra e abre o aplicativo no dia seguinte: abre Aprovações pendentes, 0 pedidos de senha
+- João toca em "Sair" e abre o aplicativo de novo: abre Entrar, 1 pedido de WhatsApp e senha
 
 ## REQ-010 Dados do Pedido de cadastro [pronto]
 
@@ -176,15 +218,18 @@ Cenários:
 
 ## REQ-016 Senha esquecida e troca de número [pronto]
 
-Fonte: docs/member-login/requirements.md, Tela Criar senha pelo link, R16 (H1).
+Fonte: docs/member-login/requirements.md, Tela Criar senha pelo link, R16 (H1); Parte 7, pendência 19 (Esclarecimento 2026-12-11, P2).
 
 Quando o Associado que já tem Acesso usar um novo Link de acesso, o sistema deve trocar o WhatsApp e a senha pelos
-informados.
+informados e encerrar as entradas abertas com o Acesso em outros aparelhos; só o aparelho em que ele salvou continua
+conectado.
 
 Cenários:
 - João esqueceu a senha e usa novo link com o mesmo (69) 99999-0001 e senha nova: entra com a senha nova, a antiga
   vale 0 vezes
 - João troca para o número (69) 98888-0001 pelo link: entra com (69) 98888-0001, e (69) 99999-0001 entra 0 vezes
+- João, conectado no celular velho, salva o link no celular novo: o celular velho volta para Entrar, 1 aparelho
+  conectado, o novo
 
 ## REQ-017 Link de acesso que não vale mais [pronto]
 
@@ -201,13 +246,18 @@ Cenários:
 
 ## REQ-047 Gerar Link de acesso [pronto]
 
-Fonte: docs/member-login/requirements.md, Tela Link de acesso, R47 (H1).
+Fonte: docs/member-login/requirements.md, Tela Link de acesso, R47 (H1); Parte 7, pendência 18 (Esclarecimento 2026-12-11, P1).
 
 Quando a Diretoria pedir o Link de acesso de um Associado do Clube dela, o sistema deve gerar um link ativo e
 oferecer copiar ou enviar.
 
+Se o Associado já tiver um Link de acesso ativo, então o sistema deve cancelar esse link ao gerar o novo.
+
 Cenários:
 - João Silva liga dizendo que o nome dele já existe e a Diretoria gera o link dele: 1 link ativo do João
+- link do João gerado às 10h00 ainda ativo e a Diretoria gera outro às 11h00: 1 link ativo, o das 11h00, e 1
+  cancelado
+- João abre o link das 10h00 às 11h05: 0 Acessos salvos, aviso de link que não vale mais
 
 ## REQ-048 Validade do Link de acesso [pronto]
 
@@ -307,7 +357,7 @@ Cenários:
 - João, em Presença, toca em Minhas: vê as Presenças dele, com 1 aba marcada na barra, a de Presença
 - João, com 120 Pontos no ano, toca em Extrato: vê o extrato dele com 120 Pontos
 - João abre Responder enquete do jantar de 20/12: a barra continua embaixo, com 4 abas
-- presidente entra: 0 barras do Associado, com o menu da Diretoria de hoje
+- presidente entra: 0 barras do Associado, com a barra da Diretoria (REQ-105)
 
 ## REQ-089 Perfil do associado [pronto]
 
@@ -320,3 +370,43 @@ Cenários:
 - João, aplicativo na versão 1.2.0, compilação 45, última alteração 81232bc, toca em Perfil: vê "Versão 1.2.0 (45) ·
   81232bc", 1 item Meu acesso e 1 botão Sair
 - João toca em Sair no Perfil: volta para Entrar, com 0 abas na barra
+
+## REQ-105 Barra da Diretoria [pronto]
+
+Fonte: docs/member-login/requirements.md, Barra da diretoria, R105 (H1, H4, H7); Parte 7, pendências 23 e 25 (Esclarecimento 2026-12-11, P6 e P8).
+
+Enquanto a Diretoria estiver em qualquer tela do Clube, o sistema deve mostrar uma barra embaixo (`BoardShell`) com 5
+abas (`BoardTab`), nesta ordem: Aprovações, Eventos, Associados, Ranking e Perfil. A barra deve continuar nas telas
+abertas a partir das abas, com a aba de origem marcada. O sistema não deve mostrar menu lateral.
+
+Quando a Diretoria tocar em voltar do aparelho numa aba que não é o Ranking, o sistema deve abrir o Ranking.
+
+Enquanto houver Aprovações pendentes, o sistema deve mostrar na aba Aprovações um selo com o total, somando Presenças
+e Pedidos de cadastro. Se não houver Aprovações pendentes, então o sistema não deve mostrar o selo.
+
+Cenários:
+- presidente em Aprovações toca em Ranking: vê o ranking do Clube do ano atual, com 1 aba marcada, a de Ranking
+- presidente abre o extrato do João pela aba Associados: 5 abas na barra, a de Associados marcada
+- presidente abre Editar evento pela aba Eventos: 5 abas na barra, a de Eventos marcada
+- presidente em Eventos toca em voltar do aparelho: abre o Ranking, 1 aba marcada, a de Ranking
+- presidente em qualquer tela do Clube: 0 menus laterais
+- 25 Presenças pendentes e 2 Pedidos de cadastro: 1 selo "27" na aba Aprovações
+- 1 Presença pendente e 0 Pedidos de cadastro: 1 selo "1" na aba Aprovações
+- 0 Presenças pendentes e 0 Pedidos de cadastro: 0 selos na aba Aprovações
+- João, Associado, entra: 0 barras da Diretoria
+
+## REQ-106 Perfil da Diretoria [pronto]
+
+Fonte: docs/member-login/requirements.md, Barra da diretoria, R106 (H1).
+
+Quando a Diretoria tocar em Perfil (`BoardProfilePage`), o sistema deve mostrar Tipos de evento, Quem tem acesso,
+Encerrar o ano, o botão Sair e a versão do aplicativo, no mesmo formato do Perfil do Associado (REQ-089).
+
+Quando a Diretoria tocar em um desses itens, o sistema deve abrir a tela dele, com a aba Perfil marcada, e a seta de
+voltar deve trazê-la de volta ao Perfil.
+
+Cenários:
+- presidente, aplicativo na versão 1.2.0, compilação 45, última alteração 81232bc, toca em Perfil: 3 itens (Tipos de
+  evento, Quem tem acesso, Encerrar o ano), 1 botão Sair e "Versão 1.2.0 (45) · 81232bc"
+- presidente toca em Tipos de evento: abre Tipos de evento, 1 aba marcada, a de Perfil; a seta volta ao Perfil
+- presidente toca em Sair: volta para Entrar, com 0 barras

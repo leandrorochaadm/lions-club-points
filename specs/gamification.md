@@ -1,6 +1,6 @@
 # Gamificação
 
-Origem: docs/member-login/requirements.md, v1.6, hash 1c52424fc297
+Origem: docs/member-login/requirements.md, v1.8, hash ece89726cb90
 
 ## REQ-076 Cartão Você no ranking [pronto]
 
@@ -32,7 +32,7 @@ Cenários:
 - João logado abre o ranking do ano passado: 0 Cartões Você
 - presidente do ano logado abre o ranking: 0 Cartões Você
 - pessoa sem login abre o ranking pelo link do Clube: 0 Cartões Você
-- ano atual sem nenhuma participação lançada: 0 Cartões Você
+- ano atual sem nenhum evento lançado: 0 Cartões Você
 - Maria logada abre o ranking, com João em 3º: 1 Cartão Você, com a posição da Maria, e 0 com a posição do João
 - secretário logado abre o extrato do João: 0 Sequências de reuniões
 - ranking carregando: 1 esqueleto do Cartão Você, 0 números de posição
@@ -48,7 +48,7 @@ Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, com
 
 Enquanto houver no ranking uma posição melhor que a do Associado e ele não estiver empatado (REQ-079), o sistema deve
 mostrar no Cartão Você "Faltam X pontos para você subir de posição", em que X é os Pontos de quem está logo acima menos
-os Pontos dele, mais 1. O desempate por participações não entra na conta. Com X igual a 1, a frase fica no singular:
+os Pontos dele, mais 1. O desempate por número de eventos não entra na conta. Com X igual a 1, a frase fica no singular:
 "Falta 1 ponto para você subir de posição".
 
 Quando X mudar ao atualizar o ranking, o sistema deve contar do valor antigo até o novo (`AnimatedCount`, do
@@ -59,7 +59,7 @@ Enquanto o aparelho estiver com "reduzir movimento" ligado, o sistema deve mostr
 Cenários:
 - acima com 40 pontos, João com 32: "Faltam 9 pontos para você subir de posição"
 - acima com 33 pontos, João com 32: "Faltam 2 pontos para você subir de posição"
-- acima com 32 pontos e mais participações, João com 32 (posições diferentes): "Falta 1 ponto para você subir de
+- acima com 32 pontos e mais eventos, João com 32 (posições diferentes): "Falta 1 ponto para você subir de
   posição"
 - João em 1º sozinho: 0 frases de subir de posição (ver REQ-079)
 - "Faltam 9 pontos para você subir de posição", atualiza e faltam 4: 1 contagem de 9 até 4
@@ -82,7 +82,7 @@ Enquanto o aparelho estiver com "reduzir movimento" ligado, o sistema deve mostr
 Cenários:
 - João com 32 pontos, abaixo com 25: "Faltam 8 pontos para alguém te passar"
 - João com 32 pontos, abaixo com 31: "Faltam 2 pontos para alguém te passar"
-- João com 32 pontos e mais participações, abaixo com 32 (posições diferentes): "Falta 1 ponto para alguém te passar"
+- João com 32 pontos e mais eventos, abaixo com 32 (posições diferentes): "Falta 1 ponto para alguém te passar"
 - João na última posição: 0 avisos
 - "Faltam 8 pontos para alguém te passar", atualiza e faltam 3: 1 contagem de 8 até 3
 - "reduzir movimento" ligado, de 8 para 3: "Faltam 3 pontos para alguém te passar" direto, 0 contagens
@@ -93,14 +93,14 @@ Fonte: docs/member-login/requirements.md, Tela Gamificação: Cartão Você, com
 
 Enquanto o Associado estiver em 1º lugar sem ninguém na mesma posição, o sistema deve mostrar no Cartão Você só "Você tem
 X pontos de vantagem", em que X é os Pontos dele menos os Pontos do 2º colocado. Com X igual a 1: "Você tem 1 ponto de
-vantagem". Com X igual a 0 (passou pelo desempate): "Você está na frente pelo número de participações".
+vantagem". Com X igual a 0 (passou pelo desempate): "Você está na frente pelo número de eventos".
 
 Enquanto outro Associado estiver na mesma posição que ele, o sistema deve mostrar "Você está empatado. 1 ponto e você
 passa." no lugar da frase de subir de posição (REQ-077). O aviso sobre quem está abaixo (REQ-078) continua.
 
 Quando a vantagem mudar ao atualizar o ranking, o sistema deve contar do valor antigo até o novo (`AnimatedCount`).
 
-Quando a frase do Cartão Você mudar de tipo (subir de posição, empate, vantagem, frente pelo número de participações),
+Quando a frase do Cartão Você mudar de tipo (subir de posição, empate, vantagem, frente pelo número de eventos),
 o sistema deve trocá-la deslizando (`ValueSwitcher`).
 
 Enquanto o aparelho estiver com "reduzir movimento" ligado, o sistema deve mostrar o valor e a frase novos direto, sem
@@ -109,8 +109,8 @@ contagem nem deslizamento.
 Cenários:
 - João em 1º com 50 pontos, 2º com 42: "Você tem 8 pontos de vantagem", 0 avisos de quem está abaixo
 - João em 1º com 43 pontos, 2º com 42: "Você tem 1 ponto de vantagem"
-- João em 1º com 42 pontos e mais participações, 2º com 42: 0 pontos de vantagem, "Você está na frente pelo número de
-  participações"
+- João em 1º com 42 pontos e mais eventos, 2º com 42: 0 pontos de vantagem, "Você está na frente pelo número de
+  eventos"
 - João e Maria em 1º com 42 pontos, 3º com 30: "Você está empatado. 1 ponto e você passa." e "Faltam 13 pontos para
   alguém te passar"
 - João e Maria em 3º com 20 pontos, 2º com 25, ninguém abaixo: "Você está empatado. 1 ponto e você passa.", 0 frases de
@@ -222,7 +222,7 @@ Cenários:
 
 Fonte: docs/member-login/requirements.md, Tela Gamificação: incentivo à Diretoria, R83; Gamificação: efeitos na tela, R83.
 
-Enquanto houver Presenças pendentes, o sistema deve mostrar à Diretoria, na tela inicial, abaixo do número de
+Enquanto houver Presenças pendentes, o sistema deve mostrar à Diretoria, no topo de Aprovações pendentes, abaixo do número de
 Aprovações pendentes (REQ-038), "X associados esperam para ver os pontos" e "A mais antiga espera há N dias". X conta
 cada Associado com Presença pendente uma vez só. N é o número de dias corridos, no Horário do clube (REQ-073), do dia em
 que a Presença pendente mais antiga foi marcada até hoje. Com X igual a 1: "1 associado espera para ver os pontos". Com

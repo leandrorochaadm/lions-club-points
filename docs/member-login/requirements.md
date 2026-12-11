@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.6 | Data: 05/12/2026
+Versão: 1.8 | Data: 11/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -23,8 +23,8 @@ antes de acontecer.
 
 1. **Entrar** → WhatsApp e senha
    - Cadastro aprovado → associado vai para a aba **Presença**, na parte **Marcar** (Eventos
-     para marcar presença), com a barra embaixo (R88); a diretoria vai para a tela inicial
-     de hoje, que ganha o atalho **Nova reunião**
+     para marcar presença), com a barra embaixo (R88); a diretoria vai para **Aprovações
+     pendentes**, com a barra da diretoria embaixo (R105)
    - Cadastro aguardando aprovação ou recusado → aviso, e a pessoa continua em Entrar
    - "Criar cadastro" → **Criar cadastro**
 2. **Criar cadastro** → cidade, clube, nome, WhatsApp e senha
@@ -38,8 +38,8 @@ antes de acontecer.
    - Barra embaixo → **Ranking**, **Presença** (Marcar e Minhas presenças), **Extrato** e
      **Perfil** (R88)
    - Perfil → **Meu acesso**, sair e a versão do aplicativo (R89)
-6. **Aprovações pendentes** (diretoria), aberta pelo número na tela inicial ou pelo aviso
-   no celular
+6. **Aprovações pendentes** (diretoria), aberta ao entrar, pela aba Aprovações ou pelo
+   aviso no celular
 7. **Nova reunião**, **Lista de presença do evento**, **Link de acesso** e **Cadastro de
    evento** (diretoria), a partir das telas de hoje
    - Cadastro de evento com enquete → **Resultado da enquete**
@@ -120,8 +120,8 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
     pontos.
   - Exemplo: o João abre Responder enquete do jantar de 20/12 → a barra continua embaixo,
     com 4 abas.
-  - Exemplo: o presidente entra → 0 barras embaixo; a diretoria continua com o menu de
-    hoje.
+  - Exemplo: o presidente entra → 0 barras do associado; a diretoria vê a barra dela
+    (R105).
 - **R89** — Quando o associado tocar em Perfil, o aplicativo deve mostrar Meu acesso, o
   botão de sair e a versão do aplicativo: número da versão, número da compilação e o
   código da última alteração publicada.
@@ -148,6 +148,38 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
   - Exemplo: há presenças pendentes → o aviso da manhã chega às 9h00 de Rondônia (10h00
     em Brasília).
 
+
+### 1.8 Barra da diretoria
+
+**Histórias:** H1, H4, H7
+
+Pedido do dono (11/12/2026), a partir de `temp/plan/plano-barra-da-diretoria-2026-12-11.md`.
+
+- **R105** — Enquanto a diretoria estiver em qualquer tela do clube, o aplicativo deve
+  mostrar uma barra embaixo com 5 abas, nesta ordem: Aprovações, Eventos, Associados,
+  Ranking e Perfil. A barra continua nas telas abertas a partir das abas, e a aba de onde
+  a tela foi aberta fica marcada. Não há menu lateral. Voltar do Android numa aba que não
+  é o Ranking leva ao Ranking. Quando houver aprovações pendentes, a aba Aprovações mostra
+  um selo com o total, somando presenças e cadastros; sem pendências, sem selo.
+  - Exemplo: o presidente está em Aprovações e toca em Ranking → vê o ranking do clube do
+    ano atual, com 1 aba marcada, a de Ranking.
+  - Exemplo: o presidente abre o extrato do João pela aba Associados → a barra continua,
+    com a aba Associados marcada.
+  - Exemplo: 25 presenças e 2 cadastros para aprovar → selo "27" na aba Aprovações; com 1
+    presença e 0 cadastros, selo "1"; com 0 pendências, 0 selos.
+  - Exemplo: o presidente está em Eventos e toca em voltar do Android → abre o Ranking.
+- **R106** — Quando a diretoria tocar em Perfil, o aplicativo deve mostrar Tipos de
+  evento, Quem tem acesso, Encerrar o ano, o botão Sair e a versão do aplicativo, no
+  mesmo formato do Perfil do associado (R89).
+  - Exemplo: o presidente toca em Perfil no aplicativo da versão 1.2.0, compilação 45,
+    última alteração 81232bc → vê 3 itens (Tipos de evento, Quem tem acesso, Encerrar o
+    ano), 1 botão Sair e "Versão 1.2.0 (45) · 81232bc".
+  - Exemplo: o presidente toca em Tipos de evento → abre Tipos de evento, com a aba Perfil
+    marcada; a seta volta ao Perfil.
+  - Exemplo: o presidente toca em Sair → volta para Entrar, com 0 barras.
+- Nos textos da tela, "participação" passa a "evento": "Você está na frente pelo número
+  de eventos", "Nenhum evento lançado", "1 evento" / "2 eventos".
+
 ---
 
 ## PARTE 2 — COMO CADA TELA FUNCIONA
@@ -164,19 +196,21 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 
 - **R01** — Quando a pessoa informar o WhatsApp e a senha de um cadastro aprovado, o
   aplicativo deve abrir a tela dela: para o associado, a aba Presença da barra embaixo
-  (R88), na parte Marcar, que mostra os eventos para marcar presença; para a diretoria, a
-  tela inicial de hoje. Se ela chegou por um link da enquete, abre a enquete (ver R61).
+  (R88), na parte Marcar, que mostra os eventos para marcar presença; para a diretoria,
+  Aprovações pendentes, com a aba Aprovações marcada na barra da diretoria (R105). Se ela
+  chegou por um link da enquete, abre a enquete (ver R61).
   - Exemplo: no dia seguinte ao cadastro aprovado, o João digita o WhatsApp dele e a
     senha → entra nos eventos para marcar presença, com 1 aba marcada na barra, a de
     Presença.
-  - Exemplo: o presidente digita o WhatsApp dele e a senha → entra na tela inicial de
-    hoje, com 1 atalho Nova reunião e 0 barras embaixo.
+  - Exemplo: o presidente digita o WhatsApp dele e a senha → entra em Aprovações
+    pendentes, com 1 aba marcada na barra, a de Aprovações, e 0 barras do associado.
   - Exemplo: o João chegou pelo link da enquete do jantar de 20/12 e entra → abre a
     enquete do jantar de 20/12.
 - **R72** — A diretoria também entra com o WhatsApp e a senha. Quem da diretoria entra hoje
   com nome de usuário recebe um link de acesso (R15), gerado por outro membro da
   diretoria ou pelo administrador da plataforma, e cadastra o WhatsApp; depois disso, o
-  nome de usuário deixa de valer.
+  nome de usuário deixa de valer. Ao salvar pelo link, quem é da diretoria cai em
+  Aprovações pendentes, como no R01.
   - Exemplo: o secretário entra hoje como "secretario.jp" → recebe o link do presidente,
     informa o WhatsApp e uma senha, e passa a entrar com o WhatsApp.
   - Exemplo: depois de cadastrar o WhatsApp, o secretário tenta entrar com
@@ -193,12 +227,25 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
   lembrar que, para criar outra senha, a pessoa fala com a diretoria (ver R16).
   - Exemplo: um mês depois, o João não lembra a senha → vê o aviso e liga para a
     diretoria, que gera um novo link.
+- **R92** — Se a pessoa errar a senha de um mesmo WhatsApp 5 vezes seguidas, então o
+  aplicativo deve travar esse WhatsApp por 15 minutos, mesmo com a senha certa, e avisar
+  quantos minutos faltam e que ela pode falar com a diretoria. Entrar com a senha certa
+  zera a contagem.
+  - Exemplo: o João erra a senha 4 vezes e acerta na 5ª → entra.
+  - Exemplo: o João erra a senha 5 vezes às 10h00 → vê "Muitas tentativas erradas. Tente
+    de novo em 15 minutos ou fale com a diretoria."; às 10h14, com a senha certa, ainda
+    não entra; às 10h15, entra.
+- **R93** — Depois de entrar, a pessoa continua conectada, sem digitar o WhatsApp e a
+  senha de novo, até tocar em Sair, salvar um novo link de acesso (R16), apagar o acesso
+  (R33) ou a diretoria tirar o acesso (R50). A entrada não vence sozinha.
+  - Exemplo: o João entra em 01/08 e só abre o aplicativo de novo 60 dias depois → abre
+    direto na aba Presença, sem pedir a senha.
 
 **O que o sistema confere:**
 
 | Informação | O que precisa estar certo | O que aparece quando está errado |
 |---|---|---|
-| WhatsApp | Preenchido, com DDD | "Informe o seu WhatsApp com DDD." |
+| WhatsApp | 11 dígitos, com o DDD (ex.: (69) 99999-0001) | "Informe o seu WhatsApp com DDD." |
 | Senha | Preenchida | "Informe a sua senha." |
 
 **O que a pessoa vê em cada situação:**
@@ -300,7 +347,7 @@ O ranking e o extrato continuam abertos para quem tem o link do clube, como hoje
 | Estado e cidade | Escolhidos | "Escolha o estado e a cidade." |
 | Clube | Um clube escolhido | "Escolha o seu clube." |
 | Nome e sobrenome | Preenchidos; não podem repetir outro associado do clube | Ver R11 |
-| WhatsApp | Preenchido, com DDD; não pode estar em outro cadastro | Ver R12 |
+| WhatsApp | 11 dígitos, com o DDD; não pode estar em outro cadastro | "Informe o seu WhatsApp com DDD." e R12 |
 | Senha | Pelo menos 8 caracteres, de qualquer tipo | "A senha precisa ter pelo menos 8 caracteres." |
 | Senha de novo | Igual à senha | "As senhas não são iguais." |
 
@@ -345,6 +392,10 @@ o mesmo caminho serve para senha esquecida e troca de número.
     um novo link → o João abre, cria outra senha e entra.
   - Exemplo: o João troca de número; pede o link à diretoria → abre, informa o número
     novo e uma senha, e passa a entrar com o número novo.
+  - Ao salvar pelo link, as entradas abertas com o acesso antigo em outros aparelhos são
+    encerradas; só o aparelho em que salvou continua conectado.
+  - Exemplo: o João continua conectado no celular velho e salva o link no celular novo →
+    o celular velho volta para Entrar; 1 aparelho conectado, o novo.
 - **R17** — Se o link já foi usado, venceu (mais de 24 horas) ou foi cancelado, então o
   aplicativo deve avisar que o link não vale mais e orientar a pedir outro à diretoria.
   - Exemplo: a diretoria gera o link do João às 10h de 03/12; o João abre às 15h e cria
@@ -358,7 +409,7 @@ O WhatsApp informado segue a mesma regra do cadastro (ver R12).
 
 | Informação | O que precisa estar certo | O que aparece quando está errado |
 |---|---|---|
-| WhatsApp | Preenchido, com DDD; não pode estar em outro cadastro | Ver R12 |
+| WhatsApp | 11 dígitos, com o DDD; não pode estar em outro cadastro | "Informe o seu WhatsApp com DDD." e R12 |
 | Senha | Pelo menos 8 caracteres, de qualquer tipo | "A senha precisa ter pelo menos 8 caracteres." |
 | Senha de novo | Igual à senha | "As senhas não são iguais." |
 
@@ -678,7 +729,7 @@ associado marca a própria presença.
   é cada associado; quem não entra no aplicativo tem a presença lançada depois pela
   diretoria (R42).
   - Exemplo: a diretoria toca em "Nova reunião", escolhe "Reunião ordinária" → vê
-    "Reunião de hoje cadastrada" e continua na tela inicial; os associados marcam a
+    "Reunião de hoje cadastrada" e continua no Ranking; os associados marcam a
     própria presença naquela noite.
   - Exemplo: o Antônio não tem celular → a diretoria abre a lista de presença da reunião
     de 05/08 no dia seguinte e lança a presença dele.
@@ -724,10 +775,11 @@ decisão.
   - Exemplo: o Carlos escolheu o clube errado → a diretoria recusa.
   - Exemplo: o Carlos só estava curioso → a diretoria o convida para conhecer o clube,
     fora do aplicativo, e recusa o pedido, para não ficar fila de espera.
-- **R38** — O aplicativo deve mostrar à diretoria, ao abrir, o número de aprovações
-  pendentes, separando presenças e cadastros. Tocar no número abre esta tela.
-  - Exemplo: a diretoria abre o aplicativo e vê "25 presenças e 2 cadastros para
-    aprovar" → toca e cai em Aprovações pendentes.
+- **R38** — O aplicativo deve mostrar à diretoria, no topo de Aprovações pendentes, o
+  número de aprovações pendentes, separando presenças e cadastros, e o total no selo da
+  aba Aprovações (R105).
+  - Exemplo: a diretoria entra e vê, no topo de Aprovações pendentes, "25 presenças e 2
+    cadastros para aprovar", com o selo "27" na aba.
 - **R39** — Quando houver aprovações pendentes, o aplicativo deve mandar à diretoria um
   aviso só no celular, agrupando presenças e cadastros, 1 hora depois do último pedido.
   Se ainda houver pendências, o aviso sai de novo todos os dias às 9h, no horário do
@@ -824,6 +876,10 @@ criar o acesso, trocar a senha ou trocar o número.
   gerar um link de acesso para a diretoria enviar a ele.
   - Exemplo: o João Silva liga dizendo que o aplicativo avisou que o nome dele já existe
     → a diretoria gera o link do João e envia para ele.
+  - Se o associado já tiver um link ativo, gerar outro cancela o anterior: só vale o mais
+    novo.
+  - Exemplo: o link do João gerado às 10h00 ainda está ativo; a diretoria gera outro às
+    11h00 → o das 10h00, aberto às 11h05, avisa que o link não vale mais.
 - **R48** — O link só pode ser usado uma vez e vale por 24 horas (ver R17).
   - Exemplo: a diretoria gera o link às 10h00 de 03/12 → às 9h59 de 04/12 ele ainda
     funciona; às 10h00 de 04/12 já venceu.
@@ -1035,7 +1091,7 @@ esperando, confere com a ajuda da enquete e sente que fechou o trabalho.
 
 **Como funciona:**
 
-- **R83** — Enquanto houver presenças pendentes, a tela inicial da diretoria deve mostrar,
+- **R83** — Enquanto houver presenças pendentes, o topo de Aprovações pendentes deve mostrar,
   abaixo do número de pendências (R38), quantos associados esperam e há quantos dias a
   presença mais antiga espera. Cadastros não entram nessa conta.
   - Exemplo: 25 presenças de 8 associados, a mais antiga de 05/08, hoje 11/08 → "8
@@ -1197,8 +1253,9 @@ Associado: barra embaixo com 4 abas (R88), em todas as telas dele.
 3. Extrato
 4. Perfil — Meu acesso, Sair e a versão do aplicativo (R89)
 
-Diretoria: o menu de hoje, mais Aprovações pendentes. A tela inicial ganha o atalho "Nova
-reunião".
+Diretoria: barra com Aprovações, Eventos, Associados, Ranking e Perfil (R105); o Perfil
+reúne Tipos de evento, Quem tem acesso, Encerrar o ano, Sair e a versão (R106). O Ranking
+ganha o botão flutuante "Nova reunião".
 
 ### Textos que aparecem escritos na tela
 
@@ -1317,6 +1374,14 @@ propósito: a ideia é validar a estrutura e o caminho, não a aparência final.
 | 15 | Quais cadastros contam no nome repetido? | Leandro | ✅ Respondida em 03/12/2026: ativos, os que saíram e pedidos aguardando (R11) |
 | 16 | Prazo da enquete: fixo ou definido pela diretoria? | Leandro | ✅ Respondida em 03/12/2026: data e hora obrigatórias, definidas pela diretoria, um prazo só, sem limite; a diretoria marca depois do prazo; mudar a data pede prazo novo (R58, R59, R63, R64, R69) |
 | 17 | Evento de vários dias com enquete cancelado aparece até quando? | Leandro | ✅ Respondida em 03/12/2026: até o primeiro dia (R53, R66) |
+| 18 | Gerar link novo com outro ainda ativo? | Leandro | ✅ Esclarecimento 2026-12-11, P1: o anterior é cancelado (R47) |
+| 19 | Trocar senha ou número pelo link encerra a entrada em outros aparelhos? | Leandro | ✅ Esclarecimento 2026-12-11, P2: sim, só fica o aparelho em que salvou (R16) |
+| 20 | Por quanto tempo a pessoa continua conectada? | Leandro | ✅ Esclarecimento 2026-12-11, P3: até tocar em Sair; não vence sozinha (R93) |
+| 21 | Senha errada várias vezes seguidas? | Leandro | ✅ Esclarecimento 2026-12-11, P4: no 5º erro seguido, trava o WhatsApp por 15 minutos (R92) |
+| 22 | Quantos dígitos tem o WhatsApp com DDD? | Leandro | ✅ Esclarecimento 2026-12-11, P5: só 11 (DDD + 9 dígitos de celular) (R04, R10) |
+| 23 | Com a diretoria entrando em Aprovações, onde ficam o número de pendências e as frases do R83? | Leandro | ✅ Esclarecimento 2026-12-11, P6: no topo de Aprovações pendentes, com selo do total na aba (R38, R83, R105) |
+| 24 | Quem é da diretoria e salva pelo link de acesso vai para onde? | Leandro | ✅ Esclarecimento 2026-12-11, P7: Aprovações pendentes (R72) |
+| 25 | Voltar do Android numa aba da diretoria? | Leandro | ✅ Esclarecimento 2026-12-11, P8: vai para o Ranking (R105) |
 
 ---
 
@@ -1327,8 +1392,8 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.6 |
-| Data da aprovação | 05/12/2026 |
+| Versão aprovada | 1.8 |
+| Data da aprovação | 11/12/2026 |
 | Aprovado por | Leandro |
 
 Histórico de versões:
@@ -1355,6 +1420,14 @@ Histórico de versões:
   da enquete com a situação "Falta responder", "Respondida" ou "Encerrada" no lugar do
   botão "Responder" (R90, ajuste no R52), dia da semana na data, botão "Marcar presença"
   na largura do cartão e frase quando a presença ainda não abriu (R91).
+- 1.7 (11/12/2026) — esclarecimentos do acesso (pendências 18 a 22): link novo cancela o
+  anterior (R47), troca pelo link encerra os outros aparelhos (R16), entrada sem
+  vencimento (R93), trava de 15 minutos no 5º erro seguido de senha (R92) e WhatsApp com
+  11 dígitos (R04, R10).
+- 1.8 (11/12/2026) — barra da diretoria com Aprovações, Eventos, Associados, Ranking e
+  Perfil (R105, R106), sem menu lateral; a diretoria entra em Aprovações pendentes (R01,
+  R72), com o número de pendências no topo e selo na aba (R38, R83); "participação" vira
+  "evento" nos textos de tela (pendências 23 a 25).
 
 ---
 
