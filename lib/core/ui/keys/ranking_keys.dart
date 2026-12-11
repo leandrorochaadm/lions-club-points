@@ -14,20 +14,23 @@ abstract final class RankingKeys {
   /// Botão que abre a tabela de pontos.
   static const Key pointsTableButton = Key('ranking-points-table-button');
 
-  /// Ícone que abre o menu do clube, só no acesso logado.
-  static const Key menuButton = Key('ranking-menu-button');
-
   /// Seletor de ano, no cabeçalho.
   static const Key yearSelector = Key('ranking-year-selector');
 
   /// Botão de ano oferecido quando o ano aberto não tem participação.
   static Key yearChip(String yearLabel) => Key('ranking-year-chip-$yearLabel');
 
-  /// Copia o texto do ranking para a área de transferência (WhatsApp).
-  static const Key copyButton = Key('ranking-copy-button');
+  /// Menu "⋮" of the app bar, only on the board ranking.
+  static const Key actionsMenu = Key('ranking-actions-menu');
 
-  /// Baixa a planilha do ano.
-  static const Key downloadButton = Key('ranking-download-button');
+  /// Item that copies the ranking text to the clipboard (WhatsApp).
+  static const Key copyItem = Key('ranking-copy-item');
+
+  /// Item that downloads the sheet of the year.
+  static const Key downloadItem = Key('ranking-download-item');
+
+  /// Item that opens the points table.
+  static const Key pointsTableItem = Key('ranking-points-table-item');
 
   /// Opens the activity form (REQ-060).
   static const Key newMeetingButton = Key('ranking-new-meeting-button');

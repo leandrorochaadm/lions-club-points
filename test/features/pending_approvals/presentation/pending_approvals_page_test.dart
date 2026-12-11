@@ -83,8 +83,8 @@ Future<void> _pumpPage(
   if (settle) await tester.pumpAndSettle();
 }
 
-/// Tall enough for the list to build every card of the large scenarios.
-const _tallScreen = Size(360, 4000);
+/// Tall enough for the list to build every card of the large scenarios, below the count card on top.
+const _tallScreen = Size(360, 4400);
 
 FakeAttendanceApprovalRepository _attendancesWith(List<PendingAttendance> pending) =>
     FakeAttendanceApprovalRepository()..pendingAttendances = pending;

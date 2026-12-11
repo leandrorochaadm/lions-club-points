@@ -230,13 +230,13 @@ void main() {
       expect(_markedTab(tester), 1);
     });
 
-    // REQ-088 C5: the president signs in: 0 member bars, with the board menu of today
+    // REQ-088 C5: the president signs in: 0 member bars, with the board bar (REQ-105)
     testWidgets('should show no member bar to the president on /clube', (tester) async {
       final router = await _pumpApp(tester, _presidentContainer(), Routes.club);
 
       expect(_path(router), '/clube');
       expect(find.byKey(MemberShellKeys.bar), findsNothing);
-      expect(find.byKey(RankingKeys.menuButton), findsOneWidget);
+      expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
     });
 
     // REQ-088: the ranking tab is a root address, without back arrow

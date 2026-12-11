@@ -14,7 +14,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSwitchTile, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSwitchTile, ThemeContext;
 
 /// Manutenção do catálogo de tipos de participação do clube.
 ///
@@ -128,14 +128,13 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
         return AppScaffold(
           key: ActivityTypesKeys.page,
           title: S.activityTypesTitle,
-          actions: [
-            IconButton(
-              key: ActivityTypesKeys.addButton,
-              icon: const Icon(Icons.add),
-              tooltip: S.add,
-              onPressed: canAdd ? () => edit() : null,
-            ),
-          ],
+          // Creating a record is always a floating button (rule 16 of `CLAUDE.md`); at the ceiling it is disabled.
+          floatingActionButton: AppFab.extended(
+            key: ActivityTypesKeys.addButton,
+            icon: AppIcons.add.regular,
+            label: S.newActivityType,
+            onPressed: canAdd ? () => edit() : null,
+          ),
           body: AsyncView(
             value: types,
             onRetry: refresh,
@@ -197,6 +196,8 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                             onAction: () => edit(),
                           )
                         : ListView.separated(
+                            // Keeps the last row clear of the floating button.
+                            padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
                             itemCount: visible.length,
                             separatorBuilder: (_, _) => const Divider(),
                             itemBuilder: (context, index) => _Row(

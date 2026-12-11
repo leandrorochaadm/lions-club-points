@@ -54,12 +54,12 @@ void main() {
 
     test('an implementation that throws does not stop the other from receiving', () {
       telemetry.track(AppEvent.participationSaved);
-      telemetry.setScreen('/clube/participacoes/nova');
+      telemetry.setScreen('/clube/eventos/novo');
       telemetry.captureError('boom', StackTrace.empty);
       telemetry.identify('uuid');
 
       expect(recorder.events, [AppEvent.participationSaved]);
-      expect(recorder.screens, ['/clube/participacoes/nova']);
+      expect(recorder.screens, ['/clube/eventos/novo']);
       expect(recorder.errors, ['boom']);
       expect(recorder.identities, ['uuid']);
     });
@@ -74,9 +74,9 @@ void main() {
     });
 
     test('the current screen comes from whichever target holds one', () {
-      telemetry.setScreen('/clube/participacoes');
+      telemetry.setScreen('/clube/eventos');
 
-      expect(telemetry.currentScreen, '/clube/participacoes');
+      expect(telemetry.currentScreen, '/clube/eventos');
     });
 
     test('with no screen seen yet the current screen is empty', () {

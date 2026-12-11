@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/tekton_core.dart' show AppFab;
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/repositories/activity_repository.dart';
@@ -673,7 +675,7 @@ void main() {
         tester,
         const ActivitiesPage(),
         container: _container(_SpyActivityRepository()),
-        destinations: const ['/clube/participacoes/a1/editar'],
+        destinations: const ['/clube/eventos/a1/editar'],
       );
       await tester.pumpAndSettle();
 
@@ -682,7 +684,7 @@ void main() {
       await tester.tap(find.byKey(ActivitiesKeys.detailsEdit));
       await tester.pumpAndSettle();
 
-      expect(find.text('destino: /clube/participacoes/a1/editar'), findsOneWidget);
+      expect(find.text('destino: /clube/eventos/a1/editar'), findsOneWidget);
     });
 
     // REQ-067: the board opens the poll result from the details of an activity that has a poll
@@ -727,7 +729,7 @@ void main() {
         tester,
         const ActivitiesPage(),
         container: _container(_SpyActivityRepository(), poll: _poll),
-        destinations: const ['/clube/participacoes/a1/enquete'],
+        destinations: const ['/clube/eventos/a1/enquete'],
       );
       await tester.pumpAndSettle();
 
@@ -736,7 +738,7 @@ void main() {
       await tester.tap(find.byKey(ActivitiesKeys.detailsPoll));
       await tester.pumpAndSettle();
 
-      expect(find.text('destino: /clube/participacoes/a1/enquete'), findsOneWidget);
+      expect(find.text('destino: /clube/eventos/a1/enquete'), findsOneWidget);
     });
   });
 
@@ -754,12 +756,13 @@ void main() {
     await pumpApp(tester, const ActivitiesPage(), container: container);
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhuma participação neste ano'), findsOneWidget);
+    expect(find.text(S.activitiesEmptyTitle), findsOneWidget);
     expect(find.byKey(ActivitiesKeys.emptyAddAction), findsOneWidget);
   });
 
+  // Rule 16: "Novo evento" is the floating button
   testWidgets(
-    'o botão de nova participação, na barra superior, leva ao formulário',
+    'should open the activity form from the floating button',
     (tester) async {
       final container = _container(_SpyActivityRepository());
 
@@ -767,16 +770,28 @@ void main() {
         tester,
         const ActivitiesPage(),
         container: container,
-        destinations: const ['/clube/participacoes/nova'],
+        destinations: const ['/clube/eventos/novo'],
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(ActivitiesKeys.addButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('destino: /clube/participacoes/nova'), findsOneWidget);
+      expect(find.text('destino: /clube/eventos/novo'), findsOneWidget);
     },
   );
+
+  testWidgets('should have no add button in the app bar', (tester) async {
+    await pumpApp(tester, const ActivitiesPage(), container: _container(_SpyActivityRepository()));
+    await tester.pumpAndSettle();
+
+    final fab = find.byKey(ActivitiesKeys.addButton);
+    expect(tester.widget(fab), isA<AppFab>());
+    expect(find.descendant(of: fab, matching: find.text(S.newActivity)), findsOneWidget);
+    expect(S.newActivity, 'Novo evento');
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)), findsNothing);
+    expect(find.descendant(of: find.byType(AppBar), matching: fab), findsNothing);
+  });
 
   testWidgets('a ação do estado vazio também leva ao formulário', (
     tester,
@@ -793,7 +808,7 @@ void main() {
       tester,
       const ActivitiesPage(),
       container: container,
-      destinations: const ['/clube/participacoes/nova'],
+      destinations: const ['/clube/eventos/novo'],
     );
     await tester.pumpAndSettle();
 
@@ -801,10 +816,13 @@ void main() {
 
     // O próprio `EmptyView` é compartilhado (`core/ui/`) e não expõe uma
     // chave no botão; a ação é localizada pelo rótulo, que é o texto exibido.
-    await tester.tap(find.text('Nova participação'));
+    // The floating button has the same label, so look only inside the empty view.
+    await tester.tap(
+      find.descendant(of: find.byKey(ActivitiesKeys.emptyAddAction), matching: find.text(S.newActivity)),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('destino: /clube/participacoes/nova'), findsOneWidget);
+    expect(find.text('destino: /clube/eventos/novo'), findsOneWidget);
   });
 
   testWidgets('falha ao carregar o clube oferece tentar de novo', (

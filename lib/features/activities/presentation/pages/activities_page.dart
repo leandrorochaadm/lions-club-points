@@ -19,7 +19,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/providers/
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, ThemeContext;
 
 /// Participações do ano leonístico.
 class ActivitiesPage extends ConsumerWidget {
@@ -32,14 +32,15 @@ class ActivitiesPage extends ConsumerWidget {
 
     return AppScaffold(
       title: S.activitiesTitle,
-      actions: [
-        IconButton(
-          key: ActivitiesKeys.addButton,
-          icon: const Icon(Icons.add),
-          tooltip: S.newActivity,
-          onPressed: () => context.go(Routes.newActivity),
-        ),
-      ],
+      // REQ-105: a tab of the board bar has no back arrow.
+      showBack: false,
+      // Creating a record is always a floating button (rule 16 of `CLAUDE.md`).
+      floatingActionButton: AppFab.extended(
+        key: ActivitiesKeys.addButton,
+        icon: AppIcons.add.regular,
+        label: S.newActivity,
+        onPressed: () => context.push(Routes.newActivity),
+      ),
       body: AsyncView(
         key: ActivitiesKeys.clubAsyncView,
         value: club,
@@ -76,6 +77,8 @@ class ActivitiesPage extends ConsumerWidget {
                       Expanded(
                         child: ListView.separated(
                           key: ActivitiesKeys.list,
+                          // Keeps the last row clear of the floating button.
+                          padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
                           itemBuilder: (context, index) => _ActivityRow(

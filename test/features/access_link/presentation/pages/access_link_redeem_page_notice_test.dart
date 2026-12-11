@@ -27,7 +27,8 @@ const _whatsApp = '(69) 99999-0001';
 const _digits = '69999990001';
 const _password = 'abcdefgh';
 
-final _markAttendance = find.text('destino: ${Routes.memberActivities}');
+// REQ-015, REQ-072: saving goes home, where the guard picks the first screen of each account.
+final _markAttendance = find.text('destino: ${Routes.home}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -66,7 +67,8 @@ Future<void> _openPage(
       authRepositoryProvider.overrideWithValue(auth),
     ],
   ),
-  destinations: [Routes.memberActivities],
+  path: Routes.accessLink,
+  destinations: [Routes.home],
 );
 
 Future<void> _pumpPage(

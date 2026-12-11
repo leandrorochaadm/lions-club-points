@@ -269,7 +269,7 @@ void main() {
       final result = await ActivityRepositoryImpl(remote).byId('a1');
 
       expect(result.failureOrNull, isA<NotFound>());
-      expect(result.failureOrNull!.message, contains('esta participação'));
+      expect(result.failureOrNull!.message, contains('este evento'));
     });
 
     test('tipo com nome repetido vira falha apontando o campo', () async {
@@ -407,7 +407,7 @@ void main() {
       );
 
       expect(result.failureOrNull, isA<NotFound>());
-      expect(result.failureOrNull!.message, contains('esta participação'));
+      expect(result.failureOrNull!.message, contains('este evento'));
     });
 
     // REQ-051: the legacy create sends no end date to the data source

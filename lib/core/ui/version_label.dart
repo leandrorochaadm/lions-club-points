@@ -61,3 +61,19 @@ class VersionLabel extends StatelessWidget {
     );
   }
 }
+
+/// Version line of both profiles (member and board): `Versão 1.2.0 (45) · 81232bc`, selectable for the support.
+// REQ-089, REQ-106
+class ProfileVersionText extends StatelessWidget {
+  const ProfileVersionText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SelectableText(
+      memberVersionText(version: AppConfig.appVersion, sha: AppConfig.commitSha),
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    );
+  }
+}

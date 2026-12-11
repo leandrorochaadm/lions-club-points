@@ -4,7 +4,7 @@
 // `not_found_handling: "single-page-application"`, e isso bastava enquanto
 // havia um aplicativo só. Passou a não bastar quando `/demo/` entrou como um
 // segundo build dentro da mesma pasta: aquele modo serve **sempre** o
-// `/index.html` da raiz, então recarregar `/demo/clube/participacoes` devolvia
+// `/index.html` da raiz, então recarregar `/demo/clube/eventos` devolvia
 // o aplicativo de produção no lugar da demonstração.
 //
 // Duas alternativas foram testadas contra o `wrangler dev` antes desta:

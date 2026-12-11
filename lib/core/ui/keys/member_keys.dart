@@ -24,18 +24,14 @@ abstract final class MembersPageKeys {
 
   /// Linha de um associado específico.
   static Key tile(String memberId) => Key('members-tile-$memberId');
+}
 
-  /// Menu de ações (ver extrato, renomear, alternar disputa) de um associado.
-  static Key menu(String memberId) => Key('members-menu-$memberId');
-
-  /// Item "ver extrato" do menu de um associado.
-  static Key menuStatement(String memberId) => Key('members-menu-statement-$memberId');
-
-  /// Item "editar nome" do menu de um associado.
-  static Key menuRename(String memberId) => Key('members-menu-rename-$memberId');
-
-  /// Item "marcar/trazer de volta à disputa" do menu de um associado.
-  static Key menuToggle(String memberId) => Key('members-menu-toggle-$memberId');
+/// Keys of the menu of actions on a member (`MemberActionsMenu`), on the app bar of the member screen.
+abstract final class MemberActionsMenuKeys {
+  static const Key menu = Key('member-actions-menu');
+  static const Key accessLinkItem = Key('member-actions-access-link-item');
+  static const Key renameItem = Key('member-actions-rename-item');
+  static const Key disputeItem = Key('member-actions-dispute-item');
 }
 
 /// Chaves do diálogo de nome (cadastro avulso e correção de nome).

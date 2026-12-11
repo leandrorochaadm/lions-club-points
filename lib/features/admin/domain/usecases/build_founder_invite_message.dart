@@ -28,7 +28,7 @@ class BuildFounderInviteMessage {
   /// prazo **que o banco carimbou** — nunca um recalculado na tela.
   String call({required String link, required DateTime? expiresAt}) => [
     'Você foi convidado para cadastrar o seu Lions Clube no sistema de pontos '
-        'de participação dos associados.',
+        'de eventos dos associados.',
     '',
     'Abra este endereço no celular e crie o seu acesso:',
     // Sozinho na linha e sem ponto final — é o que garante que o WhatsApp o

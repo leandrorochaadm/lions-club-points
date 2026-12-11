@@ -44,7 +44,7 @@ void main() {
       // O clube é resolvido pelo vínculo do usuário: ninguém troca o slug na
       // barra de endereço para alcançar outro clube.
       expect(Routes.toMemberStatement('m1'), '/clube/associados/m1');
-      expect(Routes.toEditActivity('a1'), '/clube/participacoes/a1/editar');
+      expect(Routes.toEditActivity('a1'), '/clube/eventos/a1/editar');
       expect(Routes.club, isNot(contains(':slug')));
       expect(Routes.members, startsWith('/clube/'));
     });
@@ -99,8 +99,8 @@ void main() {
 
   group('textos da interface', () {
     test('pluraliza participações', () {
-      expect(S.participations(1), '1 participação');
-      expect(S.participations(12), '12 participações');
+      expect(S.participations(1), '1 evento');
+      expect(S.participations(12), '12 eventos');
     });
 
     test('pluraliza pontos, participações, associados e clubes', () {

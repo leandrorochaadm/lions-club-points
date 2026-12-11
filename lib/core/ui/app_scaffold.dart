@@ -17,6 +17,7 @@ class AppScaffold extends StatelessWidget {
     this.actions,
     this.bottomBar,
     this.drawer,
+    this.floatingActionButton,
     this.showBack = true,
     super.key,
   });
@@ -31,6 +32,9 @@ class AppScaffold extends StatelessWidget {
   /// Ação principal ao alcance do polegar. Quase sempre um `SubmitBar`.
   final Widget? bottomBar;
   final Widget? drawer;
+
+  /// Botão flutuante: criar registro novo é sempre por ele (regra 16 do `CLAUDE.md`).
+  final Widget? floatingActionButton;
   final bool showBack;
 
   @override
@@ -48,7 +52,11 @@ class AppScaffold extends StatelessWidget {
             )
           : null,
       drawer: drawer,
-      body: _Centered(child: body),
+      // Toda tela respeita a área segura sem precisar lembrar disso. Com `AppBar`
+      // o `Scaffold` já tira o recuo de cima do corpo, e com barra de baixo, o de
+      // baixo: o `SafeArea` só age onde falta e nunca dobra o recuo.
+      body: SafeArea(child: _Centered(child: body)),
+      floatingActionButton: floatingActionButton,
       // `shrinkWrap` é obrigatório na barra inferior: sem ele o `Align` se
       // expande até a altura máxima disponível e o corpo da tela fica com
       // altura zero — a lista some sem erro nenhum.

@@ -30,7 +30,7 @@ library;
 abstract final class S {
   // ── Produto ──────────────────────────────────────────────────────────────
   static const String appName = 'Lions Pontos';
-  static const String appDescription = 'Ranking de participação dos associados do clube.';
+  static const String appDescription = 'Ranking de eventos dos associados do clube.';
 
   // ── Ações gerais ─────────────────────────────────────────────────────────
   static const String back = 'Voltar';
@@ -43,8 +43,8 @@ abstract final class S {
   static const String points = 'pontos';
   static const String pointsShort = 'pts';
 
-  /// '12 participações' — plural cuidado, porque 1 participação aparece muito.
-  static String participations(int count) => count == 1 ? '1 participação' : '$count participações';
+  /// '12 eventos' — plural cuidado, porque 1 evento aparece muito.
+  static String participations(int count) => count == 1 ? '1 evento' : '$count eventos';
 
   /// '120 pontos' na forma longa; usada no extrato e no texto compartilhado.
   static String pointsLabel(int value) => value == 1 ? '1 ponto' : '$value pontos';
@@ -121,7 +121,7 @@ abstract final class S {
   static const String youAreTied = 'Você está empatado. 1 ponto e você passa.';
 
   /// Associado em 1º com os mesmos pontos do 2º, na frente pelo desempate (REQ-079).
-  static const String aheadByParticipations = 'Você está na frente pelo número de participações';
+  static const String aheadByParticipations = 'Você está na frente pelo número de eventos';
 
   /// Diz "copiar", não "compartilhar" nem "enviar": o app não abre o WhatsApp
   /// nem manda nada — quem cola é a pessoa.
@@ -203,11 +203,11 @@ abstract final class S {
   ///
   /// Sem este aviso, abrir um ano vazio devolve a lista inteira do clube
   /// zerada — o que parece apuração errada, não ano sem movimento.
-  static String yearWithoutActivity(String year) => 'Não há participações no ano $year.';
-  static const String availableYears = 'Anos com participação lançada:';
+  static String yearWithoutActivity(String year) => 'Não há eventos no ano $year.';
+  static const String availableYears = 'Anos com evento lançado:';
 
   /// Nem sequer há outro ano a oferecer — clube que nunca lançou nada.
-  static const String noYearWithActivity = 'Este clube ainda não lançou nenhuma participação.';
+  static const String noYearWithActivity = 'Este clube ainda não lançou nenhum evento.';
 
   // ── Tela 2 — Tabela de pontos ────────────────────────────────────────────
   //
@@ -220,7 +220,7 @@ abstract final class S {
   // ── Tela 3 — Extrato ─────────────────────────────────────────────────────
   static const String statementTotal = 'Total';
   static const String statementEmptyTitle = 'Nada lançado ainda';
-  static const String statementEmptyHint = 'As participações aparecem aqui assim que forem lançadas.';
+  static const String statementEmptyHint = 'Os eventos aparecem aqui assim que forem lançados.';
 
   static String rankPositionInYear(int position, String year) => '$positionº lugar em $year';
 
@@ -326,6 +326,20 @@ abstract final class S {
   static const String attendanceTabMark = 'Marcar'; // REQ-088
   static const String attendanceTabMine = 'Minhas';
 
+  // ── Barra da Diretoria ──
+  static const String boardTabPendingApprovals = 'Aprovações'; // REQ-105
+  static const String boardTabActivities = 'Eventos';
+  static const String boardTabMembers = 'Associados';
+  static const String boardTabRanking = 'Ranking';
+  static const String boardTabProfile = 'Perfil';
+
+  // ── Tela — Perfil da Diretoria ──
+  static const String boardProfileTitle = 'Perfil'; // REQ-106
+
+  /// Tooltip of the "⋮" menu of the app bar.
+  static const String moreOptions = 'Mais opções';
+  static const String newMember = 'Novo associado';
+
   // ── Tela — Meu acesso ──
   static const String myAccessTitle = 'Meu acesso';
   static const String myAccessHint =
@@ -417,7 +431,6 @@ abstract final class S {
   static const String attendanceAlreadyDecided = 'Esta presença já foi decidida. A lista foi atualizada.';
   static String whatsAppOf(String phone) => 'WhatsApp: $phone';
   static const String membershipRequestAlreadyDecided = 'Este pedido já foi decidido. A lista foi atualizada.';
-  static const String openPendingApprovals = 'Abrir aprovações pendentes';
 
   // REQ-038
   static String pendingApprovalsSummary(int attendances, int requests) {
@@ -607,8 +620,8 @@ abstract final class S {
   static String membersSummary(int active, int inactive) => '$active ativos · $inactive fora da disputa';
 
   // ── Tela 12 — Participações do ano ───────────────────────────────────────
-  static const String activitiesTitle = 'Participações';
-  static const String newActivity = 'Nova participação';
+  static const String activitiesTitle = 'Eventos';
+  static const String newActivity = 'Novo evento';
   static const String activityName = 'Nome';
   // REQ-055
   static const String activityType = 'Tipo de evento';
@@ -618,7 +631,7 @@ abstract final class S {
   // REQ-074
   static const String cancelActivity = 'Cancelar evento';
   static const String canceled = 'CANCELADA';
-  static const String activitiesEmptyTitle = 'Nenhuma participação neste ano';
+  static const String activitiesEmptyTitle = 'Nenhum evento neste ano';
   static const String activitiesEmptyHint = 'Lance as reuniões que já aconteceram para o ranking ficar completo.';
   static const String confirmCancelActivity = 'Sim, cancelar';
   // REQ-074
@@ -660,8 +673,8 @@ abstract final class S {
   // 'Novo lançamento avulso', que eram três telas para o mesmo ato.
   static const String markAll = 'Marcar todos';
   static const String unmarkAll = 'Desmarcar';
-  static const String saveActivity = 'Salvar participação';
-  static const String activitySaved = 'Participação salva.';
+  static const String saveActivity = 'Salvar evento';
+  static const String activitySaved = 'Evento salvo.';
   static const String startDate = 'Data de início';
   static const String endDate = 'Data de fim';
   static const String endDateSameDay = 'Mesmo dia do início';
@@ -705,10 +718,10 @@ abstract final class S {
   //
   // Um catálogo, uma tela. Eram duas — tipos de atividade e motivos de pontos
   // avulsos —, gêmeas e mantidas em paralelo.
-  static const String activityTypesTitle = 'Tipos de participação';
-  static const String newActivityType = 'Novo tipo de participação';
+  static const String activityTypesTitle = 'Tipos de evento';
+  static const String newActivityType = 'Novo tipo de evento';
   static const String defaultPoints = 'Valor padrão';
-  static const String activityTypesFootnote = 'Alterar o valor não muda as participações já lançadas.';
+  static const String activityTypesFootnote = 'Alterar o valor não muda os eventos já lançados.';
 
   /// Par de ações do tipo de participação: **ativar** e **desativar**.
   ///

@@ -94,13 +94,13 @@ void main() {
     });
 
     testWidgets('the current screen goes with the event', (tester) async {
-      telemetry.setScreen('/clube/participacoes');
+      telemetry.setScreen('/clube/eventos');
       await pumpApp(tester, host(const AsyncError(NotFound(), StackTrace.empty)), container: container);
       await tester.pumpAndSettle();
 
       expect(
         telemetry.of(AppEvent.errorShown).single.props[EventProps.screen],
-        '/clube/participacoes',
+        '/clube/eventos',
       );
     });
   });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +11,6 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
-import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
@@ -31,6 +32,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
@@ -239,6 +241,7 @@ ProviderContainer _clubContainer({
   bool withPendingRequests = true,
   DeviceEnvironment? device,
   ApprovalReminderSubscriptionRepository? reminders,
+  bool rankingLoads = true,
 }) => ProviderContainer(
   overrides: [
     if (withPendingApprovals) ...[
@@ -264,12 +267,16 @@ ProviderContainer _clubContainer({
     currentClubProvider.overrideWith((ref) async => _club),
     clubYearsProvider(_club.id).overrideWith((ref) async => years),
     clubRankingProvider(_club.id, _year).overrideWith(
-      (ref) async => Ranking.from(
-        year: _year,
-        scores: scores ?? _scores,
-        status: status ?? YearStatus.open(_year),
-        hasActivity: years.contains(_year),
-      ),
+      (ref) => rankingLoads
+          ? Future.value(
+              Ranking.from(
+                year: _year,
+                scores: scores ?? _scores,
+                status: status ?? YearStatus.open(_year),
+                hasActivity: years.contains(_year),
+              ),
+            )
+          : Completer<Ranking>().future,
     ),
     activityTypeRepositoryProvider.overrideWithValue(
       activityTypes ?? _FakeActivityTypeRepository(),
@@ -317,7 +324,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Zuleica Andrade'), findsOneWidget);
-    expect(find.text('0 pontos · 0 participações'), findsOneWidget);
+    expect(find.text('0 pontos · 0 eventos'), findsOneWidget);
   });
 
   testWidgets('a ordem exibida é a do domínio', (tester) async {
@@ -348,10 +355,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(RankingKeys.copyButton), findsNothing);
-    expect(find.byKey(RankingKeys.downloadButton), findsNothing);
+    // Rule 16: the secondary actions live in the app bar menu, only on the board ranking.
+    expect(find.byKey(RankingKeys.actionsMenu), findsNothing);
     expect(find.byKey(RankingKeys.newMeetingButton), findsNothing);
-    expect(find.byKey(RankingKeys.menuButton), findsNothing);
     // A tabela de pontos, essa sim, é pública.
     expect(find.byKey(RankingKeys.pointsTableButton), findsOneWidget);
   });
@@ -471,8 +477,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Não há participações no ano 2026-2027.'), findsOneWidget);
-    expect(find.text('Anos com participação lançada:'), findsOneWidget);
+    expect(find.text('Não há eventos no ano 2026-2027.'), findsOneWidget);
+    expect(find.text('Anos com evento lançado:'), findsOneWidget);
     expect(find.byKey(RankingKeys.yearChip('2025-2026')), findsOneWidget);
     expect(find.byKey(RankingKeys.list), findsNothing);
   });
@@ -507,9 +513,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Não há participações no ano 2026-2027.'), findsOneWidget);
+    expect(find.text('Não há eventos no ano 2026-2027.'), findsOneWidget);
     expect(
-      find.text('Este clube ainda não lançou nenhuma participação.'),
+      find.text('Este clube ainda não lançou nenhum evento.'),
       findsOneWidget,
     );
     expect(find.byType(ActionChip), findsNothing);
@@ -705,7 +711,9 @@ void main() {
     expect(device.markSeenCalls, 0);
   });
 
-  group('acesso logado (ClubRankingPage)', () {
+  // REQ-038, REQ-039, REQ-040, REQ-083: the board lands on the pending approvals (REQ-001), so its cards moved
+  // there from the ranking.
+  group('Aprovações pendentes da Diretoria', () {
     group('passo a passo do iPhone', () {
       final guide = find.byKey(ApprovalNoticesKeys.installGuideCard);
 
@@ -717,7 +725,7 @@ void main() {
 
         await pumpApp(
           tester,
-          const ClubRankingPage(),
+          const PendingApprovalsPage(),
           container: _clubContainer(withPendingApprovals: true, device: device),
         );
         await tester.pumpAndSettle();
@@ -728,21 +736,19 @@ void main() {
         final count = find.byKey(PendingApprovalsKeys.countCard);
         expect(count, findsOneWidget);
         expect(tester.getTopLeft(count).dy, greaterThanOrEqualTo(tester.getBottomLeft(guide).dy));
-        expect(tester.getTopLeft(guide).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
       });
 
       // REQ-040: the president enters for the second time on the same iPhone: 0 install guides
       testWidgets('should not show the iPhone install guide on the second entry on the same iPhone', (tester) async {
         final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
-        await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(device: device));
+        await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(device: device));
         await tester.pumpAndSettle();
         expect(guide, findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
-        await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(device: device));
+        await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(device: device));
         await tester.pumpAndSettle();
 
-        expect(_rows, findsWidgets);
         expect(guide, findsNothing);
         expect(device.markSeenCalls, 1);
       });
@@ -753,12 +759,11 @@ void main() {
 
         await pumpApp(
           tester,
-          const ClubRankingPage(),
+          const PendingApprovalsPage(),
           container: _clubContainer(myAccess: _myAccess, device: device),
         );
         await tester.pumpAndSettle();
 
-        expect(_rows, findsWidgets);
         expect(guide, findsNothing);
         expect(device.markSeenCalls, 0);
       });
@@ -771,7 +776,7 @@ void main() {
 
         await pumpApp(
           tester,
-          const ClubRankingPage(),
+          const PendingApprovalsPage(),
           container: _clubContainer(withPendingApprovals: true, withPendingRequests: false, device: device),
         );
         await tester.pumpAndSettle();
@@ -787,10 +792,10 @@ void main() {
       });
     });
 
-    // REQ-038: 25 pending attendances and 2 requests: the board sees "25 presenças e 2 cadastros para aprovar" on the
-    // home screen
+    // REQ-038: 25 pending attendances and 2 requests: the board sees "25 presenças e 2 cadastros para aprovar" on top of
+    // the pending approvals (REQ-001: where the board lands)
     testWidgets('should show the pending approvals count to the board', (tester) async {
-      await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(withPendingApprovals: true));
+      await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(withPendingApprovals: true));
       await tester.pumpAndSettle();
 
       final card = find.byKey(PendingApprovalsKeys.countCard);
@@ -799,11 +804,8 @@ void main() {
         find.descendant(of: card, matching: find.text('25 presenças e 2 cadastros para aprovar')),
         findsOneWidget,
       );
-      expect(tester.getTopLeft(card).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
-      expect(
-        tester.getBottomLeft(card).dy,
-        lessThanOrEqualTo(tester.getTopLeft(find.byKey(RankingKeys.pointsTableButton)).dy),
-      );
+      // On top of the page, above the list.
+      expect(tester.getTopLeft(card).dy, lessThan(tester.getTopLeft(find.byKey(PendingApprovalsKeys.list)).dy));
     });
 
     // REQ-039: the board on an Android phone without the reminder: the card sits above the number
@@ -811,7 +813,7 @@ void main() {
     testWidgets('should show the reminder card to the board on an Android phone', (tester) async {
       await pumpApp(
         tester,
-        const ClubRankingPage(),
+        const PendingApprovalsPage(),
         container: _clubContainer(
           withPendingApprovals: true,
           device: FakeDeviceEnvironment(kind: DeviceKind.androidPhone),
@@ -827,10 +829,26 @@ void main() {
         find.descendant(of: count, matching: find.text('25 presenças e 2 cadastros para aprovar')),
         findsOneWidget,
       );
-      expect(tester.getTopLeft(reminder).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(InstallBanner)).dy));
       expect(tester.getTopLeft(count).dy, greaterThanOrEqualTo(tester.getBottomLeft(reminder).dy));
     });
 
+    // REQ-038: the cards left the ranking.
+    testWidgets('should show no count card on the board ranking', (tester) async {
+      await pumpApp(
+        tester,
+        const ClubRankingPage(),
+        container: _clubContainer(withPendingApprovals: true, device: FakeDeviceEnvironment(kind: DeviceKind.iPhone)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_rows, findsWidgets);
+      expect(find.byKey(PendingApprovalsKeys.countCard), findsNothing);
+      expect(find.byKey(ApprovalNoticesKeys.installGuideCard), findsNothing);
+      expect(find.byKey(ApprovalNoticesKeys.reminderOptInCard), findsNothing);
+    });
+  });
+
+  group('acesso logado (ClubRankingPage)', () {
     // REQ-039: a visitor on the public ranking: no reminder card
     testWidgets('should not show the reminder card to a visitor', (tester) async {
       final reminders = FakeApprovalReminderSubscriptionRepository();
@@ -968,7 +986,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.pointsTableButton));
+      // Rule 16: on the board ranking the points table is an item of the app bar menu.
+      expect(find.byKey(RankingKeys.pointsTableButton), findsNothing);
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.pointsTableItem));
       await tester.pumpAndSettle();
 
       expect(find.text('destino: ${Routes.pointsTable}'), findsOneWidget);
@@ -1088,7 +1110,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.copyItem));
       await tester.pumpAndSettle();
 
       expect(copied, contains('Maria Silva'));
@@ -1124,7 +1148,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.copyItem));
       await tester.pumpAndSettle();
 
       // **Mudou o desfecho, e para melhor.** Antes saía um aviso dizendo para
@@ -1184,7 +1210,9 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: withActivities);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.downloadButton));
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.downloadItem));
       await tester.pumpAndSettle();
 
       // O download em si não tem efeito na VM — o alvo é web. O que se
@@ -1193,5 +1221,92 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining('Não foi possível'), findsNothing);
     });
+
+    // Rule 16: the secondary actions of the board ranking are in the app bar menu
+    testWidgets('should show copy, sheet and points table in the app bar menu on the board ranking', (tester) async {
+      await pumpApp(tester, const ClubRankingPage(), container: _clubContainer());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(RankingKeys.pointsTableButton), findsNothing);
+      expect(find.text(S.copyToWhatsApp), findsNothing);
+      expect(find.text(S.downloadSheet), findsNothing);
+
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+
+      final items = [RankingKeys.copyItem, RankingKeys.downloadItem, RankingKeys.pointsTableItem];
+      for (final item in items) {
+        expect(find.byKey(item), findsOneWidget);
+        expect(find.descendant(of: find.byKey(item), matching: find.byType(Icon)), findsOneWidget);
+      }
+      expect(find.text(S.copyToWhatsApp), findsOneWidget);
+      expect(find.text(S.downloadSheet), findsOneWidget);
+      expect(find.text(S.pointsTable), findsOneWidget);
+    });
+
+    testWidgets('should disable copy and sheet while the ranking loads', (tester) async {
+      await pumpApp(tester, const ClubRankingPage(), container: _clubContainer(rankingLoads: false));
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      bool enabled(Key item) => tester.widget<PopupMenuItem<Object?>>(find.byKey(item)).enabled;
+      expect(enabled(RankingKeys.copyItem), isFalse);
+      expect(enabled(RankingKeys.downloadItem), isFalse);
+      expect(enabled(RankingKeys.pointsTableItem), isTrue);
+    });
+
+    // The last member and "Atualizado em" stay above the floating button
+    testWidgets('should keep the last row clear of the floating button', (tester) async {
+      await pumpApp(tester, const ClubRankingPage(), container: _clubContainer());
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byKey(RankingKeys.list), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+
+      final fab = tester.getRect(find.byKey(RankingKeys.newMeetingButton));
+      final last = tester.getRect(_rows.last);
+      expect(last.bottom, lessThanOrEqualTo(fab.top));
+      expect(tester.getRect(find.textContaining('Atualizado em')).bottom, lessThanOrEqualTo(fab.top));
+    });
+
+    // The ranking of a phone with a notch and a gesture bar
+    testWidgets('should keep the ranking inside the safe area', (tester) async {
+      await pumpApp(
+        tester,
+        const MediaQuery(
+          data: MediaQueryData(size: Size(360, 780), padding: EdgeInsets.only(top: 47, bottom: 34)),
+          child: ClubRankingPage(),
+        ),
+        container: _clubContainer(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.ancestor(of: find.byKey(RankingKeys.list), matching: find.byType(SafeArea)),
+        findsWidgets,
+      );
+      await tester.drag(find.byKey(RankingKeys.list), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(tester.getRect(find.textContaining('Atualizado em')).bottom, lessThanOrEqualTo(height - 34));
+    });
+  });
+
+  // REQ-007: the public ranking keeps the points table button in the body, with no menu and no floating button
+  testWidgets('should keep the points table button and no actions menu on the public ranking', (tester) async {
+    await pumpApp(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(RankingKeys.pointsTableButton), findsOneWidget);
+    expect(find.byKey(RankingKeys.actionsMenu), findsNothing);
+    expect(find.byKey(RankingKeys.newMeetingButton), findsNothing);
   });
 }

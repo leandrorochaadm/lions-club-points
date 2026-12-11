@@ -24,7 +24,7 @@ class BuildYearCsv {
   }) {
     final buffer = StringBuffer()
       ..writeln('RANKING ${ranking.year.label}')
-      ..writeln(_row(['Posição', 'Associado', 'Pontos', 'Participações']));
+      ..writeln(_row(['Posição', 'Associado', 'Pontos', 'Eventos']));
 
     for (final entry in ranking.entries) {
       buffer.writeln(
@@ -39,7 +39,7 @@ class BuildYearCsv {
 
     buffer
       ..writeln()
-      ..writeln('PARTICIPAÇÕES ${ranking.year.label}')
+      ..writeln('EVENTOS ${ranking.year.label}')
       // **Observação e causa entram aqui**, e não são enfeite: elas são o que
       // distingue as linhas. Com os antigos lançamentos avulsos nesta mesma lista,
       // cinco linhas "Trazer associado novo" ficam idênticas na planilha — nome do
@@ -48,7 +48,7 @@ class BuildYearCsv {
       ..writeln(
         _row([
           'Data',
-          'Participação',
+          'Evento',
           'Tipo',
           'Pontos',
           'Situação',

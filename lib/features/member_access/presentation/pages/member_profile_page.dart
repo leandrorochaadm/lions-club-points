@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -89,15 +88,10 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
             ),
           ),
           const SizedBox(height: AppTheme.space32),
-          StaggeredEntrance(
+          const StaggeredEntrance(
             index: 2,
             enabled: true,
-            child: SelectableText(
-              memberVersionText(version: AppConfig.appVersion, sha: AppConfig.commitSha),
-              key: MemberProfileKeys.version,
-              textAlign: TextAlign.center,
-              style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-            ),
+            child: ProfileVersionText(key: MemberProfileKeys.version),
           ),
         ],
       ),

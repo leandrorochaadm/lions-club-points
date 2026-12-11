@@ -118,7 +118,9 @@ void main() {
       expect(find.text(S.signOut), findsOneWidget);
       expect(S.signOut, 'Sair');
 
-      final version = tester.widget<SelectableText>(find.byKey(MemberProfileKeys.version));
+      final version = tester.widget<SelectableText>(
+        find.descendant(of: find.byKey(MemberProfileKeys.version), matching: find.byType(SelectableText)),
+      );
       final theme = Theme.of(tester.element(find.byKey(MemberProfileKeys.version)));
       expect(version.data, _versionLine);
       expect(version.style?.fontSize, theme.textTheme.bodyLarge?.fontSize);

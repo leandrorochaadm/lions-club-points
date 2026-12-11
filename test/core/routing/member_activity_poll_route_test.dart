@@ -70,7 +70,7 @@ void main() {
     // REQ-052: only the signed-in member opens the poll
     test('should open the poll only to the member', () {
       expect(_redirect(signedIn: true, isMember: true), isNull);
-      expect(_redirect(signedIn: true), Routes.club);
+      expect(_redirect(signedIn: true), Routes.pendingApprovals);
       expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Feventos%2Fa1%2Fenquete');
     });
   });

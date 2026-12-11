@@ -62,7 +62,7 @@ String _standingPhrase(WidgetTester tester) => tester
 int _leadNumber(WidgetTester tester) => int.parse(RegExp(r'\d+').firstMatch(_standingPhrase(tester))!.group(0)!);
 
 const _tiedPhrase = 'Você está empatado. 1 ponto e você passa.';
-const _aheadPhrase = 'Você está na frente pelo número de participações';
+const _aheadPhrase = 'Você está na frente pelo número de eventos';
 
 Finder get _passWarning => find.byKey(GamificationKeys.youCardPassWarning);
 
@@ -510,8 +510,8 @@ void main() {
     });
 
     // REQ-079: João 1st with 42 points and more participations, 2nd with 42: 0 points of lead,
-    // "Você está na frente pelo número de participações"
-    testWidgets('should show "Você está na frente pelo número de participações" with 0 points of lead', (tester) async {
+    // "Você está na frente pelo número de eventos"
+    testWidgets('should show "Você está na frente pelo número de eventos" with 0 points of lead', (tester) async {
       await _pumpCard(tester, position: 1, standing: RankingStanding.aheadByParticipations, leadPoints: 0);
       await tester.pumpAndSettle();
 

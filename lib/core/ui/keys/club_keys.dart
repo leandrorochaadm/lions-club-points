@@ -56,18 +56,28 @@ abstract final class RegisterClubKeys {
   static const Key noInvite = Key('register-club-no-invite');
 }
 
-/// Chaves do menu do clube (`ClubMenu`).
-abstract final class ClubMenuKeys {
-  static const Key activitiesItem = Key('club-menu-activities-item');
-  static const Key membersItem = Key('club-menu-members-item');
-  static const Key pendingApprovalsItem = Key('club-menu-pending-approvals-item');
-  static const Key activityTypesItem = Key('club-menu-activity-types-item');
-  static const Key accessesItem = Key('club-menu-accesses-item');
-  static const Key closeYearItem = Key('club-menu-close-year-item');
-  static const Key signOutItem = Key('club-menu-sign-out-item');
+/// Keys of the bottom bar of the board (`BoardShell`).
+// REQ-105
+abstract final class BoardShellKeys {
+  static const Key bar = Key('board-shell-bar');
+  static const Key pendingApprovals = Key('board-shell-pending-approvals');
+  static const Key activities = Key('board-shell-activities');
+  static const Key members = Key('board-shell-members');
+  static const Key ranking = Key('board-shell-ranking');
+  static const Key profile = Key('board-shell-profile');
 
-  /// Rodapé com a versão publicada.
-  static const Key version = Key('club-menu-version');
+  /// Badge with the total of pending approvals, on the Aprovações tab.
+  static const Key pendingBadge = Key('board-shell-pending-badge');
+}
+
+/// Keys of the profile tab of the board (`BoardProfilePage`).
+// REQ-106
+abstract final class BoardProfileKeys {
+  static const Key page = Key('board-profile-page');
+  static const Key activityTypes = Key('board-profile-activity-types');
+  static const Key accesses = Key('board-profile-accesses');
+  static const Key closeYear = Key('board-profile-close-year');
+  static const Key signOut = Key('board-profile-sign-out');
 }
 
 /// Chaves do diálogo de acesso recém-criado (`showAccessCreatedDialog`).

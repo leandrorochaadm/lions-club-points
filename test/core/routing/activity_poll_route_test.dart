@@ -44,17 +44,17 @@ void main() {
       expect(_redirect(_pollLink, signedIn: true), isNull);
     });
 
-    // REQ-061: signing in without a kept link goes to the usual first screen
+    // REQ-061, REQ-001: signing in without a kept link goes home, where the guard picks the first screen
     test('should land on the club when there is no destination', () {
-      expect(signInLanding(null), Routes.club);
+      expect(signInLanding(null), Routes.home);
     });
 
     // REQ-061: an external or empty destination is ignored, and signing in goes to the usual first screen
     test('should ignore an external or empty destination', () {
-      expect(signInLanding('https://golpe.com'), Routes.club);
-      expect(signInLanding('//golpe.com/x'), Routes.club);
-      expect(signInLanding('golpe.com/x'), Routes.club);
-      expect(signInLanding(''), Routes.club);
+      expect(signInLanding('https://golpe.com'), Routes.home);
+      expect(signInLanding('//golpe.com/x'), Routes.home);
+      expect(signInLanding('golpe.com/x'), Routes.home);
+      expect(signInLanding(''), Routes.home);
     });
   });
 }

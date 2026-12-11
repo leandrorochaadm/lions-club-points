@@ -15,7 +15,6 @@ import 'package:lions_club_points/features/club/domain/entities/club_time_zone.d
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
-import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:tekton_core/tekton_core.dart' show AnimatedCount, ExpandReveal, StaggeredEntrance;
@@ -206,40 +205,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // REQ-038: the board taps the number: pending approvals opens with 27 items
-    testWidgets('should open pending approvals with 27 items when the board taps the number', (tester) async {
-      final attendances = _attendances(25);
-      final requests = _requests(_twoRequests);
-      await _pumpCard(tester, attendances, requests);
+    // REQ-038: the card sits on top of the pending approvals: a card to read, not a shortcut
+    testWidgets('should not be a button on top of pending approvals', (tester) async {
+      await _pumpCard(tester, _attendances(25), _requests(_twoRequests));
 
-      await tester.tap(_card);
-      await tester.pumpAndSettle();
-
-      expect(find.text('destino: ${Routes.pendingApprovals}'), findsOneWidget);
-
-      // Unmounts the first app so that the page gets its own provider scope.
-      await tester.pumpWidget(const SizedBox.shrink());
-      await pumpApp(
-        tester,
-        const PendingApprovalsPage(),
-        container: _container(attendances, requests),
-        size: const Size(360, 4000),
-      );
-      await tester.pumpAndSettle();
-
-      final attendanceItems = [
-        for (final item in pendingAttendancesOf(meeting, 25))
-          ...find.byKey(PendingApprovalsKeys.attendance(item.attendance.id)).evaluate(),
-      ];
-      final requestItems = [
-        for (final request in _twoRequests) ...find.byKey(PendingApprovalsKeys.request(request.id)).evaluate(),
-      ];
-      expect(attendanceItems, hasLength(25));
-      expect(requestItems, hasLength(2));
-      expect(attendanceItems.length + requestItems.length, 27);
+      expect(find.descendant(of: _card, matching: find.byType(InkWell)), findsNothing);
     });
 
-    // REQ-038: the number of pending approvals enters and changes with an effect
     testWidgets('should animate the card entrance and number change', (tester) async {
       await _pumpCard(tester, _attendances(25), _requests(_twoRequests));
 

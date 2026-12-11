@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,8 @@ import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/widgets/approval_reminder_opt_in_card.dart';
+import 'package:lions_club_points/features/approval_notices/presentation/widgets/iphone_install_guide_card.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_approval_error_label.dart';
@@ -24,12 +27,17 @@ import 'package:lions_club_points/features/pending_approvals/domain/entities/pen
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/membership_request_card.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/queue_cleared_celebration.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
 
+/// Height kept for the list, however tall the cards above it are.
+const double _minListHeight = AppTheme.listRowHeight * 2;
+
 /// The board's pending approvals: the pending attendances by activity and the membership requests of its club.
+/// It is where the board lands (REQ-001), so the cards of the board sit on top of the list.
 class PendingApprovalsPage extends ConsumerStatefulWidget {
   const PendingApprovalsPage({super.key});
 
@@ -151,10 +159,37 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
     });
     return AppScaffold(
       title: S.pendingApprovalsTitle,
-      body: AsyncView<PendingApprovals>(
-        value: ref.watch(pendingApprovalsProvider),
-        onRetry: () => ref.invalidate(pendingApprovalsProvider),
-        data: _buildApprovals,
+      // REQ-105: a tab of the board bar has no back arrow.
+      showBack: false,
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            // The cards scroll on their own when the screen is short, so the list keeps some room.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
+              child: const SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  children: [
+                    // REQ-040: never instead of the count.
+                    IphoneInstallGuideCard(),
+                    // REQ-039: only on a phone that can receive it.
+                    ApprovalReminderOptInCard(),
+                    // REQ-038, REQ-083: the number and who is waiting.
+                    PendingApprovalsCountCard(),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: AsyncView<PendingApprovals>(
+                value: ref.watch(pendingApprovalsProvider),
+                onRetry: () => ref.invalidate(pendingApprovalsProvider),
+                data: _buildApprovals,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

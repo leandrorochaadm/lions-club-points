@@ -4,11 +4,12 @@ const _internalPrefix = '/';
 const _externalPrefix = '//';
 
 // REQ-061: after signing in, go back to the kept link.
-/// Where to go once signed in: [destination] when it is a path of this app, otherwise the usual first screen.
+/// Where to go once signed in: [destination] when it is a path of this app, otherwise [Routes.home], where
+/// [redirectFor] picks the first screen of each account (REQ-001).
 String signInLanding(String? destination) {
   final isInternal =
       destination != null && destination.startsWith(_internalPrefix) && !destination.startsWith(_externalPrefix);
-  return isInternal ? destination : Routes.club;
+  return isInternal ? destination : Routes.home;
 }
 
 /// Para onde o endereço pedido deve ser desviado — ou `null` para seguir.
@@ -38,13 +39,13 @@ String? redirectFor({
   // club" screen, and the admin area is not linked from anywhere.
   // REQ-001: each account lands on its own first screen: the member lands on the
   // activities to mark attendance (Presença tab, Marcar part). The platform admin
-  // flag wins over the member one.
+  // flag wins over the member one. The board lands on the pending approvals.
   final actsAsMember = isMember && !isPlatformAdmin;
   final landing = isPlatformAdmin
       ? Routes.admin
       : actsAsMember
       ? Routes.memberActivities
-      : Routes.club;
+      : Routes.pendingApprovals;
 
   final path = requested.path;
 
@@ -102,8 +103,8 @@ String? redirectFor({
   if (signedIn && !actsAsMember && _isUnder(path, Routes.memberHome)) return landing;
 
   // Who is signed in does not stay on the sign-in screen: they go straight to
-  // their first screen — the club ranking, or the admin area for the platform
-  // admin — never to an in-between welcome screen.
+  // their first screen — the pending approvals of the board (REQ-001), or the
+  // admin area for the platform admin — never to an in-between welcome screen.
   if (signedIn && path == Routes.home) {
     final destination = requested.queryParameters['destino'];
     return destination == null ? landing : Uri.decodeComponent(destination);

@@ -90,21 +90,21 @@ abstract final class Routes {
   /// Where the board issues the access link of a member.
   static const String memberAccessLink = '/clube/associados/:id/link-de-acesso';
 
-  // As constantes Dart seguem `activity`, e os caminhos, `participacoes`: o
-  // glossário do projeto mapeia Participação→`Activity`, e a interface é em
-  // português. Não é divergência — é a mesma tradução que `Club`/`clube` e
-  // `Member`/`associados` já seguem em todo o arquivo.
-  static const String activities = '/clube/participacoes';
-  static const String newActivity = '/clube/participacoes/nova';
+  // The Dart constants follow `activity`, and the paths, `eventos`: the
+  // project glossary maps Evento→`Activity`, and the interface is in
+  // Portuguese. Not a divergence — the same translation `Club`/`clube` and
+  // `Member`/`associados` already follow in the whole file.
+  static const String activities = '/clube/eventos';
+  static const String newActivity = '/clube/eventos/novo';
 
   /// Uma rota para editar **e** marcar presença. A tela de presença deixou de
-  /// existir como destino próprio: corrigir a chamada é editar a participação.
-  static const String editActivity = '/clube/participacoes/:id/editar';
+  /// existir como destino próprio: corrigir a chamada é editar o evento.
+  static const String editActivity = '/clube/eventos/:id/editar';
 
   // REQ-067
   /// Where the board sees the answers to the poll of an activity.
-  static const String activityPollResult = '/clube/participacoes/:id/enquete';
-  static const String activityTypes = '/clube/tipos-participacao';
+  static const String activityPollResult = '/clube/eventos/:id/enquete';
+  static const String activityTypes = '/clube/tipos-evento';
 
   /// A **mesma** tabela de pontos da rota pública, alcançada com login.
   ///
@@ -116,6 +116,10 @@ abstract final class Routes {
   static const String accesses = '/clube/acessos';
   static const String closeYear = '/clube/encerrar-ano';
   static const String pendingApprovals = '/clube/aprovacoes';
+
+  // REQ-106
+  /// Profile tab of the board bar. A root: the bar is the way around.
+  static const String boardProfile = '/clube/perfil';
 
   // ── Administração da plataforma ──────────────────────────────────────────
   static const String admin = '/admin';
@@ -142,10 +146,10 @@ abstract final class Routes {
   // REQ-052
   static String toMemberActivityPoll(String activityId) => '/associado/eventos/$activityId/enquete';
 
-  static String toEditActivity(String activityId) => '/clube/participacoes/$activityId/editar';
+  static String toEditActivity(String activityId) => '/clube/eventos/$activityId/editar';
 
   // REQ-067
-  static String toActivityPollResult(String activityId) => '/clube/participacoes/$activityId/enquete';
+  static String toActivityPollResult(String activityId) => '/clube/eventos/$activityId/enquete';
 
   static String toAdminClub(String clubId) => '/admin/clube/$clubId';
 
@@ -201,6 +205,7 @@ abstract final class Routes {
     memberHome,
     memberRanking,
     memberProfile,
+    boardProfile,
     newPassword,
     invite,
     membershipRequest,
@@ -247,8 +252,8 @@ abstract final class Routes {
   /// de voltar do sistema nem barra do navegador.
   ///
   /// Sobe segmento a segmento até achar um endereço que existe de verdade:
-  /// `/clube/participacoes/<id>/editar` volta para `/clube/participacoes`, porque
-  /// `/clube/participacoes/<id>` não é tela nenhuma. `null` quer dizer fim de
+  /// `/clube/eventos/<id>/editar` volta para `/clube/eventos`, porque
+  /// `/clube/eventos/<id>` não é tela nenhuma. `null` quer dizer fim de
   /// linha — aí não há seta a mostrar.
   static String? parentOf(String location) {
     final segments = Uri.parse(location).pathSegments;

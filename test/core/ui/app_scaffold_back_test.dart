@@ -27,12 +27,13 @@ const Map<String, String> _telasInternas = {
   '/clube/associados': '/clube',
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
-  '/clube/participacoes': '/clube',
-  '/clube/participacoes/nova': '/clube/participacoes',
-  '/clube/participacoes/a1/editar': '/clube/participacoes',
-  '/clube/tipos-participacao': '/clube',
+  '/clube/eventos': '/clube',
+  '/clube/eventos/novo': '/clube/eventos',
+  '/clube/eventos/a1/editar': '/clube/eventos',
+  '/clube/tipos-evento': '/clube',
   '/clube/acessos': '/clube',
   '/clube/encerrar-ano': '/clube',
+  '/clube/aprovacoes': '/clube',
 };
 
 /// Monta o `AppScaffold` em [inicial] com rotas planas — de propósito.
@@ -124,10 +125,19 @@ void main() {
       expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
     });
 
+    // REQ-105: the tabs of the board bar have no back arrow
+    for (final tab in [Routes.pendingApprovals, Routes.activities, Routes.members]) {
+      testWidgets('a aba $tab da Diretoria não mostra seta', (tester) async {
+        await _pumpEm(tester, tab, showBack: false);
+
+        expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
+      });
+    }
+
     testWidgets('showBack falso apaga a seta mesmo havendo pai', (
       tester,
     ) async {
-      await _pumpEm(tester, '/clube/participacoes/nova', showBack: false);
+      await _pumpEm(tester, '/clube/eventos/novo', showBack: false);
 
       expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
     });
@@ -137,7 +147,7 @@ void main() {
       // inalcançável.
       await _pumpEm(
         tester,
-        '/clube/participacoes',
+        '/clube/eventos',
         drawer: const Drawer(child: Text('menu')),
       );
 
@@ -173,10 +183,10 @@ void main() {
         ),
         GoRoute(
           path: Routes.activities,
-          builder: (context, state) => const AppScaffold(title: 'participações', body: Text('lista')),
+          builder: (context, state) => const AppScaffold(title: 'eventos', body: Text('lista')),
           routes: [
             GoRoute(
-              path: 'nova',
+              path: 'novo',
               builder: (context, state) => const AppScaffold(title: 'nova', body: Text('formulário')),
             ),
           ],
@@ -210,6 +220,6 @@ void main() {
     await tester.tap(find.byKey(AppScaffoldKeys.backButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('participações'), findsOneWidget);
+    expect(find.text('eventos'), findsOneWidget);
   });
 }

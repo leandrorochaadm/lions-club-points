@@ -191,4 +191,56 @@ void main() {
     expect(find.text('Com volta'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
   });
+
+  // A phone with a notch of 47 px and a gesture bar of 34 px: no title or button under them
+  testWidgets('should keep the body inside the safe area', (tester) async {
+    await pumpApp(
+      tester,
+      const MediaQuery(
+        data: MediaQueryData(size: Size(360, 780), padding: EdgeInsets.only(top: 47, bottom: 34)),
+        child: AppScaffold(body: SizedBox.expand(key: Key('corpo'))),
+      ),
+      container: ProviderContainer(),
+    );
+
+    final body = tester.getRect(find.byKey(const Key('corpo')));
+    expect(body.top, greaterThanOrEqualTo(47));
+    expect(body.bottom, lessThanOrEqualTo(tester.view.physicalSize.height / tester.view.devicePixelRatio - 34));
+  });
+
+  // REQ-105: inside the board bar, the bottom inset is consumed by the bar: no extra gap above it
+  testWidgets('should not double the bottom gap above a bottom bar', (tester) async {
+    await pumpApp(
+      tester,
+      MediaQuery(
+        data: const MediaQueryData(size: Size(360, 780), padding: EdgeInsets.only(bottom: 34)),
+        child: Builder(
+          builder: (context) => MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: const AppScaffold(body: SizedBox.expand(key: Key('corpo'))),
+          ),
+        ),
+      ),
+      container: ProviderContainer(),
+    );
+
+    final screen = tester.getRect(find.byKey(AppScaffoldKeys.scaffold));
+    expect(tester.getRect(find.byKey(const Key('corpo'))).bottom, screen.bottom);
+  });
+
+  // Rule 16: the floating button of the screen
+  testWidgets('should show the floating action button when given', (tester) async {
+    await pumpApp(
+      tester,
+      const AppScaffold(
+        body: Text('conteúdo'),
+        floatingActionButton: SizedBox(key: Key('fab'), width: 56, height: 56),
+      ),
+      container: ProviderContainer(),
+    );
+
+    expect(find.byKey(const Key('fab')), findsOneWidget);
+    expect(tester.widget<Scaffold>(find.byKey(AppScaffoldKeys.scaffold)).floatingActionButton, isNotNull);
+  });
 }

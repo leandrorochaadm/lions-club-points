@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
@@ -14,7 +13,8 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
-import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppFab, AppIcons, AppListTile, AppSizes, StaggeredEntrance;
 
 /// Lista de associados: quem está na disputa e quem saiu.
 class MembersPage extends ConsumerWidget {
@@ -23,23 +23,19 @@ class MembersPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final club = ref.watch(currentClubProvider);
+    final clubId = club.value?.id;
 
     return AppScaffold(
       title: S.membersTitle,
-      actions: [
-        Consumer(
-          builder: (context, ref, _) => IconButton(
-            key: MembersPageKeys.addButton,
-            icon: const Icon(Icons.add),
-            tooltip: S.add,
-            onPressed: () async {
-              final clubId = ref.read(currentClubProvider).value?.id;
-              if (clubId == null) return;
-              await addMemberDialog(context, ref, clubId);
-            },
-          ),
-        ),
-      ],
+      // REQ-105: a tab of the board bar has no back arrow.
+      showBack: false,
+      // Creating a record is always a floating button (rule 16 of `CLAUDE.md`).
+      floatingActionButton: AppFab.extended(
+        key: MembersPageKeys.addButton,
+        icon: AppIcons.userAdd.regular,
+        label: S.newMember,
+        onPressed: clubId == null ? null : () => addMemberDialog(context, ref, clubId),
+      ),
       body: AsyncView(
         key: MembersPageKeys.clubAsyncView,
         value: club,
@@ -56,27 +52,29 @@ class MembersPage extends ConsumerWidget {
       ),
       bottomBar: Padding(
         padding: const EdgeInsets.all(AppTheme.screenPadding),
-        child: OutlinedButton(
+        child: AppButton(
           key: MembersPageKeys.pasteButton,
+          variant: AppButtonVariant.outline,
+          expand: true,
           onPressed: () => context.go(Routes.pasteMembers),
-          child: const Text(S.pasteNameList),
+          label: S.pasteNameList,
         ),
       ),
     );
   }
 }
 
-class _MembersList extends ConsumerWidget {
+class _MembersList extends StatelessWidget {
   const _MembersList({required this.members});
 
   final List<Member> members;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     if (members.isEmpty) {
       return EmptyView(
         key: MembersPageKeys.emptyPasteAction,
-        icon: Icons.people_outline,
+        icon: AppIcons.users.regular,
         title: S.membersEmptyTitle,
         hint: S.membersEmptyHint,
         actionLabel: S.pasteNameList,
@@ -86,9 +84,12 @@ class _MembersList extends ConsumerWidget {
 
     final active = members.where((member) => member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
     final out = members.where((member) => !member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
+    var index = 0;
 
     return ListView(
       key: MembersPageKeys.list,
+      // Keeps the last member clear of the floating button.
+      padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
       children: [
         Padding(
           padding: const EdgeInsets.all(AppTheme.screenPadding),
@@ -98,76 +99,35 @@ class _MembersList extends ConsumerWidget {
           ),
         ),
         const Divider(),
-        for (final member in active) _MemberRow(member: member),
+        for (final member in active) _MemberRow(member: member, index: index++),
         if (out.isNotEmpty) ...[
           const SectionHeader(S.outOfDisputeGroup),
-          for (final member in out) _MemberRow(member: member),
+          for (final member in out) _MemberRow(member: member, index: index++),
         ],
       ],
     );
   }
 }
 
-class _MemberRow extends ConsumerWidget {
-  const _MemberRow({required this.member});
+/// One member: the name and an arrow; the actions on the member are on the member screen.
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({required this.member, required this.index});
 
   final Member member;
+  final int index;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-
-    return ListTile(
+  Widget build(BuildContext context) => StaggeredEntrance(
+    index: index,
+    enabled: true,
+    child: AppListTile(
       key: MembersPageKeys.tile(member.id),
-      title: Text(
-        // Quem saiu leva a palavra ao lado do nome: a informação não pode
-        // depender só da seção em que a linha está.
-        member.active ? member.fullName : '${member.fullName} ${S.leftClub}',
-        style: theme.textTheme.bodyLarge,
-      ),
-      onTap: () => context.go(Routes.toMemberStatement(member.id)),
-      trailing: PopupMenuButton<String>(
-        key: MembersPageKeys.menu(member.id),
-        onSelected: (value) async {
-          switch (value) {
-            case 'statement':
-              context.go(Routes.toMemberStatement(member.id));
-            case 'rename':
-              await renameMemberDialog(context, ref, member);
-            case 'toggle':
-              final result = await ref
-                  .read(memberRepositoryProvider)
-                  .setActive(memberId: member.id, active: !member.active);
-              if (!context.mounted) return;
-              switch (result) {
-                case Success():
-                  ref.invalidate(clubMembersProvider);
-                  ref.invalidate(clubRankingProvider);
-                case Failed(:final failure):
-                  showDone(context, failure.message);
-              }
-          }
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            key: MembersPageKeys.menuStatement(member.id),
-            value: 'statement',
-            child: const Text(S.viewStatement),
-          ),
-          PopupMenuItem(
-            key: MembersPageKeys.menuRename(member.id),
-            value: 'rename',
-            child: const Text(S.editName),
-          ),
-          PopupMenuItem(
-            key: MembersPageKeys.menuToggle(member.id),
-            value: 'toggle',
-            child: Text(
-              member.active ? S.markOutOfDispute : S.bringBackToDispute,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      // Quem saiu leva a palavra ao lado do nome: a informação não pode
+      // depender só da seção em que a linha está.
+      title: member.active ? member.fullName : '${member.fullName} ${S.leftClub}',
+      trailing: Icon(AppIcons.chevronRight.regular),
+      // `push`, not `go`: the back arrow of the member screen returns to this list.
+      onTap: () => context.push(Routes.toMemberStatement(member.id)),
+    ),
+  );
 }

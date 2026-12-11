@@ -54,7 +54,7 @@ class BuildShareText {
       for (final entry in shown) ...[
         '${entry.position}º  ${entry.fullName} — ${entry.points} pontos '
             '(${entry.participations} '
-            '${entry.participations == 1 ? 'participação' : 'participações'})',
+            '${entry.participations == 1 ? 'evento' : 'eventos'})',
         '',
       ],
       if (complete) ...[

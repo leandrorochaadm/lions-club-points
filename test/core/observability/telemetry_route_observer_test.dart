@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('a repeated notification does not produce two pageviews', (tester) async {
     await pumpRouter(tester);
-    router.go('/clube/participacoes');
+    router.go('/clube/eventos');
     await tester.pumpAndSettle();
     final before = telemetry.screens.length;
 
@@ -109,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     router.go('/c/modelo-7k2m/2026-2027/associado/uuid-1');
     await tester.pumpAndSettle();
-    router.go('/clube/participacoes');
+    router.go('/clube/eventos');
     await tester.pumpAndSettle();
 
     for (final screen in telemetry.screens) {
@@ -132,7 +132,7 @@ void main() {
     expect(telemetry.screenProps.last[EventProps.source], EventSources.public);
 
     signedIn = true;
-    router.go('/clube/participacoes');
+    router.go('/clube/eventos');
     await tester.pumpAndSettle();
 
     expect(telemetry.screenProps.last[EventProps.source], EventSources.signedIn);
@@ -141,7 +141,7 @@ void main() {
   testWidgets('the hook carries the current screen for beforeSend', (tester) async {
     await pumpRouter(tester);
 
-    router.go('/clube/participacoes');
+    router.go('/clube/eventos');
     await tester.pumpAndSettle();
 
     expect(hooks.currentScreen, Routes.activities);

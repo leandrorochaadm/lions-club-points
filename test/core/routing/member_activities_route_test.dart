@@ -62,7 +62,7 @@ void main() {
     // REQ-018: only the signed-in member opens the activities screen
     test('should open the activities only to the member', () {
       expect(_redirect(signedIn: true, isMember: true), isNull);
-      expect(_redirect(signedIn: true), Routes.club);
+      expect(_redirect(signedIn: true), Routes.pendingApprovals);
       expect(_redirect(signedIn: true, isPlatformAdmin: true), Routes.admin);
       expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Feventos');
     });

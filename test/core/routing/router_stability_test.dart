@@ -260,7 +260,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // O redirecionamento reagiu — que é o que o `refreshListenable` faz…
-      expect(_location(router), Routes.club);
+      // REQ-001: a Diretoria entra em Aprovações pendentes.
+      expect(_location(router), Routes.pendingApprovals);
       // …e é o **mesmo** roteador que reagiu.
       expect(identical(container.read(appRouterProvider), router), isTrue);
     });

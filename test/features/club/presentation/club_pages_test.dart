@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -12,7 +11,6 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
@@ -29,13 +27,11 @@ import 'package:lions_club_points/features/club/presentation/pages/accesses_page
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/pump_app.dart';
 
@@ -1157,7 +1153,7 @@ void main() {
 
       expect(find.text('Associado mais atuante'), findsOneWidget);
       expect(find.text('Maria Silva'), findsOneWidget);
-      expect(find.text('120 pontos · 12 participações'), findsOneWidget);
+      expect(find.text('120 pontos · 12 eventos'), findsOneWidget);
       expect(
         find.textContaining('será preciso falar com o administrador'),
         findsOneWidget,
@@ -1314,115 +1310,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(const NetworkFailure().message), findsOneWidget);
-    });
-  });
-
-  group('menu do clube', () {
-    ProviderContainer container() => ProviderContainer();
-
-    Future<void> pump(WidgetTester tester, ProviderContainer container) async {
-      final key = GlobalKey<ScaffoldState>();
-      await pumpAppWithRouter(
-        tester,
-        Scaffold(key: key, drawer: const ClubMenu(), body: const SizedBox()),
-        container: container,
-        destinations: const [
-          Routes.activities,
-          Routes.members,
-          Routes.activityTypes,
-          Routes.accesses,
-          Routes.closeYear,
-          Routes.home,
-        ],
-      );
-      await tester.pumpAndSettle();
-      key.currentState!.openDrawer();
-      await tester.pumpAndSettle();
-    }
-
-    for (final item in [
-      (ClubMenuKeys.activitiesItem, Routes.activities),
-      (ClubMenuKeys.membersItem, Routes.members),
-      (ClubMenuKeys.activityTypesItem, Routes.activityTypes),
-      (ClubMenuKeys.accessesItem, Routes.accesses),
-      (ClubMenuKeys.closeYearItem, Routes.closeYear),
-    ]) {
-      testWidgets('item ${item.$2} leva à tela correspondente', (tester) async {
-        await pump(tester, container());
-
-        await tester.tap(find.byKey(item.$1));
-        await tester.pumpAndSettle();
-
-        expect(find.text('destino: ${item.$2}'), findsOneWidget);
-      });
-    }
-
-    testWidgets('o rodapé mostra a versão, abaixo do último item', (
-      tester,
-    ) async {
-      // Quem já entrou não vê a tela de entrada — sem isto, o presidente não
-      // teria como responder "qual versão você está usando?".
-      await pump(tester, container());
-
-      expect(find.byKey(ClubMenuKeys.version), findsOneWidget);
-      expect(find.text(VersionLabel.text), findsOneWidget);
-
-      // Rodapé de verdade: fica **abaixo** de "Sair", o último item da lista.
-      final versao = tester.getTopLeft(find.byKey(ClubMenuKeys.version)).dy;
-      final sair = tester.getBottomLeft(find.byKey(ClubMenuKeys.signOutItem)).dy;
-      expect(versao, greaterThanOrEqualTo(sair));
-    });
-
-    testWidgets('sair encerra a sessão e volta para a entrada', (tester) async {
-      // `Routes.home` é a própria raiz ('/'), então o menu precisa de um
-      // caminho inicial diferente para o teste distinguir "ainda no menu" de
-      // "voltou para a entrada".
-      final fakeClient = SupabaseClient(
-        'https://exemplo.supabase.co',
-        'chave-de-teste',
-        // Sem isto, o `GoTrueClient` agenda um timer de renovação automática
-        // que fica pendente e derruba o teste ao final.
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
-      );
-      final container2 = ProviderContainer(
-        overrides: [supabaseClientProvider.overrideWithValue(fakeClient)],
-      );
-      addTearDown(container2.dispose);
-
-      final scaffoldKey = GlobalKey<ScaffoldState>();
-      final router = GoRouter(
-        initialLocation: '/menu',
-        routes: [
-          GoRoute(
-            path: Routes.home,
-            builder: (context, state) => Text('destino: ${state.uri.path}'),
-          ),
-          GoRoute(
-            path: '/menu',
-            builder: (context, state) => Scaffold(
-              key: scaffoldKey,
-              drawer: const ClubMenu(),
-              body: const SizedBox(),
-            ),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container2,
-          child: MaterialApp.router(routerConfig: router),
-        ),
-      );
-      await tester.pumpAndSettle();
-      scaffoldKey.currentState!.openDrawer();
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(ClubMenuKeys.signOutItem));
-      await tester.pumpAndSettle();
-
-      expect(find.text('destino: ${Routes.home}'), findsOneWidget);
     });
   });
 }

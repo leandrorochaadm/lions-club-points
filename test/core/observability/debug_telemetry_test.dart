@@ -10,17 +10,17 @@ void main() {
     setUp(() => telemetry = DebugTelemetry());
 
     test('records the screen it was told about', () {
-      telemetry.setScreen('/clube/participacoes/nova');
+      telemetry.setScreen('/clube/eventos/novo');
 
-      expect(telemetry.currentScreen, '/clube/participacoes/nova');
+      expect(telemetry.currentScreen, '/clube/eventos/novo');
     });
 
     test('the current screen goes into every event', () {
-      telemetry.setScreen('/clube/participacoes/nova');
+      telemetry.setScreen('/clube/eventos/novo');
 
       expect(
         telemetry.withScreen({EventProps.count: 23}),
-        {EventProps.count: 23, EventProps.screen: '/clube/participacoes/nova'},
+        {EventProps.count: 23, EventProps.screen: '/clube/eventos/novo'},
       );
     });
 

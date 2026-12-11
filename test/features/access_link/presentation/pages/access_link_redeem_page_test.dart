@@ -33,7 +33,8 @@ const ({String token, String whatsApp, String password}) _redemption = (
 );
 const ({String username, String password}) _signIn = (username: _digits, password: _password);
 
-final _markAttendance = find.text('destino: ${Routes.memberActivities}');
+// REQ-015, REQ-072: saving goes home, where the guard picks the first screen of each account.
+final _markAttendance = find.text('destino: ${Routes.home}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -70,7 +71,8 @@ Future<void> _pumpPage(
         authRepositoryProvider.overrideWithValue(auth),
       ],
     ),
-    destinations: [Routes.memberActivities],
+    path: Routes.accessLink,
+    destinations: [Routes.home],
   );
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();

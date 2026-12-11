@@ -25,15 +25,18 @@ Future<void> pumpAppWithRouter(
   required ProviderContainer container,
   List<String> destinations = const [],
   Size size = const Size(360, 780),
+  String path = '/',
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   addTearDown(container.dispose);
 
+  // [path] mounts [home] somewhere else, so that a screen that goes to `/` can be told apart from it.
   final router = GoRouter(
+    initialLocation: path,
     routes: [
-      GoRoute(path: '/', builder: (context, state) => home),
+      GoRoute(path: path, builder: (context, state) => home),
       for (final path in destinations)
         GoRoute(
           path: path,

@@ -326,7 +326,7 @@ void main() {
     });
 
     // REQ-079: João 1st with 42 points and more participations, 2nd with 42: 0 points of lead,
-    // "Você está na frente pelo número de participações"
+    // "Você está na frente pelo número de eventos"
     test('should be ahead by participations with 0 points of lead when the 2nd has the same points', () {
       final neighborhood = joaoIn(const [
         MemberScore(memberId: _joao, fullName: 'João Pereira', points: 42, participations: 6),

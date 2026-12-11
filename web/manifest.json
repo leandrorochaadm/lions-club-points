@@ -6,7 +6,7 @@
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0057A8",
-    "description": "Ranking de participação dos associados do clube.",
+    "description": "Ranking de eventos dos associados do clube.",
     "lang": "pt-BR",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

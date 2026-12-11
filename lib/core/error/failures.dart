@@ -94,7 +94,7 @@ class Duplicate extends Failure with FieldFailure {
   final String? field;
 }
 
-/// O clube alcançou o teto de tipos de participação ativos.
+/// O clube alcançou o teto de tipos de evento ativos.
 ///
 /// Aponta o campo `name` para a `SubmitBar` destacar o formulário de criação em
 /// vez de exibir faixa genérica — o teto é sobre criar mais um, e é ali que o
@@ -120,7 +120,7 @@ class ActivityTypeLimitReached extends Failure with FieldFailure {
 
   @override
   String get message =>
-      'O clube já tem o número máximo de tipos de participação ativos. '
+      'O clube já tem o número máximo de tipos de evento ativos. '
       'Desative algum antes de criar outro.';
 }
 

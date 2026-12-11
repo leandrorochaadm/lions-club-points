@@ -56,12 +56,12 @@ const Map<String, String> _telasInternas = {
   '/clube/associados/colar': '/clube/associados',
   '/clube/associados/m1': '/clube/associados',
   '/clube/associados/m1/link-de-acesso': '/clube/associados/m1',
-  '/clube/participacoes': '/clube',
-  '/clube/participacoes/nova': '/clube/participacoes',
-  '/clube/participacoes/a1/editar': '/clube/participacoes',
+  '/clube/eventos': '/clube',
+  '/clube/eventos/novo': '/clube/eventos',
+  '/clube/eventos/a1/editar': '/clube/eventos',
   // REQ-067: the poll result returns to the activities
-  '/clube/participacoes/a1/enquete': '/clube/participacoes',
-  '/clube/tipos-participacao': '/clube',
+  '/clube/eventos/a1/enquete': '/clube/eventos',
+  '/clube/tipos-evento': '/clube',
   // A tabela de pontos logada volta para o ranking **logado**. Pela rota
   // pública ela voltava para o ranking do visitante, que é a mesma tela sem o
   // menu — e o usuário perdia o acesso a todo o resto do sistema.
@@ -134,11 +134,23 @@ void main() {
       expect(Routes.parentOf(Routes.memberProfile), isNull);
     });
 
+    // REQ-106: the board profile is a tab of the bar, with no back arrow
+    test('o perfil da Diretoria é fim de linha', () {
+      expect(Routes.parentOf(Routes.boardProfile), isNull);
+    });
+
+    // REQ-105: back from a board tab opens the ranking
+    test('as abas da Diretoria voltam para o ranking', () {
+      for (final tab in [Routes.pendingApprovals, Routes.activities, Routes.members]) {
+        expect(Routes.parentOf(tab), Routes.club, reason: tab);
+      }
+    });
+
     test('segmento intermediário que não é tela é pulado', () {
-      // `/clube/participacoes/a1` não existe: voltar de "editar" vai para a lista.
+      // `/clube/eventos/a1` não existe: voltar de "editar" vai para a lista.
       expect(
-        Routes.parentOf('/clube/participacoes/a1/editar'),
-        '/clube/participacoes',
+        Routes.parentOf('/clube/eventos/a1/editar'),
+        '/clube/eventos',
       );
     });
   });
@@ -173,7 +185,7 @@ void main() {
     });
 
     test('recusa prefixo que só casa por acaso na string', () {
-      // `/clube/participacoes` começa com `/clube/ativ`, mas não é filho dele.
+      // `/clube/eventos` começa com `/clube/ativ`, mas não é filho dele.
       expect(
         () => Routes.relativeTo('/clube/ativ', Routes.activities),
         throwsArgumentError,

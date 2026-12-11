@@ -404,7 +404,7 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
   @override
   Future<Result<Activity>> byId(String id) {
     final activity = _store.activityById(id);
-    if (activity == null) return _fail(const NotFound('a participação'));
+    if (activity == null) return _fail(const NotFound('o evento'));
     return _ok(activity);
   }
 
@@ -444,7 +444,7 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
-    if (type == null) return _fail(const NotFound('este tipo de participação'));
+    if (type == null) return _fail(const NotFound('este tipo de evento'));
 
     final activity = Activity(
       id: _store.nextId('participacao'),
@@ -497,13 +497,13 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
     String? globalCauseId,
   }) {
     final index = _store.activities.indexWhere((activity) => activity.id == id);
-    if (index < 0) return _fail(const NotFound('a participação'));
+    if (index < 0) return _fail(const NotFound('o evento'));
 
     final closed = _closedYearOf(startDate);
     if (closed != null) return _fail(closed);
 
     final type = _store.activityTypes.where((type) => type.id == activityTypeId).firstOrNull;
-    if (type == null) return _fail(const NotFound('este tipo de participação'));
+    if (type == null) return _fail(const NotFound('este tipo de evento'));
 
     final current = _store.activities[index];
     // Built anew instead of copyWith, so a null note or cause clears the field.
@@ -535,7 +535,7 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
   @override
   Future<Result<void>> cancel(String id) {
     final index = _store.activities.indexWhere((activity) => activity.id == id);
-    if (index < 0) return _fail<void>(const NotFound('a participação'));
+    if (index < 0) return _fail<void>(const NotFound('o evento'));
 
     final activity = _store.activities[index];
     final closed = _closedYearOf(activity.startDate);
@@ -559,7 +559,7 @@ class DemoActivityRepository implements ActivityRepository, ActivityDateRangeWri
     required Set<String> presentMemberIds,
   }) {
     final activity = _store.activityById(activityId);
-    if (activity == null) return _fail<void>(const NotFound('a participação'));
+    if (activity == null) return _fail<void>(const NotFound('o evento'));
 
     final closed = _closedYearOf(activity.startDate);
     if (closed != null) return _fail<void>(closed);

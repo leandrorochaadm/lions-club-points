@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tekton_core/tekton_core.dart' show AppFab;
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
@@ -117,7 +118,8 @@ Future<void> _openHome(WidgetTester tester, ProviderContainer container) async {
 
 final _button = find.byKey(RankingKeys.newMeetingButton);
 
-bool _isButtonEnabled(WidgetTester tester) => tester.widget<ButtonStyleButton>(_button).enabled;
+// Rule 16: "Nova reunião" is the floating button of the board ranking.
+bool _isButtonEnabled(WidgetTester tester) => tester.widget<AppFab>(_button).onPressed != null;
 
 void main() {
   // REQ-060 C1: "Nova reunião" opens the activity form, where the board picks the type and the dates

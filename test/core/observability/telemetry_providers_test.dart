@@ -74,8 +74,8 @@ void main() {
       expect(telemetry, isA<FanOutTelemetry>());
       // The fan-out keeps the screen itself, so reading it never depends on a
       // target answering.
-      telemetry.setScreen('/clube/participacoes');
-      expect(telemetry.currentScreen, '/clube/participacoes');
+      telemetry.setScreen('/clube/eventos');
+      expect(telemetry.currentScreen, '/clube/eventos');
     });
 
     test('the funnel timer is one for the whole app', () {

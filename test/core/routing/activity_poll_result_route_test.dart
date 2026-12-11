@@ -9,7 +9,7 @@ import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 
-const _address = '/clube/participacoes/a1/enquete';
+const _address = '/clube/eventos/a1/enquete';
 
 /// No session: only the shape of the route tree is measured.
 class _FakeAuth implements AuthRepository {
@@ -45,7 +45,7 @@ void main() {
   group('activity poll result route', () {
     // REQ-067: the result lives under the activities of the board, so the back arrow returns to the list
     test('should declare the poll result under the activities', () {
-      expect(Routes.activityPollResult, '/clube/participacoes/:id/enquete');
+      expect(Routes.activityPollResult, '/clube/eventos/:id/enquete');
       expect(Routes.toActivityPollResult('a1'), _address);
       expect(Routes.all, contains(Routes.activityPollResult));
       expect(Routes.parentOf(_address), Routes.activities);
@@ -62,7 +62,7 @@ void main() {
 
       expect(
         [for (final match in found.matches) (match.route as GoRoute).path],
-        ['/clube', 'participacoes', ':id/enquete'],
+        ['/clube', 'eventos', ':id/enquete'],
       );
       expect(found.pathParameters['id'], 'a1');
     });
@@ -71,7 +71,7 @@ void main() {
     test('should open the poll result only to the board', () {
       expect(_redirect(signedIn: true), isNull);
       expect(_redirect(signedIn: true, isMember: true), Routes.memberActivities);
-      expect(_redirect(signedIn: false), '/?destino=%2Fclube%2Fparticipacoes%2Fa1%2Fenquete');
+      expect(_redirect(signedIn: false), '/?destino=%2Fclube%2Feventos%2Fa1%2Fenquete');
     });
   });
 }

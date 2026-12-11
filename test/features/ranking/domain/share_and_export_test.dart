@@ -163,13 +163,13 @@ void main() {
 
     test('cada linha traz posição, nome, pontos e participações', () {
       final text = textOf(1);
-      expect(text, contains('1º  Associado 0 — 10 pontos (1 participação)'));
+      expect(text, contains('1º  Associado 0 — 10 pontos (1 evento)'));
     });
 
     test('pluraliza participações', () {
       final text = textOf(2);
-      expect(text, contains('(2 participações)'));
-      expect(text, contains('(1 participação)'));
+      expect(text, contains('(2 eventos)'));
+      expect(text, contains('(1 evento)'));
     });
   });
 
@@ -204,7 +204,7 @@ void main() {
       );
 
       expect(csv, contains('RANKING 2026-2027'));
-      expect(csv, contains('PARTICIPAÇÕES 2026-2027'));
+      expect(csv, contains('EVENTOS 2026-2027'));
       expect(csv, contains('1;Associado 0;20;2'));
       expect(csv, contains('05/08/2026;Reunião;Reunião ordinária;10'));
       expect(csv, contains('Ana Costa, Carlos Souza'));

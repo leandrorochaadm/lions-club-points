@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppListTile;
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -14,6 +19,7 @@ import 'package:lions_club_points/features/members/presentation/pages/members_pa
 import 'package:lions_club_points/features/members/presentation/pages/paste_members_page.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../helpers/member_repository_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -43,103 +49,6 @@ const _members = [
     active: false,
   ),
 ];
-
-/// Repositório-espião: registra o que foi pedido e devolve o [Result]
-/// combinado para cada operação, para o teste comandar cada ramo.
-class _SpyMemberRepository implements MemberRepository {
-  _SpyMemberRepository({
-    this.addFailure,
-    this.addManyFailure,
-    this.renameFailure,
-    this.setActiveFailure,
-    this.listFailsOnce = false,
-  });
-
-  final Failure? addFailure;
-  final Failure? addManyFailure;
-  final Failure? renameFailure;
-  final Failure? setActiveFailure;
-
-  /// Quando `true`, a primeira chamada a [list] falha e as seguintes têm
-  /// sucesso — simula uma falha de rede transitória para testar "tentar de
-  /// novo", sem depender do retentar automático do próprio Riverpod.
-  final bool listFailsOnce;
-  int _listAttempts = 0;
-
-  List<({String firstName, String lastName})>? added;
-  ({String firstName, String lastName})? addedOne;
-  ({String memberId, String firstName, String lastName})? renamed;
-  ({String memberId, bool active})? toggled;
-
-  @override
-  Future<Result<List<Member>>> addMany({
-    required String clubId,
-    required List<({String firstName, String lastName})> names,
-  }) async {
-    added = names;
-    if (addManyFailure != null) {
-      return Result<List<Member>>.failure(addManyFailure!);
-    }
-    return const Result<List<Member>>.success([]);
-  }
-
-  @override
-  Future<Result<Member>> add({
-    required String clubId,
-    required String firstName,
-    required String lastName,
-  }) async {
-    addedOne = (firstName: firstName, lastName: lastName);
-    if (addFailure != null) return Result<Member>.failure(addFailure!);
-    return Result<Member>.success(
-      Member(
-        id: 'novo',
-        clubId: clubId,
-        firstName: firstName,
-        lastName: lastName,
-      ),
-    );
-  }
-
-  @override
-  Future<Result<Member>> rename({
-    required String memberId,
-    required String firstName,
-    required String lastName,
-  }) async {
-    renamed = (memberId: memberId, firstName: firstName, lastName: lastName);
-    if (renameFailure != null) return Result<Member>.failure(renameFailure!);
-    return Result<Member>.success(
-      Member(
-        id: memberId,
-        clubId: 'c1',
-        firstName: firstName,
-        lastName: lastName,
-      ),
-    );
-  }
-
-  @override
-  Future<Result<void>> setActive({
-    required String memberId,
-    required bool active,
-  }) async {
-    toggled = (memberId: memberId, active: active);
-    if (setActiveFailure != null) {
-      return Result<void>.failure(setActiveFailure!);
-    }
-    return const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<List<Member>>> list(String clubId) async {
-    _listAttempts++;
-    if (listFailsOnce && _listAttempts == 1) {
-      return const Result<List<Member>>.failure(NetworkFailure());
-    }
-    return const Result<List<Member>>.success(_members);
-  }
-}
 
 /// Repositório de clube que falha na primeira chamada e tem sucesso depois —
 /// usado só para exercitar "tentar de novo" sem depender do retentar
@@ -258,7 +167,27 @@ void main() {
       },
     );
 
-    testWidgets('menu do associado: ver extrato', (tester) async {
+    // Each member is a line with an arrow; the actions are on the member screen
+    testWidgets('should show each member as a tile with a chevron and no menu', (tester) async {
+      await pumpApp(tester, const MembersPage(), container: container());
+      await tester.pumpAndSettle();
+
+      for (final id in ['m1', 'm2', 'm3']) {
+        final tile = find.byKey(MembersPageKeys.tile(id));
+        expect(find.descendant(of: tile, matching: find.byType(AppListTile)), findsNothing);
+        expect(tester.widget(tile), isA<AppListTile>());
+        expect(
+          find.descendant(of: tile, matching: find.byIcon(AppIcons.chevronRight.regular)),
+          findsOneWidget,
+          reason: id,
+        );
+      }
+      expect(find.byType(PopupMenuButton<Object?>), findsNothing);
+      expect(find.text('Pedro Lima ${S.leftClub}'), findsOneWidget);
+    });
+
+    // `push`: the back arrow of the member screen returns to the list
+    testWidgets('should push the member statement when tapping a member', (tester) async {
       await pumpAppWithRouter(
         tester,
         const MembersPage(),
@@ -267,156 +196,93 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
+      await tester.tap(find.byKey(MembersPageKeys.tile('m1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuStatement('m1')));
+      expect(find.text('destino: ${Routes.toMemberStatement('m1')}'), findsOneWidget);
+
+      GoRouter.of(tester.element(find.text('destino: ${Routes.toMemberStatement('m1')}'))).pop();
       await tester.pumpAndSettle();
-
-      expect(
-        find.text('destino: ${Routes.toMemberStatement('m1')}'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('menu do associado: editar nome envia a correção', (
-      tester,
-    ) async {
-      final repository = _SpyMemberRepository();
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuRename('m1')));
-      await tester.pumpAndSettle();
-
-      final field = find.byKey(MemberNameDialogKeys.nameField);
-      expect(field, findsOneWidget);
-      // O diálogo abre semeado com o nome atual.
-      expect(tester.widget<TextFormField>(field).controller?.text, 'Ana Costa');
-
-      await tester.enterText(field, 'Ana Paula Costa');
-      await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
-      await tester.pumpAndSettle();
-
-      expect(repository.renamed?.memberId, 'm1');
-      expect(repository.renamed?.firstName, 'Ana');
-      expect(repository.renamed?.lastName, 'Paula Costa');
-    });
-
-    testWidgets('diálogo de nome recusa envio sem sobrenome', (tester) async {
-      final repository = _SpyMemberRepository();
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuRename('m1')));
-      await tester.pumpAndSettle();
-
-      final field = find.byKey(MemberNameDialogKeys.nameField);
-      await tester.enterText(field, 'SóNome');
-      await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
-      await tester.pumpAndSettle();
-
-      // Não fechou o diálogo, e não chamou o repositório.
-      expect(field, findsOneWidget);
-      expect(repository.renamed, isNull);
-      expect(find.text('Informe nome e sobrenome.'), findsWidgets);
-    });
-
-    testWidgets('diálogo de nome: voltar fecha sem enviar', (tester) async {
-      final repository = _SpyMemberRepository();
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuRename('m1')));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MemberNameDialogKeys.backButton));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(MemberNameDialogKeys.nameField), findsNothing);
-      expect(repository.renamed, isNull);
-    });
-
-    testWidgets('menu do associado: marcar fora da disputa', (tester) async {
-      final repository = _SpyMemberRepository();
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuToggle('m1')));
-      await tester.pumpAndSettle();
-
-      expect(repository.toggled?.memberId, 'm1');
-      expect(repository.toggled?.active, isFalse);
-    });
-
-    testWidgets('menu do associado: trazer de volta à disputa', (tester) async {
-      final repository = _SpyMemberRepository();
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m3')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuToggle('m3')));
-      await tester.pumpAndSettle();
-
-      expect(repository.toggled?.memberId, 'm3');
-      expect(repository.toggled?.active, isTrue);
-    });
-
-    testWidgets('falha ao alternar disputa mostra a mensagem, tela intacta', (
-      tester,
-    ) async {
-      final repository = _SpyMemberRepository(
-        setActiveFailure: const NetworkFailure(),
-      );
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuToggle('m1')));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Verifique sua internet'), findsOneWidget);
-      // A lista continua na tela, sem sumir por causa da falha.
       expect(find.byKey(MembersPageKeys.list), findsOneWidget);
+    });
+
+    // Rule 16: "Novo associado" is the floating button; "Colar lista de nomes" stays below
+    testWidgets('should add a member from the floating button', (tester) async {
+      await pumpApp(tester, const MembersPage(), container: container());
+      await tester.pumpAndSettle();
+
+      final fab = find.byKey(MembersPageKeys.addButton);
+      expect(tester.widget(fab), isA<AppFab>());
+      expect(find.descendant(of: fab, matching: find.text(S.newMember)), findsOneWidget);
+      expect(S.newMember, 'Novo associado');
+      expect(find.byKey(MembersPageKeys.pasteButton), findsOneWidget);
+      expect(tester.getTopLeft(fab).dy, lessThan(tester.getTopLeft(find.byKey(MembersPageKeys.pasteButton)).dy));
+
+      await tester.tap(fab);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(MemberNameDialogKeys.nameField), findsOneWidget);
+    });
+
+    testWidgets('should have no add button in the app bar', (tester) async {
+      await pumpApp(tester, const MembersPage(), container: container());
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)), findsNothing);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byKey(MembersPageKeys.addButton)), findsNothing);
+    });
+
+    testWidgets('should disable the new member button while the club loads', (tester) async {
+      await pumpApp(
+        tester,
+        const MembersPage(),
+        container: ProviderContainer(
+          overrides: [currentClubProvider.overrideWith((ref) => Completer<Club>().future)],
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.widget<AppFab>(find.byKey(MembersPageKeys.addButton)).onPressed, isNull);
+    });
+
+    testWidgets('should keep the last member clear of the floating button', (tester) async {
+      final many = [
+        for (var i = 0; i < 30; i++) Member(id: 'x$i', clubId: 'c1', firstName: 'Nome$i', lastName: 'Sobrenome'),
+      ];
+      await pumpApp(tester, const MembersPage(), container: container(members: many));
+      await tester.pumpAndSettle();
+
+      await tester.dragUntilVisible(
+        find.byKey(MembersPageKeys.tile('x29')),
+        find.byKey(MembersPageKeys.list),
+        const Offset(0, -300),
+      );
+      await tester.drag(find.byKey(MembersPageKeys.list), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+
+      final last = tester.getRect(find.byKey(MembersPageKeys.tile('x29')));
+      final fab = tester.getRect(find.byKey(MembersPageKeys.addButton));
+      expect(last.bottom, lessThanOrEqualTo(fab.top));
+    });
+
+    // Reduce motion: the list shows in place at once
+    testWidgets('should show the list at once when reduce motion is on', (tester) async {
+      await pumpApp(
+        tester,
+        const MediaQuery(data: MediaQueryData(disableAnimations: true), child: MembersPage()),
+        container: container(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(MembersPageKeys.tile('m1')), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('botão de adicionar associado avulso cadastra um nome', (
       tester,
     ) async {
-      final repository = _SpyMemberRepository();
+      final repository = SpyMemberRepository(
+        members: _members,
+      );
       await pumpApp(
         tester,
         const MembersPage(),
@@ -443,7 +309,8 @@ void main() {
     testWidgets('falha ao cadastrar associado avulso mostra a mensagem', (
       tester,
     ) async {
-      final repository = _SpyMemberRepository(
+      final repository = SpyMemberRepository(
+        members: _members,
         addFailure: const NetworkFailure(),
       );
       await pumpApp(
@@ -469,36 +336,6 @@ void main() {
       expect(find.byKey(MembersPageKeys.list), findsOneWidget);
     });
 
-    testWidgets('falha ao editar nome mostra a mensagem, tela intacta', (
-      tester,
-    ) async {
-      final repository = _SpyMemberRepository(
-        renameFailure: const NetworkFailure(),
-      );
-      await pumpApp(
-        tester,
-        const MembersPage(),
-        container: container(repository: repository),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(MembersPageKeys.menu('m1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(MembersPageKeys.menuRename('m1')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(MemberNameDialogKeys.nameField),
-        'Ana Paula Costa',
-      );
-      await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
-      await tester.pumpAndSettle();
-
-      expect(repository.renamed?.memberId, 'm1');
-      expect(find.textContaining('Verifique sua internet'), findsOneWidget);
-      expect(find.byKey(MembersPageKeys.list), findsOneWidget);
-    });
-
     testWidgets('estado de erro do clube atual oferece tentar de novo', (
       tester,
     ) async {
@@ -508,7 +345,11 @@ void main() {
         retry: (retryCount, error) => null,
         overrides: [
           clubRepositoryProvider.overrideWithValue(_FlakyClubRepository()),
-          memberRepositoryProvider.overrideWithValue(_SpyMemberRepository()),
+          memberRepositoryProvider.overrideWithValue(
+            SpyMemberRepository(
+              members: _members,
+            ),
+          ),
         ],
       );
       addTearDown(erroringContainer.dispose);
@@ -537,7 +378,7 @@ void main() {
           overrides: [
             currentClubProvider.overrideWith((ref) async => _club),
             memberRepositoryProvider.overrideWithValue(
-              _SpyMemberRepository(listFailsOnce: true),
+              SpyMemberRepository(members: _members, listFailsOnce: true),
             ),
           ],
         );
@@ -566,7 +407,7 @@ void main() {
   });
 
   group('colar lista de nomes', () {
-    ProviderContainer container(_SpyMemberRepository repository) => ProviderContainer(
+    ProviderContainer container(SpyMemberRepository repository) => ProviderContainer(
       overrides: [
         currentClubProvider.overrideWith((ref) async => _club),
         memberRepositoryProvider.overrideWithValue(repository),
@@ -577,7 +418,11 @@ void main() {
       await pumpApp(
         tester,
         const PasteMembersPage(),
-        container: container(_SpyMemberRepository()),
+        container: container(
+          SpyMemberRepository(
+            members: _members,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -596,7 +441,9 @@ void main() {
     testWidgets('linha sem sobrenome fica visível e não é cadastrada', (
       tester,
     ) async {
-      final repository = _SpyMemberRepository();
+      final repository = SpyMemberRepository(
+        members: _members,
+      );
       await pumpApp(
         tester,
         const PasteMembersPage(),
@@ -627,7 +474,9 @@ void main() {
     });
 
     testWidgets('sem nome nenhum, o botão fica desabilitado', (tester) async {
-      final repository = _SpyMemberRepository();
+      final repository = SpyMemberRepository(
+        members: _members,
+      );
       await pumpApp(
         tester,
         const PasteMembersPage(),
@@ -649,7 +498,8 @@ void main() {
     testWidgets('falha ao cadastrar mantém o texto colado na tela', (
       tester,
     ) async {
-      final repository = _SpyMemberRepository(
+      final repository = SpyMemberRepository(
+        members: _members,
         addManyFailure: const NetworkFailure(),
       );
       await pumpApp(
@@ -684,7 +534,11 @@ void main() {
         retry: (retryCount, error) => null,
         overrides: [
           clubRepositoryProvider.overrideWithValue(_FlakyClubRepository()),
-          memberRepositoryProvider.overrideWithValue(_SpyMemberRepository()),
+          memberRepositoryProvider.overrideWithValue(
+            SpyMemberRepository(
+              members: _members,
+            ),
+          ),
         ],
       );
       addTearDown(erroringContainer.dispose);

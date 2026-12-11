@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/club/presentation/board_tab.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -208,13 +209,16 @@ void main() {
       expect(_markedTab(tester), 1);
     });
 
-    // REQ-001 C2: the president, WhatsApp (69) 99999-0002 and the right password: lands on today's home screen, with
-    // 1 New meeting shortcut and 0 member bars
-    testWidgets("should land the president on today's club screen without the member bar", (tester) async {
+    // REQ-001 C2: the president lands on the pending approvals, with the Aprovações tab marked
+    testWidgets('should land the president on pending approvals without the member bar', (tester) async {
       final router = await _pumpApp(tester, _presidentContainer());
 
-      expect(_path(router), '/clube');
-      expect(find.byKey(RankingKeys.newMeetingButton), findsOneWidget);
+      expect(_path(router), Routes.pendingApprovals);
+      expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
+      expect(
+        tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex,
+        BoardTab.pendingApprovals.index,
+      );
       expect(find.byKey(MemberShellKeys.bar), findsNothing);
     });
 

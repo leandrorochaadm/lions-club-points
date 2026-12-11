@@ -18,23 +18,20 @@ import 'package:lions_club_points/core/ui/install_banner.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:lions_club_points/features/approval_notices/presentation/widgets/approval_reminder_opt_in_card.dart';
-import 'package:lions_club_points/features/approval_notices/presentation/widgets/iphone_install_guide_card.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
 import 'package:lions_club_points/features/gamification/domain/entities/ranking_neighborhood.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/ranking_you_card.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
-import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/export_year.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/officer_ranking_banner.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
-import 'package:tekton_core/tekton_core.dart' show StateSwitcher;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppChip, AppFab, AppIconPair, AppIcons, AppSizes, StateSwitcher, ThemeContext;
 
 /// Height kept for the ranking list, however tall the cards above it are.
 const double _minListHeight = AppTheme.listRowHeight * 2;
@@ -108,7 +105,10 @@ class ClubRankingPage extends ConsumerWidget {
   }
 }
 
-class _RankingScaffold extends ConsumerWidget {
+/// Actions of the "⋮" menu of the board ranking, in the order they are shown.
+enum _RankingAction { copyToWhatsApp, downloadSheet, pointsTable }
+
+class _RankingScaffold extends ConsumerStatefulWidget {
   const _RankingScaffold({
     required this.clubName,
     required this.year,
@@ -138,10 +138,125 @@ class _RankingScaffold extends ConsumerWidget {
   /// card. Absent on the board's ranking.
   final String? youSlug;
 
+  @override
+  ConsumerState<_RankingScaffold> createState() => _RankingScaffoldState();
+}
+
+/// The board ranking holds its actions here: the copy and the new meeting need `mounted` after the `await`.
+class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
+  String get clubName => widget.clubName;
+  LionsYear get year => widget.year;
+  AsyncValue<List<LionsYear>> get years => widget.years;
+  AsyncValue<Ranking> get ranking => widget.ranking;
+  VoidCallback get onRetry => widget.onRetry;
+  ValueChanged<LionsYear> get onSelectYear => widget.onSelectYear;
+  VoidCallback get onOpenPointsTable => widget.onOpenPointsTable;
+  void Function(RankingEntry entry) get onTapMember => widget.onTapMember;
+  Club? get club => widget.club;
+  String? get youSlug => widget.youSlug;
+
   bool get _isSignedIn => club != null;
 
+  Future<void> _copyToWhatsApp() async {
+    final current = ranking.value;
+    final club = this.club;
+    if (current == null || club == null) return;
+
+    final text = ref.read(buildShareTextProvider)(
+      ranking: current,
+      clubName: club.name,
+      link: Routes.shareLink(AppConfig.publicHost, club.slug),
+      updatedAt: ref.read(nowProvider),
+    );
+    // O navegador pode recusar a área de transferência (permissão negada,
+    // contexto não seguro). Quem trata é `copyToClipboard`, que também mostra o
+    // texto para copiar à mão.
+    if (!mounted) return;
+    await copyToClipboard(context, text, successMessage: S.copiedToClipboard);
+
+    // Primeira etapa do funil de alcance público: o link sai daqui para o grupo
+    // do WhatsApp, e o que vem depois são os `$pageview` do visitante.
+    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio,
+    // e o `ref` de um `ConsumerState` morto lança.
+    if (mounted) ref.read(telemetryProvider).track(AppEvent.linkCopied);
+  }
+
+  /// Opens the activity form, where the board picks the type and the dates. The form warns about a repeated
+  /// activity (REQ-056) on save. `push`, not `go`: saving or going back returns to this screen.
+  // REQ-060
+  void _newMeeting() => unawaited(context.push(Routes.newActivity));
+
+  void _onAction(_RankingAction action) {
+    final club = this.club;
+    if (club == null) return;
+    switch (action) {
+      case _RankingAction.copyToWhatsApp:
+        unawaited(_copyToWhatsApp());
+      case _RankingAction.downloadSheet:
+        unawaited(exportYear(context, ref, club, year));
+      case _RankingAction.pointsTable:
+        onOpenPointsTable();
+    }
+  }
+
+  // The formatter would move the lint exception away from the line it silences.
+  // dart format off
+  /// "⋮" menu of the board ranking: the secondary actions, each with icon and full text (rule 16).
+  Widget _actionsMenu() {
+    final loaded = ranking.value != null;
+    return PopupMenuButton<_RankingAction>( // ui-lint: ignore UI028 menu of the app bar, rule 16 of CLAUDE.md
+      key: RankingKeys.actionsMenu,
+      icon: Icon(AppIcons.moreVertical.regular),
+      tooltip: S.moreOptions,
+      onSelected: _onAction,
+      itemBuilder: (context) => [
+        _menuItem(_RankingAction.copyToWhatsApp, RankingKeys.copyItem, AppIcons.copy, S.copyToWhatsApp, loaded),
+        _menuItem(_RankingAction.downloadSheet, RankingKeys.downloadItem, AppIcons.download, S.downloadSheet, loaded),
+        _menuItem(_RankingAction.pointsTable, RankingKeys.pointsTableItem, AppIcons.table, S.pointsTable, true),
+      ],
+    );
+  }
+  // dart format on
+
+  PopupMenuItem<_RankingAction> _menuItem(
+    _RankingAction action,
+    Key key,
+    AppIconPair icon,
+    String label,
+    bool enabled,
+  ) => PopupMenuItem(
+    key: key,
+    value: action,
+    enabled: enabled,
+    child: Row(
+      children: [
+        Icon(icon.regular),
+        const SizedBox(width: AppTheme.space12),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
+
+  /// "Nova reunião", the most used path of the board: a floating button, always with its label (rule 16).
+  Widget _newMeetingFab() {
+    // REQ-107: a closed year disables it before the touch, with the reason in the label.
+    final closed = ranking.value?.status.isClosed ?? false;
+    return AnimatedSwitcher(
+      duration: context.duration((motion) => motion.fast),
+      child: KeyedSubtree(
+        key: ValueKey(closed),
+        child: AppFab.extended(
+          key: RankingKeys.newMeetingButton,
+          icon: AppIcons.add.regular,
+          label: closed ? S.yearClosedShort : S.newMeeting,
+          onPressed: closed ? null : _newMeeting,
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: RankingTitle(clubName: clubName, year: year),
@@ -154,108 +269,106 @@ class _RankingScaffold extends ConsumerWidget {
             selected: year,
             onChanged: onSelectYear,
           ),
-          if (_isSignedIn)
-            Builder(
-              builder: (context) => IconButton(
-                key: RankingKeys.menuButton,
-                icon: const Icon(Icons.menu),
-                tooltip: 'Menu',
-                onPressed: Scaffold.of(context).openDrawer,
-              ),
-            ),
+          if (_isSignedIn) _actionsMenu(),
         ],
       ),
-      drawer: _isSignedIn ? const ClubMenu() : null,
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
-          child: Column(
-            children: [
-              if (youSlug case final slug?) _YouCardSlot(slug: slug, ranking: ranking),
-              Expanded(
-                child: AsyncView(
-                  value: ranking,
-                  onRetry: onRetry,
-                  loading: const _RankingLoading(),
-                  data: (ranking) => LayoutBuilder(
-                    builder: (context, constraints) => Column(
-                      children: [
-                        // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: Column(
-                              children: [
-                                // O convite de instalação aparece no primeiro acesso pelo
-                                // celular, na tela mais aberta do sistema.
-                                const InstallBanner(),
-                                // REQ-040: only the signed-in board, never instead of the count.
-                                if (_isSignedIn) const IphoneInstallGuideCard(),
-                                // REQ-039: only the signed-in board, only on a phone that can receive it.
-                                if (_isSignedIn) const ApprovalReminderOptInCard(),
-                                // REQ-038: only the signed-in board sees it.
-                                if (_isSignedIn) const PendingApprovalsCountCard(),
-                                YearStatusBanner(status: ranking.status),
-                                // Só no acesso logado: no endereço público não há "você".
-                                if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
-                                Padding(
-                                  padding: const EdgeInsets.all(AppTheme.screenPadding),
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    child: OutlinedButton(
-                                      key: RankingKeys.pointsTableButton,
-                                      onPressed: onOpenPointsTable,
-                                      child: const Text(S.pointsTable),
+      floatingActionButton: _isSignedIn ? _newMeetingFab() : null,
+      // The `Scaffold` is used directly here, so the safe area is set by hand.
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+            child: Column(
+              children: [
+                if (youSlug case final slug?) _YouCardSlot(slug: slug, ranking: ranking),
+                Expanded(
+                  child: AsyncView(
+                    value: ranking,
+                    onRetry: onRetry,
+                    loading: const _RankingLoading(),
+                    data: (ranking) => LayoutBuilder(
+                      builder: (context, constraints) => Column(
+                        children: [
+                          // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
+                            child: SingleChildScrollView(
+                              primary: false,
+                              child: Column(
+                                children: [
+                                  // O convite de instalação aparece no primeiro acesso pelo
+                                  // celular, na tela mais aberta do sistema.
+                                  const InstallBanner(),
+                                  YearStatusBanner(status: ranking.status),
+                                  // Só no acesso logado: no endereço público não há "você".
+                                  if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
+                                  // On the board ranking the points table is in the app bar menu.
+                                  if (!_isSignedIn)
+                                    Padding(
+                                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        child: AppButton(
+                                          key: RankingKeys.pointsTableButton,
+                                          variant: AppButtonVariant.outline,
+                                          expand: true,
+                                          onPressed: onOpenPointsTable,
+                                          label: S.pointsTable,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Divider(),
-                        Expanded(
-                          // **A tela não decide por que não há lista** — pergunta ao
-                          // domínio e escolhe o widget. A única escolha que sobra aqui
-                          // é de apresentação: qual das duas dicas do ranking vazio
-                          // serve a quem está olhando.
-                          child: switch (ranking.blank) {
-                            RankingBlank.noMembers => EmptyView(
-                              icon: Icons.emoji_events_outlined,
-                              title: S.rankingEmptyTitle,
-                              hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
-                            ),
-                            RankingBlank.yearWithoutActivity => _YearWithoutActivity(
-                              year: year,
-                              years: years.value ?? const [],
-                              onSelectYear: onSelectYear,
-                            ),
-                            RankingBlank.none => RankingList(
-                              key: RankingKeys.list,
-                              ranking: ranking,
-                              onTapMember: onTapMember,
-                              footer: Padding(
-                                padding: const EdgeInsets.all(AppTheme.screenPadding),
-                                child: Text(
-                                  S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
+                                ],
                               ),
                             ),
-                          },
-                        ),
-                      ],
+                          ),
+                          const Divider(),
+                          Expanded(
+                            // **A tela não decide por que não há lista** — pergunta ao
+                            // domínio e escolhe o widget. A única escolha que sobra aqui
+                            // é de apresentação: qual das duas dicas do ranking vazio
+                            // serve a quem está olhando.
+                            child: switch (ranking.blank) {
+                              RankingBlank.noMembers => EmptyView(
+                                icon: AppIcons.trophy.regular,
+                                title: S.rankingEmptyTitle,
+                                hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
+                              ),
+                              RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                                year: year,
+                                years: years.value ?? const [],
+                                onSelectYear: onSelectYear,
+                              ),
+                              RankingBlank.none => RankingList(
+                                key: RankingKeys.list,
+                                ranking: ranking,
+                                onTapMember: onTapMember,
+                                footer: Padding(
+                                  // The board ranking keeps the last row and this line clear of the floating button.
+                                  padding: EdgeInsets.fromLTRB(
+                                    AppTheme.screenPadding,
+                                    AppTheme.screenPadding,
+                                    AppTheme.screenPadding,
+                                    AppTheme.screenPadding + (_isSignedIn ? AppSizes.fab + AppTheme.space16 : 0),
+                                  ),
+                                  child: Text(
+                                    S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ),
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: _isSignedIn ? _ClubActions(club: club!, year: year, ranking: ranking.value) : null,
     );
   }
 }
@@ -390,7 +503,7 @@ class _YearWithoutActivity extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.event_busy_outlined,
+              AppIcons.calendar.regular,
               size: 40,
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -414,118 +527,15 @@ class _YearWithoutActivity extends StatelessWidget {
                 runSpacing: AppTheme.space8,
                 children: [
                   for (final other in others)
-                    ActionChip(
+                    AppChip(
                       key: RankingKeys.yearChip(other.label),
-                      label: Text(other.label),
+                      label: other.label,
                       onPressed: () => onSelectYear(other),
                     ),
                 ],
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Ações de quem lança, na parte de baixo — ao alcance do polegar.
-///
-/// "Nova reunião" é o caminho mais usado do sistema e por isso ocupa a largura
-/// inteira: abre o Cadastro de evento, onde a Diretoria escolhe o tipo e as datas (REQ-060).
-class _ClubActions extends ConsumerStatefulWidget {
-  const _ClubActions({required this.club, required this.year, this.ranking});
-
-  final Club club;
-  final LionsYear year;
-  final Ranking? ranking;
-
-  @override
-  ConsumerState<_ClubActions> createState() => _ClubActionsState();
-}
-
-class _ClubActionsState extends ConsumerState<_ClubActions> {
-  Future<void> _copyToWhatsApp() async {
-    final ranking = widget.ranking;
-    if (ranking == null) return;
-
-    final text = ref.watch(buildShareTextProvider)(
-      ranking: ranking,
-      clubName: widget.club.name,
-      link: Routes.shareLink(AppConfig.publicHost, widget.club.slug),
-      updatedAt: ref.read(nowProvider),
-    );
-    // O navegador pode recusar a área de transferência (permissão negada,
-    // contexto não seguro). Quem trata é `copyToClipboard`, que também mostra o
-    // texto para copiar à mão — antes daqui saía só um aviso, e o ranking
-    // ficava fora de alcance.
-    if (!mounted) return;
-    await copyToClipboard(context, text, successMessage: S.copiedToClipboard);
-
-    // Primeira etapa do funil de alcance público: o link sai daqui para o grupo
-    // do WhatsApp, e o que vem depois são os `$pageview` do visitante.
-    // `mounted` antes do `ref`: a tela pode ter sido descartada durante o envio
-    // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
-    // Perder um evento é o preço certo — telemetria nunca derruba a tela.
-    if (mounted) ref.read(telemetryProvider).track(AppEvent.linkCopied);
-  }
-
-  /// Opens the activity form, where the board picks the type and the dates. The form warns about a repeated
-  /// activity (REQ-056) on save. `push`, not `go`: saving or going back returns to this screen.
-  // REQ-060
-  void _newMeeting() => unawaited(context.push(Routes.newActivity));
-
-  @override
-  Widget build(BuildContext context) {
-    final closed = widget.ranking?.status.isClosed ?? false;
-
-    return Material(
-      elevation: 1,
-      color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // O rótulo é o completo, não "Copiar": ele precisa dizer que a
-              // ação é copiar — não compartilhar nem enviar — e para onde o
-              // texto vai. Por isso os dois botões ficam empilhados: o rótulo
-              // inteiro não cabe ao lado da planilha em 360 px.
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  key: RankingKeys.copyButton,
-                  onPressed: widget.ranking == null ? null : _copyToWhatsApp,
-                  icon: const Icon(Icons.content_copy),
-                  label: const Text(S.copyToWhatsApp),
-                ),
-              ),
-              const SizedBox(height: AppTheme.space8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  key: RankingKeys.downloadButton,
-                  onPressed: widget.ranking == null ? null : () => exportYear(context, ref, widget.club, widget.year),
-                  child: const Text(S.downloadSheet),
-                ),
-              ),
-              const SizedBox(height: AppTheme.space12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: RankingKeys.newMeetingButton,
-                  // Ano encerrado desabilita o envio **antes** do toque, com o
-                  // motivo visível — o secretário não cria a reunião para só
-                  // então descobrir que o ano fechou.
-                  // REQ-107
-                  onPressed: closed ? null : _newMeeting,
-                  child: Text(closed ? S.yearClosedShort : S.newMeeting),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

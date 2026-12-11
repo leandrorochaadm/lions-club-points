@@ -61,27 +61,27 @@ class ActivityTypeRepositoryImpl implements ActivityTypeRepository, ActivityType
       description: description,
       defaultPoints: defaultPoints,
     )).toEntity(),
-    notFoundLabel: 'este tipo de participação',
+    notFoundLabel: 'este tipo de evento',
     onDuplicate: _duplicateName,
   );
 
   @override
   Future<Result<void>> archive(String id) => guard(
     () => _remote.archiveType(id),
-    notFoundLabel: 'este tipo de participação',
+    notFoundLabel: 'este tipo de evento',
   );
 
   @override
   Future<Result<void>> restore(String id) => guard(
     () => _remote.restoreType(id),
-    notFoundLabel: 'este tipo de participação',
+    notFoundLabel: 'este tipo de evento',
   );
 
   // REQ-082
   @override
   Future<Result<void>> setCountsForStreak({required String id, required bool value}) => guard(
     () => _remote.setTypeCountsForStreak(id: id, value: value),
-    notFoundLabel: 'este tipo de participação',
+    notFoundLabel: 'este tipo de evento',
   );
 }
 
@@ -118,7 +118,7 @@ class ActivityRepositoryImpl implements ActivityRepository, ActivityDateRangeWri
   @override
   Future<Result<Activity>> byId(String id) => guard(
     () async => (await _remote.byId(id)).toEntity(),
-    notFoundLabel: 'esta participação',
+    notFoundLabel: 'este evento',
   );
 
   @override
@@ -164,7 +164,7 @@ class ActivityRepositoryImpl implements ActivityRepository, ActivityDateRangeWri
       note: note,
       globalCauseId: globalCauseId,
     )).toEntity(),
-    notFoundLabel: 'esta participação',
+    notFoundLabel: 'este evento',
     year: LionsYear.fromDate(date).label,
   );
 
@@ -215,17 +215,17 @@ class ActivityRepositoryImpl implements ActivityRepository, ActivityDateRangeWri
       note: note,
       globalCauseId: globalCauseId,
     )).toEntity(),
-    notFoundLabel: 'esta participação',
+    notFoundLabel: 'este evento',
     year: LionsYear.fromDate(startDate).label,
   );
 
   @override
-  Future<Result<void>> cancel(String id) => guard(() => _remote.cancel(id), notFoundLabel: 'esta participação');
+  Future<Result<void>> cancel(String id) => guard(() => _remote.cancel(id), notFoundLabel: 'este evento');
 
   @override
   Future<Result<Set<String>>> attendanceOf(String activityId) => guard(
     () => _remote.attendanceOf(activityId),
-    notFoundLabel: 'esta participação',
+    notFoundLabel: 'este evento',
   );
 
   @override
@@ -239,6 +239,6 @@ class ActivityRepositoryImpl implements ActivityRepository, ActivityDateRangeWri
       activityId: activityId,
       presentMemberIds: presentMemberIds,
     ),
-    notFoundLabel: 'esta participação',
+    notFoundLabel: 'este evento',
   );
 }

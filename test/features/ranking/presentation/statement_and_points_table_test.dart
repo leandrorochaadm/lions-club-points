@@ -94,7 +94,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('45 pontos · 3 participações'), findsOneWidget);
+      expect(find.text('45 pontos · 3 eventos'), findsOneWidget);
     });
 
     testWidgets('mostra a colocação quando o associado concorre', (

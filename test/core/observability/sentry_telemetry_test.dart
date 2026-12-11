@@ -19,20 +19,20 @@ void main() {
     setUp(() => telemetry = SentryTelemetry());
 
     test('setScreen keeps the pattern and does not throw', () {
-      expect(() => telemetry.setScreen('/clube/participacoes'), returnsNormally);
-      expect(telemetry.currentScreen, '/clube/participacoes');
+      expect(() => telemetry.setScreen('/clube/eventos'), returnsNormally);
+      expect(telemetry.currentScreen, '/clube/eventos');
     });
 
     test('captureError returns without an error, and carries the screen tag', () {
       // The tag is the only legible one on the web — `runtimeType` is minified
       // by dart2js like everything else, so what names the place is the
       // symbolicated stack and what filters the dashboard is this.
-      telemetry.setScreen('/clube/participacoes/nova');
+      telemetry.setScreen('/clube/eventos/novo');
 
       expect(() => telemetry.captureError(StateError('boom'), StackTrace.current), returnsNormally);
       expect(() => telemetry.captureError('boom', null), returnsNormally);
       expect(SentryTelemetry.screenTag, 'screen');
-      expect(telemetry.currentScreen, '/clube/participacoes/nova');
+      expect(telemetry.currentScreen, '/clube/eventos/novo');
     });
 
     test('track does nothing — a funnel is not Sentry business', () {

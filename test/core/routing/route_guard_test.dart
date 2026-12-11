@@ -63,7 +63,7 @@ void main() {
       expect(desvio, startsWith(Routes.home));
       expect(
         Uri.parse(desvio!).queryParameters['destino'],
-        '/clube/participacoes/a1/editar',
+        '/clube/eventos/a1/editar',
       );
     });
 
@@ -98,18 +98,19 @@ void main() {
   });
 
   group('sessão aberta', () {
+    // REQ-001: the board lands on the pending approvals.
     test('quem já entrou não fica na tela de entrada', () {
-      expect(go(Routes.home, signedIn: true), Routes.club);
+      expect(go(Routes.home, signedIn: true), Routes.pendingApprovals);
     });
 
     test('o destino guardado é retomado depois de entrar', () {
       // Fecha o ciclo do caso 'rota logada não abre': a pessoa pediu presença,
       // entrou, e volta exatamente para a presença.
-      final destino = Uri.encodeComponent('/clube/participacoes/a1/editar');
+      final destino = Uri.encodeComponent('/clube/eventos/a1/editar');
 
       expect(
         go('${Routes.home}?destino=$destino', signedIn: true),
-        '/clube/participacoes/a1/editar',
+        '/clube/eventos/a1/editar',
       );
     });
 
@@ -128,7 +129,12 @@ void main() {
     test('ninguém fica preso na tela de troca de senha', () {
       // Senha já trocada: a tela perdeu a razão de existir, e insistir nela
       // deixaria a pessoa sem saída.
-      expect(go(Routes.newPassword, signedIn: true), Routes.club);
+      expect(go(Routes.newPassword, signedIn: true), Routes.pendingApprovals);
+    });
+
+    // REQ-001: the initial password changed, the board goes to its first screen.
+    test('should send the board to pending approvals after changing the initial password', () {
+      expect(go(Routes.newPassword, signedIn: true), Routes.pendingApprovals);
     });
   });
 
@@ -199,7 +205,7 @@ void main() {
         Routes.club,
         Routes.newPassword,
         Routes.admin,
-        '/clube/participacoes/a1/editar',
+        '/clube/eventos/a1/editar',
       ]) {
         naoRepete(uri);
       }
@@ -261,9 +267,14 @@ void main() {
       expect(asMember(Routes.home), Routes.memberActivities);
     });
 
-    // REQ-001 C2: the president signs in with (69) 99999-0002 and lands on today's home screen
+    // REQ-001 C2: the president signs in with (69) 99999-0002 and lands on the pending approvals
     test('officer still lands on the club', () {
-      expect(go(Routes.home, signedIn: true), Routes.club);
+      expect(go(Routes.home, signedIn: true), Routes.pendingApprovals);
+    });
+
+    // REQ-001 C2
+    test('should land the board on pending approvals when signed in without destination', () {
+      expect(go(signInLanding(null), signedIn: true), Routes.pendingApprovals);
     });
 
     // REQ-001: a member who arrived through a saved address goes back to it
@@ -297,9 +308,9 @@ void main() {
       expect(asMember(Routes.memberHome), isNull);
     });
 
-    // REQ-001: a board officer asking for the member home goes to the club
+    // REQ-001: a board officer asking for the member home goes to the pending approvals
     test('officer opening member home goes to the club', () {
-      expect(go(Routes.memberHome, signedIn: true), Routes.club);
+      expect(go(Routes.memberHome, signedIn: true), Routes.pendingApprovals);
     });
 
     // REQ-001: without a session the member home asks for sign-in

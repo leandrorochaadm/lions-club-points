@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +5,6 @@ import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
-import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
@@ -15,7 +13,6 @@ import 'package:lions_club_points/features/activities/presentation/providers/act
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:lions_club_points/features/club/presentation/widgets/club_menu.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/domain/repositories/member_repository.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
@@ -287,14 +284,18 @@ void main() {
       ],
     );
 
+    // Rule 16: the secondary actions are in the app bar menu; "Nova reunião" is the floating button.
     testWidgets('quem lança vê o menu e as ações', (tester) async {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(RankingKeys.menuButton), findsOneWidget);
-      expect(find.byKey(RankingKeys.copyButton), findsOneWidget);
-      expect(find.byKey(RankingKeys.downloadButton), findsOneWidget);
+      expect(find.byKey(RankingKeys.actionsMenu), findsOneWidget);
       expect(find.byKey(RankingKeys.newMeetingButton), findsOneWidget);
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      expect(find.byKey(RankingKeys.copyItem), findsOneWidget);
+      expect(find.byKey(RankingKeys.downloadItem), findsOneWidget);
+      expect(find.byKey(RankingKeys.pointsTableItem), findsOneWidget);
     });
 
     testWidgets('copiar coloca o texto do ranking na área de transferência', (
@@ -314,7 +315,9 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.copyItem));
       await tester.pumpAndSettle();
 
       expect(copied, contains('Pontos dos associados — ano 2026-2027'));
@@ -343,38 +346,15 @@ void main() {
       await pumpApp(tester, const ClubRankingPage(), container: container());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(RankingKeys.copyButton));
+      await tester.tap(find.byKey(RankingKeys.actionsMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(RankingKeys.copyItem));
       await tester.pumpAndSettle();
 
       // O texto do ranking agora vai para o diálogo de `copyToClipboard`, em
       // vez de virar um aviso mandando selecionar algo que não está na tela.
       expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
       expect(find.byKey(CopyKeys.manualText), findsOneWidget);
-    });
-
-    testWidgets('o menu do clube leva às telas de lançamento e configuração', (
-      tester,
-    ) async {
-      await pumpApp(tester, const ClubRankingPage(), container: container());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(RankingKeys.menuButton));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ClubMenu), findsOneWidget);
-      for (final item in const [
-        'Participações',
-        'Associados',
-        'Tipos de participação',
-        'Quem tem acesso',
-        'Encerrar o ano',
-        'Sair',
-      ]) {
-        expect(find.text(item), findsOneWidget, reason: item);
-      }
-      // "Nova participação" não está no menu: é a ação principal, e fica ao
-      // alcance do polegar.
-      expect(find.widgetWithText(ListTile, S.newMeeting), findsNothing);
     });
   });
 

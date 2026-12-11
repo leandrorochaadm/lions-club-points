@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -94,8 +96,8 @@ class _FakeAuth implements AuthRepository {
 void main() {
   group('officer access link landing', () {
     // REQ-072: the secretary gets the president's link and saves (69) 99999-0003 with a new password: signs in with
-    // the number and lands on the club
-    testWidgets('should land the board member on the club after redeeming', (tester) async {
+    // the number and lands on the pending approvals, as on sign-in (REQ-001)
+    testWidgets('should land the board on pending approvals after redeeming a link', (tester) async {
       tester.view.physicalSize = const Size(360, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -109,6 +111,7 @@ void main() {
           redeemAccessLinkProvider.overrideWithValue(RedeemAccessLink(redemption)),
           nowProvider.overrideWithValue(DateTime(2026, 12, 4, 10)),
           currentClubProvider.overrideWith((ref) async => _club),
+          pendingApprovalsProvider.overrideWith((ref) async => const PendingApprovals()),
           myClubAccessProvider(_club.id).overrideWith((ref) async => null),
           clubYearsProvider(_club.id).overrideWith((ref) async => [_year]),
           clubRankingProvider(_club.id, _year).overrideWith(
@@ -159,7 +162,9 @@ void main() {
 
       expect(redemption.calls, [(token: 'tok-sec', whatsApp: _whatsApp, password: _password)]);
       expect(auth.calls, [(username: _whatsApp, password: _password)]);
-      expect(router.routerDelegate.currentConfiguration.uri.path, Routes.club);
+      expect(router.routerDelegate.currentConfiguration.uri.path, Routes.pendingApprovals);
+      expect(find.byKey(MemberShellKeys.bar), findsNothing);
+      expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
     });
   });
 }

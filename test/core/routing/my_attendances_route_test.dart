@@ -62,7 +62,7 @@ void main() {
     // REQ-027: only the signed-in member opens my attendances
     test('should open my attendances only to the member', () {
       expect(_redirect(signedIn: true, isMember: true), isNull);
-      expect(_redirect(signedIn: true), Routes.club);
+      expect(_redirect(signedIn: true), Routes.pendingApprovals);
       expect(_redirect(signedIn: true, isPlatformAdmin: true), Routes.admin);
       expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Fpresencas');
     });

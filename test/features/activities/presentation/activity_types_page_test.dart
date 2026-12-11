@@ -16,7 +16,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSwitchTile;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppSwitchTile;
 
 import '../../../helpers/pump_app.dart';
 
@@ -351,6 +351,28 @@ void main() {
   });
 
   group('criar', () {
+    // Rule 16: "Novo tipo de evento" is the floating button
+    testWidgets('should add a type from the floating button', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      final fab = find.byKey(ActivityTypesKeys.addButton);
+      expect(tester.widget(fab), isA<AppFab>());
+      expect(find.descendant(of: fab, matching: find.text(S.newActivityType)), findsOneWidget);
+      expect(S.newActivityType, 'Novo tipo de evento');
+
+      await tester.tap(fab);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ActivityTypesKeys.dialogName), findsOneWidget);
+    });
+
+    testWidgets('should have no add button in the app bar', (tester) async {
+      await _pump(tester, _SpyActivityTypeRepository());
+
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)), findsNothing);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byKey(ActivityTypesKeys.addButton)), findsNothing);
+    });
+
     testWidgets('cria com nome, descrição e pontos', (tester) async {
       final repository = _SpyActivityTypeRepository();
       await _pump(tester, repository);
@@ -513,17 +535,17 @@ void main() {
       await _pump(tester, _SpyActivityTypeRepository(types: _fill(19)));
 
       expect(
-        tester.widget<IconButton>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
+        tester.widget<AppFab>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
         isNotNull,
       );
       expect(find.byKey(ActivityTypesKeys.limitNotice), findsNothing);
     });
 
-    testWidgets('com 20 oferecidos, o botão fica desabilitado', (tester) async {
+    testWidgets('should disable the floating button when the club has the maximum active types', (tester) async {
       await _pump(tester, _SpyActivityTypeRepository(types: _fill(20)));
 
       expect(
-        tester.widget<IconButton>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
+        tester.widget<AppFab>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
         isNull,
       );
     });
@@ -552,7 +574,7 @@ void main() {
       await _pump(tester, _SpyActivityTypeRepository(types: _fill(19, archived: 5)));
 
       expect(
-        tester.widget<IconButton>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
+        tester.widget<AppFab>(find.byKey(ActivityTypesKeys.addButton)).onPressed,
         isNotNull,
       );
       expect(find.byKey(ActivityTypesKeys.limitNotice), findsNothing);

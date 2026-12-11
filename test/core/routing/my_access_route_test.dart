@@ -68,7 +68,7 @@ void main() {
     // REQ-033: only the signed-in member opens "Meu acesso"
     test('should open my access only to the member', () {
       expect(_redirect(signedIn: true, isMember: true), isNull);
-      expect(_redirect(signedIn: true), Routes.club);
+      expect(_redirect(signedIn: true), Routes.pendingApprovals);
       expect(_redirect(signedIn: true, isPlatformAdmin: true), Routes.admin);
       expect(_redirect(signedIn: false), '/?destino=%2Fassociado%2Fperfil%2Fmeu-acesso');
     });
@@ -78,7 +78,7 @@ void main() {
       const path = Routes.memberProfile;
 
       expect(_redirect(signedIn: true, isMember: true, path: path), isNull);
-      expect(_redirect(signedIn: true, path: path), Routes.club);
+      expect(_redirect(signedIn: true, path: path), Routes.pendingApprovals);
       expect(_redirect(signedIn: true, isPlatformAdmin: true, path: path), Routes.admin);
       expect(_redirect(signedIn: false, path: path), '/?destino=%2Fassociado%2Fperfil');
     });

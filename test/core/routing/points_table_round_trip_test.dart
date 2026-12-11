@@ -157,13 +157,17 @@ void main() {
     final container = _container();
     await _pumpApp(tester, container);
     final router = container.read(appRouterProvider);
+    // REQ-001: the board lands on the pending approvals; the ranking is one tab away (REQ-105).
+    router.go(Routes.club);
+    await tester.pumpAndSettle();
 
     // Ponto de partida: o ranking logado, com o menu.
     expect(_location(router), Routes.club);
-    expect(find.byKey(RankingKeys.menuButton), findsOneWidget);
+    expect(find.byKey(RankingKeys.actionsMenu), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(RankingKeys.pointsTableButton));
-    await tester.tap(find.byKey(RankingKeys.pointsTableButton));
+    await tester.tap(find.byKey(RankingKeys.actionsMenu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(RankingKeys.pointsTableItem));
     await tester.pumpAndSettle();
 
     // A ida não sai da família logada — é isso que faz a volta funcionar.
@@ -175,6 +179,6 @@ void main() {
 
     // E a volta: o ranking **logado**, com o menu de novo no lugar.
     expect(_location(router), Routes.club);
-    expect(find.byKey(RankingKeys.menuButton), findsOneWidget);
+    expect(find.byKey(RankingKeys.actionsMenu), findsOneWidget);
   });
 }
