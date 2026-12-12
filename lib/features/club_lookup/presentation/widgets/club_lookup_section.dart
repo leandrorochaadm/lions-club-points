@@ -168,6 +168,8 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
             index: 3,
             enabled: true,
             child: AsyncView<List<CityClub>>(
+              // A new city starts a new view: the list fading out would keep the form field key in use.
+              key: ValueKey(city.ibgeCode),
               value: ref.watch(cityClubsProvider(city.ibgeCode)),
               onRetry: () => ref.invalidate(cityClubsProvider(city.ibgeCode)),
               loading: const ListSkeleton(rows: 2, shrinkWrap: true),

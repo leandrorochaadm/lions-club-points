@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:tekton_core/tekton_core.dart' show StateSwitcher;
 
 import '../../helpers/pump_app.dart';
 
@@ -142,4 +143,82 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('switches from loading to data through the state switcher', (tester) async {
+    final container = ProviderContainer();
+    Widget view(AsyncValue<String> value) => Scaffold(
+      body: AsyncView<String>(value: value, data: (v) => Text(v)),
+    );
+
+    await pumpApp(tester, view(const AsyncLoading<String>()), container: container);
+    expect(find.byType(StateSwitcher), findsOneWidget);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: view(const AsyncData<String>('loaded'))),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('loaded'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(AsyncViewKeys.loading), findsNothing);
+  });
+
+  testWidgets('a refresh with a value in hand does not remount the content', (tester) async {
+    final completers = <Completer<String>>[];
+    final provider = FutureProvider.autoDispose<String>((ref) {
+      final completer = Completer<String>();
+      completers.add(completer);
+      return completer.future;
+    });
+    final container = ProviderContainer();
+    var mounts = 0;
+
+    await pumpApp(
+      tester,
+      Consumer(
+        builder: (context, ref, _) => Scaffold(
+          body: AsyncView<String>(
+            value: ref.watch(provider),
+            data: (v) => _MountProbe(label: v, onMount: () => mounts++),
+          ),
+        ),
+      ),
+      container: container,
+    );
+    completers.single.complete('first');
+    await tester.pumpAndSettle();
+
+    container.refresh(provider);
+    await tester.pump();
+    completers.last.complete('second');
+    await tester.pumpAndSettle();
+
+    expect(find.text('second'), findsOneWidget);
+    expect(mounts, 1);
+  });
+}
+
+/// Counts how many times it is mounted.
+class _MountProbe extends StatefulWidget {
+  const _MountProbe({required this.label, required this.onMount});
+
+  final String label;
+  final VoidCallback onMount;
+
+  @override
+  State<_MountProbe> createState() => _MountProbeState();
+}
+
+class _MountProbeState extends State<_MountProbe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(widget.label);
 }

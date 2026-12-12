@@ -6,6 +6,10 @@ import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:tekton_core/tekton_core.dart' show StateSwitcher;
+
+/// The phases that [AsyncView] animates between.
+enum _AsyncPhase { loading, error, data }
 
 /// Fronteira **notifier → widget, para leitura**.
 ///
@@ -92,30 +96,32 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
   @override
   Widget build(BuildContext context) {
     final value = widget.value;
-    // Atualização com valor em mãos mantém o conteúdo na tela. Sem isto, o
-    // ranking sumiria a cada atualização e o formulário semeado seria
-    // derrubado com o que já foi digitado.
-    if (value.isRefreshing && value.hasValue) {
-      return widget.data(value.requireValue);
-    }
+    // A refresh with a value in hand is still the data phase, inside the same switcher: otherwise the content
+    // would be replaced by the skeleton, or remounted, and a seeded form would lose what was typed.
+    final (phase, child) = value.isRefreshing && value.hasValue
+        ? (_AsyncPhase.data, widget.data(value.requireValue))
+        : switch (value) {
+            AsyncData<T>(:final value) => (_AsyncPhase.data, widget.data(value)),
+            AsyncError<T>(:final error) => (
+              _AsyncPhase.error,
+              KeyedSubtree(
+                key: AsyncViewKeys.error,
+                child: ErrorView(
+                  // `AsyncError.error` é sempre uma Failure: o único throw do
+                  // aplicativo é `ResultX.unwrap()`, que só lança Failure. O ramo de
+                  // fallback existe para o erro de programação — um throw que
+                  // escapou de outro lugar — e não deve ser alcançável em produção.
+                  failure: error is Failure ? error : const UnexpectedFailure(),
+                  onRetry: widget.onRetry,
+                ),
+              ),
+            ),
+            _ => (
+              _AsyncPhase.loading,
+              KeyedSubtree(key: AsyncViewKeys.loading, child: widget.loading ?? const ListSkeleton()),
+            ),
+          };
 
-    return switch (value) {
-      AsyncData<T>(:final value) => widget.data(value),
-      AsyncError<T>(:final error) => KeyedSubtree(
-        key: AsyncViewKeys.error,
-        child: ErrorView(
-          // `AsyncError.error` é sempre uma Failure: o único throw do
-          // aplicativo é `ResultX.unwrap()`, que só lança Failure. O ramo de
-          // fallback existe para o erro de programação — um throw que
-          // escapou de outro lugar — e não deve ser alcançável em produção.
-          failure: error is Failure ? error : const UnexpectedFailure(),
-          onRetry: widget.onRetry,
-        ),
-      ),
-      _ => KeyedSubtree(
-        key: AsyncViewKeys.loading,
-        child: widget.loading ?? const ListSkeleton(),
-      ),
-    };
+    return StateSwitcher(state: phase, child: child);
   }
 }

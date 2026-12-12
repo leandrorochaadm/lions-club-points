@@ -37,11 +37,6 @@ abstract final class StateViewsKeys {
   static const Key errorView = Key('state-views-error');
   static const Key retry = Key('state-views-retry');
   static const Key listSkeleton = Key('state-views-list-skeleton');
-
-  /// A máscara do brilho que atravessa o esqueleto. Tem chave própria porque o
-  /// teste precisa provar as duas coisas: que ela está lá no carregamento
-  /// comum, e que ela **não** está quando o sistema pede menos movimento.
-  static const Key shimmer = Key('state-views-shimmer');
 }
 
 /// Chaves de `NoClubView`.
