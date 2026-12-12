@@ -67,3 +67,4 @@ done
 
 run supabase/seed.sql
 run supabase/test/rls_test.sql
+run supabase/test/demo_reset_test.sql
