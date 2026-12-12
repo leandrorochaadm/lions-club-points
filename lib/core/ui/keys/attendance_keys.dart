@@ -47,7 +47,6 @@ abstract final class MyAttendancesKeys {
   static const Key emptyInFilter = Key('my-attendances-empty-in-filter');
   static Key filter(AttendanceFilter filter) => Key('my-attendances-filter-${filter.name}');
   static Key item(String attendanceId) => Key('my-attendances-item-$attendanceId');
-  static Key date(String attendanceId) => Key('my-attendances-date-$attendanceId');
   static Key points(String attendanceId) => Key('my-attendances-points-$attendanceId');
   static Key undoButton(String attendanceId) => Key('my-attendances-undo-$attendanceId');
 }

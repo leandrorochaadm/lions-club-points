@@ -55,10 +55,6 @@ void _expectItem(String attendanceId, {required String name, required String dat
   expect(_inItem(attendanceId, name), findsOneWidget);
   expect(_inItem(attendanceId, date), findsOneWidget);
   expect(_inItem(attendanceId, status), findsOneWidget);
-  expect(
-    find.descendant(of: find.byKey(MyAttendancesKeys.date(attendanceId)), matching: find.text(date), matchRoot: true),
-    findsOneWidget,
-  );
 }
 
 Color? _pointsColor(WidgetTester tester, String attendanceId) =>

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/tekton_core.dart' show AppListTile;
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -58,7 +59,7 @@ Future<void> _pumpPage(
   await tester.pumpAndSettle();
 }
 
-Finder _shownItems() => find.descendant(of: find.byKey(MyAttendancesKeys.list), matching: find.byType(ListTile));
+Finder _shownItems() => find.descendant(of: find.byKey(MyAttendancesKeys.list), matching: find.byType(AppListTile));
 
 Finder _inItem(String attendanceId, String text) =>
     find.descendant(of: find.byKey(MyAttendancesKeys.item(attendanceId)), matching: find.text(text));
@@ -151,7 +152,7 @@ void main() {
 
     expect(find.byKey(MyAttendancesKeys.empty), findsOneWidget);
     expect(find.text(_emptyMessage), findsOneWidget);
-    expect(find.byType(ListTile), findsNothing);
+    expect(find.byType(AppListTile), findsNothing);
     expect(find.byKey(MyAttendancesKeys.seeMore), findsNothing);
   });
 

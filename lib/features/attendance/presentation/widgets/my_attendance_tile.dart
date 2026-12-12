@@ -6,7 +6,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppListTile, ThemeContext;
 
 /// One attendance of "my attendances": activity name, day, status and points.
 // REQ-029
@@ -21,12 +21,9 @@ class MyAttendanceTile extends StatelessWidget {
     final day = Fmt.dayMonth(attendance.day);
     final points = attendance.points;
     final pointsText = points == null ? null : S.pointsLabel(points);
-    // The two lines on the right only fit the tile height at the default font size; larger fonts stack them below.
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1;
-    final dayText = Text(day, key: MyAttendancesKeys.date(attendance.id));
     final details = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         AttendanceStatusBadge(status: attendance.status),
         if (pointsText != null)
@@ -38,17 +35,16 @@ class MyAttendanceTile extends StatelessWidget {
       ],
     );
     // A screen reader hears the whole item as one sentence instead of its loose pieces.
+    // `AppListTile` grows with its trailing, so the badge and the points fit at any font size.
     return Semantics(
       container: true,
       label: [name, day, attendance.status.label, ?pointsText].join(' — '),
       excludeSemantics: true,
-      child: ListTile(
+      child: AppListTile(
         key: MyAttendancesKeys.item(attendance.id),
-        title: Text(name),
-        subtitle: stacked
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [dayText, details])
-            : dayText,
-        trailing: stacked ? null : details,
+        title: name,
+        subtitle: day,
+        trailing: details,
       ),
     );
   }

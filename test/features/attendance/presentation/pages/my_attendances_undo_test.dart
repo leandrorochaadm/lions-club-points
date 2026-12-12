@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/tekton_core.dart' show AppListTile;
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -89,7 +90,7 @@ Finder _undoButton(String attendanceId) => find.byKey(MyAttendancesKeys.undoButt
 
 Finder _item(String attendanceId) => find.byKey(MyAttendancesKeys.item(attendanceId));
 
-Finder _shownItems() => find.descendant(of: find.byKey(MyAttendancesKeys.list), matching: find.byType(ListTile));
+Finder _shownItems() => find.descendant(of: find.byKey(MyAttendancesKeys.list), matching: find.byType(AppListTile));
 
 bool _isEnabled(WidgetTester tester, Finder button) => tester.widget<TextButton>(button).enabled;
 
