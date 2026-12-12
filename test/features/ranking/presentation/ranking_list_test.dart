@@ -5,6 +5,7 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
+import 'package:tekton_core/tekton_core.dart' show HeroScope;
 
 const _year = LionsYear(2026);
 
@@ -71,5 +72,18 @@ void main() {
     expect(find.text('cabeçalho do teste'), findsOneWidget);
     expect(find.text('rodapé do teste'), findsOneWidget);
     expect(find.byType(RankingRow), findsNWidgets(2));
+  });
+
+  testWidgets('o nome da linha leva a tag do extrato', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: RankingList(ranking: _ranking)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final hero = find.byWidgetPredicate((widget) => widget is Hero && widget.tag == HeroScope.list.tagFor('m1'));
+    expect(hero, findsOneWidget);
+    expect(find.descendant(of: hero, matching: find.text('Maria Silva')), findsOneWidget);
   });
 }

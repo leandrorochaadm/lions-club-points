@@ -9,6 +9,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/pages/points_table_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show HeroScope;
 
 import '../../../helpers/pump_app.dart';
 
@@ -54,6 +55,19 @@ void main() {
         ).overrideWith((ref) async => statement(position: position)),
       ],
     );
+
+    testWidgets('o nome do cabeçalho leva a tag da linha do ranking', (tester) async {
+      await pumpApp(
+        tester,
+        const StatementPage.public(memberId: 'm1', year: _year, slug: _slug),
+        container: container(),
+      );
+      await tester.pumpAndSettle();
+
+      final hero = find.byWidgetPredicate((widget) => widget is Hero && widget.tag == HeroScope.list.tagFor('m1'));
+      expect(hero, findsOneWidget);
+      expect(find.descendant(of: hero, matching: find.text('Maria Silva')), findsOneWidget);
+    });
 
     testWidgets('presenças e avulsos aparecem na mesma lista', (tester) async {
       await pumpApp(

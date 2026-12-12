@@ -12,6 +12,7 @@ import 'package:tekton_core/tekton_core.dart'
         AppSizes,
         AppSpacing,
         HairlineDivider,
+        HeroScope,
         PressScale,
         Reveal,
         TabularText,
@@ -94,11 +95,18 @@ class RankingRow extends StatelessWidget {
       _ => theme.rankStyle,
     };
 
-    final name = Text(
-      entry.fullName,
-      style: theme.textTheme.titleMedium,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+    // The name flies to the statement header.
+    final name = Hero(
+      tag: HeroScope.list.tagFor(entry.memberId),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Text(
+          entry.fullName,
+          style: theme.textTheme.titleMedium,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
     );
 
     return PressScale(

@@ -5,7 +5,11 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AnimatedCount, AppIcons, AppSpacing, HairlineDivider, HeroScope, Reveal, TabularText, ThemeContext;
+
+/// Fixed width so the date column doesn't jitter between rows.
+const double _dateColumnWidth = 52;
 
 /// Body of a statement: header, entries by date (or the empty state) and total.
 class StatementView extends StatelessWidget {
@@ -14,28 +18,42 @@ class StatementView extends StatelessWidget {
   final Statement statement;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      _Header(statement: statement),
-      const Divider(),
-      Expanded(
-        child: statement.isEmpty
-            ? const EmptyView(
-                icon: Icons.receipt_long_outlined,
-                title: S.statementEmptyTitle,
-                hint: S.statementEmptyHint,
-              )
-            : ListView.separated(
-                key: RankingKeys.statementList,
-                itemCount: statement.byDate.length,
-                separatorBuilder: (_, _) => const Divider(),
-                itemBuilder: (context, index) => _Entry(entry: statement.byDate[index]),
-              ),
-      ),
-      const Divider(),
-      _Total(total: statement.total),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final stagger = context.motion.staggerInterval;
+    return Column(
+      children: [
+        Reveal(
+          id: 'statement-header',
+          child: _Header(statement: statement),
+        ),
+        const HairlineDivider(),
+        Expanded(
+          child: Reveal(
+            id: 'statement-entries',
+            delay: stagger,
+            child: statement.isEmpty
+                ? EmptyView(
+                    icon: AppIcons.receipt.regular,
+                    title: S.statementEmptyTitle,
+                    hint: S.statementEmptyHint,
+                  )
+                : ListView.separated(
+                    key: RankingKeys.statementList,
+                    itemCount: statement.byDate.length,
+                    separatorBuilder: (_, _) => const HairlineDivider(),
+                    itemBuilder: (context, index) => _Entry(entry: statement.byDate[index]),
+                  ),
+          ),
+        ),
+        const HairlineDivider(),
+        Reveal(
+          id: 'statement-total',
+          delay: stagger * 2,
+          child: _Total(total: statement.total),
+        ),
+      ],
+    );
+  }
 }
 
 class _Header extends StatelessWidget {
@@ -51,12 +69,18 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(statement.memberName, style: theme.textTheme.titleLarge),
+          Hero(
+            tag: HeroScope.list.tagFor(statement.memberId),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Text(statement.memberName, style: theme.textTheme.titleLarge),
+            ),
+          ),
           const SizedBox(height: AppSpacing.s4),
-          Text(
-            '${S.pointsLabel(statement.total)} · '
-            '${S.participations(statement.participations)}',
-            style: theme.textTheme.bodyMedium,
+          AnimatedCount(
+            value: statement.total,
+            format: (shown) => '${S.pointsLabel(shown.toInt())} · ${S.participations(statement.participations)}',
+            style: theme.textTheme.bodyMedium?.tabular,
           ),
           if (statement.position != null) ...[
             const SizedBox(height: AppSpacing.s4),
@@ -88,7 +112,7 @@ class _Entry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 52,
+            width: _dateColumnWidth,
             child: Text(
               Fmt.dayMonth(entry.date),
               style: theme.textTheme.bodySmall,
@@ -147,7 +171,7 @@ class _Total extends StatelessWidget {
           Expanded(
             child: Text(S.statementTotal, style: theme.textTheme.titleMedium),
           ),
-          Text('$total', style: theme.tabularNumber),
+          AnimatedCount(value: total, format: (shown) => '${shown.toInt()}', style: theme.tabularNumber),
         ],
       ),
     );
