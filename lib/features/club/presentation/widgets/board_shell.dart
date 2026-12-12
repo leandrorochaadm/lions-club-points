@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club/presentation/board_tab.dart';
 import 'package:lions_club_points/features/club/presentation/board_tab_label.dart';
@@ -30,7 +30,7 @@ class BoardShell extends ConsumerWidget {
         alignment: Alignment.topCenter,
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+          constraints: const BoxConstraints(maxWidth: LionsSizes.maxContentWidth),
           child: _bar(context, total),
         ),
       ),

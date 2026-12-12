@@ -5,7 +5,6 @@ import 'package:lions_club_points/features/club/presentation/widgets/access_crea
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -17,6 +16,7 @@ import 'package:lions_club_points/features/club/presentation/widgets/partner_inv
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Quem tem acesso ao clube.
 ///
@@ -172,10 +172,10 @@ class _RoleSection extends ConsumerWidget {
         if (current == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppTheme.screenPadding,
-              AppTheme.space8,
-              AppTheme.screenPadding,
-              AppTheme.space8,
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s8,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

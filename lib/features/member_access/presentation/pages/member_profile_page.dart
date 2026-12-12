@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Profile tab of the member: "Meu acesso", "Sair" and the version of the app.
 // REQ-089
@@ -42,7 +41,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       title: S.memberProfileTitle,
       showBack: false,
       body: ListView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           StaggeredEntrance(
             index: 0,
@@ -55,7 +54,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
                 child: Row(
                   children: [
                     Icon(AppIcons.userSettings.regular, color: context.colors.primary),
-                    const SizedBox(width: AppTheme.space16),
+                    const SizedBox(width: AppSpacing.s16),
                     Expanded(child: Text(S.myAccessTitle, style: context.text.titleMedium)),
                     Icon(AppIcons.chevronRight.regular),
                   ],
@@ -63,7 +62,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
               ),
             ),
           ),
-          const SizedBox(height: AppTheme.space32),
+          const SizedBox(height: AppSpacing.s32),
           StaggeredEntrance(
             index: 1,
             enabled: true,
@@ -87,7 +86,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
               ),
             ),
           ),
-          const SizedBox(height: AppTheme.space32),
+          const SizedBox(height: AppSpacing.s32),
           const StaggeredEntrance(
             index: 2,
             enabled: true,

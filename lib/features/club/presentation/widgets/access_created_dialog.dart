@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing;
 
 /// Mostra o acesso recém-criado e a mensagem pronta para o WhatsApp.
 ///
@@ -45,13 +45,13 @@ Future<void> showAccessCreatedDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(S.accessCreatedHint, style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(AppTheme.space12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+                  borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,18 +60,18 @@ Future<void> showAccessCreatedDialog(
                     // chama o campo, e o secretário vai procurar por esse nome.
                     Text(S.whatsApp, style: theme.textTheme.bodySmall),
                     Text(login, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: AppTheme.space8),
+                    const SizedBox(height: AppSpacing.s8),
                     Text(S.password, style: theme.textTheme.bodySmall),
                     Text(login, style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
-              const SizedBox(height: AppTheme.space12),
+              const SizedBox(height: AppSpacing.s12),
               Text(S.accessCreatedFootnote, style: theme.textTheme.bodySmall),
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.all(AppTheme.space12),
+        actionsPadding: const EdgeInsets.all(AppSpacing.s12),
         actions: [
           TextButton(
             key: AccessCreatedDialogKeys.laterButton,

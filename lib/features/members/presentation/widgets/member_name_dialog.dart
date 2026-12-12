@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Cadastro de um associado avulso.
 Future<void> addMemberDialog(
@@ -91,7 +91,7 @@ Future<({String firstName, String lastName})?> _askName(
           validator: (value) => Member.splitFullName(value ?? '') == null ? S.fullNameRequired : null,
         ),
       ),
-      actionsPadding: const EdgeInsets.all(AppTheme.space12),
+      actionsPadding: const EdgeInsets.all(AppSpacing.s12),
       actions: [
         TextButton(
           key: MemberNameDialogKeys.backButton,

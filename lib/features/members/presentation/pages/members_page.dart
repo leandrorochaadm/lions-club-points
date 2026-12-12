@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -14,7 +13,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppFab, AppIcons, AppListTile, AppSizes, StaggeredEntrance;
+    show AppButton, AppButtonVariant, AppFab, AppIcons, AppListTile, AppSizes, AppSpacing, StaggeredEntrance;
 
 /// Lista de associados: quem está na disputa e quem saiu.
 class MembersPage extends ConsumerWidget {
@@ -51,7 +50,7 @@ class MembersPage extends ConsumerWidget {
         },
       ),
       bottomBar: Padding(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: AppButton(
           key: MembersPageKeys.pasteButton,
           variant: AppButtonVariant.outline,
@@ -89,10 +88,10 @@ class _MembersList extends StatelessWidget {
     return ListView(
       key: MembersPageKeys.list,
       // Keeps the last member clear of the floating button.
-      padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
+      padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
       children: [
         Padding(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Text(
             S.membersSummary(active.length, out.length),
             style: Theme.of(context).textTheme.bodySmall,

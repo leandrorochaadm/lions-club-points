@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -31,10 +31,10 @@ import 'package:lions_club_points/features/pending_approvals/presentation/widget
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/queue_cleared_celebration.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Height kept for the list, however tall the cards above it are.
-const double _minListHeight = AppTheme.listRowHeight * 2;
+const double _minListHeight = LionsSizes.listRowHeight * 2;
 
 /// The board's pending approvals: the pending attendances by activity and the membership requests of its club.
 /// It is where the board lands (REQ-001), so the cards of the board sit on top of the list.
@@ -229,7 +229,7 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
     );
     return ListView(
       key: PendingApprovalsKeys.list,
-      padding: const EdgeInsets.only(bottom: AppTheme.space16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s16),
       children: [
         if (groups.isNotEmpty) SectionHeader(S.attendancesSection.toUpperCase()),
         // The list closes the gap smoothly when a decided group leaves it. AnimatedSize takes no zero duration.

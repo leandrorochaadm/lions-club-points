@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing;
 
 /// Mostra o convite do outro dirigente e a mensagem pronta para o WhatsApp.
 ///
@@ -48,19 +48,19 @@ Future<void> showInviteCreatedDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(AppTheme.space12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+                  borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 // O link inteiro, e não só o código: é ele que vai para o
                 // WhatsApp, e montá-lo à mão é onde se erra.
                 child: Text(link, style: theme.textTheme.bodyMedium),
               ),
-              const SizedBox(height: AppTheme.space12),
+              const SizedBox(height: AppSpacing.s12),
               // Logo abaixo do link e antes do botão: é aqui que o fundador
               // decide entre copiar este e encaminhar o convite dele, que
               // acabou de usar e ainda está no WhatsApp.
@@ -71,7 +71,7 @@ Future<void> showInviteCreatedDialog(
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.all(AppTheme.space12),
+        actionsPadding: const EdgeInsets.all(AppSpacing.s12),
         actions: [
           TextButton(
             key: InviteCreatedDialogKeys.laterButton,

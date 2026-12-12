@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppCard, AppIconPair, AppIcons, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppCard, AppIconPair, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Profile tab of the board: the club settings, "Sair" and the version of the app.
 // REQ-106
@@ -39,7 +39,7 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
       title: S.boardProfileTitle,
       showBack: false,
       body: ListView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           // REQ-106: `push`, so the back arrow of each screen returns to the profile.
           StaggeredEntrance(
@@ -52,7 +52,7 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
               onTap: () => context.push(Routes.activityTypes),
             ),
           ),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           StaggeredEntrance(
             index: 1,
             enabled: true,
@@ -63,7 +63,7 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
               onTap: () => context.push(Routes.accesses),
             ),
           ),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           StaggeredEntrance(
             index: 2,
             enabled: true,
@@ -74,7 +74,7 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
               onTap: () => context.push(Routes.closeYear),
             ),
           ),
-          const SizedBox(height: AppTheme.space32),
+          const SizedBox(height: AppSpacing.s32),
           StaggeredEntrance(
             index: 3,
             enabled: true,
@@ -98,7 +98,7 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
               ),
             ),
           ),
-          const SizedBox(height: AppTheme.space32),
+          const SizedBox(height: AppSpacing.s32),
           const StaggeredEntrance(index: 4, enabled: true, child: ProfileVersionText()),
         ],
       ),
@@ -124,7 +124,7 @@ class _ProfileItem extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon.regular, color: context.colors.primary),
-          const SizedBox(width: AppTheme.space16),
+          const SizedBox(width: AppSpacing.s16),
           Expanded(child: Text(label, style: context.text.titleMedium)),
           Icon(AppIcons.chevronRight.regular),
         ],

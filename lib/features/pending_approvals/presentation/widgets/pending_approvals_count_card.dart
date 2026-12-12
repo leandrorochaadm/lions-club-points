@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AnimatedCount, ExpandReveal, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AnimatedCount, AppSizes, AppSpacing, ExpandReveal, StaggeredEntrance, ThemeContext;
 
 const IconData _pendingIcon = Icons.pending_actions; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
 
@@ -42,7 +42,7 @@ class PendingApprovalsCountCard extends ConsumerWidget {
       index: 0,
       enabled: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, AppTheme.space8, AppTheme.screenPadding, 0),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
         // dart format off
         child: Card( // ui-lint: ignore UI028 no AppCard in locked tekton_core
         // dart format on
@@ -51,13 +51,13 @@ class PendingApprovalsCountCard extends ConsumerWidget {
           color: colors.secondaryContainer,
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
+            constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
             child: Padding(
-              padding: const EdgeInsets.all(AppTheme.space16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Row(
                 children: [
                   Icon(_pendingIcon, color: colors.onSecondaryContainer),
-                  const SizedBox(width: AppTheme.space12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +124,7 @@ class _WaitingMembersState extends ConsumerState<_WaitingMembers> {
     return ExpandReveal(
       expanded: waiting,
       child: Padding(
-        padding: const EdgeInsets.only(top: AppTheme.space4),
+        padding: const EdgeInsets.only(top: AppSpacing.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

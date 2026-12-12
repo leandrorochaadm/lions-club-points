@@ -5,7 +5,6 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
@@ -20,7 +19,7 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_error_label.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_fields.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, resetAutofillForm;
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing, StaggeredEntrance, resetAutofillForm;
 
 /// "Criar cadastro" screen. Public: whoever opens it has no account yet.
 class MembershipRequestPage extends ConsumerStatefulWidget {
@@ -158,10 +157,10 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
         onSuccess: _onSent,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppTheme.space16,
+          spacing: AppSpacing.s16,
           children: [
             KeyedSubtree(
               key: MembershipRequestKeys.form,
@@ -237,7 +236,7 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppTheme.space16,
+      spacing: AppSpacing.s16,
       children: [
         for (final (index, field) in fields.indexed) StaggeredEntrance(index: index, enabled: true, child: field),
       ],

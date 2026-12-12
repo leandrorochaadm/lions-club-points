@@ -5,7 +5,6 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -14,6 +13,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Colar a lista de nomes — o primeiro uso do sistema.
 ///
@@ -93,10 +93,10 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         value: club,
         onRetry: () => ref.invalidate(currentClubProvider),
         data: (club) => ListView(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           children: [
             Text(S.pasteNameListHint, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: AppTheme.space12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               key: PasteMembersKeys.namesField,
               controller: _controller,
@@ -108,7 +108,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
                 hintText: 'Ana Costa\nCarlos Souza\nJoão Pereira',
               ),
             ),
-            const SizedBox(height: AppTheme.space12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               S.namesRecognized(_parsed.recognized),
               key: PasteMembersKeys.recognizedCount,
@@ -117,7 +117,7 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
             // As linhas recusadas ficam visíveis, para o secretário corrigir
             // sem recomeçar a colagem.
             if (_parsed.rejected.isNotEmpty) ...[
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 'Sem sobrenome, não cadastradas: '
                 '${_parsed.rejected.join(', ')}',

@@ -4,7 +4,6 @@ import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -13,6 +12,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Encerrar o ano leonístico.
 ///
@@ -64,17 +64,17 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
             value: ranking,
             onRetry: () => ref.invalidate(clubRankingProvider(club.id, year)),
             data: (ranking) => ListView(
-              padding: const EdgeInsets.all(AppTheme.screenPadding),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               children: [
                 Text(S.topMemberTitle, style: theme.textTheme.titleSmall),
-                const SizedBox(height: AppTheme.space8),
+                const SizedBox(height: AppSpacing.s8),
                 _TopMember(ranking: ranking),
-                const SizedBox(height: AppTheme.space24),
+                const SizedBox(height: AppSpacing.s24),
                 const Divider(),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(S.closeYearWarning, style: theme.textTheme.bodyMedium),
                 if (ranking.status.isClosed) ...[
-                  const SizedBox(height: AppTheme.space16),
+                  const SizedBox(height: AppSpacing.s16),
                   const InfoBanner(S.yearClosedShort),
                 ],
               ],
@@ -143,7 +143,7 @@ class _TopMember extends StatelessWidget {
             '${S.participations(leader.participations)}',
             style: theme.textTheme.bodySmall,
           ),
-          const SizedBox(height: AppTheme.space8),
+          const SizedBox(height: AppSpacing.s8),
         ],
       ],
     );

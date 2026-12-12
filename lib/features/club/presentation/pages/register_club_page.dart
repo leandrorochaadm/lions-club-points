@@ -8,7 +8,6 @@ import 'package:lions_club_points/core/observability/funnel_timer.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -20,6 +19,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_draft.dart'
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/invite_created_dialog.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Cadastro do clube.
 ///
@@ -165,7 +165,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           TextFormField(
             key: RegisterClubKeys.nameField,
@@ -174,7 +174,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             textCapitalization: TextCapitalization.words,
             validator: Validators.required,
           ),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           TextFormField(
             key: RegisterClubKeys.cnpjField,
             controller: _cnpj,
@@ -192,7 +192,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             },
             validator: Validators.cnpj,
           ),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -206,7 +206,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                   validator: Validators.required,
                 ),
               ),
-              const SizedBox(width: AppTheme.space12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: TextFormField(
                   key: RegisterClubKeys.stateField,
@@ -239,7 +239,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                   validator: Validators.required,
                 ),
               ),
-              const SizedBox(width: AppTheme.space12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: TextFormField(
                   key: RegisterClubKeys.districtField,
@@ -251,7 +251,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
               ),
             ],
           ),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           TextFormField(
             key: RegisterClubKeys.addressField,
             controller: _address,
@@ -259,7 +259,7 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             textCapitalization: TextCapitalization.words,
             validator: Validators.required,
           ),
-          const SizedBox(height: AppTheme.space24),
+          const SizedBox(height: AppSpacing.s24),
           Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),
         ],
       ),

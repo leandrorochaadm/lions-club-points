@@ -7,13 +7,13 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// O convite do outro dirigente, na tela de acessos.
 ///
@@ -113,14 +113,14 @@ class _Card extends ConsumerWidget {
 
     return Card(
       key: PartnerInviteKeys.card,
-      margin: const EdgeInsets.all(AppTheme.screenPadding),
+      margin: const EdgeInsets.all(AppSpacing.s16),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(S.partnerInviteTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppTheme.space8),
+            const SizedBox(height: AppSpacing.s8),
             Text(switch ((pending, expired)) {
               (true, _) => S.partnerInvitePending,
               (_, true) => S.partnerInviteExpired,
@@ -129,16 +129,16 @@ class _Card extends ConsumerWidget {
             // Só onde há link a copiar. Sem convite pendente não há o que
             // confundir, e o aviso viraria ruído permanente na tela.
             if (pending) ...[
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 S.inviteIsPersonal,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
               ),
             ],
-            const SizedBox(height: AppTheme.space12),
+            const SizedBox(height: AppSpacing.s12),
             Wrap(
-              spacing: AppTheme.space8,
-              runSpacing: AppTheme.space8,
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
               children: [
                 if (pending) ...[
                   ElevatedButton.icon(

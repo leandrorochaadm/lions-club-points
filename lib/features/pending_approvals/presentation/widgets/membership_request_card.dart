@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// One pending membership request, with the board's two decisions.
 class MembershipRequestCard extends StatelessWidget {
@@ -27,20 +27,20 @@ class MembershipRequestCard extends StatelessWidget {
     // REQ-037: the board sees name, Club and WhatsApp, and approves or rejects.
     return Card(
       key: PendingApprovalsKeys.request(request.id),
-      margin: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding, vertical: AppTheme.space8),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppTheme.space8,
+          spacing: AppSpacing.s8,
           children: [
             Text(request.fullName, style: theme.textTheme.titleMedium),
             if (clubName != null) Text(clubName, style: theme.textTheme.bodyMedium),
             Text(S.whatsAppOf(Fmt.phone(request.whatsApp)), style: theme.textTheme.bodyMedium),
             OverflowBar(
               alignment: MainAxisAlignment.end,
-              spacing: AppTheme.space8,
-              overflowSpacing: AppTheme.space8,
+              spacing: AppSpacing.s8,
+              overflowSpacing: AppSpacing.s8,
               children: [
                 TextButton(
                   key: PendingApprovalsKeys.reject(request.id),

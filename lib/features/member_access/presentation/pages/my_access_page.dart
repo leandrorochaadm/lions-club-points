@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_whatsapp_tile.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// The signed-in member deletes their own access or signs out.
 // REQ-033
@@ -63,14 +62,14 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
       key: MyAccessKeys.page,
       title: S.myAccessTitle,
       body: ListView(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           StaggeredEntrance(
             index: 0,
             enabled: true,
             child: Icon(Icons.manage_accounts_outlined, size: _iconSize, color: context.colors.primary),
           ),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           StaggeredEntrance(
             index: 1,
             enabled: true,
@@ -85,7 +84,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
               child: MemberWhatsAppTile(whatsApp: ref.watch(myMemberAccessProvider).value?.whatsApp),
             ),
           ),
-          const SizedBox(height: AppTheme.space32),
+          const SizedBox(height: AppSpacing.s32),
           StaggeredEntrance(
             index: 3,
             enabled: true,
@@ -107,7 +106,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
               ),
             ),
           ),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           StaggeredEntrance(
             index: 4,
             enabled: true,

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -14,7 +13,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIconPair, AppIcons, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIconPair, AppIcons, AppSpacing, ThemeContext;
 
 /// Actions of the menu, in the order they are shown.
 enum _MemberAction { accessLink, rename, dispute }
@@ -127,7 +126,7 @@ class _MemberActionsMenuState extends ConsumerState<MemberActionsMenu> {
     child: Row(
       children: [
         Icon(icon.regular),
-        const SizedBox(width: AppTheme.space12),
+        const SizedBox(width: AppSpacing.s12),
         Flexible(child: label),
       ],
     ),

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_hint.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, ThemeContext;
 
 /// The pending attendances of one activity, approved or rejected one by one, or approved all at once.
 class PendingAttendanceGroupCard extends StatelessWidget {
@@ -42,8 +41,8 @@ class PendingAttendanceGroupCard extends StatelessWidget {
         OverflowBar(
           alignment: MainAxisAlignment.spaceBetween,
           overflowAlignment: OverflowBarAlignment.start,
-          spacing: AppTheme.space8,
-          overflowSpacing: AppTheme.space8,
+          spacing: AppSpacing.s8,
+          overflowSpacing: AppSpacing.s8,
           children: [
             Text(
               S.pendingAttendanceGroup(group.activity.name, group.count),
@@ -57,9 +56,9 @@ class PendingAttendanceGroupCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppTheme.space8),
+        const SizedBox(height: AppSpacing.s8),
         for (final (index, item) in group.attendances.indexed) ...[
-          if (index > 0) const Divider(height: AppTheme.space4),
+          if (index > 0) const Divider(height: AppSpacing.s4),
           _PendingAttendanceRow(
             item,
             key: ValueKey(item.attendance.id),
@@ -73,9 +72,9 @@ class PendingAttendanceGroupCard extends StatelessWidget {
     );
     return Card(
       key: PendingApprovalsKeys.attendanceGroup(group.activity.id),
-      margin: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding, vertical: AppTheme.space8),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         // The card shrinks smoothly when a decided attendance leaves it. AnimatedSize takes no zero duration.
         child: context.reduceMotion
             ? content
@@ -114,7 +113,7 @@ class _PendingAttendanceRow extends StatelessWidget {
     final theme = Theme.of(context);
     // The two buttons go below name and day: beside them they leave no room for the name on a phone.
     // Narrower than the default padding, so both buttons fit side by side on a 360 px phone.
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppTheme.space12);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.s12);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -140,8 +139,8 @@ class _PendingAttendanceRow extends StatelessWidget {
         OverflowBar(
           alignment: MainAxisAlignment.end,
           overflowAlignment: OverflowBarAlignment.end,
-          spacing: AppTheme.space8,
-          overflowSpacing: AppTheme.space8,
+          spacing: AppSpacing.s8,
+          overflowSpacing: AppSpacing.s8,
           children: [
             FilledButton.tonal(
               key: PendingApprovalsKeys.attendanceApprove(item.attendance.id),
@@ -156,7 +155,7 @@ class _PendingAttendanceRow extends StatelessWidget {
               // matches the filled button beside it; the touch target stays at 48.
               style: OutlinedButton.styleFrom(
                 padding: buttonPadding,
-                minimumSize: const Size(AppTheme.minTouchTarget, _buttonHeight),
+                minimumSize: const Size(AppSizes.touchTarget, _buttonHeight),
               ),
               child: _ActionLabel(S.reject, acting: actingReject),
             ),
@@ -188,7 +187,7 @@ class _ActionLabel extends StatelessWidget {
       ),
       if (acting)
         const SizedBox.square(
-          dimension: AppTheme.space16,
+          dimension: AppSpacing.s16,
           child: CircularProgressIndicator.adaptive(strokeWidth: _progressStroke),
         ),
     ],

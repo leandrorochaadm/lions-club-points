@@ -7,7 +7,6 @@ import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -21,6 +20,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_preview.d
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
 ///
@@ -127,12 +127,12 @@ class _NoInvite extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(AppTheme.screenPadding),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(message, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           Text(S.inviteNoCode, style: theme.textTheme.bodySmall),
         ],
       ),
@@ -166,12 +166,12 @@ class _WayOut extends StatelessWidget {
     void onPressed() => context.go(destination);
 
     return Padding(
-      padding: const EdgeInsets.all(AppTheme.screenPadding),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       child: Column(
         crossAxisAlignment: primary ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
         children: [
           Text(message, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: AppTheme.space24),
+          const SizedBox(height: AppSpacing.s24),
           if (primary)
             ElevatedButton(
               key: InviteKeys.wayOutButton,
@@ -289,7 +289,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(AppTheme.screenPadding),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               children: [
                 // Confirma que a pessoa abriu o link certo, antes de ela
                 // digitar qualquer coisa.
@@ -298,7 +298,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                     '${S.inviteForClub}$clubName',
                     style: theme.textTheme.titleMedium,
                   ),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 TextFormField(
                   key: InviteKeys.nameField,
                   controller: _name,
@@ -313,7 +313,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   },
                   validator: Validators.fullName,
                 ),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 TextFormField(
                   key: InviteKeys.phoneField,
                   controller: _phone,
@@ -331,9 +331,9 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   },
                   validator: Validators.whatsApp,
                 ),
-                const SizedBox(height: AppTheme.space24),
+                const SizedBox(height: AppSpacing.s24),
                 Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
-                const SizedBox(height: AppTheme.space8),
+                const SizedBox(height: AppSpacing.s8),
                 PasswordField(
                   key: InviteKeys.passwordField,
                   toggleKey: InviteKeys.togglePassword,
@@ -348,7 +348,7 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   },
                   validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                 ),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 PasswordField(
                   key: InviteKeys.confirmationField,
                   controller: _confirmation,
@@ -371,9 +371,9 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                 // vem do convite, e perguntar deixaria a pessoa escolher algo
                 // que o banco vai ignorar.
                 if (_preview.choosesOwnRole) ...[
-                  const SizedBox(height: AppTheme.space24),
+                  const SizedBox(height: AppSpacing.s24),
                   Text(S.inviteRoleQuestion, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: AppTheme.space8),
+                  const SizedBox(height: AppSpacing.s8),
                   Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
                   RadioGroup<ClubRole>(
                     groupValue: _role,
