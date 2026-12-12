@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/celebration_burst.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, SuccessCheck, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, CelebrationBurst, SuccessCheck, ThemeContext;
 
 /// "Tudo em dia!" with the check mark drawn beside it, a light confetti behind them and one vibration when the check
 /// is fully drawn. It takes the place of the empty message once the board decided the last pending approval.
@@ -73,7 +72,7 @@ class _QueueClearedCelebrationState extends State<QueueClearedCelebration> with 
               right: -AppSpacing.s48,
               top: -AppSpacing.s48,
               bottom: -AppSpacing.s48 * 2,
-              child: CelebrationBurst(),
+              child: CelebrationBurst(particlesKey: CelebrationBurstKeys.particles),
             ),
             Semantics(
               liveRegion: true,
@@ -85,7 +84,7 @@ class _QueueClearedCelebrationState extends State<QueueClearedCelebration> with 
                   const SizedBox(width: AppSpacing.s16),
                   Flexible(
                     child: Text(
-                      S.allCaughtUp,
+                      S.allCaughtUp, // ui-lint: ignore UI017 text fixed by REQ-084
                       style: context.text.headlineSmall?.copyWith(color: colors.onSurface),
                     ),
                   ),

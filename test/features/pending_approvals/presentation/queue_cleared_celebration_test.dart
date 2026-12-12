@@ -6,7 +6,6 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
-import 'package:lions_club_points/core/ui/celebration_burst.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_approval_error.dart';
@@ -18,7 +17,7 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/queue_cleared_celebration.dart';
-import 'package:tekton_core/tekton_core.dart' show SuccessCheck;
+import 'package:tekton_core/tekton_core.dart' show CelebrationBurst, SuccessCheck;
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';

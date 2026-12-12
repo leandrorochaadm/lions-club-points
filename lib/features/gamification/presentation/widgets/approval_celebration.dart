@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/celebration_burst.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing, Reveal, TabularText, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppRadius, AppSpacing, CelebrationBurst, Reveal, TabularText, ThemeContext;
 
 /// The celebration of the approved attendances: a band over the screen with "+X pontos" counting from 0 to X, a
 /// light confetti behind it and a short vibration when the count ends. It leaves on its own after [visibleFor], or
@@ -122,7 +122,7 @@ class _ApprovalCelebrationState extends State<ApprovalCelebration> with TickerPr
             right: -AppSpacing.s48,
             top: -AppSpacing.s48,
             bottom: -AppSpacing.s48 * 2,
-            child: CelebrationBurst(),
+            child: CelebrationBurst(particlesKey: CelebrationBurstKeys.particles),
           ),
           Material(
             color: colors.primaryContainer,

@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/celebration_burst.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/approval_celebration.dart';
-import 'package:tekton_core/tekton_core.dart' show Reveal;
+import 'package:tekton_core/tekton_core.dart' show CelebrationBurst, Reveal;
 
 import '../../../../helpers/approval_celebration_helpers.dart';
 import '../../../../helpers/pump_app.dart';
