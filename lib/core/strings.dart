@@ -34,6 +34,7 @@ abstract final class S {
 
   // ── Ações gerais ─────────────────────────────────────────────────────────
   static const String back = 'Voltar';
+  static const String submitDone = 'Pronto';
   static const String save = 'Salvar';
   static const String cancel = 'Voltar';
   static const String confirm = 'Confirmar';

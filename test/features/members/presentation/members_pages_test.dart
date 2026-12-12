@@ -158,7 +158,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byKey(MembersPageKeys.emptyPasteAction),
-            matching: find.byType(ElevatedButton),
+            matching: find.byType(TextButton),
           ),
         );
         await tester.pumpAndSettle();
@@ -362,7 +362,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(MembersPageKeys.clubAsyncView),
-          matching: find.byType(OutlinedButton),
+          matching: find.byType(TextButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -396,7 +396,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byKey(MembersPageKeys.listAsyncView),
-            matching: find.byType(OutlinedButton),
+            matching: find.byType(TextButton),
           ),
         );
         await tester.pumpAndSettle();
@@ -464,7 +464,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(PasteMembersKeys.submitBar),
-          matching: find.byType(ElevatedButton),
+          matching: find.byType(TextButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -487,7 +487,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(PasteMembersKeys.submitBar),
-          matching: find.byType(ElevatedButton),
+          matching: find.byType(TextButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -517,7 +517,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(PasteMembersKeys.submitBar),
-          matching: find.byType(ElevatedButton),
+          matching: find.byType(TextButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -555,7 +555,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(PasteMembersKeys.clubAsyncView),
-          matching: find.byType(OutlinedButton),
+          matching: find.byType(TextButton),
         ),
       );
       await tester.pumpAndSettle();

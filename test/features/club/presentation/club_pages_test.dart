@@ -198,7 +198,7 @@ Future<void> _fillClubForm(
 }
 
 /// Localiza o botão de envio dentro de uma `SubmitBar` pela sua [key].
-Finder _submitButtonOf(Key key) => find.descendant(of: find.byKey(key), matching: find.byType(ElevatedButton));
+Finder _submitButtonOf(Key key) => find.descendant(of: find.byKey(key), matching: find.byType(TextButton));
 
 void main() {
   group('validação de forma dos campos', () {

@@ -173,8 +173,8 @@ void main() {
       expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);
       expect(
         tester
-            .widget<ElevatedButton>(
-              find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(ElevatedButton)),
+            .widget<TextButton>(
+              find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton)),
             )
             .onPressed,
         isNull,

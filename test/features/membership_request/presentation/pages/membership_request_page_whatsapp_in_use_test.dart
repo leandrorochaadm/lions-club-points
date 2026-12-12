@@ -133,9 +133,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      final button = find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(ElevatedButton));
+      final button = find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton));
       expect(repository.calls, hasLength(1));
-      expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
       expect(find.descendant(of: button, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
 
       held.complete(_inUse);
@@ -143,7 +143,7 @@ void main() {
 
       expect(repository.calls, hasLength(1));
       expect(_whatsAppNotice(), findsOneWidget);
-      expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(button).onPressed, isNotNull);
     });
 
     // REQ-012: after the duplicate name notice the new send finds the number in use: only the number notice stays

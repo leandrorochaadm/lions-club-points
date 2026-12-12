@@ -81,7 +81,9 @@ void main() {
     // O convite chega pronto pelo WhatsApp, com o link. Não há botão para
     // quem já está com o link na mão — e quem não está não teria o que fazer
     // na tela de aceite.
-    expect(find.byType(TextButton), findsNothing);
+    // O único botão é o de entrar, que por dentro é um [TextButton].
+    expect(find.byType(TextButton), findsOneWidget);
+    expect(find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton)), findsOneWidget);
   });
 
   testWidgets('a logo acompanha a altura da tela, dentro dos limites', (
@@ -554,8 +556,8 @@ void main() {
     expect(auth.senhaChamadas, 1);
     expect(
       tester
-          .widget<ElevatedButton>(
-            find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(ElevatedButton)),
+          .widget<TextButton>(
+            find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton)),
           )
           .onPressed,
       isNull,

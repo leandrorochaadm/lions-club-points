@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
+import 'package:tekton_core/tekton_core.dart'
+    show AppBanner, AppButton, AppButtonVariant, AppFeedbackType, AppSpacing, ShakeOnError;
 
 /// Fronteira **widget → notifier, para escrita**.
 ///
@@ -18,7 +22,9 @@ import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
 ///   Na tela de marcar presença isso é requisito explícito do clube: o
 ///   secretário está de pé, na frente de todos, e a marcação não pode ser
 ///   perdida.
-/// - **Duplo toque não envia duas vezes** — o botão desabilita enquanto envia.
+/// - **Duplo toque não envia duas vezes** — o botão trava até a resposta chegar.
+/// - **O botão treme na falha e mostra o check quando a tela não navega**
+///   (sem [onSuccess]).
 /// - **A mensagem vem da [Failure]**, em faixa acima do botão, ao lado da ação
 ///   que falhou — não em diálogo que rouba o contexto.
 /// - **[ValidationFailure] com campo apontado não vira faixa**: é devolvida ao
@@ -113,11 +119,46 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
   /// Falha de campo que o formulário não reconheceu — vai para a faixa.
   Failure? _unhandledFieldFailure;
 
-  Future<void> _submit() async {
+  /// Aberto entre o toque e a resposta no `state`: é o que mantém o botão
+  /// carregando, porque [SubmitBar.onSubmit] só diz que o envio começou.
+  Completer<void>? _pending;
+
+  /// O último toque foi barrado pelo formulário: nada de check.
+  bool _barred = false;
+
+  Future<void> _onPressed() async {
+    // Nunca devolver um `Future` já completo com o envio no ar: viraria check.
+    final open = _pending;
+    if (open != null) return open.future;
+
+    // Guardado antes do envio: o `didUpdateWidget` pode resolver antes de o
+    // `onSubmit` responder.
+    final pending = _pending = Completer<void>();
+    // A falha pode chegar antes de alguém esperar por este `Future`.
+    pending.future.ignore();
+    final bool started;
+    try {
+      started = await _submit();
+    } catch (_) {
+      _pending = null;
+      rethrow;
+    }
+    if (started) return pending.future;
+
+    if (!mounted) return;
+    // Terminar com erro faria o botão tremer; terminar sem erro mostraria o
+    // check. Desliga o check e espera o botão ser redesenhado.
+    setState(() => _barred = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) setState(() => _pending = null);
+  }
+
+  Future<bool> _submit() async {
     // O guarda que realmente impede o envio duplicado — síncrono, antes de
     // qualquer quadro.
-    if (_awaitingResult) return;
+    if (_awaitingResult) return false;
     setState(() {
+      _barred = false;
       _awaitingResult = true;
       _unhandledFieldFailure = null;
     });
@@ -127,6 +168,30 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
     // Barrado pelo próprio formulário: nada foi enviado, e não há resultado a
     // esperar. Libera o botão para uma nova tentativa.
     if (mounted && !started) setState(() => _awaitingResult = false);
+    return started;
+  }
+
+  void _resolvePending({required bool failed}) {
+    final pending = _pending;
+    if (pending == null || pending.isCompleted) return;
+    _pending = null;
+    if (failed) {
+      pending.completeError(const _SubmitFailed());
+    } else {
+      pending.complete();
+    }
+  }
+
+  void _onButtonError(Object error, StackTrace stack) {
+    // A falha do envio já está na faixa ou no campo.
+    if (error is _SubmitFailed) return;
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: 'submit_bar'));
+  }
+
+  @override
+  void dispose() {
+    _resolvePending(failed: false);
+    super.dispose();
   }
 
   @override
@@ -151,6 +216,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
     // Inverter esta ordem faria a tela tratar erro como sucesso e sair do
     // formulário levando o que o usuário digitou.
     if (state.hasError) {
+      _resolvePending(failed: true);
       final error = state.error;
       if (error is Failure) _reportShown(error);
       if (error is FieldFailure && error.field != null) {
@@ -167,6 +233,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
     if (state.hasValue) {
       // Deu certo: a próxima falha é uma falha nova, mesmo sendo do mesmo tipo.
       _reported = null;
+      _resolvePending(failed: false);
       // Transição enviando → sucesso. Fora do build, porque onSuccess navega.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onSuccess?.call();
@@ -216,7 +283,36 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
   /// ali não há nada em andamento, é o usuário que está decidindo.
   bool get _isSubmitting => widget.state.isLoading;
 
-  bool get _canSubmit => widget.enabled && !_isSubmitting && !_awaitingResult && widget.blockedBy == null;
+  /// Com o envio no ar o toque continua ligado: o próprio [AppButton] trava e
+  /// mostra o carregando até o `Future` terminar.
+  bool get _canSubmit =>
+      widget.enabled && widget.blockedBy == null && (_pending != null || (!_isSubmitting && !_awaitingResult));
+
+  /// O [AppButton] gira a roda assim que recebe o `Future`, mas a roda é só do
+  /// envio de verdade. Enquanto o formulário ainda confere ou pergunta, ele fica
+  /// escondido (sem perder o estado nem animar) atrás de um botão parado.
+  Widget _button() {
+    final waiting = _pending != null && !_isSubmitting;
+    final variant = widget.destructive ? AppButtonVariant.danger : AppButtonVariant.primary;
+    return Stack(
+      children: [
+        Visibility(
+          visible: !waiting,
+          maintainState: true,
+          child: AppButton(
+            label: widget.label,
+            onPressed: _canSubmit ? _onPressed : null,
+            variant: variant,
+            expand: true,
+            showSuccess: widget.onSuccess == null && !_barred,
+            successLabel: S.submitDone,
+            onError: _onButtonError,
+          ),
+        ),
+        if (waiting) AppButton(label: widget.label, onPressed: null, variant: variant, expand: true),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,13 +351,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
                   ],
                   Expanded(
                     flex: widget.secondary == null ? 1 : 1,
-                    child: _SubmitButton(
-                      key: SubmitBarKeys.submit,
-                      label: widget.label,
-                      submitting: _isSubmitting,
-                      destructive: widget.destructive,
-                      onPressed: _canSubmit ? _submit : null,
-                    ),
+                    child: KeyedSubtree(key: SubmitBarKeys.submit, child: _button()),
                   ),
                 ],
               ),
@@ -273,80 +363,41 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
   }
 }
 
-class _SubmitButton extends StatelessWidget {
-  const _SubmitButton({
-    required this.label,
-    required this.submitting,
-    required this.destructive,
-    required this.onPressed,
-    super.key,
-  });
-
-  final String label;
-  final bool submitting;
-  final bool destructive;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ElevatedButton(
-      style: destructive
-          ? ElevatedButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            )
-          : null,
-      // Botão desabilitado enquanto envia: é o que impede o envio em duplicata.
-      onPressed: submitting ? null : onPressed,
-      child: submitting
-          ? SizedBox(
-              height: AppSpacing.s16,
-              width: AppSpacing.s16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.onPrimary,
-              ),
-            )
-          : Text(label),
-    );
-  }
+final class _SubmitFailed implements Exception {
+  const _SubmitFailed();
 }
 
 /// Faixa de erro do envio, acima do botão. Fica ao lado da ação que falhou.
-class _FailureBanner extends StatelessWidget {
+class _FailureBanner extends StatefulWidget {
   const _FailureBanner({required this.failure});
 
   final Failure failure;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppRadius.small),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 20,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: Text(
-              failure.message,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  State<_FailureBanner> createState() => _FailureBannerState();
+}
+
+class _FailureBannerState extends State<_FailureBanner> {
+  /// Nulo no primeiro quadro: [ShakeOnError] só treme quando o valor muda.
+  Failure? _trigger;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _trigger = widget.failure);
+    });
   }
+
+  @override
+  void didUpdateWidget(_FailureBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.failure != widget.failure) _trigger = widget.failure;
+  }
+
+  @override
+  Widget build(BuildContext context) => ShakeOnError(
+    trigger: _trigger,
+    child: AppBanner(message: widget.failure.message, type: AppFeedbackType.error),
+  );
 }

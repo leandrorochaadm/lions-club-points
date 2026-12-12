@@ -311,9 +311,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      final button = find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(ElevatedButton));
+      final button = find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton));
       expect(repository.calls, hasLength(1));
-      expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
       expect(find.descendant(of: button, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
 
       held.complete(const Result.success(MembershipRequestOutcome.submitted));
@@ -321,7 +321,7 @@ void main() {
 
       expect(repository.calls, hasLength(1));
       expect(find.descendant(of: button, matching: find.byType(CircularProgressIndicator)), findsNothing);
-      expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(button).onPressed, isNotNull);
     });
 
     // REQ-010: request sent: no error, no banner, fields kept and the screen stays

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant, AppMotion, ShakeOnError;
 
 import '../../helpers/pump_app.dart';
 
@@ -94,6 +96,7 @@ class _Host extends StatefulWidget {
     this.enabled = true,
     this.started = true,
     this.reconheceCampo = true,
+    this.withOnSuccess = true,
     super.key,
   });
 
@@ -107,6 +110,9 @@ class _Host extends StatefulWidget {
 
   /// Falso finge uma tela que **não tem** o campo apontado pela falha.
   final bool reconheceCampo;
+
+  /// Falso finge uma tela que fica onde está depois de salvar.
+  final bool withOnSuccess;
 
   @override
   State<_Host> createState() => _HostState();
@@ -143,7 +149,7 @@ class _HostState extends State<_Host> {
     onSubmit: _submit,
     blockedBy: widget.blockedBy,
     enabled: widget.enabled,
-    onSuccess: () => sucessos++,
+    onSuccess: widget.withOnSuccess ? () => sucessos++ : null,
     onFieldError: (failure) {
       if (!widget.reconheceCampo) return false;
       campoComErro = failure;
@@ -172,6 +178,7 @@ Future<_Envio> _pumpFormulario(
   Failure? blockedBy,
   bool enabled = true,
   bool reconheceCampo = true,
+  bool withOnSuccess = true,
 }) async {
   final resposta = Completer<void>();
   final key = GlobalKey<_HostState>();
@@ -184,12 +191,15 @@ Future<_Envio> _pumpFormulario(
       blockedBy: blockedBy,
       enabled: enabled,
       reconheceCampo: reconheceCampo,
+      withOnSuccess: withOnSuccess,
     ),
     container: ProviderContainer(),
   );
 
   return _Envio(key.currentState!, resposta);
 }
+
+Finder get _innerButton => find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton));
 
 void main() {
   testWidgets('duplo toque não envia duas vezes', (tester) async {
@@ -200,11 +210,11 @@ void main() {
     await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
-    // Enquanto envia, o botão está ocupado pelo indicador e perde o rótulo.
-    expect(find.text('Salvar'), findsNothing);
+    // Enquanto envia, o botão está ocupado pelo indicador e não aceita toque.
+    expect(tester.widget<TextButton>(_innerButton).onPressed, isNull);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    // Toque pela chave, e não pelo rótulo, porque o rótulo saiu da tela.
+    // Toque pela chave, e não pelo rótulo, porque o rótulo está escondido.
     await tester.tap(find.byKey(SubmitBarKeys.submit));
     await tester.pump();
 
@@ -486,7 +496,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(envio.host.envios, 0);
-    expect(find.byIcon(Icons.error_outline), findsNothing);
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);
   });
 
   testWidgets('ação secundária aparece ao lado do botão principal', (
@@ -532,17 +542,11 @@ void main() {
       container: ProviderContainer(),
     );
 
-    final buttonFinder = find.descendant(
-      of: find.byKey(SubmitBarKeys.submit),
-      matching: find.byType(ElevatedButton),
-    );
-    final button = tester.widget<ElevatedButton>(buttonFinder);
-    final theme = Theme.of(tester.element(buttonFinder));
-
-    expect(button.style?.backgroundColor?.resolve({}), theme.colorScheme.error);
     expect(
-      button.style?.foregroundColor?.resolve({}),
-      theme.colorScheme.onError,
+      tester
+          .widget<AppButton>(find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(AppButton)))
+          .variant,
+      AppButtonVariant.danger,
     );
   });
 
@@ -555,5 +559,117 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(SubmitBarKeys.errorBanner), findsOneWidget);
+  });
+
+  testWidgets('validação barrada não treme nem mostra check', (tester) async {
+    await pumpApp(
+      tester,
+      _Host(onSubmit: () async {}, started: false, withOnSuccess: false),
+      container: ProviderContainer(),
+    );
+
+    final restingPosition = tester.getTopLeft(_innerButton);
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text(S.submitDone), findsNothing);
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(_innerButton), restingPosition);
+    expect(find.text(S.submitDone), findsNothing);
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<TextButton>(_innerButton).onPressed, isNotNull);
+  });
+
+  testWidgets('falha carrega até a resposta e treme, sem check', (tester) async {
+    final envio = await _pumpFormulario(tester, withOnSuccess: false);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(CircularProgressIndicator)),
+      findsOneWidget,
+    );
+
+    envio.falhar(const NetworkFailure());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byKey(SubmitBarKeys.errorBanner), matching: find.byType(ShakeOnError)),
+      findsOneWidget,
+    );
+    expect(find.text(S.submitDone), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sucesso sem onSuccess mostra o check e Pronto', (tester) async {
+    final envio = await _pumpFormulario(tester, withOnSuccess: false);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    expect(find.text(S.submitDone), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    envio.concluir();
+    await tester.pump();
+    await tester.pump(const AppMotion().medium);
+
+    expect(find.text(S.submitDone), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sucesso com onSuccess chama uma vez e não mostra check', (tester) async {
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    envio.concluir();
+    await tester.pump();
+    await tester.pump(const AppMotion().medium);
+
+    expect(find.text(S.submitDone), findsNothing);
+    expect(envio.host.sucessos, 1);
+    await tester.pumpAndSettle();
+    expect(envio.host.sucessos, 1);
+  });
+
+  testWidgets('falha que chega antes de onSubmit responder não escapa', (tester) async {
+    final answer = Completer<bool>();
+    var state = const AsyncData<void>(null) as AsyncValue<void>;
+    late StateSetter rebuild;
+    await pumpApp(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          rebuild = setState;
+          return _Formulario(state: state, onSubmit: () => answer.future);
+        },
+      ),
+      container: ProviderContainer(),
+    );
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    rebuild(() => state = const AsyncError<void>(NetworkFailure(), StackTrace.empty));
+    await tester.pump();
+    answer.complete(true);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(SubmitBarKeys.errorBanner), findsOneWidget);
+    expect(tester.widget<TextButton>(_innerButton).onPressed, isNotNull);
+  });
+
+  testWidgets('sair da tela com o envio no ar não quebra', (tester) async {
+    final envio = await _pumpFormulario(tester);
+
+    await tester.tap(find.byKey(SubmitBarKeys.submit));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    envio.concluir();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }
