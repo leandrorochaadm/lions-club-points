@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// dart format width=120
-
 part of 'app_router.dart';
 
 // **************************************************************************
@@ -117,4 +115,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'30993473887ed2bf13fcd8260d8d7fdbd2afc197';
+String _$appRouterHash() => r'2b76bd1e968c6375682e0e147b3a4354af2f29d0';

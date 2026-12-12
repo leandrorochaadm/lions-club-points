@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// dart format width=120
-
 part of 'url_opener_provider.dart';
 
 // **************************************************************************

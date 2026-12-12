@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// dart format width=120
-
 part of 'pending_approvals_providers.dart';
 
 // **************************************************************************

@@ -17,7 +17,7 @@ analyzer:
     invalid_annotation_target: ignore # ruído do Freezed
   # Código gerado fica fora do lint e da formatação. O `dart format` não lê esta
   # lista: quem chama o formatador (hooks, `tool/format.sh`, run_plans) é que
-  # deixa os gerados de fora. A largura deles vem do `build.yaml`.
+  # deixa os gerados de fora. Eles saem na largura padrão do `build_runner`.
   exclude:
     - '**/*.g.dart'
     - '**/*.freezed.dart'

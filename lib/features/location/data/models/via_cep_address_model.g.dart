@@ -1,7 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// dart format width=120
-
 part of 'via_cep_address_model.dart';
 
 // **************************************************************************
