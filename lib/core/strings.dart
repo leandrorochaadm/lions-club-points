@@ -242,6 +242,9 @@ abstract final class S {
   static const String forgotPassword = 'Esqueceu a senha? Peça ao presidente ou ao secretário do seu clube.';
   static const String registerMyClub = 'Cadastrar meu clube';
 
+  /// Entra com a conta pública do clube de exemplo, que volta ao normal toda noite.
+  static const String demoSignIn = 'Entrar na demonstração';
+
   // ── Tela 5 — Cadastrar clube ─────────────────────────────────────────────
   static const String clubName = 'Nome do clube';
   static const String cnpj = 'CNPJ';

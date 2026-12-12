@@ -17,6 +17,7 @@ import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
+import 'package:lions_club_points/features/auth/data/demo_account.dart';
 import 'package:lions_club_points/features/auth/domain/sign_in_check.dart';
 import 'package:lions_club_points/features/auth/domain/sign_in_error.dart';
 import 'package:lions_club_points/features/auth/presentation/sign_in_error_label.dart';
@@ -57,14 +58,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<bool> _signIn() async {
     if (!(_formKey.currentState?.validate() ?? false)) return false;
+    await _authenticate(username: _username.text.trim(), password: _password.text, checkRequest: true);
+    return true;
+  }
+
+  /// Signs in with the public demo account. Not through the [SubmitBar], so the
+  /// success navigation happens here.
+  Future<void> _signInDemo() async {
+    if (_submitting.isLoading) return;
+    final shown = await _authenticate(
+      username: DemoAccount.login,
+      password: DemoAccount.password,
+      checkRequest: false,
+    );
+    if (mounted && shown.hasValue) context.go(signInLanding(widget.destination));
+  }
+
+  /// Signs in and shows the result. [checkRequest] looks for a membership request behind a refused credential.
+  Future<AsyncValue<void>> _authenticate({
+    required String username,
+    required String password,
+    required bool checkRequest,
+  }) async {
     setState(() => _submitting = const AsyncLoading());
 
     final state = await AsyncValue.guard(
       () => ref
           .read(authRepositoryProvider)
           .signInWithPassword(
-            username: _username.text.trim(),
-            password: _password.text,
+            username: username,
+            password: password,
           )
           .unwrap(),
     );
@@ -94,7 +117,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     // REQ-002, REQ-003: a refused credential may belong to a request awaiting approval or rejected. Asked before `shown`
     // is set, so the button stays locked until the answer.
     // REQ-072: an old username is not a WhatsApp number, so there is no request to look for.
-    final mayHaveRequest = !SignInCheck.isUsername(_username.text);
+    final mayHaveRequest = checkRequest && !SignInCheck.isUsername(username);
     final notice = rejection == SignInError.credentialsRejected && mayHaveRequest && mounted
         ? await _requestNotice()
         : null;
@@ -102,7 +125,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ? state
         : AsyncError<void>(AuthFailure(notice?.label ?? rejection.label), state.stackTrace!);
     if (mounted) setState(() => _submitting = shown);
-    return true;
+    return shown;
   }
 
   // REQ-002: any error means no notice, so the screen falls back to the refused credential one.
@@ -217,6 +240,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       key: LoginKeys.membershipRequest,
                       onPressed: () => context.push(Routes.membershipRequest),
                       child: const Text(S.membershipRequestTitle),
+                    ),
+                    const SizedBox(height: AppTheme.space16),
+                    OutlinedButton.icon(
+                      key: LoginKeys.demo,
+                      onPressed: _submitting.isLoading ? null : _signInDemo,
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text(S.demoSignIn),
                     ),
                     const SizedBox(height: AppTheme.space32),
                     // Fim do conteúdo rolável, não rodapé do `Scaffold`: o
