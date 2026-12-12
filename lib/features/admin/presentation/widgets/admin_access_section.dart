@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -16,7 +18,11 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppListTile, AppSheetHeader, AppSpacing, showAppBottomSheet;
+
+/// Ações do menu de um cargo ocupado.
+enum _AccessAction { restore, revoke }
 
 /// Um cargo do clube, na tela do administrador.
 ///
@@ -90,16 +96,22 @@ class AdminAccessSection extends ConsumerWidget {
                     // circulação, reenviá-lo é o que resolve na maioria das
                     // vezes, e emitir outro é a exceção.
                     if (pending != null)
-                      OutlinedButton.icon(
+                      AppButton(
                         key: AdminKeys.copyPartnerButton(role.value),
-                        onPressed: () => _copyInvite(context, pending),
-                        icon: const Icon(Icons.copy),
-                        label: const Text(S.copyInvite),
+                        label: S.copyInvite,
+                        variant: AppButtonVariant.outline,
+                        leadingIcon: AppIcons.copy.regular,
+                        onPressed: () => unawaited(_copyInvite(context, pending)),
                       ),
-                    OutlinedButton(
+                    AppButton(
                       key: AdminKeys.issuePartnerButton(role.value),
-                      onPressed: () => _issueInvite(context, ref),
-                      child: Text(_hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner),
+                      label: _hasPendingInvite ? S.adminReissuePartner : S.adminInvitePartner,
+                      variant: AppButtonVariant.outline,
+                      // With a pending invite the confirm dialog locks the action; a loading button
+                      // behind it would spin for as long as the dialog stays open.
+                      onPressed: _hasPendingInvite
+                          ? () => unawaited(_reissueInvite(context, ref))
+                          : () => _issueInvite(context, ref),
                     ),
                   ],
                 ),
@@ -114,28 +126,31 @@ class AdminAccessSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(role.label.toUpperCase()),
-        ListTile(
+        AppListTile(
           key: AdminKeys.accessTile(role.value),
-          contentPadding: const EdgeInsets.only(
-            left: AppSpacing.s16,
-            right: AppSpacing.s4,
-          ),
-          title: Text(access.memberName, style: theme.textTheme.bodyLarge),
-          subtitle: access.identity == null ? null : Text(access.identity!, style: theme.textTheme.bodySmall),
-          trailing: PopupMenuButton<String>(
+          title: access.memberName,
+          subtitle: access.identity,
+          trailing: PopupMenuButton<_AccessAction>(
+            // ui-lint: ignore UI028 row menu with icon and text per item
             key: AdminKeys.accessMenu(role.value),
-            onSelected: (value) =>
-                value == 'restore' ? _restoreAccess(context, ref, access) : _revokeAccess(context, ref, access),
+            icon: Icon(AppIcons.moreVertical.regular),
+            tooltip: S.moreOptions,
+            onSelected: (action) => unawaited(switch (action) {
+              _AccessAction.restore => _restoreAccess(context, ref, access),
+              _AccessAction.revoke => _revokeAccess(context, ref, access),
+            }),
             itemBuilder: (context) => [
-              PopupMenuItem(
-                key: AdminKeys.restoreAccessOption(role.value),
-                value: 'restore',
-                child: const Text(S.restoreAccess),
+              _menuItem(
+                AdminKeys.restoreAccessOption(role.value),
+                _AccessAction.restore,
+                AppIcons.swap.regular,
+                S.restoreAccess,
               ),
-              PopupMenuItem(
-                key: AdminKeys.revokeAccessOption(role.value),
-                value: 'revoke',
-                child: const Text(S.revokeAccess),
+              _menuItem(
+                AdminKeys.revokeAccessOption(role.value),
+                _AccessAction.revoke,
+                AppIcons.userRemove.regular,
+                S.revokeAccess,
               ),
             ],
           ),
@@ -156,6 +171,18 @@ class AdminAccessSection extends ConsumerWidget {
   }
 
   bool get _hasPendingInvite => detail.pendingPartnerInvite?.role == role;
+
+  PopupMenuItem<_AccessAction> _menuItem(Key key, _AccessAction action, IconData icon, String label) => PopupMenuItem(
+    key: key,
+    value: action,
+    child: Row(
+      spacing: AppSpacing.s12,
+      children: [
+        Icon(icon),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
 
   /// Reenvia o convite que já existe, sem emitir outro.
   ///
@@ -182,37 +209,35 @@ class AdminAccessSection extends ConsumerWidget {
   /// convida sozinho —, porque é isso que ela é: o clube já existe e o cargo
   /// tem nome. Não é a mensagem de fundação.
   Future<void> _issueInvite(BuildContext context, WidgetRef ref) async {
-    if (_hasPendingInvite) {
-      final confirmed = await confirmAction(
-        context,
-        title: S.adminReissuePartner,
-        message: S.adminPartnerInviteReplaced,
-        confirmLabel: S.confirm,
-      );
-      if (!confirmed || !context.mounted) return;
-    }
+    final result = await _requestInvite(ref);
+    if (context.mounted) _deliverInvite(context, ref, result);
+  }
 
-    final result = await ref.read(adminRepositoryProvider).issuePartnerInvite(clubId: clubId, role: role);
-    if (!context.mounted) return;
+  /// Emitir outro revoga o anterior, por isso pede confirmação antes.
+  Future<void> _reissueInvite(BuildContext context, WidgetRef ref) async {
+    Result<PartnerInvite>? result;
+    final confirmed = await confirmAction(
+      context,
+      title: S.adminReissuePartner,
+      message: S.adminPartnerInviteReplaced,
+      confirmLabel: S.confirm,
+      onConfirm: () async => result = await _requestInvite(ref),
+    );
+    if (confirmed && context.mounted) _deliverInvite(context, ref, result!);
+  }
 
+  Future<Result<PartnerInvite>> _requestInvite(WidgetRef ref) =>
+      ref.read(adminRepositoryProvider).issuePartnerInvite(clubId: clubId, role: role);
+
+  void _deliverInvite(BuildContext context, WidgetRef ref, Result<PartnerInvite> result) {
     switch (result) {
       case Success(value: final invite):
-        const buildMessage = BuildInviteMessage();
         // **A invalidação vem antes da cópia, e a ordem é o conserto.** O
         // convite já existe no banco neste ponto; deixar a atualização da tela
         // depender do que acontece na área de transferência é o que fazia a
         // lista mentir quando o navegador recusava.
         ref.invalidate(adminClubDetailProvider(clubId));
-        await copyToClipboard(
-          context,
-          buildMessage(
-            role: invite.role,
-            clubName: detail.club.name,
-            link: Routes.toInvite(AppConfig.publicHost, invite.code),
-            expiresAt: invite.expiresAt,
-          ),
-          successMessage: S.inviteCopied,
-        );
+        unawaited(_copyInvite(context, invite));
       case Failed(:final failure):
         showProblem(context, failure.message);
     }
@@ -226,25 +251,19 @@ class AdminAccessSection extends ConsumerWidget {
     final member = await _pickMember(context, detail.members);
     if (member == null || !context.mounted) return;
 
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: S.restoreAccessQuestion(role.label.toLowerCase()),
       message: S.restoreAccessWarning,
       confirmLabel: S.confirm,
+      onConfirm: () async => result = await ref
+          .read(adminRepositoryProvider)
+          .restoreAccess(clubId: clubId, role: role, memberId: member.id, authUserId: access.authUserId),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref
-        .read(adminRepositoryProvider)
-        .restoreAccess(
-          clubId: clubId,
-          role: role,
-          memberId: member.id,
-          authUserId: access.authUserId,
-        );
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):
@@ -257,19 +276,18 @@ class AdminAccessSection extends ConsumerWidget {
   /// O aviso é obrigatório e diz as duas consequências que não são óbvias: a
   /// pessoa continua fora do ranking do ano, e nada é apagado.
   Future<void> _revokeAccess(BuildContext context, WidgetRef ref, AdminAccess access) async {
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: S.revokeAccessQuestion(access.memberName),
       message: S.revokeAccessWarning,
       confirmLabel: S.confirm,
       destructive: true,
+      onConfirm: () async => result = await ref.read(adminRepositoryProvider).revokeAccess(clubId: clubId, role: role),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).revokeAccess(clubId: clubId, role: role);
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):
@@ -282,18 +300,26 @@ class AdminAccessSection extends ConsumerWidget {
 Future<Member?> _pickMember(BuildContext context, List<Member> members) {
   final sorted = [...members]..sort((a, b) => a.fullName.compareTo(b.fullName));
 
-  return showDialog<Member>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text(S.restoreAccess),
-      children: [
-        for (final member in sorted)
-          SimpleDialogOption(
-            key: AdminKeys.memberOption(member.id),
-            onPressed: () => Navigator.of(context).pop(member),
-            child: Text(member.fullName),
+  return showAppBottomSheet<Member>(
+    context,
+    builder: (context) => SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: AppSheetHeader(title: S.restoreAccess),
           ),
-      ],
+          for (final member in sorted)
+            AppListTile(
+              key: AdminKeys.memberOption(member.id),
+              title: member.fullName,
+              onTap: () => Navigator.of(context).pop(member),
+            ),
+        ],
+      ),
     ),
   );
 }

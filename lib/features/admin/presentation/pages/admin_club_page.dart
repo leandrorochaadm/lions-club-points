@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -17,7 +19,18 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_club_deta
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_access_section.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppIcons,
+        AppListTile,
+        AppSheetHeader,
+        AppSpacing,
+        HairlineDivider,
+        Reveal,
+        ThemeContext,
+        showAppBottomSheet;
 
 /// Um clube, como o administrador da plataforma o vê.
 ///
@@ -44,24 +57,33 @@ class AdminClubPage extends ConsumerWidget {
         value: detail,
         onRetry: () => ref.invalidate(adminClubDetailProvider(clubId)),
         // Built all at once, not lazily: it is a short, fixed set of sections.
-        data: (detail) => SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Identification(detail: detail),
-              const Divider(),
-              _Situation(detail: detail, clubId: clubId),
-              const Divider(),
-              const SectionHeader(S.adminAccessesTitle),
-              for (final role in ClubRole.values) AdminAccessSection(role: role, detail: detail, clubId: clubId),
-              const Divider(),
-              _ClosedYears(detail: detail, clubId: clubId),
-              const Divider(),
-              const Footnote(S.adminAuditFootnote),
-            ],
-          ),
-        ),
+        data: (detail) {
+          Widget section(String id, int order, Widget child) => Reveal(
+            id: 'admin-club-$id',
+            delay: context.motion.staggerInterval * order,
+            child: child,
+          );
+
+          return SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                section('data', 0, _Identification(detail: detail)),
+                const HairlineDivider(),
+                section('situation', 1, _Situation(detail: detail, clubId: clubId)),
+                const HairlineDivider(),
+                section('accesses', 2, const SectionHeader(S.adminAccessesTitle)),
+                for (final role in ClubRole.values)
+                  section('access-${role.value}', 3, AdminAccessSection(role: role, detail: detail, clubId: clubId)),
+                const HairlineDivider(),
+                section('closed-years', 4, _ClosedYears(detail: detail, clubId: clubId)),
+                const HairlineDivider(),
+                section('audit', 5, const Footnote(S.adminAuditFootnote)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -103,11 +125,12 @@ class _Identification extends StatelessWidget {
               Text('${S.cnpj}: ${Fmt.cnpj(club.cnpj)}', style: theme.textTheme.bodySmall),
               Text(club.address, style: theme.textTheme.bodySmall),
               const SizedBox(height: AppSpacing.s8),
-              OutlinedButton.icon(
+              AppButton(
                 key: AdminKeys.copyPublicLinkButton,
-                onPressed: () => _copyLink(context, club.slug),
-                icon: const Icon(Icons.link),
-                label: const Text(S.adminCopyPublicLink),
+                label: S.adminCopyPublicLink,
+                variant: AppButtonVariant.outline,
+                leadingIcon: AppIcons.link.regular,
+                onPressed: () => unawaited(_copyLink(context, club.slug)),
               ),
             ],
           ),
@@ -151,12 +174,27 @@ class _Situation extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Em palavra, nunca só em cor.
-              Text(blocked ? S.blocked : S.active, style: theme.textTheme.bodyLarge),
+              AnimatedSwitcher(
+                duration: context.duration((motion) => motion.medium),
+                child: Row(
+                  key: ValueKey(blocked),
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s8,
+                  children: [
+                    Icon(
+                      blocked ? AppIcons.lock.regular : AppIcons.lockOpen.regular,
+                      color: blocked ? theme.colorScheme.error : theme.colorScheme.primary,
+                    ),
+                    Flexible(child: Text(blocked ? S.blocked : S.active, style: theme.textTheme.bodyLarge)),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpacing.s8),
-              OutlinedButton(
+              AppButton(
                 key: AdminKeys.blockButton,
-                onPressed: () => _toggle(context, ref, blocked: blocked),
-                child: Text(blocked ? S.unblockClub : S.blockClub),
+                label: blocked ? S.unblockClub : S.blockClub,
+                variant: blocked ? AppButtonVariant.outline : AppButtonVariant.danger,
+                onPressed: () => unawaited(_toggle(context, ref, blocked: blocked)),
               ),
             ],
           ),
@@ -166,6 +204,7 @@ class _Situation extends ConsumerWidget {
   }
 
   Future<void> _toggle(BuildContext context, WidgetRef ref, {required bool blocked}) async {
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: blocked ? S.unblockClub : S.blockClub,
@@ -175,13 +214,12 @@ class _Situation extends ConsumerWidget {
                 'Nenhum dado é apagado.',
       confirmLabel: S.confirm,
       destructive: !blocked,
+      onConfirm: () async =>
+          result = await ref.read(adminRepositoryProvider).setBlocked(clubId: clubId, blocked: !blocked),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).setBlocked(clubId: clubId, blocked: !blocked);
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         // Os dois: esta tela e a lista atrás, que mostra o mesmo estado. Sem o
         // segundo, voltar para `/admin` mostraria a situação antiga.
@@ -224,13 +262,14 @@ class _ClosedYears extends ConsumerWidget {
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: AppSpacing.s8),
-              OutlinedButton(
+              AppButton(
                 key: AdminKeys.reopenYearButton,
+                label: S.reopenYear,
+                variant: AppButtonVariant.outline,
                 // **Desabilitado quando não há ano encerrado.** Oferecer a ação
                 // levaria a uma escrita que não afeta linha nenhuma e não
                 // avisa — o administrador acharia que reabriu.
-                onPressed: years.isEmpty ? null : () => _reopen(context, ref, years),
-                child: const Text(S.reopenYear),
+                onPressed: years.isEmpty ? null : () => unawaited(_reopen(context, ref, years)),
               ),
             ],
           ),
@@ -240,22 +279,31 @@ class _ClosedYears extends ConsumerWidget {
   }
 
   Future<void> _reopen(BuildContext context, WidgetRef ref, List<LionsYear> years) async {
-    final year = await showDialog<LionsYear>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text(S.reopenYear),
-        children: [
-          for (final year in years)
-            SimpleDialogOption(
-              key: AdminKeys.reopenYearOption(year.startYear),
-              onPressed: () => Navigator.of(context).pop(year),
-              child: Text(year.label),
+    final year = await showAppBottomSheet<LionsYear>(
+      context,
+      builder: (context) => SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: AppSheetHeader(title: S.reopenYear),
             ),
-        ],
+            for (final year in years)
+              AppListTile(
+                key: AdminKeys.reopenYearOption(year.startYear),
+                title: year.label,
+                onTap: () => Navigator.of(context).pop(year),
+              ),
+          ],
+        ),
       ),
     );
     if (year == null || !context.mounted) return;
 
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: S.reopenYear,
@@ -264,13 +312,11 @@ class _ClosedYears extends ConsumerWidget {
           'A reabertura fica registrada e aparece no ranking.',
       confirmLabel: S.confirm,
       destructive: true,
+      onConfirm: () async => result = await ref.read(adminRepositoryProvider).reopenYear(clubId: clubId, year: year),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).reopenYear(clubId: clubId, year: year);
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):

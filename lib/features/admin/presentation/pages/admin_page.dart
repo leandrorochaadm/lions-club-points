@@ -15,7 +15,8 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_invite_card.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_invite_tile.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AppNavigationTile, AppSpacing, HairlineDivider, Reveal, Skeleton, SkeletonBox, StaggeredEntrance, ThemeContext;
 
 /// Área do administrador da plataforma.
 ///
@@ -44,14 +45,31 @@ class AdminPage extends ConsumerWidget {
       // administrador da plataforma entra e não tem por onde sair.
       actions: const [SignOutButton()],
       body: ListView(
-        children: const [
-          SectionHeader(S.founderInvitesTitle),
-          AdminInviteCard(),
-          SizedBox(height: AppSpacing.s8),
-          _InvitesSection(),
-          Divider(),
-          SectionHeader(S.adminTitle),
-          _ClubsSection(),
+        children: [
+          const Reveal(
+            id: 'admin-founder-invites',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionHeader(S.founderInvitesTitle),
+                AdminInviteCard(),
+                SizedBox(height: AppSpacing.s8),
+                _InvitesSection(),
+              ],
+            ),
+          ),
+          const HairlineDivider(),
+          Reveal(
+            id: 'admin-clubs',
+            delay: context.motion.staggerInterval,
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionHeader(S.adminTitle),
+                _ClubsSection(),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -77,9 +95,8 @@ class _InvitesSection extends ConsumerWidget {
       value: ref.watch(adminInvitesProvider),
       onRetry: () => ref.invalidate(adminInvitesProvider),
       // O esqueleto padrão é uma `ListView`, e dentro de outra `ListView` ele
-      // não tem altura e estoura. Aqui o carregamento é discreto de propósito:
-      // o cartão de emissão acima já está utilizável.
-      loading: const SizedBox.shrink(),
+      // não tem altura e estoura.
+      loading: const _SectionSkeleton(),
       data: (invites) => invites.isEmpty
           ? const Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
@@ -87,7 +104,12 @@ class _InvitesSection extends ConsumerWidget {
             )
           : Column(
               children: [
-                for (final invite in invites) AdminInviteTile(invite: invite, now: now),
+                for (final (index, invite) in invites.indexed)
+                  StaggeredEntrance(
+                    index: index,
+                    enabled: true,
+                    child: AdminInviteTile(invite: invite, now: now),
+                  ),
               ],
             ),
     );
@@ -105,9 +127,8 @@ class _ClubsSection extends ConsumerWidget {
     return AsyncView(
       value: ref.watch(adminClubsProvider),
       onRetry: () => ref.invalidate(adminClubsProvider),
-      // Altura fixa pelo mesmo motivo da seção acima: o esqueleto padrão é uma
-      // `ListView`, que dentro desta não tem altura.
-      loading: const SizedBox(height: AppSpacing.s32),
+      // Mesmo motivo da seção acima.
+      loading: const _SectionSkeleton(),
       data: (clubs) => Column(
         children: [
           Padding(
@@ -120,7 +141,12 @@ class _ClubsSection extends ConsumerWidget {
               child: Text(S.clubsCount(clubs.length), style: theme.textTheme.bodySmall),
             ),
           ),
-          for (final club in clubs) _ClubRow(club: club),
+          for (final (index, club) in clubs.indexed)
+            StaggeredEntrance(
+              index: index,
+              enabled: true,
+              child: _ClubRow(club: club),
+            ),
         ],
       ),
     );
@@ -138,23 +164,33 @@ class _ClubRow extends StatelessWidget {
   final AdminClub club;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ListTile(
-      key: AdminKeys.clubRow(club.id),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s16,
-      ),
-      title: Text(club.name, style: theme.textTheme.titleMedium),
-      subtitle: Text(
-        // O estado de bloqueio vem em palavra, nunca só em cor.
+  Widget build(BuildContext context) => AppNavigationTile(
+    key: AdminKeys.clubRow(club.id),
+    title: club.name,
+    // O estado de bloqueio vem em palavra, nunca só em cor.
+    subtitle:
         '${club.state} · ${S.membersCount(club.memberCount)} · '
         '${club.isBlocked ? S.blocked : S.active}',
-        style: theme.textTheme.bodySmall,
+    onTap: () => context.push(Routes.toAdminClub(club.id)),
+  );
+}
+
+/// Carregamento de uma seção dentro da lista da página.
+class _SectionSkeleton extends StatelessWidget {
+  const _SectionSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Skeleton(
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s8,
+        children: [
+          SkeletonBox(height: AppSpacing.s32),
+          SkeletonBox(height: AppSpacing.s32),
+        ],
       ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(Routes.toAdminClub(club.id)),
-    );
-  }
+    ),
+  );
 }

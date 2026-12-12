@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +11,7 @@ import 'package:lions_club_points/features/admin/presentation/pages/admin_club_p
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
+import 'package:tekton_core/tekton_core.dart' show AppButton;
 
 import '../../../helpers/pump_app.dart';
 import '../admin_fakes.dart';
@@ -140,7 +140,7 @@ void main() {
 
       expect(find.text(S.adminNoClosedYear), findsOneWidget);
 
-      final botao = tester.widget<OutlinedButton>(find.byKey(AdminKeys.reopenYearButton));
+      final botao = tester.widget<AppButton>(find.byKey(AdminKeys.reopenYearButton));
       expect(botao.onPressed, isNull);
     });
 

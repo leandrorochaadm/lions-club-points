@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -11,7 +13,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite_status.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppIconButton, AppIcons, AppListTile;
 
 /// Uma linha da lista de convites de fundação.
 ///
@@ -26,35 +28,29 @@ class AdminInviteTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final status = invite.statusAt(now);
 
-    return ListTile(
+    return AppListTile(
       key: AdminKeys.inviteTile(invite.code),
-      contentPadding: const EdgeInsets.only(
-        left: AppSpacing.s16,
-        right: AppSpacing.s4,
-      ),
       // A anotação é o título porque é o que identifica o convite para quem o
       // emitiu. O código só importa quando não há anotação.
-      title: Text(invite.note ?? invite.code, style: theme.textTheme.bodyLarge),
-      subtitle: Text(_subtitle(status), style: theme.textTheme.bodySmall),
-      isThreeLine: true,
+      title: invite.note ?? invite.code,
+      subtitle: _subtitle(status),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (invite.canCopy(now))
-            IconButton(
+            AppIconButton(
               key: AdminKeys.inviteCopyButton(invite.code),
-              onPressed: () => _copy(context, ref),
-              icon: const Icon(Icons.copy),
+              onPressed: () => unawaited(_copy(context, ref)),
+              icon: AppIcons.copy.regular,
               tooltip: S.copyInvite,
             ),
           if (invite.canRevoke(now))
-            IconButton(
+            AppIconButton(
               key: AdminKeys.inviteRevokeButton(invite.code),
-              onPressed: () => _revoke(context, ref),
-              icon: const Icon(Icons.block),
+              onPressed: () => unawaited(_revoke(context, ref)),
+              icon: AppIcons.blocked.regular,
               tooltip: S.revokeFounderInvite,
             ),
         ],
@@ -93,19 +89,18 @@ class AdminInviteTile extends ConsumerWidget {
   }
 
   Future<void> _revoke(BuildContext context, WidgetRef ref) async {
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: S.revokeFounderInvite,
       message: S.revokeFounderInviteWarning,
       confirmLabel: S.confirm,
       destructive: true,
+      onConfirm: () async => result = await ref.read(adminRepositoryProvider).revokeFounderInvite(invite.code),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(adminRepositoryProvider).revokeFounderInvite(invite.code);
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         ref.invalidate(adminInvitesProvider);
       case Failed(:final failure):
