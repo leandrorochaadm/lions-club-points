@@ -941,6 +941,33 @@ void main() {
         expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
       });
 
+      testWidgets('sair e voltar para o ranking não reabre o aviso na mesma sessão', (tester) async {
+        // Voltar do Perfil recria a tela do ranking. Se a marcação não ficou
+        // salva (falha ao gravar, ou a demonstração), o aviso não pode abrir
+        // de novo a cada volta.
+        final showRanking = ValueNotifier(true);
+        addTearDown(showRanking.dispose);
+        await pumpApp(
+          tester,
+          ValueListenableBuilder<bool>(
+            valueListenable: showRanking,
+            builder: (context, show, _) => show ? const ClubRankingPage() : const SizedBox.shrink(),
+          ),
+          container: _clubContainer(myAccess: _myAccess, sawOfficerNotice: false),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(RankingKeys.officerDialogClose));
+        await tester.pumpAndSettle();
+
+        showRanking.value = false;
+        await tester.pumpAndSettle();
+        showRanking.value = true;
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsNothing);
+        expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
+      });
+
       testWidgets('quem já leu não é interrompido de novo', (tester) async {
         await pumpApp(
           tester,

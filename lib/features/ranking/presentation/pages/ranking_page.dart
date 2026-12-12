@@ -466,6 +466,18 @@ class _YouCardSlot extends ConsumerWidget {
   }
 }
 
+/// Members already interrupted by the officer notice in this app session.
+///
+/// Session-scoped, not widget-scoped: the ranking page is rebuilt every time
+/// the user comes back from another tab (Profile included). `sawOfficerNotice`
+/// may still read `false` then — the save failed, or the demo never saves —
+/// and a widget-level flag reopened the dialog on every return. Keyed by
+/// member so another officer signing in on the same device is still asked.
+///
+/// A plain mutable set on purpose: it is written during `build`, where a
+/// notifier would throw, and nothing needs to rebuild when it changes.
+final _officerNoticeAskedProvider = Provider<Set<String>>((ref) => <String>{});
+
 /// Decide se a faixa do dirigente aparece — perguntando, não deduzindo.
 ///
 /// A condição é do domínio (`ranking.excludes`), e o cargo vem do acesso da
@@ -487,11 +499,6 @@ class _OfficerBanner extends ConsumerStatefulWidget {
 }
 
 class _OfficerBannerState extends ConsumerState<_OfficerBanner> {
-  /// Trava de uma vez por tela viva. O `sawOfficerNotice` só vira `true`
-  /// depois da ida ao servidor, e sem isto o diálogo se abriria de novo a cada
-  /// reconstrução acontecida nesse intervalo.
-  bool _asked = false;
-
   Future<void> _acknowledge(ClubRole role) async {
     await showOfficerNotice(context, role: role, mustAcknowledge: true);
     // A falha ao gravar é engolida de propósito: o pior que acontece é o aviso
@@ -511,8 +518,9 @@ class _OfficerBannerState extends ConsumerState<_OfficerBanner> {
       return const SizedBox.shrink();
     }
 
-    if (!_asked && !ref.watch(authRepositoryProvider).sawOfficerNotice) {
-      _asked = true;
+    final asked = ref.read(_officerNoticeAskedProvider);
+    if (!asked.contains(access.memberId) && !ref.watch(authRepositoryProvider).sawOfficerNotice) {
+      asked.add(access.memberId);
       // Depois do quadro: abrir diálogo durante o `build` derruba a árvore.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _acknowledge(access.role);
