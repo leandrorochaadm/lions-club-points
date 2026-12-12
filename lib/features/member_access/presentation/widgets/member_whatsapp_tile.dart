@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppListTile, ValueSwitcher;
 
 /// The WhatsApp of a member, or nothing when there is no number to show.
 // REQ-041
@@ -15,15 +15,15 @@ class MemberWhatsAppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final number = whatsApp;
 
-    return AnimatedSwitcher(
-      duration: context.duration((motion) => motion.fast),
+    return ValueSwitcher(
+      valueKey: number,
       child: number == null
           ? const SizedBox.shrink()
-          : ListTile(
+          : AppListTile(
               key: MemberWhatsAppKeys.tile,
-              leading: const Icon(Icons.chat_outlined),
-              title: const Text(S.whatsApp),
-              subtitle: Text(Fmt.phone(number)),
+              leading: Icon(AppIcons.whatsapp.regular),
+              title: S.whatsApp,
+              subtitle: Fmt.phone(number),
             ),
     );
   }

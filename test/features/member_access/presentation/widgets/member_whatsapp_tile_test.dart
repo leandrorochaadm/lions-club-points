@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_whatsapp_tile.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppListTile;
 
 import '../../../../helpers/pump_app.dart';
 
@@ -23,7 +24,7 @@ void main() {
       await _pumpTile(tester, '6934210001');
 
       expect(find.byKey(MemberWhatsAppKeys.tile), findsOneWidget);
-      expect(find.byIcon(Icons.chat_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.whatsapp.regular), findsOneWidget);
       expect(find.text(S.whatsApp), findsOneWidget);
       expect(find.text('(69) 3421-0001'), findsOneWidget);
     });
@@ -33,7 +34,7 @@ void main() {
       await _pumpTile(tester, null);
 
       expect(find.byKey(MemberWhatsAppKeys.tile), findsNothing);
-      expect(find.byType(ListTile), findsNothing);
+      expect(find.byType(AppListTile), findsNothing);
       expect(find.text(S.whatsApp), findsNothing);
     });
   });

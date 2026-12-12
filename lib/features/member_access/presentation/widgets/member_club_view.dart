@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons;
 
 /// Screen of the Ranking tab of the member that reads the public address of their club.
 ///
@@ -31,9 +32,9 @@ class MemberClubView extends ConsumerWidget {
       body: AsyncView(
         value: access,
         onRetry: () => ref.invalidate(myMemberAccessProvider),
-        data: (_) => const EmptyView(
+        data: (_) => EmptyView(
           key: MemberRankingKeys.noAccess,
-          icon: Icons.person_off_outlined, // ui-lint: ignore UI029 same icon as the member home
+          icon: AppIcons.userRemove.regular,
           title: S.memberHomeNoAccessTitle,
           hint: S.memberHomeNoAccessHint,
         ),

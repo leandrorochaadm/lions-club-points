@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
 import '../../../../helpers/member_access_fakes.dart';
+import '../../../../helpers/pump_ambient.dart';
 import '../../../../helpers/pump_app.dart';
 
 final _now = DateTime(2026, 12, 3);
@@ -55,10 +56,10 @@ void main() {
       container: _container(),
       destinations: [Routes.myAttendances],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.tap(find.byKey(MemberHomeKeys.myAttendances));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /associado/presencas'), findsOneWidget);
   });

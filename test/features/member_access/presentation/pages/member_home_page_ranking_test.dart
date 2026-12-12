@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
 import '../../../../helpers/member_access_fakes.dart';
+import '../../../../helpers/pump_ambient.dart';
 import '../../../../helpers/pump_app.dart';
 
 final _now = DateTime(2026, 12, 3);
@@ -56,13 +57,13 @@ void main() {
       container: _container(),
       destinations: [Routes.publicRanking],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final action = find.byKey(MemberHomeKeys.ranking);
     await tester.ensureVisible(action);
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
     await tester.tap(action);
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /c/ji-parana/2026-2027'), findsOneWidget);
   });

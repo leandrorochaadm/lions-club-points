@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -8,7 +10,8 @@ import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_whatsapp_tile.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext, ValueSwitcher;
 
 /// The signed-in member deletes their own access or signs out.
 // REQ-033
@@ -23,30 +26,40 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
   static const double _iconSize = 64;
 
   bool _deleting = false;
+  bool _deleted = false;
+  bool _awaitingDialog = false;
 
   // REQ-033: the access is deleted only after the member confirms.
   Future<void> _delete() async {
     if (_deleting) return;
-    final confirmed = await confirmAction(
+    _awaitingDialog = true;
+    await confirmAction(
       context,
       title: S.deleteMyAccessConfirmTitle,
       message: S.deleteMyAccessConfirmMessage,
       confirmLabel: S.deleteMyAccessConfirm,
       destructive: true,
+      onConfirm: _runDelete,
+      doneLabel: S.deletedMyAccess,
     );
-    if (!confirmed || !mounted || _deleting) return;
+    _awaitingDialog = false;
+    // REQ-033: without an access there is no session to keep.
+    if (_deleted && mounted) await signOutAndGoHome(context, ref);
+  }
 
+  // REQ-033: runs inside the confirmation dialog; throwing keeps it open to try again.
+  Future<void> _runDelete() async {
     setState(() => _deleting = true);
     try {
       final result = await ref.read(deleteMyMemberAccessProvider)();
-      if (!mounted) return;
-
       switch (result) {
         case Success():
-          // REQ-033: without an access there is no session to keep.
-          await signOutAndGoHome(context, ref);
+          _deleted = true;
+          // The dialog was already closed, so nobody else will leave the page.
+          if (!_awaitingDialog && mounted) await signOutAndGoHome(context, ref);
         case Failed(:final failure):
-          showProblem(context, failure.message);
+          if (mounted) showProblem(context, failure.message);
+          throw const _DeleteFailed();
       }
     } finally {
       if (mounted) setState(() => _deleting = false);
@@ -67,7 +80,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
           StaggeredEntrance(
             index: 0,
             enabled: true,
-            child: Icon(Icons.manage_accounts_outlined, size: _iconSize, color: context.colors.primary),
+            child: Icon(AppIcons.userSettings.regular, size: _iconSize, color: context.colors.primary),
           ),
           const SizedBox(height: AppSpacing.s16),
           StaggeredEntrance(
@@ -88,21 +101,20 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
           StaggeredEntrance(
             index: 3,
             enabled: true,
-            child: FilledButton.icon(
-              key: MyAccessKeys.delete,
-              style: FilledButton.styleFrom(
-                backgroundColor: context.colors.error,
-                foregroundColor: context.colors.onError,
-              ),
-              onPressed: _deleting ? null : _delete,
-              icon: const Icon(Icons.delete_outline),
-              label: AnimatedSwitcher(
-                duration: context.duration((motion) => motion.fast),
-                child: Text(
-                  _deleting ? S.deletingMyAccess : S.deleteMyAccess,
-                  key: ValueKey(_deleting),
-                  textAlign: TextAlign.center,
-                ),
+            child: ValueSwitcher(
+              valueKey: _deleting,
+              child: AppButton(
+                key: MyAccessKeys.delete,
+                label: _deleting ? S.deletingMyAccess : S.deleteMyAccess,
+                variant: AppButtonVariant.danger,
+                leadingIcon: AppIcons.userRemove.regular,
+                expand: true,
+                // A block body returns no Future, so the button does not spin behind the dialog.
+                onPressed: _deleting
+                    ? null
+                    : () {
+                        unawaited(_delete());
+                      },
               ),
             ),
           ),
@@ -110,15 +122,22 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
           StaggeredEntrance(
             index: 4,
             enabled: true,
-            child: OutlinedButton.icon(
+            child: AppButton(
               key: MyAccessKeys.signOut,
+              label: S.signOut,
+              variant: AppButtonVariant.outline,
+              leadingIcon: AppIcons.logout.regular,
+              expand: true,
               onPressed: _deleting ? null : _signOut,
-              icon: const Icon(Icons.logout),
-              label: const Text(S.signOut),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Keeps the confirmation dialog open after a failed deletion.
+class _DeleteFailed implements Exception {
+  const _DeleteFailed();
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
@@ -16,6 +15,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
 import '../../../../helpers/member_access_fakes.dart';
+import '../../../../helpers/pump_ambient.dart';
 import '../../../../helpers/pump_app.dart';
 
 final _now = DateTime(2026, 12, 3);
@@ -61,7 +61,7 @@ class _PendingMemberAccessRepository extends FakeMemberAccessRepository {
 
 Future<void> _pumpPage(WidgetTester tester, ProviderContainer container) async {
   await pumpApp(tester, const MemberHomePage(), container: container);
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 void main() {
@@ -102,7 +102,7 @@ void main() {
     expect(find.byKey(AsyncViewKeys.loading), findsOneWidget);
 
     repository.pending.complete(Result.success(_access));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
   });
 
   // REQ-001: without internet the member sees the failure message and can try again
@@ -114,7 +114,7 @@ void main() {
     expect(repository.calls, 1);
 
     await tester.tap(find.text(S.tryAgain));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(repository.calls, 2);
   });
@@ -124,6 +124,6 @@ void main() {
     await _pumpPage(tester, _container(_repositoryWithAccess()));
 
     expect(find.byKey(SignOutKeys.button), findsOneWidget);
-    expect(find.byType(BackButton), findsNothing);
+    expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
   });
 }

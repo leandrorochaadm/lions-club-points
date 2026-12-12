@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
 import '../../../../helpers/member_access_fakes.dart';
+import '../../../../helpers/pump_ambient.dart';
 import '../../../../helpers/pump_app.dart';
 
 final _now = DateTime(2026, 12, 3);
@@ -50,12 +51,12 @@ void main() {
   // REQ-033: João opens "Meu acesso" from his home screen
   testWidgets('should open my access from the member home', (tester) async {
     await pumpAppWithRouter(tester, const MemberHomePage(), container: _container(), destinations: [Routes.myAccess]);
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.byKey(SignOutKeys.button), findsOneWidget);
 
     await tester.tap(find.byKey(MemberHomeKeys.myAccess));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /associado/perfil/meu-acesso'), findsOneWidget);
   });

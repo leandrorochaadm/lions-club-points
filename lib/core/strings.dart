@@ -346,6 +346,18 @@ abstract final class S {
       'Você pode sair do aplicativo ou apagar o seu acesso. Seus pontos continuam no ranking.';
   static const String deleteMyAccess = 'Apagar meu acesso';
   static const String deletingMyAccess = 'Apagando...';
+
+  /// Done label of the dialog that deletes the own access.
+  // REQ-033
+  static const String deletedMyAccess = 'Acesso apagado';
+
+  /// Greeting at the top of the member home: the first name, or just "Olá" without a name.
+  // REQ-001
+  static String memberHomeGreeting(String? memberName) {
+    final firstName = (memberName ?? '').trim().split(RegExp(r'\s+')).first;
+    return firstName.isEmpty ? 'Olá' : 'Olá, $firstName';
+  }
+
   static const String deleteMyAccessConfirmTitle = 'Apagar meu acesso?';
   static const String deleteMyAccessConfirmMessage =
       'Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking.';

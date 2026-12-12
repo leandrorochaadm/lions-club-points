@@ -30,6 +30,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session,
 import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 import '../../helpers/meeting_streak_fakes.dart';
+import '../../helpers/pump_ambient.dart';
 import '../../helpers/member_access_fakes.dart';
 import '../../helpers/member_activity_fakes.dart';
 import '../../helpers/member_attendance_fakes.dart';
@@ -185,7 +186,8 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, Stri
   );
   router.go(location);
   await tester.pump(const Duration(seconds: 1));
-  await tester.pumpAndSettle();
+  // The home has an endless background animation.
+  await pumpAmbient(tester);
   return router;
 }
 
@@ -194,7 +196,8 @@ String _path(GoRouter router) => router.routerDelegate.currentConfiguration.uri.
 Future<void> _tapTab(WidgetTester tester, Key tab) async {
   await tester.tap(find.byKey(tab));
   await tester.pump(const Duration(seconds: 1));
-  await tester.pumpAndSettle();
+  // The home has an endless background animation.
+  await pumpAmbient(tester);
 }
 
 int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;

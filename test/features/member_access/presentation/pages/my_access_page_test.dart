@@ -17,7 +17,9 @@ import 'package:lions_club_points/features/member_access/domain/entities/member_
 import 'package:lions_club_points/features/member_access/domain/usecases/delete_my_member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppButton;
 
+import '../../../../helpers/pump_ambient.dart';
 import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_deletion_fakes.dart';
 
@@ -107,7 +109,16 @@ Future<void> _tapDelete(WidgetTester tester) async {
 
 Finder _confirmButton() => inConfirmDialog(find.text(S.deleteMyAccessConfirm));
 
-bool _isEnabled(WidgetTester tester, Key key) => tester.widget<ButtonStyleButton>(find.byKey(key)).enabled;
+String _label(WidgetTester tester, Key key) => tester.widget<AppButton>(find.byKey(key)).label;
+
+/// Lets the success check of the confirm dialog play out before it closes.
+Future<void> _finishDelete(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 1200));
+  await tester.pumpAndSettle();
+}
+
+bool _isEnabled(WidgetTester tester, Key key) => tester.widget<AppButton>(find.byKey(key)).onPressed != null;
 
 void main() {
   late FakeMemberAccessDeletionRepository repository;
@@ -131,7 +142,7 @@ void main() {
       expect(repository.calls, 0);
 
       await tester.tap(_confirmButton());
-      await tester.pumpAndSettle();
+      await _finishDelete(tester);
 
       expect(repository.calls, 1);
       expect(auth.signOuts, 1);
@@ -170,20 +181,20 @@ void main() {
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
       await tester.tap(_confirmButton());
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
-      expect(find.text(S.deletingMyAccess), findsOneWidget);
+      expect(_label(tester, MyAccessKeys.delete), S.deletingMyAccess);
       expect(_isEnabled(tester, MyAccessKeys.delete), isFalse);
       expect(_isEnabled(tester, MyAccessKeys.signOut), isFalse);
 
-      await tester.tap(find.byKey(MyAccessKeys.delete), warnIfMissed: false);
-      await tester.pumpAndSettle();
+      await tester.tap(_confirmButton(), warnIfMissed: false);
+      await tester.pump();
 
-      expect(confirmDialogFinder, findsNothing);
+      expect(confirmDialogFinder, findsOneWidget);
       expect(repository.calls, 1);
 
       repository.held!.complete(const Result.success(MemberAccessDeletionOutcome.deleted));
-      await tester.pumpAndSettle();
+      await _finishDelete(tester);
 
       expect(auth.signOuts, 1);
       expect(find.text(_signInScreen), findsOneWidget);
@@ -205,6 +216,25 @@ void main() {
       expect(_isEnabled(tester, MyAccessKeys.signOut), isTrue);
     });
 
+    // REQ-033: after a failure the dialog stays open, and "Voltar" leaves João signed in
+    testWidgets('should keep the dialog open with the error when deleting fails', (tester) async {
+      repository.result = const Result.failure(NetworkFailure());
+      await _pumpPage(tester, repository, auth);
+      await _tapDelete(tester);
+
+      await tester.tap(_confirmButton());
+      await tester.pumpAndSettle();
+
+      expect(confirmDialogFinder, findsOneWidget);
+      expect(repository.calls, 1);
+
+      await tester.tap(inConfirmDialog(find.text(S.back)));
+      await tester.pumpAndSettle();
+
+      expect(confirmDialogFinder, findsNothing);
+      expect(auth.signOuts, 0);
+    });
+
     // REQ-033: an access already deleted on another device still returns João to sign in
     testWidgets('should sign out when the access was already gone', (tester) async {
       repository.result = const Result.success(MemberAccessDeletionOutcome.noAccess);
@@ -212,7 +242,7 @@ void main() {
       await _tapDelete(tester);
 
       await tester.tap(_confirmButton());
-      await tester.pumpAndSettle();
+      await _finishDelete(tester);
 
       expect(auth.signOuts, 1);
       expect(find.text(_signInScreen), findsOneWidget);
@@ -224,8 +254,8 @@ void main() {
 
       expect(find.text(S.myAccessTitle), findsOneWidget);
       expect(find.text(S.myAccessHint), findsOneWidget);
-      expect(find.text(S.deleteMyAccess), findsOneWidget);
-      expect(find.text(S.signOut), findsOneWidget);
+      expect(_label(tester, MyAccessKeys.delete), S.deleteMyAccess);
+      expect(_label(tester, MyAccessKeys.signOut), S.signOut);
       expect(S.deleteMyAccess, 'Apagar meu acesso');
       expect(S.signOut, 'Sair');
       expect(find.byKey(AppScaffoldKeys.backButton), findsOneWidget);

@@ -17,7 +17,7 @@ import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_profile_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
-import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppNavigationBar;
 
 const _signInScreen = 'destino: /';
 
@@ -99,6 +99,8 @@ Future<void> _pumpPage(WidgetTester tester, _FakeAuth auth, {bool reduceMotion =
 
 String get _versionLine => memberVersionText(version: AppConfig.appVersion, sha: AppConfig.commitSha);
 
+String _signOutLabel(WidgetTester tester) => tester.widget<AppButton>(find.byKey(MemberProfileKeys.signOut)).label;
+
 void main() {
   late _FakeAuth auth;
 
@@ -116,7 +118,7 @@ void main() {
       expect(find.text(S.myAccessTitle), findsOneWidget);
       expect(S.myAccessTitle, 'Meu acesso');
       expect(find.byKey(MemberProfileKeys.signOut), findsOneWidget);
-      expect(find.text(S.signOut), findsOneWidget);
+      expect(_signOutLabel(tester), S.signOut);
       expect(S.signOut, 'Sair');
 
       final version = tester.widget<SelectableText>(
@@ -169,9 +171,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(auth.signOuts, 1);
-      expect(find.text(S.signingOut), findsOneWidget);
+      expect(_signOutLabel(tester), S.signingOut);
       expect(S.signingOut, 'Saindo...');
-      expect(tester.widget<ButtonStyleButton>(find.byKey(MemberProfileKeys.signOut)).enabled, isFalse);
+      expect(tester.widget<AppButton>(find.byKey(MemberProfileKeys.signOut)).onPressed, isNull);
 
       auth.held!.complete(const Result<void>.success(null));
       await tester.pumpAndSettle();
@@ -184,7 +186,7 @@ void main() {
       await _pumpPage(tester, auth, reduceMotion: true);
 
       expect(find.text(S.myAccessTitle), findsOneWidget);
-      expect(find.text(S.signOut), findsOneWidget);
+      expect(_signOutLabel(tester), S.signOut);
       expect(find.text(_versionLine), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
     });
