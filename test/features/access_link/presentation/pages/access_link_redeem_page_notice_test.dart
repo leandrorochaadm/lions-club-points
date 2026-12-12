@@ -17,6 +17,7 @@ import 'package:lions_club_points/features/access_link/presentation/providers/ac
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show Skeleton;
 
 import '../../../../helpers/access_link_preview_fakes.dart';
 import '../../../../helpers/access_link_redemption_fakes.dart';
@@ -203,7 +204,7 @@ void main() {
 
       final checking = find.byKey(AccessLinkRedeemKeys.checking);
       expect(checking, findsOneWidget);
-      expect(find.descendant(of: checking, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+      expect(find.descendant(of: checking, matching: find.byType(Skeleton)), findsOneWidget);
       expect(find.descendant(of: checking, matching: find.text(S.accessLinkChecking)), findsOneWidget);
       expect(find.text('Conferindo o link...'), findsOneWidget);
       expect(find.text(S.accessLinkRedeemTitle), findsOneWidget);

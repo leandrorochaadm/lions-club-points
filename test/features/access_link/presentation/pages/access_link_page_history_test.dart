@@ -20,6 +20,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../../helpers/button_label.dart';
 import '../../../../helpers/access_link_fakes.dart';
 import '../../../../helpers/access_link_history_fakes.dart';
 import '../../../../helpers/feedback_finders.dart';
@@ -190,7 +191,7 @@ void main() {
       double top(String id) => tester.getTopLeft(find.byKey(AccessLinkKeys.historyItem(id))).dy;
       expect(top('l-active'), lessThan(top('l-revoked')));
       expect(top('l-revoked'), lessThan(top('l-expired')));
-      expect(find.text('Tirar acesso'), findsNothing);
+      expect(findButtonLabel('Tirar acesso'), findsNothing);
     });
 
     // REQ-050: a used link that no longer holds the access shows the use without "Tirar acesso"
@@ -233,7 +234,10 @@ void main() {
     testWidgets('should remove the access after confirming', (tester) async {
       final history = _historyWithUsedLink();
       await _pumpPage(tester, history);
-      expect(find.descendant(of: find.byKey(_removeKey), matching: find.text('Tirar acesso')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(_removeKey), matching: findButtonLabel('Tirar acesso'), matchRoot: true),
+        findsOneWidget,
+      );
 
       await _tap(tester, _removeKey);
 
@@ -278,7 +282,10 @@ void main() {
 
       expect(confirmDialogFinder, findsNothing);
       expect(history.removed, ['l-used']);
-      expect(find.descendant(of: find.byKey(_removeKey), matching: find.text('Tirando...')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(_removeKey), matching: findButtonLabel('Tirando...'), matchRoot: true),
+        findsOneWidget,
+      );
       expect(_button(tester, _removeKey).enabled, isFalse);
       expect(_button(tester, AccessLinkKeys.issueButton).enabled, isFalse);
 

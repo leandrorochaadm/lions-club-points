@@ -19,7 +19,8 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_error_label.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_fields.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing, StaggeredEntrance, resetAutofillForm;
+import 'package:tekton_core/tekton_core.dart'
+    show AppPasswordField, AppSpacing, AppTextField, StaggeredEntrance, resetAutofillForm;
 
 /// "Criar cadastro" screen. Public: whoever opens it has no account yet.
 class MembershipRequestPage extends ConsumerStatefulWidget {
@@ -63,9 +64,8 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
   Future<bool> _submit() async {
     // The keyboard action does not go through the lock of the `SubmitBar`.
     if (_submitting.isLoading) return false;
-    // REQ-011, REQ-012: the notice of the last answer is cleared before sending again. A
-    // forced error keeps the form invalid until the field is rebuilt. The state
-    // goes to loading along with it, so the bar does not read the old error as
+    // REQ-011, REQ-012: the notice of the last answer is cleared before sending again. The
+    // state goes to loading along with it, so the bar does not read the old error as
     // the answer of this tap.
     if (_fullNameError != null || _whatsAppError != null) {
       setState(() {
@@ -186,30 +186,33 @@ class _MembershipRequestPageState extends ConsumerState<MembershipRequestPage> {
 
   Widget _buildDetails() {
     final fields = <Widget>[
-      TextFormField(
+      AppTextField(
         key: MembershipRequestKeys.fullName,
         controller: _fullName,
-        decoration: const InputDecoration(labelText: S.name, hintText: S.fullNameHint),
+        labelText: S.name,
+        hintText: S.fullNameHint,
         textCapitalization: TextCapitalization.words,
-        textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.name],
         validator: Validators.fullName,
-        forceErrorText: _fullNameError,
+        textInputAction: TextInputAction.next,
+        errorText: _fullNameError,
         onChanged: (_) {
           // REQ-011
           if (_fullNameError != null) setState(() => _fullNameError = null);
         },
       ),
-      TextFormField(
+      AppTextField(
         key: MembershipRequestKeys.whatsApp,
         controller: _whatsApp,
-        decoration: const InputDecoration(labelText: S.whatsApp, hintText: S.whatsAppHint),
+        labelText: S.whatsApp,
+        hintText: S.whatsAppHint,
         keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.next,
+        textCapitalization: TextCapitalization.none,
         inputFormatters: [Masks.phone],
         autofillHints: const [AutofillHints.username],
         validator: Validators.whatsApp,
-        forceErrorText: _whatsAppError,
+        textInputAction: TextInputAction.next,
+        errorText: _whatsAppError,
         onChanged: (_) {
           // REQ-012
           if (_whatsAppError != null) setState(() => _whatsAppError = null);

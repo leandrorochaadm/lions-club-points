@@ -19,7 +19,19 @@ import 'package:lions_club_points/features/access_link/presentation/access_link_
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppPasswordField, AppSpacing, StaggeredEntrance, ThemeContext, resetAutofillForm;
+    show
+        AppIcons,
+        AppPasswordField,
+        AppSpacing,
+        AppTextField,
+        Skeleton,
+        SkeletonBox,
+        StaggeredEntrance,
+        StateSwitcher,
+        resetAutofillForm;
+
+/// What the body of the screen shows.
+enum _RedeemBody { checking, notValid, form }
 
 /// "Criar senha pelo link" screen. Public: whoever opens it has no access yet.
 class AccessLinkRedeemPage extends ConsumerStatefulWidget {
@@ -73,7 +85,7 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
   Future<bool> _submit() async {
     // The keyboard action does not go through the lock of the `SubmitBar`.
     if (_submitting.isLoading) return false;
-    // REQ-012: a forced error keeps the form invalid until the field is rebuilt.
+    // REQ-012: the warning of the last answer is cleared before sending again.
     // The state goes to loading along with it, so the bar does not read the old
     // error as the answer of this tap.
     if (_whatsAppError != null) {
@@ -146,15 +158,20 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
   Widget build(BuildContext context) {
     // REQ-017: a link that is no longer valid asks for nothing. A failed check
     // opens the form, and the redemption decides when saving.
-    final (body, showsForm) = switch (_linkCheck) {
-      AsyncValue(isLoading: true) => (_buildChecking(), false),
-      AsyncData(value: false) => (_buildNotValid(), false),
-      _ => (_buildForm(), true),
+    final bodyState = switch (_linkCheck) {
+      AsyncValue(isLoading: true) => _RedeemBody.checking,
+      AsyncData(value: false) => _RedeemBody.notValid,
+      _ => _RedeemBody.form,
+    };
+    final body = switch (bodyState) {
+      _RedeemBody.checking => _buildChecking(),
+      _RedeemBody.notValid => _buildNotValid(),
+      _RedeemBody.form => _buildForm(),
     };
 
     return AppScaffold(
       title: S.accessLinkRedeemTitle,
-      bottomBar: showsForm
+      bottomBar: bodyState == _RedeemBody.form
           ? SubmitBar(
               key: AccessLinkRedeemKeys.submitBar,
               label: S.save,
@@ -166,13 +183,7 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
               onSuccess: () => context.go(Routes.home),
             )
           : null,
-      body: AnimatedSwitcher(
-        duration: context.duration((motion) => motion.medium),
-        switchInCurve: context.motion.enter,
-        // Every state takes the whole body while the old and the new one cross.
-        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        child: body,
-      ),
+      body: StateSwitcher(state: bodyState, child: body),
     );
   }
 
@@ -185,7 +196,15 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.s16,
           children: [
-            CircularProgressIndicator.adaptive(),
+            Skeleton(
+              child: Column(
+                spacing: AppSpacing.s8,
+                children: [
+                  SkeletonBox(height: AppSpacing.s48),
+                  SkeletonBox(height: AppSpacing.s48),
+                ],
+              ),
+            ),
             Text(S.accessLinkChecking, textAlign: TextAlign.center),
           ],
         ),
@@ -194,27 +213,29 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
   );
 
   // REQ-017
-  Widget _buildNotValid() => const KeyedSubtree(
+  Widget _buildNotValid() => KeyedSubtree(
     key: AccessLinkRedeemKeys.notValid,
     child: StaggeredEntrance(
       index: 0,
       enabled: true,
-      child: EmptyView(icon: Icons.link_off, title: S.accessLinkNotValid),
+      child: EmptyView(icon: AppIcons.cancelled.regular, title: S.accessLinkNotValid),
     ),
   );
 
   Widget _buildForm() {
     final fields = <Widget>[
-      TextFormField(
+      AppTextField(
         key: AccessLinkRedeemKeys.whatsApp,
         controller: _whatsApp,
-        decoration: const InputDecoration(labelText: S.whatsApp, hintText: S.whatsAppHint),
+        labelText: S.whatsApp,
+        hintText: S.whatsAppHint,
         keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.next,
+        textCapitalization: TextCapitalization.none,
         inputFormatters: [Masks.phone],
         autofillHints: const [AutofillHints.username],
         validator: Validators.whatsApp,
-        forceErrorText: _whatsAppError,
+        textInputAction: TextInputAction.next,
+        errorText: _whatsAppError,
         onChanged: (_) {
           // REQ-012
           if (_whatsAppError != null) setState(() => _whatsAppError = null);

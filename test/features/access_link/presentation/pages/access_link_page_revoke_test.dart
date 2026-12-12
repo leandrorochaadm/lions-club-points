@@ -19,6 +19,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../../helpers/button_label.dart';
 import '../../../../helpers/access_link_fakes.dart';
 import '../../../../helpers/access_link_revocation_fakes.dart';
 import '../../../../helpers/pump_app.dart';
@@ -96,7 +97,7 @@ ButtonStyleButton _button(WidgetTester tester, Key key) => tester.widget<ButtonS
 );
 
 Finder _inRevokeButton(String text) =>
-    find.descendant(of: find.byKey(AccessLinkKeys.revokeButton), matching: find.text(text));
+    find.descendant(of: find.byKey(AccessLinkKeys.revokeButton), matching: findButtonLabel(text), matchRoot: true);
 
 void main() {
   group('AccessLinkPage revoke', () {
@@ -145,7 +146,7 @@ void main() {
 
       expect(find.byKey(AccessLinkKeys.card), findsOneWidget);
       expect(find.byKey(AccessLinkKeys.revokeButton), findsNothing);
-      expect(find.text('Cancelar link'), findsNothing);
+      expect(findButtonLabel('Cancelar link'), findsNothing);
     });
 
     // REQ-049: an expired link is not active: 0 "Cancelar link" buttons

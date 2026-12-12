@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -10,7 +12,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/build_access_link_message.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant, AppIcons, StaggeredEntrance;
 
 /// What the button is doing: it stays locked outside [idle], and only [issuing] shows progress.
 enum _Phase { idle, issuing, copying }
@@ -56,10 +58,19 @@ class _AdminAccessLinkButtonState extends ConsumerState<AdminAccessLinkButton> {
           );
           // The link is already issued: the progress ends here, even if the clipboard takes long to answer.
           setState(() => _phase = _Phase.copying);
-          await copyToClipboard(context, message, successMessage: S.accessLinkCopied);
+          unawaited(_copy(message));
         case Failed(:final failure):
           showProblem(context, failure.message);
       }
+    } finally {
+      // While copying, `_copy` is the one that unlocks the button.
+      if (mounted && _phase == _Phase.issuing) setState(() => _phase = _Phase.idle);
+    }
+  }
+
+  Future<void> _copy(String message) async {
+    try {
+      await copyToClipboard(context, message, successMessage: S.accessLinkCopied);
     } finally {
       if (mounted) setState(() => _phase = _Phase.idle);
     }
@@ -72,27 +83,13 @@ class _AdminAccessLinkButtonState extends ConsumerState<AdminAccessLinkButton> {
     return StaggeredEntrance(
       index: 0,
       enabled: true,
-      child: OutlinedButton(
+      child: AppButton(
         key: AdminKeys.issueAccessLinkButton(widget.role.value),
+        label: issuing ? S.issuingAccessLink : S.issueAccessLink,
+        variant: AppButtonVariant.outline,
+        leadingIcon: AppIcons.link.regular,
+        expand: true,
         onPressed: _phase == _Phase.idle ? _issue : null,
-        child: AnimatedSwitcher(
-          duration: context.duration((motion) => motion.fast),
-          child: Row(
-            key: ValueKey(issuing),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (issuing)
-                const SizedBox.square(
-                  dimension: AppSpacing.s16,
-                  child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                )
-              else
-                const Icon(Icons.add_link),
-              const SizedBox(width: AppSpacing.s8),
-              Flexible(child: Text(issuing ? S.issuingAccessLink : S.issueAccessLink, textAlign: TextAlign.center)),
-            ],
-          ),
-        ),
       ),
     );
   }

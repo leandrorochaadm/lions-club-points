@@ -13,7 +13,18 @@ import 'package:lions_club_points/features/club_lookup/presentation/providers/cl
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 import 'package:lions_club_points/features/location/domain/entities/zip_code.dart';
 import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppTextField, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppIcons,
+        AppSelectableTile,
+        AppSelectionMode,
+        AppSpacing,
+        AppTextField,
+        Skeleton,
+        SkeletonBox,
+        StaggeredEntrance,
+        StateSwitcher,
+        ThemeContext;
 
 /// Club part of the membership request: the zip code finds the state and city, whose clubs are listed.
 class ClubLookupSection extends ConsumerStatefulWidget {
@@ -197,32 +208,30 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
               Text(S.yourClub, style: theme.textTheme.titleSmall),
               // REQ-009: a city without any club in the app is warned in place of the options.
               if (clubs.isEmpty)
-                const StaggeredEntrance(
+                StaggeredEntrance(
                   index: 0,
                   enabled: true,
                   child: KeyedSubtree(
                     key: MembershipRequestKeys.noClubInCity,
-                    child: EmptyView(icon: Icons.location_city_outlined, title: S.noClubInCity),
+                    child: EmptyView(icon: AppIcons.building.regular, title: S.noClubInCity),
                   ),
                 )
               else
-                RadioGroup<String>(
-                  groupValue: _club?.id,
-                  onChanged: (id) => _onClubChosen(clubs.firstWhere((club) => club.id == id)),
-                  child: Column(
-                    children: [
-                      for (final (index, club) in clubs.indexed)
-                        StaggeredEntrance(
-                          index: index,
-                          enabled: true,
-                          child: RadioListTile<String>(
-                            key: MembershipRequestKeys.club(club.id),
-                            value: club.id,
-                            title: Text(club.name),
-                          ),
+                Column(
+                  children: [
+                    for (final (index, club) in clubs.indexed)
+                      StaggeredEntrance(
+                        index: index,
+                        enabled: true,
+                        child: AppSelectableTile(
+                          key: MembershipRequestKeys.club(club.id),
+                          title: club.name,
+                          mode: AppSelectionMode.radio,
+                          selected: _club?.id == club.id,
+                          onChanged: (_) => _onClubChosen(club),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               AnimatedSize(
                 duration: field.context.duration((motion) => motion.medium),
@@ -256,8 +265,7 @@ class _ZipCodeController extends TextEditingController {
 class _FilledField extends StatelessWidget {
   const _FilledField({required this.label, required this.value, this.loading = false, this.errorText, super.key});
 
-  static const double _progressSize = 16;
-  static const double _progressStroke = 2;
+  static const double _progressSize = AppSpacing.s16;
 
   static void _ignoreTap() {}
 
@@ -268,11 +276,9 @@ class _FilledField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: context.duration((motion) => motion.medium),
-      switchInCurve: context.motion.enter,
+    return StateSwitcher(
+      state: (value, loading),
       child: AppTextField(
-        key: ValueKey((value, loading)),
         initialValue: value,
         readOnly: true,
         // Without `onTap` AppTextField paints a read-only field as disabled.
@@ -286,9 +292,8 @@ class _FilledField extends StatelessWidget {
               ? const Center(
                   widthFactor: 1,
                   heightFactor: 1,
-                  child: SizedBox.square(
-                    dimension: _progressSize,
-                    child: CircularProgressIndicator(strokeWidth: _progressStroke),
+                  child: Skeleton(
+                    child: SkeletonBox(width: _progressSize, height: _progressSize),
                   ),
                 )
               : null,

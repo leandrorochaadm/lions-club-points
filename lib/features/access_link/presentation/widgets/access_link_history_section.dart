@@ -5,7 +5,8 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_status.dart';
 import 'package:lions_club_points/features/access_link/presentation/access_link_status_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppCard, AppIcons, AppSpacing, Reveal, StaggeredEntrance, ThemeContext;
 
 /// The previous links of a member, in the order received. Display only.
 class AccessLinkHistorySection extends StatelessWidget {
@@ -34,7 +35,10 @@ class AccessLinkHistorySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppSpacing.s24),
-          Text(S.accessLinkHistoryTitle, style: context.text.titleMedium),
+          Reveal(
+            id: 'access-link-history',
+            child: Text(S.accessLinkHistoryTitle, style: context.text.titleMedium),
+          ),
           const SizedBox(height: AppSpacing.s8),
           for (final (index, entry) in entries.indexed)
             StaggeredEntrance(
@@ -62,59 +66,54 @@ class AccessLinkHistorySection extends StatelessWidget {
         : S.accessLinkUsedWhatsApp(Fmt.phone(usedWhatsApp));
     final removing = removingLinkId == link.id;
 
-    return Card(
+    return AppCard(
       key: AccessLinkKeys.historyItem(link.id),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(_icon(status), color: _iconColor(context, status)),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: context.text.bodyMedium),
-                      const SizedBox(height: AppSpacing.s4),
-                      Text(detail, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            // REQ-050
-            if (entry.canRemoveAccess) ...[
-              const SizedBox(height: AppSpacing.s8),
-              TextButton.icon(
-                key: AccessLinkKeys.removeAccessButton(link.id),
-                onPressed: removingLinkId == null ? () => onRemoveAccess(entry) : null,
-                style: TextButton.styleFrom(foregroundColor: context.colors.error),
-                icon: const Icon(Icons.person_remove),
-                label: AnimatedSwitcher(
-                  duration: context.duration((motion) => motion.fast),
-                  child: Text(
-                    removing ? S.removingAccess : S.removeAccess,
-                    key: ValueKey(removing),
-                    textAlign: TextAlign.center,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(_icon(status), color: _iconColor(context, status)),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: context.text.bodyMedium),
+                    const SizedBox(height: AppSpacing.s4),
+                    Text(detail, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+                  ],
                 ),
               ),
             ],
+          ),
+          // REQ-050
+          if (entry.canRemoveAccess) ...[
+            const SizedBox(height: AppSpacing.s8),
+            AppButton(
+              key: AccessLinkKeys.removeAccessButton(link.id),
+              label: removing ? S.removingAccess : S.removeAccess,
+              variant: AppButtonVariant.dangerText,
+              leadingIcon: AppIcons.userRemove.regular,
+              // Block body: a returned future would spin the button while the dialog it opens is up.
+              onPressed: removingLinkId == null
+                  ? () {
+                      onRemoveAccess(entry);
+                    }
+                  : null,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 
   IconData _icon(AccessLinkStatus status) => switch (status) {
-    AccessLinkStatus.used => Icons.how_to_reg,
-    AccessLinkStatus.revoked => Icons.link_off,
-    AccessLinkStatus.expired => Icons.schedule,
-    AccessLinkStatus.active => Icons.link,
+    AccessLinkStatus.used => AppIcons.userCheck.regular,
+    AccessLinkStatus.revoked => AppIcons.cancelled.regular,
+    AccessLinkStatus.expired => AppIcons.clock.regular,
+    AccessLinkStatus.active => AppIcons.link.regular,
   };
 
   Color _iconColor(BuildContext context, AccessLinkStatus status) => switch (status) {

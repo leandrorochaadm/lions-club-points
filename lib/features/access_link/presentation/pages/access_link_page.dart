@@ -27,7 +27,8 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppSpacing, Reveal, StateSwitcher, ThemeContext;
 
 /// The board issues the access link of one member, then copies or sends it.
 class AccessLinkPage extends ConsumerStatefulWidget {
@@ -146,9 +147,9 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
 
   Widget _buildMember(Club club, Member? member) {
     if (member == null) {
-      return const EmptyView(
+      return EmptyView(
         key: AccessLinkKeys.memberNotFound,
-        icon: Icons.person_off,
+        icon: AppIcons.userRemove.regular,
         title: S.accessLinkMemberNotFound,
       );
     }
@@ -156,9 +157,8 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
-        StaggeredEntrance(
-          index: 0,
-          enabled: true,
+        Reveal(
+          id: 'access-link-member',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -169,21 +169,15 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.s24),
-        StaggeredEntrance(
-          index: 1,
-          enabled: true,
-          child: ElevatedButton.icon(
+        Reveal(
+          id: 'access-link-issue',
+          delay: context.motion.staggerInterval,
+          child: AppButton(
             key: AccessLinkKeys.issueButton,
+            label: _issuing ? S.issuingAccessLink : S.issueAccessLink,
+            leadingIcon: AppIcons.link.regular,
+            expand: true,
             onPressed: _issuing || _revoking || _removingLinkId != null ? null : _issue,
-            icon: const Icon(Icons.add_link),
-            label: AnimatedSwitcher(
-              duration: context.duration((motion) => motion.fast),
-              child: Text(
-                _issuing ? S.issuingAccessLink : S.issueAccessLink,
-                key: ValueKey(_issuing),
-                textAlign: TextAlign.center,
-              ),
-            ),
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
@@ -212,13 +206,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       );
     }
 
-    return AnimatedSwitcher(
-      duration: context.duration((motion) => motion.medium),
-      switchInCurve: context.motion.enter,
-      // Keeps the card at the top while the old and the new one cross.
-      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-      child: card,
-    );
+    return StateSwitcher(state: issued?.link.id ?? '', child: card);
   }
 
   // REQ-050: the previous links of the member, without the one shown in the card.
@@ -229,10 +217,14 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
         const SizedBox(height: AppSpacing.s24),
         // Fixed text: the failure message may already be on the screen.
         Text(S.accessLinkHistoryFailed, textAlign: TextAlign.center, style: context.text.bodyMedium),
-        TextButton(
+        AppButton(
           key: AccessLinkKeys.historyRetry,
-          onPressed: () => ref.invalidate(accessLinkHistoryProvider(widget.memberId)),
-          child: const Text(S.tryAgain),
+          label: S.tryAgain,
+          variant: AppButtonVariant.text,
+          // Block body: the history section shows its own loading.
+          onPressed: () {
+            ref.invalidate(accessLinkHistoryProvider(widget.memberId));
+          },
         ),
       ],
     ),

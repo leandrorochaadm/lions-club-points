@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club_lookup/domain/entities/city_club.dart';
 import 'package:lions_club_points/features/club_lookup/presentation/widgets/club_lookup_section.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSelectableTile;
 
 import '../../../../helpers/club_lookup_fakes.dart';
 
@@ -24,7 +25,7 @@ Finder _clubOption(CityClub club) => find.byKey(MembershipRequestKeys.club(club.
 void _expectBothClubs() {
   expect(_clubOption(clubDe), findsOneWidget);
   expect(_clubOption(clubCentro), findsOneWidget);
-  expect(find.byType(RadioListTile<String>), findsNWidgets(2));
+  expect(find.byType(AppSelectableTile), findsNWidgets(2));
 }
 
 void main() {
@@ -95,7 +96,7 @@ void main() {
 
       expect(repository.calls, isEmpty);
       expect(find.byKey(MembershipRequestKeys.clubs), findsNothing);
-      expect(find.byType(RadioListTile<String>), findsNothing);
+      expect(find.byType(AppSelectableTile), findsNothing);
       expect(find.byKey(AsyncViewKeys.loading), findsNothing);
     });
 
@@ -108,7 +109,7 @@ void main() {
       await typeZipCodeWithoutSettling(tester, joaoHomeZipCode);
 
       expect(find.byKey(AsyncViewKeys.loading), findsOneWidget);
-      expect(find.byType(RadioListTile<String>), findsNothing);
+      expect(find.byType(AppSelectableTile), findsNothing);
 
       answer.complete(const Result<List<CityClub>>.success([clubDe, clubCentro]));
       await pumpWhileLoading(tester);
@@ -128,7 +129,7 @@ void main() {
       expect(find.text(const NetworkFailure().message), findsOneWidget);
       expect(find.byKey(StateViewsKeys.retry), findsOneWidget);
       expect(find.text(S.tryAgain), findsOneWidget);
-      expect(find.byType(RadioListTile<String>), findsNothing);
+      expect(find.byType(AppSelectableTile), findsNothing);
     });
 
     // REQ-008: after the error, trying again shows the 2 clubs of Ji-Paraná

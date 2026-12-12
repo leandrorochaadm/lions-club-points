@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club_lookup/domain/entities/city_club.dart';
 import 'package:lions_club_points/features/club_lookup/presentation/widgets/club_lookup_section.dart';
 import 'package:lions_club_points/features/membership_request/presentation/pages/membership_request_page.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSelectableTile;
 
 import '../../../../helpers/club_lookup_fakes.dart';
 
@@ -28,7 +29,7 @@ void _expectNoClubNotice() {
     findsOneWidget,
   );
   expect(find.text(_noClubMessage), findsOneWidget);
-  expect(find.byType(RadioListTile<String>), findsNothing);
+  expect(find.byType(AppSelectableTile), findsNothing);
 }
 
 void _expectNoNotice() {
@@ -39,7 +40,7 @@ void _expectNoNotice() {
 void _expectBothClubs() {
   expect(find.byKey(MembershipRequestKeys.club(clubDe.id)), findsOneWidget);
   expect(find.byKey(MembershipRequestKeys.club(clubCentro.id)), findsOneWidget);
-  expect(find.byType(RadioListTile<String>), findsNWidgets(2));
+  expect(find.byType(AppSelectableTile), findsNWidgets(2));
 }
 
 void main() {

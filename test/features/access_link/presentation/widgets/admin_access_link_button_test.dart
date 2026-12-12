@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/access_link/presentation/providers/ac
 import 'package:lions_club_points/features/access_link/presentation/widgets/admin_access_link_button.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 
+import '../../../../helpers/button_label.dart';
 import '../../../../helpers/admin_access_link_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -61,7 +62,7 @@ void main() {
       final copies = _mockClipboard(tester);
       final repository = FakeAdminAccessLinkRepository();
       await _pumpButton(tester, repository);
-      expect(find.text('Gerar link de acesso'), findsOneWidget);
+      expect(findButtonLabel('Gerar link de acesso'), findsOneWidget);
       expect(repository.issued, isEmpty);
 
       await tester.tap(_button);
@@ -91,7 +92,7 @@ void main() {
       expect(find.text(failure.message), findsOneWidget);
       expect(find.text(_copiedNotice), findsNothing);
       expect(copies, isEmpty);
-      expect(find.text('Gerar link de acesso'), findsOneWidget);
+      expect(findButtonLabel('Gerar link de acesso'), findsOneWidget);
     });
 
     // REQ-072: the button is tapped twice while the link is being issued: 1 link issued
@@ -107,7 +108,7 @@ void main() {
       await tester.pump();
 
       expect(repository.issued, hasLength(1));
-      expect(find.text('Gerando...'), findsOneWidget);
+      expect(findButtonLabel('Gerando...'), findsOneWidget);
       final pressable = find.descendant(
         of: _button,
         matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),

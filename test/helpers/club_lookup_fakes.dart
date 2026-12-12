@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/location/domain/entities/zip_code.dar
 import 'package:lions_club_points/features/location/domain/repositories/zip_code_repository.dart';
 import 'package:lions_club_points/features/location/domain/usecases/find_city_by_zip_code.dart';
 import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSelectableTile;
 
 import 'pump_app.dart';
 
@@ -113,5 +114,9 @@ Future<void> tapVisible(WidgetTester tester, Key key) async {
 }
 
 /// Id of the club marked in the list, `null` when none is.
-String? chosenClubId(WidgetTester tester) =>
-    tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue;
+String? chosenClubId(WidgetTester tester) {
+  final chosen = tester.widgetList<AppSelectableTile>(find.byType(AppSelectableTile)).where((tile) => tile.selected);
+  if (chosen.isEmpty) return null;
+  final key = chosen.single.key! as ValueKey<String>;
+  return key.value.substring((MembershipRequestKeys.club('') as ValueKey<String>).value.length);
+}

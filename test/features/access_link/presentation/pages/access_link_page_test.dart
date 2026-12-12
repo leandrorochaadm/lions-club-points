@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
+import '../../../../helpers/button_label.dart';
 import '../../../../helpers/access_link_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -97,7 +98,7 @@ ButtonStyleButton _button(WidgetTester tester, Key key) => tester.widget<ButtonS
 );
 
 Finder _inIssueButton(String text) =>
-    find.descendant(of: find.byKey(AccessLinkKeys.issueButton), matching: find.text(text));
+    find.descendant(of: find.byKey(AccessLinkKeys.issueButton), matching: findButtonLabel(text), matchRoot: true);
 
 String? _shownLink(WidgetTester tester) => tester.widget<SelectableText>(find.byKey(AccessLinkKeys.linkText)).data;
 
@@ -132,8 +133,8 @@ void main() {
       expect(find.text(S.accessLinkReady), findsOneWidget);
       expect(find.byKey(AccessLinkKeys.copyButton), findsOneWidget);
       expect(find.byKey(AccessLinkKeys.sendButton), findsOneWidget);
-      expect(find.text(S.copyShort), findsOneWidget);
-      expect(find.text(S.sendAccessLink), findsOneWidget);
+      expect(findButtonLabel(S.copyShort), findsOneWidget);
+      expect(findButtonLabel(S.sendAccessLink), findsOneWidget);
     });
 
     testWidgets('should show only the issue button before issuing', (tester) async {
