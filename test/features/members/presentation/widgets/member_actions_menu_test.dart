@@ -130,7 +130,10 @@ void main() {
       await _tapItem(tester, MemberActionsMenuKeys.renameItem);
 
       final field = find.byKey(MemberNameDialogKeys.nameField);
-      expect(tester.widget<TextFormField>(field).controller?.text, 'Ana Costa');
+      expect(
+        tester.widget<TextFormField>(find.descendant(of: field, matching: find.byType(TextFormField))).controller?.text,
+        'Ana Costa',
+      );
       await tester.enterText(field, 'Ana Paula Costa');
       await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));
       await tester.pumpAndSettle();

@@ -13,7 +13,18 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppFab, AppIcons, AppListTile, AppSizes, AppSpacing, StaggeredEntrance;
+    show
+        AppButton,
+        AppButtonVariant,
+        AppFab,
+        AppIcons,
+        AppListTile,
+        AppSizes,
+        AppSpacing,
+        HairlineDivider,
+        Reveal,
+        StaggeredEntrance,
+        ThemeContext;
 
 /// Lista de associados: quem está na disputa e quem saiu.
 class MembersPage extends ConsumerWidget {
@@ -90,17 +101,24 @@ class _MembersList extends StatelessWidget {
       // Keeps the last member clear of the floating button.
       padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
       children: [
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          child: Text(
-            S.membersSummary(active.length, out.length),
-            style: Theme.of(context).textTheme.bodySmall,
+        Reveal(
+          id: 'members-summary',
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Text(
+              S.membersSummary(active.length, out.length),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ),
-        const Divider(),
+        const HairlineDivider(),
         for (final member in active) _MemberRow(member: member, index: index++),
         if (out.isNotEmpty) ...[
-          const SectionHeader(S.outOfDisputeGroup),
+          Reveal(
+            id: 'members-out',
+            delay: context.motion.staggerInterval,
+            child: const SectionHeader(S.outOfDisputeGroup),
+          ),
           for (final member in out) _MemberRow(member: member, index: index++),
         ],
       ],

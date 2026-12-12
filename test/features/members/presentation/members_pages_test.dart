@@ -296,7 +296,10 @@ void main() {
       final field = find.byKey(MemberNameDialogKeys.nameField);
       expect(field, findsOneWidget);
       // Diálogo de cadastro avulso começa vazio.
-      expect(tester.widget<TextFormField>(field).controller?.text, isEmpty);
+      expect(
+        tester.widget<TextFormField>(find.descendant(of: field, matching: find.byType(TextFormField))).controller?.text,
+        isEmpty,
+      );
 
       await tester.enterText(field, 'João Pereira');
       await tester.tap(find.byKey(MemberNameDialogKeys.saveButton));

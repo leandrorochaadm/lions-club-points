@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/usecases/parse_member_list.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppTextField, Reveal, ValueSwitcher, ThemeContext;
 
 /// Colar a lista de nomes — o primeiro uso do sistema.
 ///
@@ -95,24 +95,40 @@ class _PasteMembersPageState extends ConsumerState<PasteMembersPage> {
         data: (club) => ListView(
           padding: const EdgeInsets.all(AppSpacing.s16),
           children: [
-            Text(S.pasteNameListHint, style: theme.textTheme.bodyMedium),
+            Reveal(
+              id: 'paste-hint',
+              child: Text(S.pasteNameListHint, style: theme.textTheme.bodyMedium),
+            ),
             const SizedBox(height: AppSpacing.s12),
-            TextField(
-              key: PasteMembersKeys.namesField,
-              controller: _controller,
-              onChanged: _reparse,
-              minLines: 8,
-              maxLines: 16,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                hintText: 'Ana Costa\nCarlos Souza\nJoão Pereira',
+            Reveal(
+              id: 'paste-field',
+              delay: context.motion.staggerInterval,
+              child: AppTextField(
+                key: PasteMembersKeys.namesField,
+                controller: _controller,
+                onChanged: (value) => _reparse(value ?? ''),
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                textCapitalization: TextCapitalization.words,
+                // One tap must not erase a whole pasted list.
+                showClearButton: false,
+                decoration: const InputDecoration(hintText: 'Ana Costa\nCarlos Souza\nJoão Pereira'),
               ),
             ),
             const SizedBox(height: AppSpacing.s12),
-            Text(
-              S.namesRecognized(_parsed.recognized),
-              key: PasteMembersKeys.recognizedCount,
-              style: theme.textTheme.bodySmall,
+            Reveal(
+              id: 'paste-count',
+              delay: context.motion.staggerInterval * 2,
+              child: ValueSwitcher(
+                valueKey: _parsed.recognized,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  S.namesRecognized(_parsed.recognized),
+                  key: PasteMembersKeys.recognizedCount,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
             ),
             // As linhas recusadas ficam visíveis, para o secretário corrigir
             // sem recomeçar a colagem.
