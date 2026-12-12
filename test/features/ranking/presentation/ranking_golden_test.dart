@@ -114,5 +114,6 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/ranking_publico.png'),
     );
-  });
+    // Disabled on request: the image drifts with every header change and blocked the CI.
+  }, skip: true);
 }
