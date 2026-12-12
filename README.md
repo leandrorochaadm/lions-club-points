@@ -7,8 +7,8 @@
 <p>Substitui a apuração manual em atas de papel por um ranking público, auditável e sempre atualizado.</p>
 
 <a href="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leandrorochaadm/lions-club-points/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Cobertura 95.6%" src="https://img.shields.io/badge/cobertura-95.6%25-brightgreen">
-<img alt="3110 testes" src="https://img.shields.io/badge/testes-3110%20passando-brightgreen">
+<img alt="Cobertura 95.8%" src="https://img.shields.io/badge/cobertura-95.8%25-brightgreen">
+<img alt="3283 testes" src="https://img.shields.io/badge/testes-3283%20passando-brightgreen">
 <img alt="Flutter 3.44.8" src="https://img.shields.io/badge/Flutter-3.44.8-02569B?logo=flutter&logoColor=white">
 <img alt="Dart 3.12.2" src="https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white">
 <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white">
@@ -125,15 +125,15 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 
 | | |
 |---|---|
-| Testes automatizados | **3110**, em 427 arquivos |
-| Cobertura de linhas | **95,6%** (8.316 / 8.695) — o CI barra abaixo de 80% |
-| Código de produção | 449 arquivos Dart (fora o gerado) |
-| Telas | 29 |
-| Migrations versionadas | 73 |
+| Testes automatizados | **3283**, em 468 arquivos |
+| Cobertura de linhas | **95,8%** (8.432 / 8.802) — o CI barra abaixo de 80% |
+| Código de produção | 460 arquivos Dart (fora o gerado) |
+| Telas | 32 |
+| Migrations versionadas | 74 |
 | Módulos de funcionalidade | 16 |
-| Linhas de código | 33.482 de produção e 65.230 de teste (fora o gerado) |
-| Banco de dados | 21 tabelas e 90 funções |
-| Requisitos entregues | 79 de 93, na [situação dos requisitos](docs/requirements-status.md) |
+| Linhas de código | 34.079 de produção e 69.315 de teste (fora o gerado) |
+| Banco de dados | 21 tabelas e 100 funções |
+| Requisitos entregues | 81 de 98, na [situação dos requisitos](docs/requirements-status.md) |
 
 ---
 
@@ -381,8 +381,8 @@ O que roda **antes** do código sair da máquina:
 | Momento | O quê |
 |---|---|
 | `pre-commit` | formata os `.dart` do commit e confere o código gerado |
-| `pre-push` | esquema do banco em dia, `analyze`, `test --coverage` e o piso de cobertura — ~54 s |
-| CI | os mesmos passos, mais o **teste de isolamento entre clubes contra um Postgres real** |
+| `pre-push` | migrations e esquema do banco em dia, código gerado em dia e número do build — segundos |
+| CI | `analyze`, `test --coverage` e o piso de cobertura, mais o **teste de isolamento entre clubes contra um Postgres real** |
 | Deploy | só depois do CI passar; publicação concorrente é cancelada, vale a última |
 
 Testes unitários e de widget são obrigatórios; golden test no ranking. Toda regra de
