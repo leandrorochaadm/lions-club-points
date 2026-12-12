@@ -16,7 +16,20 @@ import 'package:lions_club_points/features/club/presentation/widgets/partner_inv
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppIconPair,
+        AppIcons,
+        AppListTile,
+        AppSheetHeader,
+        AppSpacing,
+        HairlineDivider,
+        Reveal,
+        showAppBottomSheet,
+        ThemeContext;
+
+/// Actions on the person who holds a role.
+enum _AccessAction { change, reset }
 
 /// Quem tem acesso ao clube.
 ///
@@ -48,14 +61,21 @@ class AccessesPage extends ConsumerWidget {
                 // recusa.
                 if (accesses.length < ClubRole.values.length) PartnerInviteCard(clubName: club.name),
                 for (final role in ClubRole.values)
-                  _RoleSection(
-                    role: role,
-                    access: accesses.where((access) => access.role == role).firstOrNull,
-                    members: members.value ?? const [],
-                    clubId: club.id,
+                  Reveal(
+                    id: 'accesses-${role.name}',
+                    delay: context.motion.staggerInterval * role.index,
+                    child: _RoleSection(
+                      role: role,
+                      access: accesses.where((access) => access.role == role).firstOrNull,
+                      members: members.value ?? const [],
+                      clubId: club.id,
+                    ),
                   ),
-                const Divider(),
-                const Footnote(S.accessFootnote),
+                Reveal(
+                  id: 'accesses-footnote',
+                  delay: context.motion.staggerInterval * ClubRole.values.length,
+                  child: const Column(children: [HairlineDivider(), Footnote(S.accessFootnote)]),
+                ),
               ],
             ),
           );
@@ -190,52 +210,64 @@ class _RoleSection extends ConsumerWidget {
             ),
           )
         else
-          ListTile(
-            title: Text(current.memberName, style: theme.textTheme.bodyLarge),
-            subtitle: current.identity == null ? null : Text(current.identity!, style: theme.textTheme.bodySmall),
-            trailing: PopupMenuButton<String>(
+          AppListTile(
+            title: current.memberName,
+            subtitle: current.identity,
+            trailing: PopupMenuButton<_AccessAction>(
               key: AccessesKeys.moreMenu(role),
-              onSelected: (value) async {
-                if (value == 'change') {
-                  await _changePerson(context, ref);
-                  return;
-                }
-                await _resetAccess(context, ref, current);
+              icon: Icon(AppIcons.moreVertical.regular),
+              tooltip: S.moreOptions,
+              onSelected: (action) => switch (action) {
+                _AccessAction.change => _changePerson(context, ref),
+                _AccessAction.reset => _resetAccess(context, ref, current),
               },
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  key: AccessesKeys.changeOption(role),
-                  value: 'change',
-                  child: const Text(S.changePerson),
-                ),
-                PopupMenuItem(
-                  key: AccessesKeys.resetOption(role),
-                  value: 'reset',
-                  child: const Text(S.resetPassword),
-                ),
+                _item(_AccessAction.change, AccessesKeys.changeOption(role), AppIcons.swap, S.changePerson),
+                _item(_AccessAction.reset, AccessesKeys.resetOption(role), AppIcons.key, S.resetPassword),
               ],
             ),
           ),
       ],
     );
   }
+
+  PopupMenuItem<_AccessAction> _item(_AccessAction action, Key key, AppIconPair icon, String label) => PopupMenuItem(
+    key: key,
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon.regular),
+        const SizedBox(width: AppSpacing.s12),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
 }
 
 /// Escolhe o associado que passa a ocupar o cargo.
 Future<Member?> _pickMember(BuildContext context, List<Member> members) {
   final sorted = [...members.where((member) => member.active)]..sort((a, b) => a.fullName.compareTo(b.fullName));
 
-  return showDialog<Member>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text(S.changePerson),
+  return showAppBottomSheet<Member>(
+    context,
+    builder: (context) => Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final member in sorted)
-          SimpleDialogOption(
-            key: AccessesKeys.memberOption(member.id),
-            onPressed: () => Navigator.of(context).pop(member),
-            child: Text(member.fullName),
+        const AppSheetHeader(title: S.changePerson),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+            children: [
+              for (final member in sorted)
+                AppListTile(
+                  key: AccessesKeys.memberOption(member.id),
+                  title: member.fullName,
+                  onTap: () => Navigator.of(context).pop(member),
+                ),
+            ],
           ),
+        ),
       ],
     ),
   );

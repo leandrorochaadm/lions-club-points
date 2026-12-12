@@ -6,7 +6,9 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing;
+import 'package:lions_club_points/features/club/presentation/widgets/created_sheet.dart';
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppRadius, AppSpacing, showAppBottomSheet;
 
 /// Mostra o acesso recém-criado e a mensagem pronta para o WhatsApp.
 ///
@@ -30,55 +32,22 @@ Future<void> showAccessCreatedDialog(
     login: login,
   );
 
-  return showDialog<void>(
-    context: context,
-    // Sair sem ler deixaria o presidente sem saber o que fazer com o acesso
-    // que acabou de criar.
-    barrierDismissible: false,
+  return showAppBottomSheet<void>(
+    context,
+    // Sair sem ler deixaria o presidente sem saber o que fazer com o acesso que acabou de criar.
+    isDismissible: false,
     builder: (context) {
       final theme = Theme.of(context);
-      return AlertDialog(
-        title: Text(S.accessCreatedTitle(memberName.split(' ').first)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(S.accessCreatedHint, style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppSpacing.s16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.small),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // "WhatsApp", e não "usuário": é como a tela de entrada
-                    // chama o campo, e o secretário vai procurar por esse nome.
-                    Text(S.whatsApp, style: theme.textTheme.bodySmall),
-                    Text(login, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: AppSpacing.s8),
-                    Text(S.password, style: theme.textTheme.bodySmall),
-                    Text(login, style: theme.textTheme.titleLarge),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              Text(S.accessCreatedFootnote, style: theme.textTheme.bodySmall),
-            ],
-          ),
-        ),
-        actionsPadding: const EdgeInsets.all(AppSpacing.s12),
+      return CreatedSheet(
+        title: S.accessCreatedTitle(memberName.split(' ').first),
         actions: [
-          TextButton(
+          AppButton(
             key: AccessCreatedDialogKeys.laterButton,
+            variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.accessCreatedLater),
+            label: S.accessCreatedLater,
           ),
-          ElevatedButton.icon(
+          AppButton(
             key: AccessCreatedDialogKeys.copyButton,
             // Aqui **não** se usa `copyToClipboard`: o socorro dele é abrir um
             // diálogo com o texto à vista, e o texto já está à vista neste
@@ -93,12 +62,38 @@ Future<void> showAccessCreatedDialog(
                   Navigator.of(context).pop();
                 }
               } on Object {
-                if (context.mounted) showDone(context, S.copyStillBlocked);
+                if (context.mounted) showProblem(context, S.copyStillBlocked);
               }
             },
-            icon: const Icon(Icons.copy),
-            label: const Text(S.copyAccessMessage),
+            leadingIcon: AppIcons.copy.regular,
+            label: S.copyAccessMessage,
           ),
+        ],
+        children: [
+          Text(S.accessCreatedHint, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.s16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // "WhatsApp", e não "usuário": é como a tela de entrada
+                // chama o campo, e o secretário vai procurar por esse nome.
+                Text(S.whatsApp, style: theme.textTheme.bodySmall),
+                Text(login, style: theme.textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.s8),
+                Text(S.password, style: theme.textTheme.bodySmall),
+                Text(login, style: theme.textTheme.titleLarge),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          Text(S.accessCreatedFootnote, style: theme.textTheme.bodySmall),
         ],
       );
     },

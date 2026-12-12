@@ -8,7 +8,9 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing;
+import 'package:lions_club_points/features/club/presentation/widgets/created_sheet.dart';
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppRadius, AppSpacing, showAppBottomSheet;
 
 /// Mostra o convite do outro dirigente e a mensagem pronta para o WhatsApp.
 ///
@@ -33,52 +35,22 @@ Future<void> showInviteCreatedDialog(
     expiresAt: invite.expiresAt,
   );
 
-  return showDialog<void>(
-    context: context,
-    // Sair sem ler deixaria o fundador sem saber o que fazer com o convite que
-    // acabou de nascer.
-    barrierDismissible: false,
+  return showAppBottomSheet<void>(
+    context,
+    // Sair sem ler deixaria o fundador sem saber o que fazer com o convite que acabou de nascer.
+    isDismissible: false,
     builder: (context) {
       final theme = Theme.of(context);
-      return AlertDialog(
-        title: Text(S.inviteCreatedTitle(invite.role.label.toLowerCase())),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppSpacing.s16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.small),
-                ),
-                // O link inteiro, e não só o código: é ele que vai para o
-                // WhatsApp, e montá-lo à mão é onde se erra.
-                child: Text(link, style: theme.textTheme.bodyMedium),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              // Logo abaixo do link e antes do botão: é aqui que o fundador
-              // decide entre copiar este e encaminhar o convite dele, que
-              // acabou de usar e ainda está no WhatsApp.
-              Text(
-                S.inviteIsPersonal,
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-              ),
-            ],
-          ),
-        ),
-        actionsPadding: const EdgeInsets.all(AppSpacing.s12),
+      return CreatedSheet(
+        title: S.inviteCreatedTitle(invite.role.label.toLowerCase()),
         actions: [
-          TextButton(
+          AppButton(
             key: InviteCreatedDialogKeys.laterButton,
+            variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.inviteCreatedLater),
+            label: S.inviteCreatedLater,
           ),
-          ElevatedButton.icon(
+          AppButton(
             key: InviteCreatedDialogKeys.copyButton,
             // Sem `copyToClipboard`, pelo mesmo motivo de
             // `access_created_dialog`: o link já está impresso acima. O
@@ -91,11 +63,34 @@ Future<void> showInviteCreatedDialog(
                   Navigator.of(context).pop();
                 }
               } on Object {
-                if (context.mounted) showDone(context, S.copyStillBlocked);
+                if (context.mounted) showProblem(context, S.copyStillBlocked);
               }
             },
-            icon: const Icon(Icons.copy),
-            label: const Text(S.copyInvite),
+            leadingIcon: AppIcons.copy.regular,
+            label: S.copyInvite,
+          ),
+        ],
+        children: [
+          Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.s16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            // O link inteiro, e não só o código: é ele que vai para o
+            // WhatsApp, e montá-lo à mão é onde se erra.
+            child: Text(link, style: theme.textTheme.bodyMedium),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          // Logo abaixo do link e antes do botão: é aqui que o fundador
+          // decide entre copiar este e encaminhar o convite dele, que
+          // acabou de usar e ainda está no WhatsApp.
+          Text(
+            S.inviteIsPersonal,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
           ),
         ],
       );
