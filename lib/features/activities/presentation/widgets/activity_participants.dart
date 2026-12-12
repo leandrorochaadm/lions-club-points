@@ -85,10 +85,10 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
           ref.invalidate(pendingApprovalsProvider);
           ref.invalidate(activityParticipantsProvider);
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           ref.invalidate(activityAttendancesProvider(attendance.activityId));
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) {

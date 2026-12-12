@@ -62,7 +62,7 @@ class _MemberActionsMenuState extends ConsumerState<MemberActionsMenu> {
           ref.invalidate(clubMembersProvider);
           ref.invalidate(clubRankingProvider);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

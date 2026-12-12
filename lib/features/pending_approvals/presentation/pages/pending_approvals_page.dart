@@ -96,10 +96,10 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
           ref.invalidate(clubRankingProvider);
           await _reloadAfterDecision(before);
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           ref.invalidate(pendingApprovalsProvider);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) {
@@ -127,10 +127,10 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
           if (approve) ref.invalidate(clubMembersProvider);
           await _reloadAfterDecision(before);
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           ref.invalidate(pendingApprovalsProvider);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

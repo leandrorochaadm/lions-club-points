@@ -109,7 +109,7 @@ class AdminInviteTile extends ConsumerWidget {
       case Success():
         ref.invalidate(adminInvitesProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 }

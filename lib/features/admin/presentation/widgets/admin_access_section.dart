@@ -214,7 +214,7 @@ class AdminAccessSection extends ConsumerWidget {
           successMessage: S.inviteCopied,
         );
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 
@@ -248,7 +248,7 @@ class AdminAccessSection extends ConsumerWidget {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 
@@ -273,7 +273,7 @@ class AdminAccessSection extends ConsumerWidget {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 }

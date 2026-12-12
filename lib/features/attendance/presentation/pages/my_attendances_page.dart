@@ -172,7 +172,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
           // Only the frame that appends the page animates it.
           WidgetsBinding.instance.addPostFrameCallback((_) => _appendedFrom = null);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _loadingMore = false);

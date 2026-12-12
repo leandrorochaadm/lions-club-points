@@ -58,7 +58,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           setState(() => _issued = value);
           ref.invalidate(accessLinkHistoryProvider(widget.memberId));
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _issuing = false);
@@ -79,7 +79,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           ref.invalidate(accessLinkHistoryProvider(widget.memberId));
           showDone(context, value?.label ?? S.accessLinkRevoked);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _revoking = false);
@@ -108,7 +108,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
           showDone(context, value?.label ?? S.accessRemoved);
           ref.invalidate(accessLinkHistoryProvider(widget.memberId));
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _removingLinkId = null);
@@ -125,7 +125,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
       // A refusal to open is the same to the user as a false answer, handled below.
       opened = false;
     }
-    if (!opened && mounted) showDone(context, S.accessLinkSendFailed);
+    if (!opened && mounted) showProblem(context, S.accessLinkSendFailed);
   }
 
   @override

@@ -76,7 +76,7 @@ class _Card extends ConsumerWidget {
         // continuaria oferecendo um código que já não serve.
         ref.invalidate(partnerInviteProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 
@@ -96,7 +96,7 @@ class _Card extends ConsumerWidget {
       case Success():
         ref.invalidate(partnerInviteProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 

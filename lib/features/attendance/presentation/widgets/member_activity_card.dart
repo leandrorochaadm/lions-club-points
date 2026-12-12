@@ -220,10 +220,10 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         case Success(value: null):
           ref.invalidate(memberActivitiesProvider);
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           ref.invalidate(memberActivitiesProvider);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _marking = false);
@@ -241,10 +241,10 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         case Success(value: null):
           ref.invalidate(memberActivitiesProvider);
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           ref.invalidate(memberActivitiesProvider);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _undoing = false);

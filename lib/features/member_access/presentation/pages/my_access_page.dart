@@ -46,7 +46,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
           // REQ-033: without an access there is no session to keep.
           await signOutAndGoHome(context, ref);
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _deleting = false);

@@ -189,7 +189,7 @@ class _Situation extends ConsumerWidget {
           ..invalidate(adminClubDetailProvider(clubId))
           ..invalidate(adminClubsProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 }
@@ -274,7 +274,7 @@ class _ClosedYears extends ConsumerWidget {
       case Success():
         ref.invalidate(adminClubDetailProvider(clubId));
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 }

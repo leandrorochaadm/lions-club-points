@@ -130,7 +130,7 @@ class _ActivityRow extends ConsumerWidget {
         // REQ-054
         ref.invalidate(pendingApprovalsProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 

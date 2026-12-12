@@ -39,10 +39,10 @@ class _MyAttendanceUndoButtonState extends ConsumerState<MyAttendanceUndoButton>
         case Success(value: null):
           _reload();
         case Success(value: final error?):
-          showDone(context, error.label);
+          showProblem(context, error.label);
           _reload();
         case Failed(:final failure):
-          showDone(context, failure.message);
+          showProblem(context, failure.message);
       }
     } finally {
       if (mounted) setState(() => _undoing = false);

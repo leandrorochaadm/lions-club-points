@@ -112,7 +112,7 @@ class _RoleSection extends ConsumerWidget {
           login: login,
         );
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 
@@ -156,7 +156,7 @@ class _RoleSection extends ConsumerWidget {
           // O mandato mudou: quem saiu volta a concorrer, quem entrou sai.
           ..invalidate(clubRankingProvider);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 

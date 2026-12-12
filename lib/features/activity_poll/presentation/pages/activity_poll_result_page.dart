@@ -167,7 +167,7 @@ class _ShareLinkActions extends ConsumerWidget {
     } on Exception {
       opened = false;
     }
-    if (!opened && context.mounted) showDone(context, S.pollLinkSendFailed);
+    if (!opened && context.mounted) showProblem(context, S.pollLinkSendFailed);
   }
 }
 
@@ -326,7 +326,7 @@ class _NoResponseLine extends ConsumerWidget {
     } on Exception {
       opened = false;
     }
-    if (!opened && context.mounted) showDone(context, failureMessage);
+    if (!opened && context.mounted) showProblem(context, failureMessage);
   }
 }
 

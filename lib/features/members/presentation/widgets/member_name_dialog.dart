@@ -56,7 +56,7 @@ void _apply(BuildContext context, WidgetRef ref, Result<Object?> result) {
       ref.invalidate(clubMembersProvider);
       ref.invalidate(clubRankingProvider);
     case Failed(:final failure):
-      showDone(context, failure.message);
+      showProblem(context, failure.message);
   }
 }
 

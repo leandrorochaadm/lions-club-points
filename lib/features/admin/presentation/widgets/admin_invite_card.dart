@@ -71,7 +71,7 @@ class AdminInviteCard extends ConsumerWidget {
         ref.invalidate(adminInvitesProvider);
         await copyToClipboard(context, message, successMessage: S.founderInviteCopied);
       case Failed(:final failure):
-        showDone(context, failure.message);
+        showProblem(context, failure.message);
     }
   }
 }

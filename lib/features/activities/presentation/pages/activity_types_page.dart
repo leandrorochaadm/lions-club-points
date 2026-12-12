@@ -69,7 +69,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
           final result = await operation;
           refresh();
           if (!context.mounted) return;
-          if (result case Failed(:final failure)) showDone(context, failure.message);
+          if (result case Failed(:final failure)) showProblem(context, failure.message);
         }
 
         /// Reativar um tipo arquivado: a única operação da tela com etapa
@@ -87,7 +87,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
             ref.read(telemetryProvider).track(AppEvent.activityTypeRestored);
           }
           if (!context.mounted) return;
-          if (result case Failed(:final failure)) showDone(context, failure.message);
+          if (result case Failed(:final failure)) showProblem(context, failure.message);
         }
 
         Future<void> edit({ActivityType? type}) async {
@@ -117,7 +117,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
           }
           refresh();
           if (!context.mounted) return;
-          if (saved case Failed(:final failure)) showDone(context, failure.message);
+          if (saved case Failed(:final failure)) showProblem(context, failure.message);
         }
 
         // A tela **pergunta** ao domínio; ela não conta nem decide. Enquanto os
