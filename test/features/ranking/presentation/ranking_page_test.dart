@@ -941,6 +941,20 @@ void main() {
         expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
       });
 
+      testWidgets('should keep the first access notice open when dragged down', (tester) async {
+        await pumpApp(
+          tester,
+          const ClubRankingPage(),
+          container: _clubContainer(myAccess: _myAccess, sawOfficerNotice: false),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.fling(find.byKey(RankingKeys.officerDialog), const Offset(0, 500), 2000);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
+      });
+
       testWidgets('sair e voltar para o ranking não reabre o aviso na mesma sessão', (tester) async {
         // Voltar do Perfil recria a tela do ranking. Se a marcação não ficou
         // salva (falha ao gravar, ou a demonstração), o aviso não pode abrir

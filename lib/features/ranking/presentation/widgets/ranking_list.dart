@@ -5,7 +5,22 @@ import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AnimatedCount,
+        AppIcons,
+        AppSizes,
+        AppSpacing,
+        HairlineDivider,
+        PressScale,
+        Reveal,
+        TabularText,
+        ThemeContext,
+        ValueSwitcher;
+
+/// Fixed width so the position column doesn't jitter between rows; roomy enough
+/// for "48º" at size 24 with enlarged system font.
+const double _positionColumnWidth = 52;
 
 /// A lista do ranking, do 1º ao último.
 ///
@@ -36,7 +51,7 @@ class RankingList extends StatelessWidget {
       // O último item precisa passar da barra inferior fixa.
       padding: const EdgeInsets.only(bottom: AppSpacing.s32),
       itemCount: entries.length + (header == null ? 0 : 1) + (footer == null ? 0 : 1),
-      separatorBuilder: (context, index) => const Divider(),
+      separatorBuilder: (context, index) => const HairlineDivider(),
       itemBuilder: (context, index) {
         var position = index;
         if (header != null) {
@@ -79,8 +94,16 @@ class RankingRow extends StatelessWidget {
       _ => theme.rankStyle,
     };
 
-    return InkWell(
+    final name = Text(
+      entry.fullName,
+      style: theme.textTheme.titleMedium,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    return PressScale(
       onTap: onTap,
+      enabled: onTap != null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: LionsSizes.listRowHeight),
         child: Padding(
@@ -92,15 +115,16 @@ class RankingRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                // Largura fixa para a coluna de posição não dançar entre as
-                // linhas; folgada o bastante para "48º" em corpo 24 com a
-                // fonte do sistema ampliada.
-                width: 52,
-                child: Text(
-                  Fmt.ordinal(entry.position),
-                  style: positionStyle,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
+                width: _positionColumnWidth,
+                child: ValueSwitcher(
+                  valueKey: entry.position,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    Fmt.ordinal(entry.position),
+                    style: positionStyle,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.s12),
@@ -109,17 +133,21 @@ class RankingRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      entry.fullName,
-                      style: theme.textTheme.titleMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    if (entry.isFirstPlace)
+                      Row(
+                        children: [
+                          _FirstPlaceTrophy(memberId: entry.memberId),
+                          const SizedBox(width: AppSpacing.s4),
+                          Flexible(child: name),
+                        ],
+                      )
+                    else
+                      name,
                     const SizedBox(height: AppSpacing.s4),
-                    Text(
-                      '${entry.points} ${S.points} · '
-                      '${S.participations(entry.participations)}',
-                      style: theme.textTheme.bodySmall,
+                    AnimatedCount(
+                      value: entry.points,
+                      format: (shown) => '${shown.toInt()} ${S.points} · ${S.participations(entry.participations)}',
+                      style: theme.textTheme.bodySmall?.tabular,
                     ),
                   ],
                 ),
@@ -127,6 +155,27 @@ class RankingRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The trophy of the first place: enters with the row and springs into size.
+class _FirstPlaceTrophy extends StatelessWidget {
+  const _FirstPlaceTrophy({required this.memberId});
+
+  final String memberId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Reveal(
+      id: 'ranking-first-place-$memberId',
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: context.motion.pressScale, end: 1),
+        duration: context.duration((m) => m.slow),
+        curve: context.motion.pressRelease,
+        builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+        child: Icon(AppIcons.trophy.fill, color: Theme.of(context).colorScheme.secondary, size: AppSizes.iconSmall),
       ),
     );
   }

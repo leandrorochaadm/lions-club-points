@@ -41,8 +41,11 @@ import 'package:tekton_core/tekton_core.dart'
         AppIcons,
         AppSizes,
         AppSpacing,
+        HairlineDivider,
+        Reveal,
         StateSwitcher,
-        ThemeContext;
+        ThemeContext,
+        ValueSwitcher;
 
 /// Height kept for the ranking list, however tall the cards above it are.
 const double _minListHeight = LionsSizes.listRowHeight * 2;
@@ -284,16 +287,13 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
   Widget _newMeetingFab() {
     // REQ-107: a closed year disables it before the touch, with the reason in the label.
     final closed = ranking.value?.status.isClosed ?? false;
-    return AnimatedSwitcher(
-      duration: context.duration((motion) => motion.fast),
-      child: KeyedSubtree(
-        key: ValueKey(closed),
-        child: AppFab.extended(
-          key: RankingKeys.newMeetingButton,
-          icon: AppIcons.add.regular,
-          label: closed ? S.yearClosedShort : S.newMeeting,
-          onPressed: closed ? null : _newMeeting,
-        ),
+    return ValueSwitcher(
+      valueKey: closed,
+      child: AppFab.extended(
+        key: RankingKeys.newMeetingButton,
+        icon: AppIcons.add.regular,
+        label: closed ? S.yearClosedShort : S.newMeeting,
+        onPressed: closed ? null : _newMeeting,
       ),
     );
   }
@@ -346,73 +346,82 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
                       builder: (context, constraints) => Column(
                         children: [
                           // The cards above the list scroll on their own when the screen is short, so the list keeps some room.
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: math.max(0, constraints.maxHeight - _minListHeight)),
-                            child: SingleChildScrollView(
-                              primary: false,
-                              child: Column(
-                                children: [
-                                  // O convite de instalação aparece no primeiro acesso pelo
-                                  // celular, na tela mais aberta do sistema.
-                                  const InstallBanner(),
-                                  YearStatusBanner(status: ranking.status),
-                                  // Só no acesso logado: no endereço público não há "você".
-                                  if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
-                                  // On the board ranking the points table is in the app bar menu.
-                                  if (!_isSignedIn)
-                                    Padding(
-                                      padding: const EdgeInsets.all(AppSpacing.s16),
-                                      child: SizedBox(
-                                        width: double.infinity,
-                                        child: AppButton(
-                                          key: RankingKeys.pointsTableButton,
-                                          variant: AppButtonVariant.outline,
-                                          expand: true,
-                                          onPressed: onOpenPointsTable,
-                                          label: S.pointsTable,
+                          Reveal(
+                            id: 'ranking-banners',
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: math.max(0, constraints.maxHeight - _minListHeight),
+                              ),
+                              child: SingleChildScrollView(
+                                primary: false,
+                                child: Column(
+                                  children: [
+                                    // O convite de instalação aparece no primeiro acesso pelo
+                                    // celular, na tela mais aberta do sistema.
+                                    const InstallBanner(),
+                                    YearStatusBanner(status: ranking.status),
+                                    // Só no acesso logado: no endereço público não há "você".
+                                    if (club case final club?) _OfficerBanner(clubId: club.id, ranking: ranking),
+                                    // On the board ranking the points table is in the app bar menu.
+                                    if (!_isSignedIn)
+                                      Padding(
+                                        padding: const EdgeInsets.all(AppSpacing.s16),
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          child: AppButton(
+                                            key: RankingKeys.pointsTableButton,
+                                            variant: AppButtonVariant.outline,
+                                            expand: true,
+                                            onPressed: onOpenPointsTable,
+                                            label: S.pointsTable,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                          const Divider(),
+                          const HairlineDivider(),
                           Expanded(
                             // **A tela não decide por que não há lista** — pergunta ao
                             // domínio e escolhe o widget. A única escolha que sobra aqui
                             // é de apresentação: qual das duas dicas do ranking vazio
                             // serve a quem está olhando.
-                            child: switch (ranking.blank) {
-                              RankingBlank.noMembers => EmptyView(
-                                icon: AppIcons.trophy.regular,
-                                title: S.rankingEmptyTitle,
-                                hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
-                              ),
-                              RankingBlank.yearWithoutActivity => _YearWithoutActivity(
-                                year: year,
-                                years: years.value ?? const [],
-                                onSelectYear: onSelectYear,
-                              ),
-                              RankingBlank.none => RankingList(
-                                key: RankingKeys.list,
-                                ranking: ranking,
-                                onTapMember: onTapMember,
-                                footer: Padding(
-                                  // The board ranking keeps the last row and this line clear of the floating button.
-                                  padding: EdgeInsets.fromLTRB(
-                                    AppSpacing.s16,
-                                    AppSpacing.s16,
-                                    AppSpacing.s16,
-                                    AppSpacing.s16 + (_isSignedIn ? AppSizes.fab + AppSpacing.s16 : 0),
-                                  ),
-                                  child: Text(
-                                    S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                                    style: Theme.of(context).textTheme.bodySmall,
+                            child: Reveal(
+                              id: 'ranking-list',
+                              delay: context.motion.staggerInterval,
+                              child: switch (ranking.blank) {
+                                RankingBlank.noMembers => EmptyView(
+                                  icon: AppIcons.trophy.regular,
+                                  title: S.rankingEmptyTitle,
+                                  hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
+                                ),
+                                RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                                  year: year,
+                                  years: years.value ?? const [],
+                                  onSelectYear: onSelectYear,
+                                ),
+                                RankingBlank.none => RankingList(
+                                  key: RankingKeys.list,
+                                  ranking: ranking,
+                                  onTapMember: onTapMember,
+                                  footer: Padding(
+                                    // The board ranking keeps the last row and this line clear of the floating button.
+                                    padding: EdgeInsets.fromLTRB(
+                                      AppSpacing.s16,
+                                      AppSpacing.s16,
+                                      AppSpacing.s16,
+                                      AppSpacing.s16 + (_isSignedIn ? AppSizes.fab + AppSpacing.s16 : 0),
+                                    ),
+                                    child: Text(
+                                      S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            },
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -567,7 +576,7 @@ class _YearWithoutActivity extends StatelessWidget {
           children: [
             Icon(
               AppIcons.calendar.regular,
-              size: 40,
+              size: AppSizes.iconXLarge,
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: AppSpacing.s16),

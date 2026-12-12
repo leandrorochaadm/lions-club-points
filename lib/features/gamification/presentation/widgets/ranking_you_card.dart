@@ -13,10 +13,9 @@ import 'package:tekton_core/tekton_core.dart'
         Reveal,
         Skeleton,
         SkeletonBox,
+        SpotlightCard,
         TabularText,
-        ThemeContext,
-        ValueSwitcher,
-        motionDuration;
+        ValueSwitcher;
 
 /// Height of the position line in the skeleton, close to the real headline.
 const double _positionSkeletonHeight = 28;
@@ -35,7 +34,7 @@ const double _titleSkeletonHeight = 14;
 /// left to climb, tie, lead or ahead by participations), sliding when it
 /// changes kind, and how many points are left for the member below to pass,
 /// each number counting when its gap changes. Last, the member's meeting
-/// streak, counting up when it grows and shrinking away when it drops to 0.
+/// streak, counting up when it grows and sliding away when it drops to 0.
 // REQ-076, REQ-081
 class RankingYouCard extends ConsumerStatefulWidget {
   const RankingYouCard({required this.neighborhood, super.key});
@@ -80,49 +79,53 @@ class _RankingYouCardState extends ConsumerState<RankingYouCard> {
 
     return Reveal(
       key: GamificationKeys.youCard,
-      child: AppCard(
-        semanticLabel: semanticLabel.join(' '),
-        child: Row(
-          children: [
-            Icon(AppIcons.ranking.fill, color: theme.colorScheme.primary),
-            const SizedBox(width: AppSpacing.s16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    S.rankingYouTitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                  ValueSwitcher(
-                    key: GamificationKeys.youCardPosition,
-                    valueKey: position,
-                    direction: _direction,
-                    child: Text(label, style: theme.textTheme.headlineSmall?.tabular),
-                  ),
-                  // REQ-079: the phrase slides in when it changes kind; the
-                  // same kind keeps its place and only its number counts.
-                  ValueSwitcher(
-                    key: GamificationKeys.youCardStanding,
-                    valueKey: neighborhood.standing,
-                    child: _standingPhrase(neighborhood, detailStyle),
-                  ),
-                  // REQ-078: counts from the old gap below to the new one; the
-                  // phrase takes the singular or plural of the final value.
-                  if (pointsToBePassed != null)
-                    KeyedSubtree(
-                      key: GamificationKeys.youCardPassWarning,
-                      child: AnimatedCount(
-                        value: pointsToBePassed,
-                        format: (shown) => S.pointsToBePassed(pointsToBePassed, shown: shown.toInt()),
-                        style: detailStyle,
-                      ),
+      child: Semantics(
+        container: true,
+        label: semanticLabel.join(' '),
+        child: SpotlightCard(
+          glowColor: theme.colorScheme.primary,
+          child: Row(
+            children: [
+              Icon(AppIcons.ranking.fill, color: theme.colorScheme.primary),
+              const SizedBox(width: AppSpacing.s16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      S.rankingYouTitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
-                  _MeetingStreakLine(count: streak, style: detailStyle),
-                ],
+                    ValueSwitcher(
+                      key: GamificationKeys.youCardPosition,
+                      valueKey: position,
+                      direction: _direction,
+                      child: Text(label, style: theme.textTheme.headlineSmall?.tabular),
+                    ),
+                    // REQ-079: the phrase slides in when it changes kind; the
+                    // same kind keeps its place and only its number counts.
+                    ValueSwitcher(
+                      key: GamificationKeys.youCardStanding,
+                      valueKey: neighborhood.standing,
+                      child: _standingPhrase(neighborhood, detailStyle),
+                    ),
+                    // REQ-078: counts from the old gap below to the new one; the
+                    // phrase takes the singular or plural of the final value.
+                    if (pointsToBePassed != null)
+                      KeyedSubtree(
+                        key: GamificationKeys.youCardPassWarning,
+                        child: AnimatedCount(
+                          value: pointsToBePassed,
+                          format: (shown) => S.pointsToBePassed(pointsToBePassed, shown: shown.toInt()),
+                          style: detailStyle,
+                        ),
+                      ),
+                    _MeetingStreakLine(count: streak, style: detailStyle),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -170,9 +173,9 @@ class _RankingYouCardState extends ConsumerState<RankingYouCard> {
 }
 
 /// The meeting streak line of the You card: an icon and "X reuniões
-/// seguidas". It grows in when the streak appears, counts from the old value
+/// seguidas". It slides in when the streak appears, counts from the old value
 /// to the new one when it changes (the final value at once under reduce
-/// motion) and shrinks away with no notice when the streak drops to 0.
+/// motion) and slides away with no notice when the streak drops to 0.
 // REQ-081
 class _MeetingStreakLine extends StatelessWidget {
   const _MeetingStreakLine({required this.count, required this.style});
@@ -202,19 +205,7 @@ class _MeetingStreakLine extends StatelessWidget {
             ),
           )
         : const SizedBox.shrink();
-    final duration = motionDuration(context, context.motion.medium);
-    return AnimatedSwitcher(
-      duration: duration,
-      switchInCurve: context.motion.enter,
-      switchOutCurve: context.motion.exitCurve,
-      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
-      transitionBuilder: (child, animation) => SizeTransition(
-        sizeFactor: animation,
-        alignment: Alignment.topCenter,
-        child: FadeTransition(opacity: animation, child: child),
-      ),
-      child: KeyedSubtree(key: ValueKey(count > 0), child: line),
-    );
+    return ValueSwitcher(valueKey: count > 0, alignment: Alignment.topLeft, child: line);
   }
 }
 

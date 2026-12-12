@@ -3,7 +3,17 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/officer_ranking_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppBanner,
+        AppButton,
+        AppButtonVariant,
+        AppFeedbackType,
+        AppSheetHeader,
+        AppSpacing,
+        PressScale,
+        ThemeContext,
+        showAppBottomSheet;
 
 /// Avisa o dirigente, dentro do próprio ranking, por que ele não está na lista.
 ///
@@ -12,14 +22,14 @@ import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 /// procurar o motivo — e a leitura natural é que o sistema errou, ou que alguém
 /// o apagou da lista.
 ///
-/// Uma linha, porque a tela de referência tem 360 px e o ranking é o que a
-/// pessoa veio ver: o texto inteiro moraria mal ali, todo dia, para uma
-/// informação que se lê uma vez. Tocando, o diálogo traz a explicação completa —
+/// Uma faixa curta, porque a tela de referência tem 360 px e o ranking é o que
+/// a pessoa veio ver: o texto inteiro moraria mal ali, todo dia, para uma
+/// informação que se lê uma vez. Tocando, a folha traz a explicação completa —
 /// a mesma dos convites, vinda de [OfficerRankingNotice].
 ///
 /// **A faixa não substitui o aviso do primeiro acesso, e vice-versa.** Aquele
 /// resolve a entrada (a pessoa precisa saber antes de começar); esta resolve a
-/// recorrência (a dúvida volta em outubro, quando ninguém lembra de um diálogo
+/// recorrência (a dúvida volta em outubro, quando ninguém lembra de um aviso
 /// visto uma vez). Ver [showOfficerNotice].
 class OfficerRankingBanner extends StatelessWidget {
   const OfficerRankingBanner({required this.role, super.key});
@@ -28,47 +38,25 @@ class OfficerRankingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: InkWell(
-        key: RankingKeys.officerBanner,
-        onTap: () => showOfficerNotice(context, role: role),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s8,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.info_outline,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: Text(S.officerNotRanked, style: theme.textTheme.bodySmall),
-              ),
-              Text(
-                S.officerNotRankedAction,
-                style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
-              ),
-            ],
-          ),
-        ),
+    return PressScale(
+      key: RankingKeys.officerBanner,
+      onTap: () => showOfficerNotice(context, role: role),
+      child: AppBanner(
+        message: S.officerNotRanked,
+        type: AppFeedbackType.info,
+        actionLabel: S.officerNotRankedAction,
+        onAction: () => showOfficerNotice(context, role: role),
       ),
     );
   }
 }
 
-/// A explicação inteira, em diálogo.
+/// A explicação inteira, numa folha que sobe de baixo.
 ///
 /// Dois usos, e a diferença entre eles é [mustAcknowledge]:
 ///
-/// - **primeiro acesso** (`true`): não fecha por toque fora nem pelo botão do
-///   aparelho, e sai só pelo "Entendi". É a única vez em que o sistema
+/// - **primeiro acesso** (`true`): não fecha por toque fora, arraste nem pelo
+///   botão do aparelho, e sai só pelo "Entendi". É a única vez em que o sistema
 ///   interrompe a pessoa com isto, e interromper sem exigir leitura seria
 ///   gastar a interrupção à toa;
 /// - **consulta pela faixa** (`false`): quem abriu já sabe o que vai ler e pode
@@ -77,33 +65,74 @@ Future<void> showOfficerNotice(
   BuildContext context, {
   required ClubRole role,
   bool mustAcknowledge = false,
-}) => showDialog<void>(
-  context: context,
-  barrierDismissible: !mustAcknowledge,
-  builder: (context) => PopScope(
-    canPop: !mustAcknowledge,
-    child: AlertDialog(
-      key: RankingKeys.officerDialog,
-      title: const Text(S.officerNotRankedTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final paragraph in OfficerRankingNotice.paragraphsForCurrentOfficer(role)) ...[
-              Text(paragraph, style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: AppSpacing.s12),
-            ],
-          ],
+}) {
+  Widget sheet(BuildContext context) => _OfficerNoticeSheet(role: role, mustAcknowledge: mustAcknowledge);
+  if (!mustAcknowledge) return showAppBottomSheet<void>(context, builder: sheet);
+
+  // showAppBottomSheet cannot turn the drag off, and a drag closes the sheet
+  // even under PopScope, so the mandatory notice opens the sheet itself.
+  final motion = context.motion;
+  final openSheet = showModalBottomSheet<void>; // ui-lint: ignore UI028 showAppBottomSheet cannot turn the drag off
+  return openSheet(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: false,
+    enableDrag: false,
+    useSafeArea: true,
+    sheetAnimationStyle: AnimationStyle(
+      duration: context.duration((m) => m.slow),
+      reverseDuration: context.duration((m) => m.medium),
+      curve: motion.sheet,
+      reverseCurve: motion.exitCurve,
+    ),
+    builder: sheet,
+  );
+}
+
+class _OfficerNoticeSheet extends StatelessWidget {
+  const _OfficerNoticeSheet({required this.role, required this.mustAcknowledge});
+
+  final ClubRole role;
+  final bool mustAcknowledge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: !mustAcknowledge,
+      child: KeyedSubtree(
+        key: RankingKeys.officerDialog,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppSheetHeader(title: S.officerNotRankedTitle, showClose: !mustAcknowledge),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.s12,
+                    children: [
+                      for (final paragraph in OfficerRankingNotice.paragraphsForCurrentOfficer(role))
+                        Text(paragraph, style: theme.textTheme.bodyMedium),
+                      AppButton(
+                        key: RankingKeys.officerDialogClose,
+                        label: mustAcknowledge ? S.understood : S.close,
+                        variant: AppButtonVariant.primary,
+                        expand: true,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          key: RankingKeys.officerDialogClose,
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(mustAcknowledge ? S.understood : S.close),
-        ),
-      ],
-    ),
-  ),
-);
+    );
+  }
+}

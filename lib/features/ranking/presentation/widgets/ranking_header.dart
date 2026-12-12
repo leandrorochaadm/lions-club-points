@@ -5,7 +5,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing;
 
 /// Cabeçalho do ranking: nome do clube e ano, com o seletor de ano.
 ///
@@ -29,17 +29,13 @@ class RankingTitle extends StatelessWidget {
       children: [
         Text(
           clubName,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.onPrimary,
-          ),
+          style: theme.textTheme.titleLarge,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         Text(
           '${S.rankingTitle} ${year.label}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onPrimary,
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -84,13 +80,8 @@ class YearSelector extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                selected.label,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onPrimary,
-                ),
-              ),
-              Icon(Icons.arrow_drop_down, color: theme.colorScheme.onPrimary),
+              Text(selected.label, style: theme.textTheme.titleMedium),
+              Icon(AppIcons.chevronDown.regular),
             ],
           ),
         ),
