@@ -17,6 +17,7 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant;
 
 import '../../../helpers/pump_app.dart';
 
@@ -196,7 +197,7 @@ void main() {
       // tela, e quem não tem conta a seguia até um login impossível.
       expect(
         tester.widget(find.byKey(InviteKeys.wayOutButton)),
-        isA<TextButton>(),
+        isA<AppButton>().having((button) => button.variant, 'variant', AppButtonVariant.text),
       );
     });
 
@@ -219,11 +220,11 @@ void main() {
       // **Aqui a saída continua em destaque**, e não pode ser rebaixada junto
       // com a de `claimed`: quem chega neste estado é sempre o dono do acesso,
       // logado, e "Continuar" é a única coisa que ele veio fazer. O par com o
-      // `isA<TextButton>` do caso anterior é o que impede que um dos dois
+      // `variant` do caso anterior é o que impede que um dos dois
       // arraste o outro numa próxima mudança.
       expect(
         tester.widget(find.byKey(InviteKeys.wayOutButton)),
-        isA<ElevatedButton>(),
+        isA<AppButton>().having((button) => button.variant, 'variant', AppButtonVariant.primary),
       );
 
       await tester.tap(find.byKey(InviteKeys.wayOutButton));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
@@ -19,7 +20,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_draft.dart'
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/invite_created_dialog.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, AppTextField, Reveal, ThemeContext;
 
 /// Cadastro do clube.
 ///
@@ -39,6 +40,9 @@ class RegisterClubPage extends ConsumerStatefulWidget {
 }
 
 class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
+  /// Letters of a Brazilian state abbreviation.
+  static const _stateLength = 2;
+
   final _formKey = GlobalKey<FormState>();
 
   final _name = TextEditingController();
@@ -148,9 +152,9 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
             // O portão. Quem chega sem convite lê isto **no lugar** do
             // formulário — e não depois de preencher os sete campos para
             // tomar a recusa do banco no fim.
-            : const EmptyView(
+            : EmptyView(
                 key: RegisterClubKeys.noInvite,
-                icon: Icons.mail_lock_outlined,
+                icon: AppIcons.mail.regular,
                 title: S.registerClubNeedsInviteTitle,
                 hint: S.registerClubNeedsInviteHint,
               ),
@@ -160,107 +164,128 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
   }
 
   Widget _form(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Form(
       key: _formKey,
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
-          TextFormField(
-            key: RegisterClubKeys.nameField,
-            controller: _name,
-            decoration: const InputDecoration(labelText: S.clubName),
-            textCapitalization: TextCapitalization.words,
-            validator: Validators.required,
-          ),
-          const SizedBox(height: AppSpacing.s16),
-          TextFormField(
-            key: RegisterClubKeys.cnpjField,
-            controller: _cnpj,
-            decoration: InputDecoration(
-              labelText: S.cnpj,
-              hintText: S.cnpjHint,
-              errorText: _cnpjError,
+          Reveal(
+            id: 'register-club-identity',
+            child: Column(
+              children: [
+                AppTextField(
+                  key: RegisterClubKeys.nameField,
+                  controller: _name,
+                  labelText: S.clubName,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  validator: Validators.required,
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                AppTextField(
+                  key: RegisterClubKeys.cnpjField,
+                  controller: _cnpj,
+                  labelText: S.cnpj,
+                  hintText: S.cnpjHint,
+                  errorText: _cnpjError,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  inputFormatters: [Masks.cnpj],
+                  // O aviso sai assim que a pessoa mexe no número. Preso até o
+                  // próximo envio, ele acusa de errado o que já foi corrigido.
+                  onChanged: (_) {
+                    if (_cnpjError != null) setState(() => _cnpjError = null);
+                  },
+                  validator: Validators.cnpj,
+                ),
+              ],
             ),
-            keyboardType: TextInputType.number,
-            inputFormatters: [Masks.cnpj],
-            // O aviso sai assim que a pessoa mexe no número. Preso até o
-            // próximo envio, ele acusa de errado o que já foi corrigido.
-            onChanged: (_) {
-              if (_cnpjError != null) setState(() => _cnpjError = null);
-            },
-            validator: Validators.cnpj,
           ),
           const SizedBox(height: AppSpacing.s16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextFormField(
-                  key: RegisterClubKeys.cityField,
-                  controller: _city,
-                  decoration: const InputDecoration(labelText: S.city),
+          Reveal(
+            id: 'register-club-place',
+            delay: context.motion.staggerInterval,
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: AppTextField(
+                        key: RegisterClubKeys.cityField,
+                        controller: _city,
+                        labelText: S.city,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        validator: Validators.required,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: AppTextField(
+                        key: RegisterClubKeys.stateField,
+                        controller: _state,
+                        labelText: S.state,
+                        errorText: _stateError,
+                        inputFormatters: [LengthLimitingTextInputFormatter(_stateLength)],
+                        showClearButton: false,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) {
+                          if (_stateError != null) {
+                            setState(() => _stateError = null);
+                          }
+                        },
+                        validator: Validators.required,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppTextField(
+                        key: RegisterClubKeys.divisionField,
+                        controller: _division,
+                        labelText: S.division,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.next,
+                        validator: Validators.required,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: AppTextField(
+                        key: RegisterClubKeys.districtField,
+                        controller: _district,
+                        labelText: S.district,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.next,
+                        validator: Validators.required,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                AppTextField(
+                  key: RegisterClubKeys.addressField,
+                  controller: _address,
+                  labelText: S.fullAddress,
                   textCapitalization: TextCapitalization.words,
                   validator: Validators.required,
                 ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: TextFormField(
-                  key: RegisterClubKeys.stateField,
-                  controller: _state,
-                  decoration: InputDecoration(
-                    labelText: S.state,
-                    errorText: _stateError,
-                  ),
-                  maxLength: 2,
-                  textCapitalization: TextCapitalization.characters,
-                  onChanged: (_) {
-                    if (_stateError != null) {
-                      setState(() => _stateError = null);
-                    }
-                  },
-                  validator: Validators.required,
-                ),
-              ),
-            ],
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextFormField(
-                  key: RegisterClubKeys.divisionField,
-                  controller: _division,
-                  decoration: const InputDecoration(labelText: S.division),
-                  textCapitalization: TextCapitalization.characters,
-                  validator: Validators.required,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: TextFormField(
-                  key: RegisterClubKeys.districtField,
-                  controller: _district,
-                  decoration: const InputDecoration(labelText: S.district),
-                  textCapitalization: TextCapitalization.characters,
-                  validator: Validators.required,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s16),
-          TextFormField(
-            key: RegisterClubKeys.addressField,
-            controller: _address,
-            decoration: const InputDecoration(labelText: S.fullAddress),
-            textCapitalization: TextCapitalization.words,
-            validator: Validators.required,
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.s24),
-          Text(S.registerClubFootnote, style: theme.textTheme.bodySmall),
+          Reveal(
+            id: 'register-club-footnote',
+            delay: context.motion.staggerInterval * 2,
+            child: Text(S.registerClubFootnote, style: context.text.bodySmall),
+          ),
         ],
       ),
     );

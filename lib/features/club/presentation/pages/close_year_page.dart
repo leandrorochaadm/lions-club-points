@@ -12,7 +12,8 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AnimatedCount, AppIcons, AppSpacing, HairlineDivider, Reveal, ThemeContext;
 
 /// Encerrar o ano leonístico.
 ///
@@ -29,7 +30,10 @@ class CloseYearPage extends ConsumerStatefulWidget {
 class _CloseYearPageState extends ConsumerState<CloseYearPage> {
   AsyncValue<void> _submitting = const AsyncData(null);
 
-  Future<void> _close(String clubId) async {
+  /// Runs while the confirmation dialog is open. The result only reaches the
+  /// [SubmitBar] after the dialog is gone, so that `onSuccess` pops this page and
+  /// not the dialog.
+  Future<AsyncValue<void>> _close(String clubId) async {
     final year = ref.read(currentLionsYearProvider);
 
     setState(() => _submitting = const AsyncLoading());
@@ -43,7 +47,7 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
     // (aba fechada, rota removida), e o `ref` de um `ConsumerState` morto lança.
     // Perder um evento é o preço certo — telemetria nunca derruba a tela.
     if (mounted && !state.hasError) ref.read(telemetryProvider).track(AppEvent.yearClosed);
-    if (mounted) setState(() => _submitting = state);
+    return state;
   }
 
   @override
@@ -66,16 +70,28 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
             data: (ranking) => ListView(
               padding: const EdgeInsets.all(AppSpacing.s16),
               children: [
-                Text(S.topMemberTitle, style: theme.textTheme.titleSmall),
-                const SizedBox(height: AppSpacing.s8),
-                _TopMember(ranking: ranking),
+                Reveal(
+                  id: 'close-year-top',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(S.topMemberTitle, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.s8),
+                      _TopMember(ranking: ranking),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.s24),
-                const Divider(),
+                const HairlineDivider(),
                 const SizedBox(height: AppSpacing.s16),
-                Text(S.closeYearWarning, style: theme.textTheme.bodyMedium),
+                Reveal(
+                  id: 'close-year-warning',
+                  delay: context.motion.staggerInterval,
+                  child: Text(S.closeYearWarning, style: theme.textTheme.bodyMedium),
+                ),
                 if (ranking.status.isClosed) ...[
                   const SizedBox(height: AppSpacing.s16),
-                  const InfoBanner(S.yearClosedShort),
+                  const Reveal(id: 'close-year-closed', child: InfoBanner(S.yearClosedShort)),
                 ],
               ],
             ),
@@ -89,16 +105,18 @@ class _CloseYearPageState extends ConsumerState<CloseYearPage> {
             onSubmit: () async {
               // O segundo toque é obrigatório: encerrar é irreversível para o
               // clube.
+              AsyncValue<void>? result;
               final confirmed = await confirmAction(
                 context,
                 title: S.closeYearTitle(year.label),
                 message: S.closeYearWarning,
                 confirmLabel: S.closeYear,
                 destructive: true,
+                onConfirm: () async => result = await _close(club.id),
               );
               // Recusar a confirmação não é envio: devolve o botão ao usuário.
               if (!confirmed) return false;
-              await _close(club.id);
+              if (mounted) setState(() => _submitting = result!);
               return true;
             },
             onSuccess: () {
@@ -137,11 +155,26 @@ class _TopMember extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final leader in leaders) ...[
-          Text(leader.fullName, style: theme.textTheme.titleLarge),
-          Text(
-            '${S.pointsLabel(leader.points)} · '
-            '${S.participations(leader.participations)}',
-            style: theme.textTheme.bodySmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(AppIcons.trophy.fill, color: context.colors.secondary),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(leader.fullName, style: theme.textTheme.titleLarge),
+                    AnimatedCount(
+                      value: leader.points,
+                      format: (points) =>
+                          '${S.pointsLabel(points.round())} · ${S.participations(leader.participations)}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.s8),
         ],

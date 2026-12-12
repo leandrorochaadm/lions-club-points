@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/config/app_config.dart';
@@ -13,7 +15,8 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppCard, AppIcons, AppSpacing, Reveal, ThemeContext;
 
 /// O convite do outro dirigente, na tela de acessos.
 ///
@@ -81,18 +84,18 @@ class _Card extends ConsumerWidget {
   }
 
   Future<void> _revoke(BuildContext context, WidgetRef ref) async {
+    // The call runs inside the dialog, which stays open and locked until it ends.
+    Result<void>? result;
     final confirmed = await confirmAction(
       context,
       title: S.revokeInvite,
       message: S.partnerInviteTitle,
       confirmLabel: S.confirm,
+      onConfirm: () async => result = await ref.read(clubAccessRepositoryProvider).revokePartnerInvite(),
     );
     if (!confirmed || !context.mounted) return;
 
-    final result = await ref.read(clubAccessRepositoryProvider).revokePartnerInvite();
-    if (!context.mounted) return;
-
-    switch (result) {
+    switch (result!) {
       case Success():
         ref.invalidate(partnerInviteProvider);
       case Failed(:final failure):
@@ -111,56 +114,63 @@ class _Card extends ConsumerWidget {
     final pending = current != null && current.isPending(now);
     final expired = current != null && current.isExpired(now);
 
-    return Card(
-      key: PartnerInviteKeys.card,
-      margin: const EdgeInsets.all(AppSpacing.s16),
+    return Reveal(
+      id: 'partner-invite-card',
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(S.partnerInviteTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppSpacing.s8),
-            Text(switch ((pending, expired)) {
-              (true, _) => S.partnerInvitePending,
-              (_, true) => S.partnerInviteExpired,
-              _ => S.partnerInviteNone,
-            }, style: theme.textTheme.bodySmall),
-            // Só onde há link a copiar. Sem convite pendente não há o que
-            // confundir, e o aviso viraria ruído permanente na tela.
-            if (pending) ...[
+        child: AppCard(
+          key: PartnerInviteKeys.card,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(S.partnerInviteTitle, style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.s8),
-              Text(
-                S.inviteIsPersonal,
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              Text(switch ((pending, expired)) {
+                (true, _) => S.partnerInvitePending,
+                (_, true) => S.partnerInviteExpired,
+                _ => S.partnerInviteNone,
+              }, style: theme.textTheme.bodySmall),
+              // Só onde há link a copiar. Sem convite pendente não há o que
+              // confundir, e o aviso viraria ruído permanente na tela.
+              if (pending) ...[
+                const SizedBox(height: AppSpacing.s8),
+                Text(S.inviteIsPersonal, style: theme.textTheme.bodySmall?.copyWith(color: context.colors.error)),
+              ],
+              const SizedBox(height: AppSpacing.s12),
+              Wrap(
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s8,
+                children: [
+                  if (pending) ...[
+                    AppButton(
+                      key: PartnerInviteKeys.copyButton,
+                      label: S.copyInvite,
+                      leadingIcon: AppIcons.copy.regular,
+                      expand: false,
+                      onPressed: () => _copy(context, ref),
+                    ),
+                    AppButton(
+                      key: PartnerInviteKeys.revokeButton,
+                      label: S.revokeInvite,
+                      variant: AppButtonVariant.dangerText,
+                      expand: false,
+                      // Not awaited: the button would spin behind the dialog, which already blocks a second tap.
+                      onPressed: () {
+                        unawaited(_revoke(context, ref));
+                      },
+                    ),
+                  ] else
+                    AppButton(
+                      key: PartnerInviteKeys.issueButton,
+                      label: S.issueInvite,
+                      variant: AppButtonVariant.outline,
+                      expand: false,
+                      onPressed: () => _issue(context, ref),
+                    ),
+                ],
               ),
             ],
-            const SizedBox(height: AppSpacing.s12),
-            Wrap(
-              spacing: AppSpacing.s8,
-              runSpacing: AppSpacing.s8,
-              children: [
-                if (pending) ...[
-                  ElevatedButton.icon(
-                    key: PartnerInviteKeys.copyButton,
-                    onPressed: () => _copy(context, ref),
-                    icon: const Icon(Icons.copy),
-                    label: const Text(S.copyInvite),
-                  ),
-                  TextButton(
-                    key: PartnerInviteKeys.revokeButton,
-                    onPressed: () => _revoke(context, ref),
-                    child: const Text(S.revokeInvite),
-                  ),
-                ] else
-                  OutlinedButton(
-                    key: PartnerInviteKeys.issueButton,
-                    onPressed: () => _issue(context, ref),
-                    child: const Text(S.issueInvite),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

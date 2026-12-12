@@ -10,6 +10,7 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
@@ -19,7 +20,18 @@ import 'package:lions_club_points/features/club/domain/entities/invite_preview.d
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppIcons,
+        AppPasswordField,
+        AppSelectableTile,
+        AppSelectionMode,
+        AppSpacing,
+        AppTextField,
+        Reveal,
+        ThemeContext;
 
 /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
 ///
@@ -124,18 +136,7 @@ class _NoInvite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(message, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: AppSpacing.s16),
-          Text(S.inviteNoCode, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
+    return EmptyView(icon: AppIcons.mail.regular, title: message, hint: S.inviteNoCode);
   }
 }
 
@@ -161,28 +162,27 @@ class _WayOut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    void onPressed() => context.go(destination);
-
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s16),
       child: Column(
         crossAxisAlignment: primary ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
         children: [
-          Text(message, style: theme.textTheme.bodyLarge),
+          Reveal(
+            id: 'invite-way-out-message',
+            child: Text(message, style: context.text.bodyLarge),
+          ),
           const SizedBox(height: AppSpacing.s24),
-          if (primary)
-            ElevatedButton(
+          Reveal(
+            id: 'invite-way-out-action',
+            delay: context.motion.staggerInterval,
+            child: AppButton(
               key: InviteKeys.wayOutButton,
-              onPressed: onPressed,
-              child: Text(label),
-            )
-          else
-            TextButton(
-              key: InviteKeys.wayOutButton,
-              onPressed: onPressed,
-              child: Text(label),
+              label: label,
+              variant: primary ? AppButtonVariant.primary : AppButtonVariant.text,
+              expand: primary,
+              onPressed: () => context.go(destination),
             ),
+          ),
         ],
       ),
     );
@@ -284,103 +284,116 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.s16),
               children: [
-                // Confirma que a pessoa abriu o link certo, antes de ela
-                // digitar qualquer coisa.
-                if (clubName != null)
-                  Text(
-                    '${S.inviteForClub}$clubName',
-                    style: theme.textTheme.titleMedium,
+                Reveal(
+                  id: 'invite-identity',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Confirma que a pessoa abriu o link certo, antes de ela
+                      // digitar qualquer coisa.
+                      if (clubName != null) Text('${S.inviteForClub}$clubName', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.s16),
+                      AppTextField(
+                        key: InviteKeys.nameField,
+                        controller: _name,
+                        labelText: S.name,
+                        hintText: S.fullNameHint,
+                        errorText: _nameError,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) {
+                          if (_nameError != null) setState(() => _nameError = null);
+                        },
+                        validator: Validators.fullName,
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      AppTextField(
+                        key: InviteKeys.phoneField,
+                        controller: _phone,
+                        labelText: S.whatsApp,
+                        hintText: S.whatsAppHint,
+                        errorText: _phoneError,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        // A pessoa digita `69999990102` e vê `(69) 99999-0102`; só os
+                        // dígitos seguem para o domínio.
+                        inputFormatters: [Masks.phone],
+                        onChanged: (_) {
+                          if (_phoneError != null) setState(() => _phoneError = null);
+                        },
+                        validator: Validators.whatsApp,
+                      ),
+                    ],
                   ),
-                const SizedBox(height: AppSpacing.s16),
-                TextFormField(
-                  key: InviteKeys.nameField,
-                  controller: _name,
-                  decoration: InputDecoration(
-                    labelText: S.name,
-                    hintText: S.fullNameHint,
-                    errorText: _nameError,
-                  ),
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) {
-                    if (_nameError != null) setState(() => _nameError = null);
-                  },
-                  validator: Validators.fullName,
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                TextFormField(
-                  key: InviteKeys.phoneField,
-                  controller: _phone,
-                  decoration: InputDecoration(
-                    labelText: S.whatsApp,
-                    hintText: S.whatsAppHint,
-                    errorText: _phoneError,
-                  ),
-                  keyboardType: TextInputType.phone,
-                  // A pessoa digita `69999990102` e vê `(69) 99999-0102`; só os
-                  // dígitos seguem para o domínio.
-                  inputFormatters: [Masks.phone],
-                  onChanged: (_) {
-                    if (_phoneError != null) setState(() => _phoneError = null);
-                  },
-                  validator: Validators.whatsApp,
                 ),
                 const SizedBox(height: AppSpacing.s24),
-                Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
-                const SizedBox(height: AppSpacing.s8),
-                AppPasswordField(
-                  key: InviteKeys.passwordField,
-                  toggleKey: InviteKeys.togglePassword,
-                  controller: _password,
-                  labelText: S.password,
-                  autofillHints: null,
-                  errorText: _passwordError,
-                  onChanged: (_) {
-                    if (_passwordError != null) {
-                      setState(() => _passwordError = null);
-                    }
-                  },
-                  validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                AppPasswordField(
-                  key: InviteKeys.confirmationField,
-                  toggleKey: InviteKeys.toggleConfirmation,
-                  controller: _confirmation,
-                  labelText: S.confirmNewPassword,
-                  autofillHints: null,
-                  errorText: _confirmationError,
-                  onChanged: (_) {
-                    if (_confirmationError != null) {
-                      setState(() => _confirmationError = null);
-                    }
-                  },
-                  // Digitada às cegas: errar aqui trancaria a pessoa para fora,
-                  // e não há recuperação por e-mail neste sistema.
-                  validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
+                Reveal(
+                  id: 'invite-password',
+                  delay: context.motion.staggerInterval,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
+                      const SizedBox(height: AppSpacing.s8),
+                      AppPasswordField(
+                        key: InviteKeys.passwordField,
+                        toggleKey: InviteKeys.togglePassword,
+                        controller: _password,
+                        labelText: S.password,
+                        autofillHints: null,
+                        errorText: _passwordError,
+                        onChanged: (_) {
+                          if (_passwordError != null) {
+                            setState(() => _passwordError = null);
+                          }
+                        },
+                        validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      AppPasswordField(
+                        key: InviteKeys.confirmationField,
+                        toggleKey: InviteKeys.toggleConfirmation,
+                        controller: _confirmation,
+                        labelText: S.confirmNewPassword,
+                        autofillHints: null,
+                        errorText: _confirmationError,
+                        onChanged: (_) {
+                          if (_confirmationError != null) {
+                            setState(() => _confirmationError = null);
+                          }
+                        },
+                        // Digitada às cegas: errar aqui trancaria a pessoa para fora,
+                        // e não há recuperação por e-mail neste sistema.
+                        validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
+                      ),
+                    ],
+                  ),
                 ),
                 // Só o convite de fundador pergunta o cargo. No de parceiro ele
                 // vem do convite, e perguntar deixaria a pessoa escolher algo
                 // que o banco vai ignorar.
                 if (_preview.choosesOwnRole) ...[
                   const SizedBox(height: AppSpacing.s24),
-                  Text(S.inviteRoleQuestion, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: AppSpacing.s8),
-                  Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
-                  RadioGroup<ClubRole>(
-                    groupValue: _role,
-                    onChanged: (value) => setState(() => _role = value),
+                  Reveal(
+                    id: 'invite-role',
+                    delay: context.motion.staggerInterval * 2,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        RadioListTile<ClubRole>(
-                          key: InviteKeys.presidentOption,
-                          value: ClubRole.president,
-                          title: Text(ClubRole.president.label),
-                        ),
-                        RadioListTile<ClubRole>(
-                          key: InviteKeys.secretaryOption,
-                          value: ClubRole.secretary,
-                          title: Text(ClubRole.secretary.label),
-                        ),
+                        Text(S.inviteRoleQuestion, style: theme.textTheme.titleSmall),
+                        const SizedBox(height: AppSpacing.s8),
+                        Text(S.inviteChooseRole, style: theme.textTheme.bodySmall),
+                        for (final (key, role) in [
+                          (InviteKeys.presidentOption, ClubRole.president),
+                          (InviteKeys.secretaryOption, ClubRole.secretary),
+                        ])
+                          AppSelectableTile(
+                            key: key,
+                            title: role.label,
+                            mode: AppSelectionMode.radio,
+                            selected: _role == role,
+                            onChanged: (_) => setState(() => _role = role),
+                          ),
                       ],
                     ),
                   ),
