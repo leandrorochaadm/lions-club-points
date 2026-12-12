@@ -98,10 +98,9 @@ abstract final class InviteKeys {
   static const Key passwordField = Key('invite-password-field');
   static const Key confirmationField = Key('invite-confirmation-field');
 
-  /// **Um botão só para os dois campos de senha.** Dois independentes
-  /// deixariam um visível e o outro escondido — que é justamente quando o erro
-  /// de digitação passa.
+  /// Olho do campo de senha; o da confirmação é [toggleConfirmation].
   static const Key togglePassword = Key('invite-toggle-password');
+  static const Key toggleConfirmation = Key('invite-toggle-confirmation');
 
   static const Key presidentOption = Key('invite-president-option');
   static const Key secretaryOption = Key('invite-secretary-option');

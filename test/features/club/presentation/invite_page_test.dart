@@ -362,8 +362,7 @@ void main() {
   });
 
   group('as duas senhas', () {
-    testWidgets('o botão revela os dois campos ao mesmo tempo', (tester) async {
-      // Um só visível é justamente quando o erro de digitação passa.
+    testWidgets('cada campo de senha tem o próprio olho', (tester) async {
       await _pump(tester, _container());
 
       List<TextField> campos() =>
@@ -373,6 +372,12 @@ void main() {
 
       await tester.ensureVisible(find.byKey(InviteKeys.togglePassword));
       await tester.tap(find.byKey(InviteKeys.togglePassword));
+      await tester.pumpAndSettle();
+
+      expect(campos(), hasLength(1));
+
+      await tester.ensureVisible(find.byKey(InviteKeys.toggleConfirmation));
+      await tester.tap(find.byKey(InviteKeys.toggleConfirmation));
       await tester.pumpAndSettle();
 
       expect(campos(), isEmpty);

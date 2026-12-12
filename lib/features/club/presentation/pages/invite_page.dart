@@ -10,7 +10,6 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/utils/input_masks.dart';
 import 'package:lions_club_points/core/utils/validators.dart';
@@ -20,7 +19,7 @@ import 'package:lions_club_points/features/club/domain/entities/invite_preview.d
 import 'package:lions_club_points/features/club/domain/entities/invite_sign_up.dart';
 import 'package:lions_club_points/features/club/domain/entities/invite_status.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing;
 
 /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
 ///
@@ -219,11 +218,6 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
 
   AsyncValue<void> _submitting = const AsyncData(null);
 
-  /// **Um estado para os dois campos de senha.** Botões independentes deixariam
-  /// um visível e o outro escondido — que é justamente quando o erro de
-  /// digitação passa.
-  final _obscurePassword = ValueNotifier(true);
-
   String? _nameError;
   String? _phoneError;
   String? _passwordError;
@@ -234,7 +228,6 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
     for (final controller in [_name, _phone, _password, _confirmation]) {
       controller.dispose();
     }
-    _obscurePassword.dispose();
     super.dispose();
   }
 
@@ -334,12 +327,12 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                 const SizedBox(height: AppSpacing.s24),
                 Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
                 const SizedBox(height: AppSpacing.s8),
-                PasswordField(
+                AppPasswordField(
                   key: InviteKeys.passwordField,
                   toggleKey: InviteKeys.togglePassword,
                   controller: _password,
                   labelText: S.password,
-                  reveal: _obscurePassword,
+                  autofillHints: null,
                   errorText: _passwordError,
                   onChanged: (_) {
                     if (_passwordError != null) {
@@ -349,14 +342,12 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                   validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                 ),
                 const SizedBox(height: AppSpacing.s16),
-                PasswordField(
+                AppPasswordField(
                   key: InviteKeys.confirmationField,
+                  toggleKey: InviteKeys.toggleConfirmation,
                   controller: _confirmation,
                   labelText: S.confirmNewPassword,
-                  // O mesmo estado do campo acima, e sem botão próprio:
-                  // revelar um só é onde o erro de digitação passa.
-                  reveal: _obscurePassword,
-                  showToggle: false,
+                  autofillHints: null,
                   errorText: _confirmationError,
                   onChanged: (_) {
                     if (_confirmationError != null) {

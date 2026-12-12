@@ -234,10 +234,6 @@ abstract final class S {
   /// Só os dígitos contam, então qualquer jeito de digitar serve.
   static const String loginWhatsAppHint = '(00) 00000-0000';
 
-  /// Rótulo de acessibilidade do botão que revela a senha — a senha inicial é
-  /// um número longo, e digitar às cegas erra fácil.
-  static const String showPassword = 'Mostrar a senha';
-  static const String hidePassword = 'Ocultar a senha';
   static const String signIn = 'Entrar';
   static const String signOut = 'Sair';
   static const String forgotPassword = 'Esqueceu a senha? Peça ao presidente ou ao secretário do seu clube.';

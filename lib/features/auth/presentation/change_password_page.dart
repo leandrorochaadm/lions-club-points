@@ -6,10 +6,9 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
-import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing;
 import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Troca obrigatória da senha, no primeiro acesso.
@@ -35,16 +34,12 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
 
-  /// Um estado para os dois campos: revelar só um não mostraria a divergência.
-  final _obscurePassword = ValueNotifier(true);
-
   AsyncValue<void> _submitting = const AsyncData(null);
 
   @override
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
-    _obscurePassword.dispose();
     super.dispose();
   }
 
@@ -91,24 +86,21 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     const SizedBox(height: AppSpacing.s12),
                     Text(S.newPasswordHint, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: AppSpacing.s24),
-                    PasswordField(
+                    AppPasswordField(
                       key: ChangePasswordKeys.password,
                       toggleKey: ChangePasswordKeys.togglePassword,
                       controller: _password,
                       labelText: S.newPassword,
-                      reveal: _obscurePassword,
+                      autofillHints: null,
                       validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                     ),
                     const SizedBox(height: AppSpacing.s16),
-                    PasswordField(
+                    AppPasswordField(
                       key: ChangePasswordKeys.confirmation,
+                      toggleKey: ChangePasswordKeys.toggleConfirmation,
                       controller: _confirmation,
                       labelText: S.confirmPassword,
-                      // O mesmo estado do campo acima: errar a confirmação
-                      // trancaria a pessoa para fora, e não há recuperação por
-                      // e-mail neste sistema. O olho é o que evita isso.
-                      reveal: _obscurePassword,
-                      showToggle: false,
+                      autofillHints: null,
                       validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
                     ),
                     const SizedBox(height: AppSpacing.s24),

@@ -21,4 +21,5 @@ abstract final class ChangePasswordKeys {
   static const Key password = Key('change-password-password');
   static const Key confirmation = Key('change-password-confirmation');
   static const Key togglePassword = Key('change-password-toggle');
+  static const Key toggleConfirmation = Key('change-password-toggle-confirmation');
 }
