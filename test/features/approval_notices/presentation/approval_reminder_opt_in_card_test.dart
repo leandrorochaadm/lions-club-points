@@ -177,7 +177,10 @@ void main() {
       await _tapEnable(tester);
 
       _expectErrorInsideCard('Os avisos estão bloqueados neste celular. Libere nas configurações.');
-      expect(tester.widget<FilledButton>(_button).onPressed, isNotNull);
+      expect(
+        tester.widget<TextButton>(find.descendant(of: _button, matching: find.byType(TextButton))).onPressed,
+        isNotNull,
+      );
       expect(find.text(S.reminderOptInDone), findsNothing);
     });
 
@@ -212,7 +215,10 @@ void main() {
       await _tapEnable(tester);
 
       _expectErrorInsideCard(const NetworkFailure().message);
-      expect(tester.widget<FilledButton>(_button).onPressed, isNotNull);
+      expect(
+        tester.widget<TextButton>(find.descendant(of: _button, matching: find.byType(TextButton))).onPressed,
+        isNotNull,
+      );
     });
 
     // REQ-039: double tap: enable is called once and the button is off with a loading indicator
@@ -227,7 +233,10 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(repository.enableCalls, 1);
-      expect(tester.widget<FilledButton>(_button).onPressed, isNull);
+      expect(
+        tester.widget<TextButton>(find.descendant(of: _button, matching: find.byType(TextButton))).onPressed,
+        isNull,
+      );
       expect(find.descendant(of: _button, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
 
       held.complete(const Result.success(null));

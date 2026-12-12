@@ -4,9 +4,8 @@ import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/approval_notices/domain/entities/install_guide_policy.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, StaggeredEntrance, ThemeContext;
-
-const IconData _shareIcon = Icons.ios_share; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppCard, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
 
 const List<String> _steps = [S.installGuideStep1, S.installGuideStep2, S.installGuideStep3];
 
@@ -61,55 +60,38 @@ class _IphoneInstallGuideCardState extends ConsumerState<IphoneInstallGuideCard>
         padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
         child: Semantics(
           container: true,
-          // dart format off
-          child: Card( // ui-lint: ignore UI028 no AppCard in locked tekton_core
-          // dart format on
+          child: AppCard(
             key: ApprovalNoticesKeys.installGuideCard,
-            margin: EdgeInsets.zero,
-            color: colors.surfaceContainerHigh,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(_shareIcon, color: colors.primary),
-                      const SizedBox(width: AppSpacing.s12),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            S.installGuideTitle,
-                            style: theme.textTheme.titleSmall?.copyWith(color: textColor),
-                          ),
-                        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(AppIcons.shareIos.regular, color: colors.primary),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(S.installGuideTitle, style: theme.textTheme.titleSmall?.copyWith(color: textColor)),
                       ),
-                    ],
-                  ),
-                  for (final step in _steps) ...[
-                    const SizedBox(height: AppSpacing.s8),
-                    Text(step, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
-                  ],
-                  const SizedBox(height: AppSpacing.s8),
-                  Text(S.installGuideWhy, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    // dart format off
-                    child: TextButton( // ui-lint: ignore UI028 no text button in locked tekton_core
-                    // dart format on
-                      key: ApprovalNoticesKeys.installGuideDismiss,
-                      // dart format off
-                      style: TextButton.styleFrom( // ui-lint: ignore UI028 no text button in locked tekton_core
-                      // dart format on
-                        minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
-                      ),
-                      onPressed: () => setState(() => _isVisible = false),
-                      child: const Text(S.understood),
                     ),
-                  ),
+                  ],
+                ),
+                for (final step in _steps) ...[
+                  const SizedBox(height: AppSpacing.s8),
+                  Text(step, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
                 ],
-              ),
+                const SizedBox(height: AppSpacing.s8),
+                Text(S.installGuideWhy, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                const SizedBox(height: AppSpacing.s12),
+                AppButton(
+                  key: ApprovalNoticesKeys.installGuideDismiss,
+                  label: S.understood,
+                  variant: AppButtonVariant.outline,
+                  expand: true,
+                  onPressed: () => setState(() => _isVisible = false),
+                ),
+              ],
             ),
           ),
         ),

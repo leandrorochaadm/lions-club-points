@@ -9,11 +9,8 @@ import 'package:lions_club_points/features/approval_notices/domain/entities/appr
 import 'package:lions_club_points/features/approval_notices/presentation/providers/approval_reminder_subscription_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/reminder_subscription_error_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, StaggeredEntrance, ThemeContext;
-
-const IconData _reminderIcon =
-    Icons.notifications_active_outlined; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
-const IconData _alertIcon = Icons.error_outline; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppCard, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext, ValueSwitcher;
 
 /// Home screen card that turns on the pending approvals reminder in this phone.
 // REQ-039
@@ -27,7 +24,6 @@ class ApprovalReminderOptInCard extends ConsumerStatefulWidget {
 class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptInCard> {
   late final DeviceEnvironment _device;
   late final bool _canEnable;
-  bool _isBusy = false;
   bool _isDone = false;
   String? _error;
 
@@ -39,30 +35,30 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
     _canEnable = ApprovalReminderDevicePolicy.canEnable(device: _device.kind, isStandalone: _device.isStandalone);
   }
 
+  // A failure throws, so the button shakes; the message stays on the card.
   Future<void> _enable() async {
-    if (_isBusy) return;
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      final result = await ref.read(enableApprovalRemindersProvider)(
-        device: _device.kind,
-        isStandalone: _device.isStandalone,
-      );
-      if (!mounted) return;
-      switch (result) {
-        case Success(value: null):
-          setState(() => _isDone = true);
-          showDone(context, S.reminderOptInDone);
-        case Success(value: final error?):
-          setState(() => _error = error.label);
-        case Failed(:final failure):
-          setState(() => _error = failure.message);
-      }
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
+    setState(() => _error = null);
+    final result = await ref.read(enableApprovalRemindersProvider)(
+      device: _device.kind,
+      isStandalone: _device.isStandalone,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case Success(value: null):
+        setState(() => _isDone = true);
+        showDone(context, S.reminderOptInDone);
+      case Success(value: final error?):
+        setState(() => _error = error.label);
+        throw const _ReminderNotEnabled();
+      case Failed(:final failure):
+        setState(() => _error = failure.message);
+        throw const _ReminderNotEnabled();
     }
+  }
+
+  void _onEnableError(Object error, StackTrace stack) {
+    if (error is _ReminderNotEnabled) return;
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
   }
 
   @override
@@ -70,7 +66,7 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
     // A device that cannot receive the reminder never asks the repository.
     final isOff = _canEnable && !_isDone && _isReminderOff(ref.watch(approvalRemindersEnabledProvider));
     final duration = context.duration((motion) => motion.fast);
-    final content = isOff ? _card(context, duration) : const SizedBox(width: double.infinity);
+    final content = isOff ? _card(context) : const SizedBox(width: double.infinity);
     // With reduce motion the duration is zero, and `AnimatedSize` fails during layout with a zero duration.
     if (duration == Duration.zero) return content;
 
@@ -83,7 +79,7 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
     _ => false,
   };
 
-  Widget _card(BuildContext context, Duration duration) {
+  Widget _card(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final textColor = colors.onSurface;
@@ -96,61 +92,41 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
         padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
         child: Semantics(
           container: true,
-          // dart format off
-          child: Card( // ui-lint: ignore UI028 no AppCard in locked tekton_core
-          // dart format on
+          child: AppCard(
             key: ApprovalNoticesKeys.reminderOptInCard,
-            margin: EdgeInsets.zero,
-            color: colors.surfaceContainerHigh,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(_reminderIcon, color: colors.primary),
-                      const SizedBox(width: AppSpacing.s12),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            S.reminderOptInTitle,
-                            style: theme.textTheme.titleSmall?.copyWith(color: textColor),
-                          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(AppIcons.bellRinging.regular, color: colors.primary),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          S.reminderOptInTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(color: textColor),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s8),
-                  Text(S.reminderOptInBody, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
-                  AnimatedSwitcher(
-                    duration: duration,
-                    child: error == null ? const SizedBox(width: double.infinity) : _errorMessage(theme, error),
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  // dart format off
-                  FilledButton( // ui-lint: ignore UI028 keeps the app button theme
-                  // dart format on
-                    key: ApprovalNoticesKeys.reminderOptInButton,
-                    // dart format off
-                    style: FilledButton.styleFrom( // ui-lint: ignore UI028 keeps the app button theme
-                    // dart format on
-                      minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
                     ),
-                    onPressed: _isBusy ? null : _enable,
-                    child: AnimatedSwitcher(
-                      duration: duration,
-                      child: _isBusy
-                          ? const SizedBox.square(
-                              dimension: AppSpacing.s16,
-                              child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                            )
-                          : const Text(S.reminderOptInButton, textAlign: TextAlign.center),
-                    ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                Text(S.reminderOptInBody, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
+                ValueSwitcher(
+                  valueKey: error,
+                  child: error == null ? const SizedBox(width: double.infinity) : _errorMessage(theme, error),
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                AppButton(
+                  key: ApprovalNoticesKeys.reminderOptInButton,
+                  label: S.reminderOptInButton,
+                  expand: true,
+                  onError: _onEnableError,
+                  onPressed: _enable,
+                ),
+              ],
             ),
           ),
         ),
@@ -162,14 +138,13 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
     final color = theme.colorScheme.error;
 
     return Padding(
-      key: ValueKey(message),
       padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: Semantics(
         key: ApprovalNoticesKeys.reminderOptInError,
         liveRegion: true,
         child: Row(
           children: [
-            Icon(_alertIcon, color: color),
+            Icon(AppIcons.error.regular, color: color),
             const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
@@ -179,4 +154,8 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
       ),
     );
   }
+}
+
+final class _ReminderNotEnabled implements Exception {
+  const _ReminderNotEnabled();
 }
