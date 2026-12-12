@@ -65,9 +65,6 @@ abstract final class BoardShellKeys {
   static const Key members = Key('board-shell-members');
   static const Key ranking = Key('board-shell-ranking');
   static const Key profile = Key('board-shell-profile');
-
-  /// Badge with the total of pending approvals, on the Aprovações tab.
-  static const Key pendingBadge = Key('board-shell-pending-badge');
 }
 
 /// Keys of the profile tab of the board (`BoardProfilePage`).

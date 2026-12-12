@@ -4,6 +4,7 @@ import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/member_access/presentation/member_tab.dart';
 import 'package:lions_club_points/features/member_access/presentation/member_tab_label.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppNavDestination, AppNavigationBar;
 
 /// Bottom bar around every screen of the signed-in member.
 // REQ-088
@@ -20,7 +21,7 @@ class MemberShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: _MemberShellScope(child: child),
-    // The only motion is the indicator of the `NavigationBar` itself, with the icon and color change.
+    // The motion is the one of `AppNavigationBar`: indicator, outline/filled icon swap and vibration on change.
     bottomNavigationBar: Align(
       alignment: Alignment.topCenter,
       heightFactor: 1,
@@ -31,44 +32,21 @@ class MemberShell extends StatelessWidget {
     ),
   );
 
-  // The formatter would move the lint exception away from the line it silences.
-  // dart format off
-  Widget _bar(BuildContext context) {
-    return NavigationBar( // ui-lint: ignore UI028 AppNavDestination takes no key per tab
-      key: MemberShellKeys.bar,
-      selectedIndex: MemberTab.fromLocation(location).index,
-      // The text is always visible: members are mostly over 50.
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      onDestinationSelected: (index) => context.go(MemberTab.values[index].location),
-      destinations: [for (final tab in MemberTab.values) _destination(tab)],
-    );
-  }
-  // dart format on
+  Widget _bar(BuildContext context) => AppNavigationBar(
+    key: MemberShellKeys.bar,
+    selectedIndex: MemberTab.fromLocation(location).index,
+    onSelected: (index) => context.go(MemberTab.values[index].location),
+    destinations: [for (final tab in MemberTab.values) _destination(tab)],
+  );
 
-  NavigationDestination _destination(MemberTab tab) {
-    final (key, icon, selectedIcon) = switch (tab) {
-      MemberTab.ranking => (
-        MemberShellKeys.ranking,
-        Icons.leaderboard_outlined, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.leaderboard, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
-      MemberTab.attendance => (
-        MemberShellKeys.attendance,
-        Icons.event_available_outlined, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.event_available, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
-      MemberTab.statement => (
-        MemberShellKeys.statement,
-        Icons.receipt_long_outlined, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.receipt_long, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
-      MemberTab.profile => (
-        MemberShellKeys.profile,
-        Icons.person_outline, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.person, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
+  AppNavDestination _destination(MemberTab tab) {
+    final (key, icon) = switch (tab) {
+      MemberTab.ranking => (MemberShellKeys.ranking, AppIcons.ranking),
+      MemberTab.attendance => (MemberShellKeys.attendance, AppIcons.calendarCheck),
+      MemberTab.statement => (MemberShellKeys.statement, AppIcons.receipt),
+      MemberTab.profile => (MemberShellKeys.profile, AppIcons.user),
     };
-    return NavigationDestination(key: key, icon: Icon(icon), selectedIcon: Icon(selectedIcon), label: tab.label);
+    return AppNavDestination(key: key, icon: icon.regular, selectedIcon: icon.fill, label: tab.label);
   }
 }
 

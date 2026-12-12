@@ -27,6 +27,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
@@ -185,7 +186,7 @@ Future<void> _tap(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
 
 void _expectSelected(AttendanceTab tab) => expect(
   find.descendant(of: find.byKey(AttendanceTabKeys.option(tab)), matching: find.byKey(AttendanceTabKeys.selected)),

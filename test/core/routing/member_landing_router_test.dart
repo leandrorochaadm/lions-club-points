@@ -27,6 +27,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
@@ -187,7 +188,7 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, {Str
 
 String _path(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
 
 void main() {
   group('member landing route', () {
@@ -216,7 +217,7 @@ void main() {
       expect(_path(router), Routes.pendingApprovals);
       expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
       expect(
-        tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex,
+        tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex,
         BoardTab.pendingApprovals.index,
       );
       expect(find.byKey(MemberShellKeys.bar), findsNothing);

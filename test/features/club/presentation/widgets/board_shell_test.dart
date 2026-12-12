@@ -14,8 +14,10 @@ import 'package:lions_club_points/features/club/presentation/widgets/board_shell
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppNavDestination, AppNavigationBar;
 
 import '../../../../helpers/pending_attendance_fixtures.dart';
+import '../../../../helpers/screen_guard.dart';
 
 /// [attendances] pending attendances of the meeting and [requests] membership requests.
 PendingApprovals _pending({required int attendances, required int requests}) => PendingApprovals(
@@ -86,7 +88,7 @@ Future<GoRouter> _pumpShell(
   return router;
 }
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
 
 List<String> _recordHaptics(WidgetTester tester) {
   final haptics = <String>[];
@@ -99,7 +101,10 @@ List<String> _recordHaptics(WidgetTester tester) {
 }
 
 Finder _badgeText(String text) =>
-    find.descendant(of: find.byKey(BoardShellKeys.pendingBadge), matching: find.text(text));
+    find.descendant(of: find.byKey(BoardShellKeys.pendingApprovals), matching: find.text(text));
+
+AppNavDestination _destination(WidgetTester tester, BoardTab tab) =>
+    tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar)).destinations[tab.index];
 
 void main() {
   group('BoardShell', () {
@@ -107,15 +112,14 @@ void main() {
     testWidgets('should show the five tabs in order', (tester) async {
       await _pumpShell(tester);
 
-      final bar = tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar));
-      expect(bar.destinations.map((destination) => (destination as NavigationDestination).label), [
+      final bar = tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar));
+      expect(bar.destinations.map((destination) => destination.label), [
         'Aprovações',
         'Eventos',
         'Associados',
         'Ranking',
         'Perfil',
       ]);
-      expect(bar.labelBehavior, NavigationDestinationLabelBehavior.alwaysShow);
       expect(_markedTab(tester), BoardTab.pendingApprovals.index);
     });
 
@@ -167,12 +171,10 @@ void main() {
     testWidgets('should show the pending total badge', (tester) async {
       await _pumpShell(tester, pending: () async => _pending(attendances: 25, requests: 2));
 
-      expect(find.byKey(BoardShellKeys.pendingBadge), findsOneWidget);
+      for (final tab in BoardTab.values) {
+        expect(_destination(tester, tab).badgeCount, tab == BoardTab.pendingApprovals ? 27 : 0, reason: tab.name);
+      }
       expect(_badgeText('27'), findsOneWidget);
-      expect(
-        find.descendant(of: find.byKey(BoardShellKeys.pendingApprovals), matching: find.byType(Badge)),
-        findsOneWidget,
-      );
     });
 
     // REQ-105: 1 pending attendance and 0 requests: 1 badge "1"
@@ -186,29 +188,45 @@ void main() {
     testWidgets('should hide the badge with nothing pending', (tester) async {
       await _pumpShell(tester, pending: () async => _pending(attendances: 0, requests: 0));
 
-      expect(find.byKey(BoardShellKeys.pendingBadge), findsNothing);
-      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+      expect(_destination(tester, BoardTab.pendingApprovals).badgeCount, 0);
+      expect(_badgeText('0'), findsNothing);
     });
 
     // While loading or on failure: no badge, as the count card
     testWidgets('should hide the badge while loading and on failure', (tester) async {
       await _pumpShell(tester, pending: () => Completer<PendingApprovals>().future);
-      expect(find.byKey(BoardShellKeys.pendingBadge), findsNothing);
+      expect(_destination(tester, BoardTab.pendingApprovals).badgeCount, 0);
+      expect(_badgeText('0'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpShell(tester, pending: () async => throw Exception('offline'));
-      expect(find.byKey(BoardShellKeys.pendingBadge), findsNothing);
+      expect(_destination(tester, BoardTab.pendingApprovals).badgeCount, 0);
+      expect(_badgeText('0'), findsNothing);
     });
 
     // Reduce motion: the number of the badge changes in place
     testWidgets('should show the badge at once when reduce motion is on', (tester) async {
-      await _pumpShell(tester, pending: () async => _pending(attendances: 25, requests: 2), reduceMotion: true);
+      final pending = Completer<PendingApprovals>();
+      await _pumpShell(tester, pending: () => pending.future, reduceMotion: true);
 
-      final switcher = tester.widget<AnimatedSwitcher>(
-        find.descendant(of: find.byKey(BoardShellKeys.pendingBadge), matching: find.byType(AnimatedSwitcher)),
-      );
-      expect(switcher.duration, Duration.zero);
+      pending.complete(_pending(attendances: 25, requests: 2));
+      await tester.pump();
+      await tester.pump();
+
       expect(_badgeText('27'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('should pass the screen guards', (tester) async {
+      await expectScreenGuards(
+        tester,
+        build: () => const BoardShell(location: '/clube/aprovacoes', child: Text('content')),
+        container: () => ProviderContainer(
+          overrides: [
+            pendingApprovalsProvider.overrideWith((ref) async => _pending(attendances: 25, requests: 2)),
+          ],
+        ),
+      );
     });
   });
 }

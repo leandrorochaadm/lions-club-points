@@ -17,6 +17,7 @@ import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_profile_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 const _signInScreen = 'destino: /';
 
@@ -154,7 +155,7 @@ void main() {
       expect(auth.signOuts, 1);
       expect(find.text(_signInScreen), findsOneWidget);
       expect(find.byKey(MemberShellKeys.bar), findsNothing);
-      expect(find.byType(NavigationDestination), findsNothing);
+      expect(find.byType(AppNavigationBar), findsNothing);
     });
 
     // REQ-089: tapping "Sair" twice signs out only once

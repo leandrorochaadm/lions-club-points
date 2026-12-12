@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppNavigationBar;
 
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/screen_guard.dart';
 
 const _tabKeys = [
   MemberShellKeys.ranking,
@@ -14,14 +16,9 @@ const _tabKeys = [
   MemberShellKeys.profile,
 ];
 
-const _outlinedIcons = [
-  Icons.leaderboard_outlined,
-  Icons.event_available_outlined,
-  Icons.receipt_long_outlined,
-  Icons.person_outline,
-];
-
-const _filledIcons = [Icons.leaderboard, Icons.event_available, Icons.receipt_long, Icons.person];
+final _icons = [AppIcons.ranking, AppIcons.calendarCheck, AppIcons.receipt, AppIcons.user];
+final _outlinedIcons = [for (final icon in _icons) icon.regular];
+final _filledIcons = [for (final icon in _icons) icon.fill];
 
 const _body = Text('content');
 
@@ -44,7 +41,7 @@ Future<void> _pumpShellWithRouter(WidgetTester tester, String location) async {
   await tester.pumpAndSettle();
 }
 
-NavigationBar _bar(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(MemberShellKeys.bar));
+AppNavigationBar _bar(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar));
 
 void main() {
   group('member shell', () {
@@ -53,10 +50,9 @@ void main() {
       await _pumpShell(tester, '/associado');
 
       expect(find.text('content'), findsOneWidget);
-      final destinations = _bar(tester).destinations.cast<NavigationDestination>();
+      final destinations = _bar(tester).destinations;
       expect(destinations.map((destination) => destination.label), ['Ranking', 'Presença', 'Extrato', 'Perfil']);
       expect(destinations.map((destination) => destination.key), _tabKeys);
-      expect(_bar(tester).labelBehavior, NavigationDestinationLabelBehavior.alwaysShow);
       for (final label in ['Ranking', 'Presença', 'Extrato', 'Perfil']) {
         expect(find.text(label), findsOneWidget);
       }
@@ -114,6 +110,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('destino: /associado/eventos'), findsOneWidget);
+    });
+
+    testWidgets('should pass the screen guards', (tester) async {
+      await expectScreenGuards(
+        tester,
+        build: () => const MemberShell(location: '/associado', child: _body),
+        container: ProviderContainer.new,
+      );
     });
   });
 }

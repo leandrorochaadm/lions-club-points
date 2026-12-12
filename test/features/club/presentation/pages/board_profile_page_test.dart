@@ -20,6 +20,7 @@ import 'package:lions_club_points/features/club/presentation/pages/board_profile
 import 'package:lions_club_points/features/club/presentation/widgets/board_shell.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 const _signInScreen = 'destino: /';
 
@@ -107,7 +108,7 @@ Future<GoRouter> _pumpPage(WidgetTester tester, _FakeAuth auth, {bool reduceMoti
 
 String get _versionLine => memberVersionText(version: AppConfig.appVersion, sha: AppConfig.commitSha);
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
 
 void main() {
   late _FakeAuth auth;

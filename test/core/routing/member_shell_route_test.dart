@@ -27,6 +27,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/statement.dar
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
@@ -196,7 +197,7 @@ Future<void> _tapTab(WidgetTester tester, Key tab) async {
   await tester.pumpAndSettle();
 }
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
 
 void main() {
   group('member shell route', () {
@@ -235,7 +236,7 @@ void main() {
 
       expect(find.byKey(ActivityPollAnswerKeys.page), findsOneWidget);
       expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).destinations, hasLength(4));
       expect(_markedTab(tester), 1);
     });
 

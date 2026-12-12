@@ -22,6 +22,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/member_score.
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
+import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
 final _now = DateTime(2026, 12, 3);
 final _year = LionsYear.fromDate(_now);
@@ -142,7 +143,7 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, Stri
 
 String _path(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
 
-int _markedTab(WidgetTester tester) => tester.widget<NavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar)).selectedIndex;
 
 /// A concrete address for each declared pattern: `:id` becomes `a1`.
 String _concrete(String pattern) => pattern.replaceAll(':id', 'a1');
@@ -163,9 +164,9 @@ void main() {
         expect(_path(router), _concrete(pattern));
         expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
         final labels = tester
-            .widget<NavigationBar>(find.byKey(BoardShellKeys.bar))
+            .widget<AppNavigationBar>(find.byKey(BoardShellKeys.bar))
             .destinations
-            .map((destination) => (destination as NavigationDestination).label)
+            .map((destination) => destination.label)
             .toList();
         expect(labels, ['Aprovações', 'Eventos', 'Associados', 'Ranking', 'Perfil']);
         expect(_markedTab(tester), BoardTab.fromLocation(_concrete(pattern)).index);

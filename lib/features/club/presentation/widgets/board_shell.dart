@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/theme/lions_sizes.dart';
@@ -7,7 +6,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club/presentation/board_tab.dart';
 import 'package:lions_club_points/features/club/presentation/board_tab_label.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIconPair, AppIcons, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppNavDestination, AppNavigationBar;
 
 /// Bottom bar around every screen of the board in `/clube/...`.
 // REQ-105
@@ -25,7 +24,7 @@ class BoardShell extends ConsumerWidget {
     final total = pending.hasError ? 0 : pending.value?.totalCount ?? 0;
     return Scaffold(
       body: child,
-      // The motion is the indicator of the `NavigationBar` itself, with the outline/filled icon swap.
+      // The motion is the one of `AppNavigationBar`: indicator, icon swap, badge count and vibration on change.
       bottomNavigationBar: Align(
         alignment: Alignment.topCenter,
         heightFactor: 1,
@@ -37,26 +36,14 @@ class BoardShell extends ConsumerWidget {
     );
   }
 
-  // The formatter would move the lint exception away from the line it silences.
-  // dart format off
-  Widget _bar(BuildContext context, int pendingTotal) {
-    final selected = BoardTab.fromLocation(location);
-    return NavigationBar( // ui-lint: ignore UI028 AppNavDestination takes no key per tab
-      key: BoardShellKeys.bar,
-      selectedIndex: selected.index,
-      // The text is always visible: members are mostly over 50.
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      onDestinationSelected: (index) {
-        final tab = BoardTab.values[index];
-        if (tab != selected) HapticFeedback.selectionClick();
-        context.go(tab.location);
-      },
-      destinations: [for (final tab in BoardTab.values) _destination(context, tab, pendingTotal)],
-    );
-  }
-  // dart format on
+  Widget _bar(BuildContext context, int pendingTotal) => AppNavigationBar(
+    key: BoardShellKeys.bar,
+    selectedIndex: BoardTab.fromLocation(location).index,
+    onSelected: (index) => context.go(BoardTab.values[index].location),
+    destinations: [for (final tab in BoardTab.values) _destination(tab, pendingTotal)],
+  );
 
-  NavigationDestination _destination(BuildContext context, BoardTab tab, int pendingTotal) {
+  AppNavDestination _destination(BoardTab tab, int pendingTotal) {
     final (key, icon) = switch (tab) {
       BoardTab.pendingApprovals => (BoardShellKeys.pendingApprovals, AppIcons.userCheck),
       BoardTab.activities => (BoardShellKeys.activities, AppIcons.calendar),
@@ -64,34 +51,13 @@ class BoardShell extends ConsumerWidget {
       BoardTab.ranking => (BoardShellKeys.ranking, AppIcons.ranking),
       BoardTab.profile => (BoardShellKeys.profile, AppIcons.user),
     };
-    final withBadge = tab == BoardTab.pendingApprovals;
-    return NavigationDestination(
+    return AppNavDestination(
       key: key,
-      icon: withBadge ? _PendingBadge(total: pendingTotal, icon: icon, active: false) : Icon(icon.regular),
-      selectedIcon: withBadge ? _PendingBadge(total: pendingTotal, icon: icon, active: true) : Icon(icon.fill),
+      icon: icon.regular,
+      selectedIcon: icon.fill,
       label: tab.label,
+      // REQ-105: the total of pending approvals; zero shows no badge.
+      badgeCount: tab == BoardTab.pendingApprovals ? pendingTotal : 0,
     );
   }
-}
-
-/// Icon of the Aprovações tab with the total of pending approvals; no badge with nothing pending.
-// REQ-105
-class _PendingBadge extends StatelessWidget {
-  const _PendingBadge({required this.total, required this.icon, required this.active});
-
-  final int total;
-  final AppIconPair icon;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) => Badge(
-    key: total > 0 ? BoardShellKeys.pendingBadge : null,
-    isLabelVisible: total > 0,
-    label: AnimatedSwitcher(
-      duration: context.duration((motion) => motion.fast),
-      transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-      child: Text('$total', key: ValueKey(total)),
-    ),
-    child: Icon(active ? icon.fill : icon.regular),
-  );
 }

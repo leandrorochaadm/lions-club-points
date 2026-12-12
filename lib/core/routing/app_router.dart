@@ -47,6 +47,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/ranking_pa
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tekton_core/tekton_core.dart' show AppMotion, appFadeThroughTransition;
 
 part 'app_router.g.dart';
 
@@ -178,7 +179,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.memberRanking,
         pageBuilder: (context, state) =>
-            NoTransitionPage(child: _memberShell(state, MemberRankingPage(year: _yearQuery(state)))),
+            _tabPage(state, _memberShell(state, MemberRankingPage(year: _yearQuery(state)))),
         routes: [
           // REQ-088: the points table and the statement opened from the ranking keep the bar.
           // Declared before `:id`: the literal segment has to win over the parameter.
@@ -198,7 +199,7 @@ GoRouter appRouter(Ref ref) {
       // REQ-089
       GoRoute(
         path: Routes.memberProfile,
-        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberProfilePage())),
+        pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberProfilePage())),
         routes: [
           GoRoute(
             path: Routes.relativeTo(Routes.memberProfile, Routes.myAccess),
@@ -209,12 +210,12 @@ GoRouter appRouter(Ref ref) {
       // REQ-088: every member screen is wrapped in the bar. No `ShellRoute`: the route tree stays as it is.
       GoRoute(
         path: Routes.memberHome,
-        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberHomePage())),
+        pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberHomePage())),
         routes: [
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
-            // REQ-088: switching parts of the Presença tab does not slide the page.
-            pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberActivitiesPage())),
+            // REQ-088: switching parts of the Presença tab fades, without sliding.
+            pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberActivitiesPage())),
             routes: [
               // REQ-052
               GoRoute(
@@ -227,8 +228,8 @@ GoRouter appRouter(Ref ref) {
           // REQ-027
           GoRoute(
             path: Routes.relativeTo(Routes.memberHome, Routes.myAttendances),
-            // REQ-088: switching parts of the Presença tab does not slide the page.
-            pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MyAttendancesPage())),
+            // REQ-088: switching parts of the Presença tab fades, without sliding.
+            pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MyAttendancesPage())),
           ),
         ],
       ),
@@ -241,14 +242,15 @@ GoRouter appRouter(Ref ref) {
       // — que no iPhone instalado deixa a tela sem saída nenhuma.
       GoRoute(
         path: Routes.club,
-        // REQ-105: every board screen in `/clube` is wrapped in the bar; the tabs switch without sliding.
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: _boardShell(state, ClubRankingPage(year: LionsYear.tryParse(state.uri.queryParameters['ano'] ?? ''))),
+        // REQ-105: every board screen in `/clube` is wrapped in the bar; the tabs switch with a fade, without sliding.
+        pageBuilder: (context, state) => _tabPage(
+          state,
+          _boardShell(state, ClubRankingPage(year: LionsYear.tryParse(state.uri.queryParameters['ano'] ?? ''))),
         ),
         routes: [
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.members),
-            pageBuilder: (context, state) => NoTransitionPage(child: _boardShell(state, const MembersPage())),
+            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const MembersPage())),
             routes: [
               // Declarado antes de `:id` — trecho literal precisa ganhar do
               // parâmetro na hora de casar o endereço.
@@ -278,7 +280,7 @@ GoRouter appRouter(Ref ref) {
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.activities),
-            pageBuilder: (context, state) => NoTransitionPage(child: _boardShell(state, const ActivitiesPage())),
+            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const ActivitiesPage())),
             routes: [
               GoRoute(
                 path: Routes.relativeTo(Routes.activities, Routes.newActivity),
@@ -315,12 +317,12 @@ GoRouter appRouter(Ref ref) {
           ),
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.pendingApprovals),
-            pageBuilder: (context, state) => NoTransitionPage(child: _boardShell(state, const PendingApprovalsPage())),
+            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const PendingApprovalsPage())),
           ),
           // REQ-106
           GoRoute(
             path: Routes.relativeTo(Routes.club, Routes.boardProfile),
-            pageBuilder: (context, state) => NoTransitionPage(child: _boardShell(state, const BoardProfilePage())),
+            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const BoardProfilePage())),
           ),
         ],
       ),
@@ -417,3 +419,13 @@ Widget _boardShell(GoRouterState state, Widget page) => BoardShell(location: sta
 LionsYear? _yearQuery(GoRouterState state) => LionsYear.tryParse(state.uri.queryParameters[Routes.yearQuery] ?? '');
 
 Widget _memberShell(GoRouterState state, Widget page) => MemberShell(location: state.uri.path, child: page);
+
+/// Root of a tab of one of the bottom bars: fade through, no slide.
+Page<void> _tabPage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
+  // Tab roots have no back gesture, so a per-route transition is safe here.
+  key: state.pageKey,
+  transitionsBuilder: appFadeThroughTransition,
+  transitionDuration: const AppMotion().medium,
+  reverseTransitionDuration: const AppMotion().exit,
+  child: child,
+);
