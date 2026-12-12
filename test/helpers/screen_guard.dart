@@ -55,6 +55,8 @@ Future<void> _expectNoErrors(WidgetTester tester, bool hasAmbientLoop, String ca
 
 Future<void> _settle(WidgetTester tester, bool hasAmbientLoop) async {
   if (hasAmbientLoop) {
+    // A first frame for what a jump just built, so the timers of its entrance run within the fixed time.
+    await tester.pump();
     await tester.pump(_ambientPump);
   } else {
     await tester.pumpAndSettle();

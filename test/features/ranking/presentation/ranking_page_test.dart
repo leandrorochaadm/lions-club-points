@@ -42,6 +42,7 @@ import '../../../helpers/device_environment_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/pump_ambient.dart';
 
 const _year = LionsYear(2026);
 const _slug = 'modelo-7k2m';
@@ -293,7 +294,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     // Nome curto no cabeçalho — ver `Club.shortName`.
     expect(find.text('Ji-Paraná'), findsOneWidget);
@@ -307,7 +308,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final positions = tester.widgetList<RankingRow>(_rows).map((row) => row.entry.position).toList();
 
@@ -320,7 +321,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('Zuleica Andrade'), findsOneWidget);
     expect(find.text('0 pontos · 0 eventos'), findsOneWidget);
@@ -332,7 +333,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final names = tester.widgetList<RankingRow>(_rows).map((row) => row.entry.fullName).toList();
 
@@ -352,7 +353,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     // Rule 16: the secondary actions live in the app bar menu, only on the board ranking.
     expect(find.byKey(RankingKeys.actionsMenu), findsNothing);
@@ -371,7 +372,7 @@ void main() {
         status: YearStatus(year: _year, closedAt: DateTime(2027, 6, 30)),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.textContaining('Resultado oficial'), findsOneWidget);
     expect(find.textContaining('30/06/2027'), findsOneWidget);
@@ -391,7 +392,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.textContaining('Reaberto em 15/07/2027'), findsOneWidget);
   });
@@ -402,7 +403,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.byKey(RankingKeys.yearSelector), findsNothing);
   });
@@ -416,15 +417,15 @@ void main() {
         container: _container(years: const [_year, LionsYear(2025)]),
         destinations: const ['/c/:slug/:ano'],
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.yearSelector));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('2025-2026'), findsOneWidget);
 
       await tester.tap(find.text('2025-2026'));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('destino: /c/$_slug/2025-2026'), findsOneWidget);
     },
@@ -441,7 +442,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(scores: const []),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('Nenhum associado concorrendo'), findsOneWidget);
     expect(find.textContaining('Nenhuma atividade'), findsNothing);
@@ -455,7 +456,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(scores: const []),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.textContaining('Cadastre'), findsNothing);
     expect(
@@ -474,7 +475,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(years: const [LionsYear(2025)]),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('Não há eventos no ano 2026-2027.'), findsOneWidget);
     expect(find.text('Anos com evento lançado:'), findsOneWidget);
@@ -494,10 +495,10 @@ void main() {
       container: _container(years: const [LionsYear(2025)]),
       destinations: const ['/c/:slug/:ano'],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.tap(find.byKey(RankingKeys.yearChip('2025-2026')));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /c/$_slug/2025-2026'), findsOneWidget);
   });
@@ -510,7 +511,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(years: const []),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('Não há eventos no ano 2026-2027.'), findsOneWidget);
     expect(
@@ -528,7 +529,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(_rows, findsNWidgets(5));
     expect(find.textContaining('Não há atividades'), findsNothing);
@@ -541,7 +542,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final first = tester.widget<Text>(
       find.descendant(
@@ -568,7 +569,7 @@ void main() {
       container: _container(),
       size: const Size(320, 640),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(tester.takeException(), isNull);
   });
@@ -594,13 +595,13 @@ void main() {
         ],
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('Tentar de novo'), findsOneWidget);
 
     await tester.tap(find.text('Tentar de novo'));
     await tester.pump();
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     // O `invalidate` chamado pelo `onRetry` refaz a mesma leitura, que
     // continua falhando — o que importa aqui é que o botão não derruba a
@@ -617,10 +618,10 @@ void main() {
       container: _container(),
       destinations: const ['/c/:slug/:ano/pontos'],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.tap(find.byKey(RankingKeys.pointsTableButton));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /c/$_slug/2026-2027/pontos'), findsOneWidget);
   });
@@ -635,14 +636,14 @@ void main() {
       path: '/c/$_slug/2026-2027',
       destinations: const ['/'],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final button = find.byKey(RankingKeys.signInButton);
     expect(find.descendant(of: find.byType(AppBar), matching: button), findsOneWidget);
     expect(find.descendant(of: button, matching: find.textContaining('Entrar', findRichText: true)), findsOneWidget);
 
     await tester.tap(button);
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /'), findsOneWidget);
   });
@@ -656,10 +657,10 @@ void main() {
       container: _container(),
       destinations: const ['/c/:slug/:ano/associado/:id'],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.tap(find.byKey(RankingKeys.row('m1')));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(
       find.text('destino: /c/$_slug/2026-2027/associado/m1'),
@@ -691,13 +692,13 @@ void main() {
           ],
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('Tentar de novo'), findsOneWidget);
 
       await tester.tap(find.text('Tentar de novo'));
       await tester.pump();
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(tester.takeException(), isNull);
     },
@@ -710,7 +711,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(withPendingApprovals: true),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(_rows, findsNWidgets(5));
     expect(find.byKey(PendingApprovalsKeys.countCard), findsNothing);
@@ -726,7 +727,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(device: device),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(_rows, findsNWidgets(5));
     expect(find.byKey(ApprovalNoticesKeys.installGuideCard), findsNothing);
@@ -750,7 +751,7 @@ void main() {
           const PendingApprovalsPage(),
           container: _clubContainer(withPendingApprovals: true, device: device),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(guide, findsOneWidget);
         expect(find.descendant(of: guide, matching: find.text(S.installGuideTitle)), findsOneWidget);
@@ -764,12 +765,12 @@ void main() {
       testWidgets('should not show the iPhone install guide on the second entry on the same iPhone', (tester) async {
         final device = FakeDeviceEnvironment(kind: DeviceKind.iPhone);
         await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(device: device));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
         expect(guide, findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(device: device));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(guide, findsNothing);
         expect(device.markSeenCalls, 1);
@@ -784,7 +785,7 @@ void main() {
           const PendingApprovalsPage(),
           container: _clubContainer(myAccess: _myAccess, device: device),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(guide, findsNothing);
         expect(device.markSeenCalls, 0);
@@ -801,7 +802,7 @@ void main() {
           const PendingApprovalsPage(),
           container: _clubContainer(withPendingApprovals: true, withPendingRequests: false, device: device),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.descendant(of: guide, matching: find.text(S.installGuideStep1)), findsOneWidget);
         expect(
@@ -818,7 +819,7 @@ void main() {
     // the pending approvals (REQ-001: where the board lands)
     testWidgets('should show the pending approvals count to the board', (tester) async {
       await pumpApp(tester, const PendingApprovalsPage(), container: _clubContainer(withPendingApprovals: true));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       final card = find.byKey(PendingApprovalsKeys.countCard);
       expect(card, findsOneWidget);
@@ -842,7 +843,7 @@ void main() {
           reminders: FakeApprovalReminderSubscriptionRepository(),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       final reminder = find.byKey(ApprovalNoticesKeys.reminderOptInCard);
       final count = find.byKey(PendingApprovalsKeys.countCard);
@@ -861,7 +862,7 @@ void main() {
         const ClubRankingPage(),
         container: _clubContainer(withPendingApprovals: true, device: FakeDeviceEnvironment(kind: DeviceKind.iPhone)),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(_rows, findsWidgets);
       expect(find.byKey(PendingApprovalsKeys.countCard), findsNothing);
@@ -883,7 +884,7 @@ void main() {
           reminders: reminders,
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(_rows, findsNWidgets(5));
       expect(find.byKey(ApprovalNoticesKeys.reminderOptInCard), findsNothing);
@@ -897,13 +898,13 @@ void main() {
           const ClubRankingPage(),
           container: _clubContainer(myAccess: _myAccess),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         // Sucinta: uma linha só, porque o ranking é o que a pessoa veio ver.
         expect(find.text('Você não pontua neste ano'), findsOneWidget);
 
         await tester.tap(find.byKey(RankingKeys.officerBanner));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         // A explicação inteira só no diálogo — e é a mesma dos convites.
         expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
@@ -921,18 +922,18 @@ void main() {
           const ClubRankingPage(),
           container: _clubContainer(myAccess: _myAccess, auth: auth),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
 
         // Tocar fora não fecha: é a única vez em que o sistema interrompe a
         // pessoa com isto, e sair sem ler gastaria a interrupção à toa.
         await tester.tapAt(const Offset(5, 5));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
         expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
 
         await tester.tap(find.byKey(RankingKeys.officerDialogClose));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsNothing);
         // Marcado na conta, não no aparelho: não volta no outro celular.
@@ -947,10 +948,10 @@ void main() {
           const ClubRankingPage(),
           container: _clubContainer(myAccess: _myAccess, sawOfficerNotice: false),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         await tester.fling(find.byKey(RankingKeys.officerDialog), const Offset(0, 500), 2000);
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsOneWidget);
       });
@@ -969,14 +970,14 @@ void main() {
           ),
           container: _clubContainer(myAccess: _myAccess, sawOfficerNotice: false),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
         await tester.tap(find.byKey(RankingKeys.officerDialogClose));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         showRanking.value = false;
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
         showRanking.value = true;
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsNothing);
         expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
@@ -988,7 +989,7 @@ void main() {
           const ClubRankingPage(),
           container: _clubContainer(myAccess: _myAccess),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsNothing);
         expect(find.byKey(RankingKeys.officerBanner), findsOneWidget);
@@ -1004,7 +1005,7 @@ void main() {
             sawOfficerNotice: false,
           ),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerDialog), findsNothing);
       });
@@ -1019,7 +1020,7 @@ void main() {
             myAccess: _myAccess.copyWith(memberId: 'm1'),
           ),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerBanner), findsNothing);
       });
@@ -1031,7 +1032,7 @@ void main() {
           const PublicRankingPage(slug: _slug, year: _year),
           container: _container(),
         );
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.byKey(RankingKeys.officerBanner), findsNothing);
       });
@@ -1047,14 +1048,14 @@ void main() {
         // `test/core/routing/points_table_round_trip_test.dart`.
         destinations: const [Routes.pointsTable],
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       // Rule 16: on the board ranking the points table is an item of the app bar menu.
       expect(find.byKey(RankingKeys.pointsTableButton), findsNothing);
       await tester.tap(find.byKey(RankingKeys.actionsMenu));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       await tester.tap(find.byKey(RankingKeys.pointsTableItem));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('destino: ${Routes.pointsTable}'), findsOneWidget);
     });
@@ -1066,10 +1067,10 @@ void main() {
         container: _clubContainer(),
         destinations: const ['/clube/associados/:id'],
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.row('m1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('destino: /clube/associados/m1'), findsOneWidget);
     });
@@ -1083,12 +1084,12 @@ void main() {
         container: _clubContainer(years: const [_year, LionsYear(2025)]),
         destinations: const ['/clube'],
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.yearSelector));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       await tester.tap(find.text('2025-2026'));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('destino: /clube'), findsOneWidget);
     });
@@ -1108,11 +1109,11 @@ void main() {
           ],
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('Tentar de novo'), findsOneWidget);
       await tester.tap(find.text('Tentar de novo'));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(tester.takeException(), isNull);
     });
@@ -1137,12 +1138,12 @@ void main() {
           ],
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('Tentar de novo'), findsOneWidget);
       await tester.tap(find.text('Tentar de novo'));
       await tester.pump();
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(tester.takeException(), isNull);
     });
@@ -1171,12 +1172,12 @@ void main() {
         const ClubRankingPage(),
         container: _clubContainer(),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.actionsMenu));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       await tester.tap(find.byKey(RankingKeys.copyItem));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(copied, contains('Maria Silva'));
       expect(
@@ -1209,12 +1210,12 @@ void main() {
         const ClubRankingPage(),
         container: _clubContainer(),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.actionsMenu));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       await tester.tap(find.byKey(RankingKeys.copyItem));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       // **Mudou o desfecho, e para melhor.** Antes saía um aviso dizendo para
       // selecionar o texto do ranking — que não está na tela em forma copiável:
@@ -1271,12 +1272,12 @@ void main() {
       );
 
       await pumpApp(tester, const ClubRankingPage(), container: withActivities);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.tap(find.byKey(RankingKeys.actionsMenu));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       await tester.tap(find.byKey(RankingKeys.downloadItem));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       // O download em si não tem efeito na VM — o alvo é web. O que se
       // afirma é que o caminho inteiro correu sem exceção e sem mensagem de
@@ -1288,14 +1289,14 @@ void main() {
     // Rule 16: the secondary actions of the board ranking are in the app bar menu
     testWidgets('should show copy, sheet and points table in the app bar menu on the board ranking', (tester) async {
       await pumpApp(tester, const ClubRankingPage(), container: _clubContainer());
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.byKey(RankingKeys.pointsTableButton), findsNothing);
       expect(find.text(S.copyToWhatsApp), findsNothing);
       expect(find.text(S.downloadSheet), findsNothing);
 
       await tester.tap(find.byKey(RankingKeys.actionsMenu));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       final items = [RankingKeys.copyItem, RankingKeys.downloadItem, RankingKeys.pointsTableItem];
       for (final item in items) {
@@ -1325,10 +1326,10 @@ void main() {
     // The last member and "Atualizado em" stay above the floating button
     testWidgets('should keep the last row clear of the floating button', (tester) async {
       await pumpApp(tester, const ClubRankingPage(), container: _clubContainer());
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       await tester.drag(find.byKey(RankingKeys.list), const Offset(0, -5000));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       final fab = tester.getRect(find.byKey(RankingKeys.newMeetingButton));
       final last = tester.getRect(_rows.last);
@@ -1346,14 +1347,14 @@ void main() {
         ),
         container: _clubContainer(),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(
         find.ancestor(of: find.byKey(RankingKeys.list), matching: find.byType(SafeArea)),
         findsWidgets,
       );
       await tester.drag(find.byKey(RankingKeys.list), const Offset(0, -5000));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(tester.getRect(find.textContaining('Atualizado em')).bottom, lessThanOrEqualTo(height - 34));
     });
@@ -1366,7 +1367,7 @@ void main() {
       const PublicRankingPage(slug: _slug, year: _year),
       container: _container(),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.byKey(RankingKeys.pointsTableButton), findsOneWidget);
     expect(find.byKey(RankingKeys.actionsMenu), findsNothing);
