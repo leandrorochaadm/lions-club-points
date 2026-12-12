@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_ch
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_poll_fixtures.dart';
 import '../../../../helpers/pump_app.dart';
@@ -41,7 +42,7 @@ void _expectFormAndMessageKept(WidgetTester tester) {
   expect(_form, findsOneWidget);
   expect(find.byKey(AsyncViewKeys.loading), findsNothing);
   expect(tester.widget<EditableText>(_guestCountField).controller.text, '2');
-  expect(_within(find.byType(SnackBar), find.text(_sentMessage)), findsOneWidget);
+  expect(inToast(find.text(_sentMessage)), findsOneWidget);
 }
 
 void main() {

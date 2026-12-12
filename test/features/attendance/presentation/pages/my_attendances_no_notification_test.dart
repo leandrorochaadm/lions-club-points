@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/attendance/presentation/pages/my_atte
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
 import '../../../../helpers/pump_app.dart';
@@ -56,7 +57,7 @@ Finder _inItem(String attendanceId, String text) =>
     find.descendant(of: find.byKey(MyAttendancesKeys.item(attendanceId)), matching: find.text(text));
 
 void _expectNoNotice() {
-  expect(find.byType(SnackBar), findsNothing);
+  expect(toastFinder, findsNothing);
   expect(find.byType(MaterialBanner), findsNothing);
 }
 

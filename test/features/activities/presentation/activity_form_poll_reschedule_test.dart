@@ -30,6 +30,7 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
 import '../../../helpers/activity_poll_fakes.dart';
+import '../../../helpers/feedback_finders.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -311,7 +312,7 @@ void main() {
 
     expect(repository.updateWithDateRangeCalls, 0);
     expect(polls.restarted, isEmpty);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(confirmDialogFinder, findsNothing);
     expect(_errorOf(tester, ActivityFormKeys.pollDeadlineDateField), _deadlineMessage);
     expect(_errorOf(tester, ActivityFormKeys.pollDeadlineTimeField), isNull);
     expect(find.byKey(SubmitBarKeys.errorBanner), findsNothing);

@@ -22,6 +22,7 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 
 import '../../../../helpers/access_link_fakes.dart';
 import '../../../../helpers/access_link_history_fakes.dart';
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -125,10 +126,10 @@ Future<void> _tap(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
-Finder _inDialog(Finder matching) => find.descendant(of: find.byType(AlertDialog), matching: matching);
+Finder _inDialog(Finder matching) => inConfirmDialog(matching);
 
 Future<void> _confirm(WidgetTester tester) async {
-  await tester.tap(_inDialog(find.widgetWithText(ElevatedButton, S.removeAccess)));
+  await tester.tap(_inDialog(find.text(S.removeAccess)));
   await tester.pumpAndSettle();
 }
 
@@ -268,14 +269,14 @@ void main() {
       final history = _historyWithUsedLink()..held = Completer<Result<AccessRemovalOutcome>>();
       await _pumpPage(tester, history);
       await _tap(tester, _removeKey);
-      await tester.tap(_inDialog(find.widgetWithText(ElevatedButton, S.removeAccess)));
+      await tester.tap(_inDialog(find.text(S.removeAccess)));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
 
       await tester.tap(find.byKey(_removeKey), warnIfMissed: false);
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(confirmDialogFinder, findsNothing);
       expect(history.removed, ['l-used']);
       expect(find.descendant(of: find.byKey(_removeKey), matching: find.text('Tirando...')), findsOneWidget);
       expect(_button(tester, _removeKey).enabled, isFalse);

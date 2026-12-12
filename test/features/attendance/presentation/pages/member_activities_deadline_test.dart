@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -16,6 +15,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_time_zone.d
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -138,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_deadlinePassedMessage)), findsOneWidget);
+    expect(inToast(find.text(_deadlinePassedMessage)), findsOneWidget);
     expect(activities.calls, 2);
     expect(find.byKey(MemberActivitiesKeys.tile('a1')), findsNothing);
     expect(find.text(_pendingLabel), findsNothing);

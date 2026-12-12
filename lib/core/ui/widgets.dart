@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AppAsyncCallback, AppBanner, AppFeedbackType, AppSpacing, Reveal, showAppConfirmDialog, showAppToast;
 
 /// Cabeçalho de grupo dentro de uma lista — 'FORA DA DISPUTA'.
 ///
@@ -12,14 +13,12 @@ class SectionHeader extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.s16,
-      AppSpacing.s24,
-      AppSpacing.s16,
-      AppSpacing.s8,
+  Widget build(BuildContext context) => Reveal(
+    id: 'section-$label',
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s24, AppSpacing.s16, AppSpacing.s8),
+      child: Text(label, style: Theme.of(context).textTheme.titleSmall),
     ),
-    child: Text(label, style: Theme.of(context).textTheme.titleSmall),
   );
 }
 
@@ -43,18 +42,10 @@ class InfoBanner extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      color: theme.colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s16,
-        vertical: AppSpacing.s8,
-      ),
-      child: Text(text, style: theme.textTheme.bodySmall),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: AppBanner(message: text, type: AppFeedbackType.info),
+  );
 }
 
 /// Diálogo de confirmação de duas etapas.
@@ -64,44 +55,29 @@ class InfoBanner extends StatelessWidget {
 /// ranking) e encerrar o ano.
 ///
 /// Devolve `true` apenas quando o usuário confirma.
+/// Com [onConfirm], a ação roda dentro do diálogo, que mostra o carregando e o erro e só fecha no sucesso.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
   bool destructive = false,
-}) async {
-  final theme = Theme.of(context);
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text(S.back),
-        ),
-        ElevatedButton(
-          style: destructive
-              ? ElevatedButton.styleFrom(
-                  backgroundColor: theme.colorScheme.error,
-                  foregroundColor: theme.colorScheme.onError,
-                )
-              : null,
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
-  );
-  return result ?? false;
-}
+  AppAsyncCallback? onConfirm,
+  String? doneLabel,
+}) => showAppConfirmDialog(
+  context,
+  title: title,
+  message: message,
+  confirmLabel: confirmLabel,
+  cancelLabel: S.back,
+  destructive: destructive,
+  onConfirm: onConfirm,
+  doneLabel: doneLabel,
+);
 
 /// Aviso curto de conclusão. Frase seca, sem exclamação e sem emoji:
 /// 'Presença salva.', não 'Parabéns! Você marcou a presença!'.
-void showDone(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+void showDone(BuildContext context, String message) => showAppToast(context, message, type: AppFeedbackType.success);
+
+/// Aviso curto de falha, com a frase da própria falha (`failure.message`).
+void showProblem(BuildContext context, String message) => showAppToast(context, message, type: AppFeedbackType.error);

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -14,6 +13,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -138,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a1', day: _august5th)]);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_rejectedMessage)), findsOneWidget);
+    expect(inToast(find.text(_rejectedMessage)), findsOneWidget);
     expect(activities.calls, 2);
     _expectNoticeInRow('a1', _august5th);
     expect(_markButton('a1', _august5th), findsNothing);

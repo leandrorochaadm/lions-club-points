@@ -20,6 +20,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/pages/acti
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/poll_response_fakes.dart';
 import '../../../../helpers/poll_result_fakes.dart';
 import '../../../../helpers/pump_app.dart';
@@ -320,7 +321,7 @@ void main() {
 
       expect(opened, [PhoneCall.uriFor('69999990004')]);
       expect(opened.single.toString(), 'tel:+5569999990004');
-      expect(find.byType(SnackBar), findsNothing);
+      expect(toastFinder, findsNothing);
     });
 
     // REQ-068: Carlos has an Access with (69) 99999-0004: "WhatsApp" opens the chat with his number
@@ -341,7 +342,7 @@ void main() {
 
       expect(opened, [WhatsAppChat.uriFor('69999990004')]);
       expect(opened.single.toString(), 'https://wa.me/5569999990004');
-      expect(find.byType(SnackBar), findsNothing);
+      expect(toastFinder, findsNothing);
     });
 
     // REQ-068: Antônio has no phone and no Access: 1 name with 0 buttons

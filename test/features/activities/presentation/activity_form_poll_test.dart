@@ -30,6 +30,7 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
 import '../../../helpers/activity_poll_fakes.dart';
+import '../../../helpers/feedback_finders.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -292,7 +293,7 @@ void main() {
 
     expect(repository.createWithDateRangeCalls, 0);
     expect(polls.created, isEmpty);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(confirmDialogFinder, findsNothing);
     expect(S.pollDeadlineMissing, _deadlineMessage);
     expect(_errorOf(tester, ActivityFormKeys.pollDeadlineDateField), _deadlineMessage);
     expect(_errorOf(tester, ActivityFormKeys.pollDeadlineTimeField), isNull);
@@ -479,7 +480,7 @@ void main() {
     // The error banner sits inside the bar: the center of the whole bar is no longer the button.
     await _tap(tester, SubmitBarKeys.submit);
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(confirmDialogFinder, findsNothing);
     expect(repository.createWithDateRangeCalls, 1);
     expect(repository.updateWithDateRangeCalls, 1);
     expect(repository.lastUpdatedId, 'a1');

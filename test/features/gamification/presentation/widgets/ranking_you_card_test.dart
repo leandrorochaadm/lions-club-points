@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/gamification/presentation/providers/m
 import 'package:lions_club_points/features/gamification/presentation/widgets/ranking_you_card.dart';
 import 'package:tekton_core/tekton_core.dart' show AnimatedCount, Reveal, Skeleton, ValueSwitcher;
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/meeting_streak_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -772,7 +773,7 @@ void main() {
       expect(_streakPhrase(tester), isEmpty);
       expect(find.textContaining('seguida'), findsNothing);
       // No celebration nor notice: no snack bar, no dialog, no new text in the card.
-      expect(find.byType(SnackBar), findsNothing);
+      expect(toastFinder, findsNothing);
       expect(find.byType(Dialog), findsNothing);
       expect(find.descendant(of: _card, matching: find.byType(Text)).evaluate().length, lessThan(textsBefore));
       expect(_card, findsOneWidget);
@@ -819,7 +820,7 @@ void main() {
       expect(_card, findsOneWidget);
       expect(_streakPhrase(tester), isEmpty);
       expect(find.textContaining('seguida'), findsNothing);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(toastFinder, findsNothing);
       expect(find.textContaining('Não foi possível'), findsNothing);
     });
   });

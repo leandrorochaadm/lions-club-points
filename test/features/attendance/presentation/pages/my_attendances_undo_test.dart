@@ -17,6 +17,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -125,7 +126,7 @@ void main() {
 
     expect(repository.listCalls, listCalls + 1);
     _expectOnlyAugust19Pending(repository);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(toastFinder, findsNothing);
   });
 
   // REQ-030: undoing in "Minhas presenças" reloads the activity list of the member
@@ -202,7 +203,7 @@ void main() {
     await _tapUndo(tester, 'a1');
 
     expect(repository.undoCalls, 1);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_notPendingMessage)), findsOneWidget);
+    expect(inToast(find.text(_notPendingMessage)), findsOneWidget);
     expect(repository.listCalls, 2);
     expect(activities.calls, 2);
     expect(find.descendant(of: _item('a1'), matching: find.text('aprovada')), findsOneWidget);
@@ -223,7 +224,7 @@ void main() {
 
       await _tapUndo(tester, 'a1');
 
-      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(failure.message)), findsOneWidget);
+      expect(inToast(find.text(failure.message)), findsOneWidget);
       expect(repository.listCalls, 1);
       expect(activities.calls, 1);
       expect(_item('a1'), findsOneWidget);

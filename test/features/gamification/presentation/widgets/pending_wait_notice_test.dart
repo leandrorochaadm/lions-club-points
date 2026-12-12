@@ -19,6 +19,7 @@ import 'package:lions_club_points/features/member_access/presentation/providers/
 import 'package:tekton_core/tekton_core.dart' show AppButton;
 
 import '../../../../helpers/board_contact_fakes.dart';
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -263,7 +264,7 @@ void main() {
 
           await _tapTalkToBoard(tester);
 
-          expect(find.widgetWithText(SnackBar, S.talkToBoardFailed), findsOneWidget);
+          expect(inToast(find.text(S.talkToBoardFailed)), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }

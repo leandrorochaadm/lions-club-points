@@ -7,6 +7,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_poll_fixtures.dart';
 import '../../../../helpers/poll_response_fakes.dart' show FakePollResponseRepository;
@@ -72,7 +73,7 @@ void _expectSent(FakePollResponseRepository responses, Map<DateTime, PollChoice>
   expect(responses.answered.single.guestCount, guestCount);
 }
 
-void _expectConfirmation() => expect(_within(find.byType(SnackBar), find.text(_sentMessage)), findsOneWidget);
+void _expectConfirmation() => expect(inToast(find.text(_sentMessage)), findsOneWidget);
 
 void main() {
   // REQ-064: the campaign is opened before the deadline: "Vou" or "Não vou" for each day, each with its date

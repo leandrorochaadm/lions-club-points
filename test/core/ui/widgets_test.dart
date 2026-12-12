@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons;
 
+import '../../helpers/feedback_finders.dart';
 import '../../helpers/pump_app.dart';
 
 /// Peças pequenas e compartilhadas: cabeçalho de seção, nota de rodapé,
@@ -171,4 +173,97 @@ void main() {
 
     expect(find.text('Presença salva.'), findsOneWidget);
   });
+
+  testWidgets('SectionHeader aparece na hora com reduzir movimento', (tester) async {
+    await pumpApp(
+      tester,
+      const Scaffold(body: SectionHeader('ATIVIDADES')),
+      container: ProviderContainer(),
+      reduceMotion: true,
+    );
+    await tester.pump();
+
+    expect(find.text('ATIVIDADES'), findsOneWidget);
+  });
+
+  testWidgets('showDone mostra o aviso de sucesso com a mesma frase', (tester) async {
+    await pumpButton(tester, (context) => showDone(context, 'Presença salva.'));
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(inToast(find.text('Presença salva.')), findsOneWidget);
+    expect(inToast(find.byIcon(AppIcons.success.regular)), findsOneWidget);
+  });
+
+  testWidgets('showProblem mostra o aviso de erro com a mesma frase', (tester) async {
+    await pumpButton(tester, (context) => showProblem(context, S.talkToBoardFailed));
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(inToast(find.text(S.talkToBoardFailed)), findsOneWidget);
+    expect(inToast(find.byIcon(AppIcons.error.regular)), findsOneWidget);
+    expect(inToast(find.byIcon(AppIcons.success.regular)), findsNothing);
+  });
+
+  testWidgets('confirmAction com onConfirm que dá certo fecha e devolve true', (tester) async {
+    var calls = 0;
+    bool? resultado;
+    await pumpButton(tester, (context) async {
+      resultado = await confirmAction(
+        context,
+        title: 'Encerrar ano',
+        message: 'Isso apura o resultado final.',
+        confirmLabel: S.confirm,
+        onConfirm: () async => calls++,
+      );
+    });
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.confirm));
+    await tester.pumpAndSettle();
+
+    expect(calls, 1);
+    expect(resultado, isTrue);
+    expect(confirmDialogFinder, findsNothing);
+  });
+
+  testWidgets('confirmAction com onConfirm que falha mostra o erro no diálogo e não fecha', (tester) async {
+    var calls = 0;
+    bool? resultado;
+    await pumpButton(tester, (context) async {
+      resultado = await confirmAction(
+        context,
+        title: 'Encerrar ano',
+        message: 'Isso apura o resultado final.',
+        confirmLabel: S.confirm,
+        onConfirm: () async {
+          calls++;
+          throw Exception('x');
+        },
+      );
+    });
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.confirm));
+    await tester.pumpAndSettle();
+
+    expect(confirmDialogFinder, findsOneWidget);
+    expect(inConfirmDialog(find.text('Não foi possível concluir. Tente de novo.')), findsOneWidget);
+    expect(resultado, isNull);
+    expect(calls, 1);
+  });
 }
+
+Future<void> pumpButton(WidgetTester tester, void Function(BuildContext context) onPressed) => pumpApp(
+  tester,
+  Builder(
+    builder: (context) => Scaffold(
+      body: ElevatedButton(onPressed: () => onPressed(context), child: const Text('abrir')),
+    ),
+  ),
+  container: ProviderContainer(),
+);

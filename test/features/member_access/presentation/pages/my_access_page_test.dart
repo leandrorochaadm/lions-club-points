@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/member_access/domain/usecases/delete_
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_deletion_fakes.dart';
 
 const _signInScreen = 'destino: /';
@@ -104,10 +105,7 @@ Future<void> _tapDelete(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder _confirmButton() => find.descendant(
-  of: find.byType(AlertDialog),
-  matching: find.widgetWithText(ElevatedButton, S.deleteMyAccessConfirm),
-);
+Finder _confirmButton() => inConfirmDialog(find.text(S.deleteMyAccessConfirm));
 
 bool _isEnabled(WidgetTester tester, Key key) => tester.widget<ButtonStyleButton>(find.byKey(key)).enabled;
 
@@ -145,7 +143,7 @@ void main() {
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
 
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(S.back)));
+      await tester.tap(inConfirmDialog(find.text(S.back)));
       await tester.pumpAndSettle();
 
       expect(repository.calls, 0);
@@ -181,7 +179,7 @@ void main() {
       await tester.tap(find.byKey(MyAccessKeys.delete), warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(confirmDialogFinder, findsNothing);
       expect(repository.calls, 1);
 
       repository.held!.complete(const Result.success(MemberAccessDeletionOutcome.deleted));

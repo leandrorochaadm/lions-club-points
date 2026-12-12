@@ -19,6 +19,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_time_zone.d
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -242,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_notFoundMessage)), findsOneWidget);
+    expect(inToast(find.text(_notFoundMessage)), findsOneWidget);
     expect(activities.calls, 2);
     expect(find.text(_pendingLabel), findsNothing);
     expect(_isEnabled(tester, _markButton('a1', _meetingDay)), isTrue);
@@ -261,7 +262,7 @@ void main() {
       await tester.tap(_markButton('a1', _meetingDay));
       await tester.pumpAndSettle();
 
-      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(failure.message)), findsOneWidget);
+      expect(inToast(find.text(failure.message)), findsOneWidget);
       expect(activities.calls, 1);
       expect(find.text(_pendingLabel), findsNothing);
       expect(find.text(_markLabel), findsOneWidget);
@@ -347,7 +348,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_notOpenYetMessage)), findsOneWidget);
+    expect(inToast(find.text(_notOpenYetMessage)), findsOneWidget);
     expect(activities.calls, 2);
     expect(find.text(_pendingLabel), findsNothing);
   });

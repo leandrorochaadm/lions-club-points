@@ -24,6 +24,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 
 import '../../../helpers/activity_poll_fakes.dart';
+import '../../../helpers/feedback_finders.dart';
 import '../../../helpers/pump_app.dart';
 
 const _club = Club(
@@ -216,12 +217,12 @@ Future<void> _pickDate(WidgetTester tester, Key field, DateTime date) async {
 }
 
 Future<void> _tapInDialog(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(label)));
+  await tester.tap(inConfirmDialog(find.text(label)));
   await tester.pumpAndSettle();
 }
 
 void _expectOneWarning() {
-  expect(find.byType(AlertDialog), findsOneWidget);
+  expect(confirmDialogFinder, findsOneWidget);
   expect(find.text(_warning), findsOneWidget);
 }
 
@@ -381,7 +382,7 @@ void main() {
 
     await _tapInDialog(tester, _confirmLabel);
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(confirmDialogFinder, findsNothing);
     expect(repository.createWithDateRangeCalls, 1);
   });
 
@@ -397,7 +398,7 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(confirmDialogFinder, findsNothing);
     expect(repository.writes, 0);
     expect(find.byType(ActivityFormPage), findsOneWidget);
   });

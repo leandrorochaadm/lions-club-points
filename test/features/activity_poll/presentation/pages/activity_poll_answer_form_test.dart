@@ -11,6 +11,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_poll_fixtures.dart';
 import '../../../../helpers/poll_response_fakes.dart' show FakePollResponseRepository;
@@ -194,7 +195,7 @@ void main() {
 
     expect(responses.answered, hasLength(1));
     expect(_within(_formError, find.text(_notFoundMessage)), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(toastFinder, findsNothing);
     expect(_isSelected(tester, PollChoice.going), isTrue);
     expect(_guestCountText(tester), '2');
   });
@@ -211,7 +212,7 @@ void main() {
 
     expect(responses.answered, hasLength(1));
     expect(_within(_formError, find.text(_closedMessage)), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(toastFinder, findsNothing);
   });
 
   // REQ-062: João sends without internet: the failure shows on the form and "going" with 2 guests stays
@@ -226,7 +227,7 @@ void main() {
 
     expect(responses.answered, hasLength(1));
     expect(_within(_formError, find.text(const NetworkFailure().message)), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(toastFinder, findsNothing);
     expect(_isSelected(tester, PollChoice.going), isTrue);
     expect(_isSelected(tester, PollChoice.notGoing), isFalse);
     expect(_guestCountText(tester), '2');

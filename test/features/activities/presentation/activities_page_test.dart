@@ -26,6 +26,7 @@ import 'package:lions_club_points/features/pending_approvals/presentation/provid
 
 import '../../../helpers/activity_poll_fakes.dart';
 import '../../../helpers/attendance_approval_fakes.dart';
+import '../../../helpers/feedback_finders.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -384,7 +385,7 @@ void main() {
       await pumpMeeting(tester, repository);
       await openCancelDialog(tester);
 
-      final dialog = find.byType(AlertDialog);
+      final dialog = confirmDialogFinder;
       expect(find.descendant(of: dialog, matching: find.text('Reunião de 12/08')), findsOneWidget);
       expect(find.textContaining('25 associados vão perder 10 pontos cada.'), findsOneWidget);
       expect(find.textContaining(_confirmationText), findsOneWidget);
@@ -427,7 +428,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.cancelCount, 0);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(confirmDialogFinder, findsNothing);
       expect(find.byKey(ActivitiesKeys.list), findsOneWidget);
     });
 

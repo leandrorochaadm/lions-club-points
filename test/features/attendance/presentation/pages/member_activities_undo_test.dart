@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -113,7 +114,7 @@ void main() {
     expect(find.text(_undoLabel), findsNothing);
     expect(_markButton('a1', _meetingDay), findsOneWidget);
     expect(find.text(_markLabel), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(toastFinder, findsNothing);
   });
 
   // REQ-023: João's attendance of 12/08 is already approved: 0 "Desfazer" buttons
@@ -176,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attendances.undoCalls, 1);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_notPendingMessage)), findsOneWidget);
+    expect(inToast(find.text(_notPendingMessage)), findsOneWidget);
     expect(activities.calls, 2);
     expect(find.text(_undoLabel), findsNothing);
     expect(find.text(_pendingLabel), findsNothing);
@@ -221,7 +222,7 @@ void main() {
       await tester.tap(_undoButton('a1', _meetingDay));
       await tester.pumpAndSettle();
 
-      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(failure.message)), findsOneWidget);
+      expect(inToast(find.text(failure.message)), findsOneWidget);
       expect(activities.calls, 1);
       expect(find.text(_pendingLabel), findsOneWidget);
       expect(find.text(_undoLabel), findsOneWidget);
