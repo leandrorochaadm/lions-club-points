@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -11,7 +10,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_ta
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/member_activity_card.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance;
 
 /// Activities of the signed-in member's club. The member only marks their own attendance in them.
 // REQ-018
@@ -71,7 +70,7 @@ class _MemberActivityListState extends State<_MemberActivityList> {
   @override
   Widget build(BuildContext context) => ListView.builder(
     key: MemberActivitiesKeys.list,
-    padding: const EdgeInsets.all(AppTheme.space16),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     itemCount: widget.items.length,
     itemBuilder: (context, index) {
       final item = widget.items[index];
@@ -81,7 +80,7 @@ class _MemberActivityListState extends State<_MemberActivityList> {
         enabled: _firstLoad,
         // REQ-091
         child: Padding(
-          padding: const EdgeInsets.only(bottom: AppTheme.space12),
+          padding: const EdgeInsets.only(bottom: AppSpacing.s12),
           child: MemberActivityCard(item: item),
         ),
       );

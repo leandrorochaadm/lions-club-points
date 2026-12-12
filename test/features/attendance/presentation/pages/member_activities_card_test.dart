@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance.dart';
@@ -21,6 +20,7 @@ import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
 import '../../../../helpers/pump_app.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 const _markLabel = 'Marcar presença';
 const _markingLabel = 'Marcando...';
@@ -145,7 +145,7 @@ void main() {
     expect(_notice('j1', _dinnerDay), findsNothing);
     final buttonWidth = tester.getSize(_markButton('j1', _dinnerDay)).width;
     expect(buttonWidth, moreOrLessEquals(tester.getSize(_row('j1', _dinnerDay)).width, epsilon: 0.5));
-    expect(buttonWidth, greaterThan(tester.getSize(_card('j1')).width - 2 * AppTheme.space24));
+    expect(buttonWidth, greaterThan(tester.getSize(_card('j1')).width - 2 * AppSpacing.s24));
   });
 
   // REQ-091 C3: on 19/12 João opens the 20/12 dinner: 0 "Marcar presença" buttons and 1 opening notice

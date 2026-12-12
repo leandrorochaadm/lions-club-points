@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, ThemeContext;
 
 /// The issued link in sight, with the two ways of handing it to the member.
 class AccessLinkCard extends StatelessWidget {
@@ -34,7 +33,7 @@ class AccessLinkCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     key: AccessLinkKeys.card,
     child: Padding(
-      padding: const EdgeInsets.all(AppTheme.space16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -42,17 +41,17 @@ class AccessLinkCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.check_circle, color: context.colors.primary),
-              const SizedBox(width: AppTheme.space12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(child: Text(S.accessLinkReady, style: context.text.titleMedium)),
             ],
           ),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           SelectableText(link, key: AccessLinkKeys.linkText, style: context.text.bodySmall),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           Row(
             children: [
               Icon(Icons.schedule, color: context.colors.onSurfaceVariant),
-              const SizedBox(width: AppTheme.space8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   // REQ-048: shown in the phone's local time.
@@ -63,14 +62,14 @@ class AccessLinkCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppTheme.space16),
+          const SizedBox(height: AppSpacing.s16),
           ElevatedButton.icon(
             key: AccessLinkKeys.sendButton,
             onPressed: onSend,
             icon: const Icon(Icons.send),
             label: const Text(S.sendAccessLink),
           ),
-          const SizedBox(height: AppTheme.space8),
+          const SizedBox(height: AppSpacing.s8),
           OutlinedButton.icon(
             key: AccessLinkKeys.copyButton,
             onPressed: onCopy,
@@ -79,7 +78,7 @@ class AccessLinkCard extends StatelessWidget {
           ),
           // REQ-049
           if (onRevoke != null) ...[
-            const SizedBox(height: AppTheme.space8),
+            const SizedBox(height: AppSpacing.s8),
             TextButton.icon(
               key: AccessLinkKeys.revokeButton,
               onPressed: revoking || busy ? null : onRevoke,

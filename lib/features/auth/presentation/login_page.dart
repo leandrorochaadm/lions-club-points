@@ -10,7 +10,6 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
@@ -24,7 +23,8 @@ import 'package:lions_club_points/features/auth/presentation/sign_in_error_label
 import 'package:lions_club_points/features/membership_request/domain/entities/membership_request_sign_in_notice.dart';
 import 'package:lions_club_points/features/membership_request/presentation/membership_request_sign_in_notice_label.dart';
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_request_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, resetAutofillForm;
+import 'package:tekton_core/tekton_core.dart' show AppPasswordField, AppSpacing, resetAutofillForm;
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Tela de entrada.
 ///
@@ -155,10 +155,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         // teclado, sem alcance.
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppTheme.space24),
+            padding: const EdgeInsets.all(AppSpacing.s24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                maxWidth: AppTheme.maxContentWidth,
+                maxWidth: LionsSizes.maxContentWidth,
               ),
               child: Form(
                 key: _formKey,
@@ -188,13 +188,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ),
                       semanticLabel: 'Lions Clube',
                     ),
-                    const SizedBox(height: AppTheme.space16),
+                    const SizedBox(height: AppSpacing.s16),
                     Text(
                       S.appName,
                       style: theme.textTheme.titleLarge,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: AppTheme.space32),
+                    const SizedBox(height: AppSpacing.s32),
                     TextFormField(
                       key: LoginKeys.username,
                       controller: _username,
@@ -217,7 +217,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       autofillHints: const [AutofillHints.username],
                       validator: (value) => Validators.required(value) ?? SignInCheck.login(value ?? '')?.label,
                     ),
-                    const SizedBox(height: AppTheme.space16),
+                    const SizedBox(height: AppSpacing.s16),
                     AppPasswordField(
                       key: LoginKeys.password,
                       toggleKey: LoginKeys.togglePassword,
@@ -226,7 +226,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       onSubmitted: (_) => _signIn(),
                       validator: (value) => SignInCheck.password(value ?? '')?.label,
                     ),
-                    const SizedBox(height: AppTheme.space24),
+                    const SizedBox(height: AppSpacing.s24),
                     // Sem envio de e-mail na 1ª versão: a redefinição passa pela
                     // outra pessoa do clube, e o texto diz isso sem rodeio.
                     Text(
@@ -234,21 +234,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       style: theme.textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: AppTheme.space16),
+                    const SizedBox(height: AppSpacing.s16),
                     // Pushed, so the request screen shows the back arrow.
                     OutlinedButton(
                       key: LoginKeys.membershipRequest,
                       onPressed: () => context.push(Routes.membershipRequest),
                       child: const Text(S.membershipRequestTitle),
                     ),
-                    const SizedBox(height: AppTheme.space16),
+                    const SizedBox(height: AppSpacing.s16),
                     OutlinedButton.icon(
                       key: LoginKeys.demo,
                       onPressed: _submitting.isLoading ? null : _signInDemo,
                       icon: const Icon(Icons.play_circle_outline),
                       label: const Text(S.demoSignIn),
                     ),
-                    const SizedBox(height: AppTheme.space32),
+                    const SizedBox(height: AppSpacing.s32),
                     // Fim do conteúdo rolável, não rodapé do `Scaffold`: o
                     // `bottomNavigationBar` já é do `SubmitBar`. Com o teclado
                     // aberto o rótulo sai da vista, e tudo bem — é diagnóstico,

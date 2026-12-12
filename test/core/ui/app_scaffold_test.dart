@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 
 import '../../helpers/pump_app.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Andaime padrão de todas as telas: mobile first, com o mesmo layout
 /// limitado a 640 px nas telas maiores.
@@ -121,7 +121,7 @@ void main() {
     );
     expect(
       constrained.any(
-        (w) => w.constraints.maxWidth == AppTheme.maxContentWidth,
+        (w) => w.constraints.maxWidth == LionsSizes.maxContentWidth,
       ),
       isTrue,
     );

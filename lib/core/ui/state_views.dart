@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/no_club_view.dart';
 import 'package:lions_club_points/core/ui/shimmer.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Estado **vazio**: explica por que está vazio e oferece a ação seguinte.
 ///
@@ -32,19 +33,19 @@ class EmptyView extends StatelessWidget {
       key: StateViewsKeys.emptyView,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.space32),
+          padding: const EdgeInsets.all(AppSpacing.s32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 title,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
               if (hint != null) ...[
-                const SizedBox(height: AppTheme.space8),
+                const SizedBox(height: AppSpacing.s8),
                 Text(
                   hint!,
                   style: theme.textTheme.bodySmall,
@@ -52,7 +53,7 @@ class EmptyView extends StatelessWidget {
                 ),
               ],
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: AppTheme.space24),
+                const SizedBox(height: AppSpacing.s24),
                 ElevatedButton(
                   key: StateViewsKeys.emptyAction,
                   onPressed: onAction,
@@ -91,7 +92,7 @@ class ErrorView extends StatelessWidget {
       key: StateViewsKeys.errorView,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.space32),
+          padding: const EdgeInsets.all(AppSpacing.s32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -100,20 +101,20 @@ class ErrorView extends StatelessWidget {
                 size: 40,
                 color: theme.colorScheme.error,
               ),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 S.errorTitle,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 failure.message,
                 style: theme.textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
               if (onRetry != null) ...[
-                const SizedBox(height: AppTheme.space24),
+                const SizedBox(height: AppSpacing.s24),
                 OutlinedButton(
                   key: StateViewsKeys.retry,
                   onPressed: onRetry,
@@ -160,7 +161,7 @@ class ListSkeleton extends StatelessWidget {
         key: StateViewsKeys.listSkeleton,
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
         itemCount: rows,
         separatorBuilder: (_, _) => const Divider(),
         itemBuilder: (_, index) {
@@ -168,18 +169,18 @@ class ListSkeleton extends StatelessWidget {
           return Semantics(
             label: S.loading,
             child: SizedBox(
-              height: AppTheme.listRowHeight,
+              height: LionsSizes.listRowHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.screenPadding,
-                  vertical: AppTheme.space12,
+                  horizontal: AppSpacing.s16,
+                  vertical: AppSpacing.s12,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _Bar(color: color, widthFactor: wide, height: 14),
-                    const SizedBox(height: AppTheme.space8),
+                    const SizedBox(height: AppSpacing.s8),
                     _Bar(color: color, widthFactor: narrow, height: 11),
                   ],
                 ),
@@ -214,7 +215,7 @@ class _Bar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(AppTheme.space4),
+        borderRadius: BorderRadius.circular(AppSpacing.s4),
       ),
     ),
   );

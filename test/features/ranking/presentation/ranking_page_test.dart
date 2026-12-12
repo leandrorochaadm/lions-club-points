@@ -10,7 +10,6 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/activities/data/datasources/activity_remote_data_source.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
@@ -557,8 +556,9 @@ void main() {
       ),
     );
 
-    expect(first.style?.color, AppTheme.lionsYellow);
-    expect(second.style?.color, isNot(AppTheme.lionsYellow));
+    final yellow = Theme.of(tester.element(find.byKey(RankingKeys.row('m1')))).colorScheme.secondary;
+    expect(first.style?.color, yellow);
+    expect(second.style?.color, isNot(yellow));
   });
 
   testWidgets('a tela cabe em 320 px', (tester) async {

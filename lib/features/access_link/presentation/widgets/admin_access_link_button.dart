@@ -4,14 +4,13 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/access_link/domain/usecases/build_access_link_message.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// What the button is doing: it stays locked outside [idle], and only [issuing] shows progress.
 enum _Phase { idle, issuing, copying }
@@ -84,12 +83,12 @@ class _AdminAccessLinkButtonState extends ConsumerState<AdminAccessLinkButton> {
             children: [
               if (issuing)
                 const SizedBox.square(
-                  dimension: AppTheme.space16,
+                  dimension: AppSpacing.s16,
                   child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                 )
               else
                 const Icon(Icons.add_link),
-              const SizedBox(width: AppTheme.space8),
+              const SizedBox(width: AppSpacing.s8),
               Flexible(child: Text(issuing ? S.issuingAccessLink : S.issueAccessLink, textAlign: TextAlign.center)),
             ],
           ),

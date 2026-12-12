@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_tab_label.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppSizes, AppRadius;
 
 /// Wide strip on top of both parts of the Presença tab: marks the chosen part and leads to the other one.
 // REQ-088
@@ -19,9 +19,9 @@ class AttendanceTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     key: AttendanceTabKeys.bar,
-    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding, vertical: AppTheme.space8),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
     child: Row(
-      spacing: AppTheme.space8,
+      spacing: AppSpacing.s8,
       children: [
         for (final tab in AttendanceTab.values)
           Expanded(
@@ -48,11 +48,11 @@ class _SelectedPart extends StatelessWidget {
         selected: true,
         child: Container(
           key: AttendanceTabKeys.selected,
-          constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
-          padding: const EdgeInsets.all(AppTheme.space8),
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+          padding: const EdgeInsets.all(AppSpacing.s8),
           decoration: BoxDecoration(
             color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+            borderRadius: BorderRadius.circular(AppRadius.small),
           ),
           child: _PartContent(tab: tab, selected: true, color: color),
         ),
@@ -74,10 +74,10 @@ class _OtherPart extends StatelessWidget {
     return IconButton( // ui-lint: ignore UI028 required by plan
       key: AttendanceTabKeys.option(tab),
       style: IconButton.styleFrom( // ui-lint: ignore UI028 required by plan
-        minimumSize: const Size.fromHeight(AppTheme.minTouchTarget),
-        padding: const EdgeInsets.all(AppTheme.space8),
+        minimumSize: const Size.fromHeight(AppSizes.touchTarget),
+        padding: const EdgeInsets.all(AppSpacing.s8),
         side: BorderSide(color: colors.outline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.buttonRadius)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.small)),
       ),
       onPressed: () {
         unawaited(HapticFeedback.selectionClick());
@@ -113,7 +113,7 @@ class _PartContent extends StatelessWidget {
       alignment: WrapAlignment.center,
       runAlignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppTheme.space8,
+      spacing: AppSpacing.s8,
       children: [
         Icon(selected ? selectedIcon : icon, color: color),
         Text(

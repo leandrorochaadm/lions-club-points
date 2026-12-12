@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_history_entry.dart';
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_status.dart';
 import 'package:lions_club_points/features/access_link/presentation/access_link_status_label.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// The previous links of a member, in the order received. Display only.
 class AccessLinkHistorySection extends StatelessWidget {
@@ -34,9 +33,9 @@ class AccessLinkHistorySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: AppTheme.space24),
+          const SizedBox(height: AppSpacing.s24),
           Text(S.accessLinkHistoryTitle, style: context.text.titleMedium),
-          const SizedBox(height: AppTheme.space8),
+          const SizedBox(height: AppSpacing.s8),
           for (final (index, entry) in entries.indexed)
             StaggeredEntrance(
               key: ValueKey(entry.link.id),
@@ -66,7 +65,7 @@ class AccessLinkHistorySection extends StatelessWidget {
     return Card(
       key: AccessLinkKeys.historyItem(link.id),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -74,13 +73,13 @@ class AccessLinkHistorySection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(_icon(status), color: _iconColor(context, status)),
-                const SizedBox(width: AppTheme.space12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: context.text.bodyMedium),
-                      const SizedBox(height: AppTheme.space4),
+                      const SizedBox(height: AppSpacing.s4),
                       Text(detail, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
                     ],
                   ),
@@ -89,7 +88,7 @@ class AccessLinkHistorySection extends StatelessWidget {
             ),
             // REQ-050
             if (entry.canRemoveAccess) ...[
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               TextButton.icon(
                 key: AccessLinkKeys.removeAccessButton(link.id),
                 onPressed: removingLinkId == null ? () => onRemoveAccess(entry) : null,

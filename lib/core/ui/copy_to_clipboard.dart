@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
 
 /// Copia para a área de transferência **e resolve a recusa do navegador**.
 ///
@@ -61,13 +61,13 @@ Future<void> _showManualCopy(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(S.copyBlockedMessage),
-          const SizedBox(height: AppTheme.space12),
+          const SizedBox(height: AppSpacing.s12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(AppTheme.space12),
+            padding: const EdgeInsets.all(AppSpacing.s12),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+              borderRadius: BorderRadius.circular(AppRadius.small),
             ),
             // `SelectableText`, e não `Text`: é o que sustenta a promessa da
             // mensagem. Se o botão falhar de novo, selecionar à mão é a última
@@ -81,7 +81,7 @@ Future<void> _showManualCopy(
         ],
       ),
     ),
-    actionsPadding: const EdgeInsets.all(AppTheme.space12),
+    actionsPadding: const EdgeInsets.all(AppSpacing.s12),
     actions: [
       TextButton(
         key: CopyKeys.manualClose,

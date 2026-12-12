@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Cabeçalho de grupo dentro de uma lista — 'FORA DA DISPUTA'.
 ///
@@ -14,10 +14,10 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
-      AppTheme.screenPadding,
-      AppTheme.space24,
-      AppTheme.screenPadding,
-      AppTheme.space8,
+      AppSpacing.s16,
+      AppSpacing.s24,
+      AppSpacing.s16,
+      AppSpacing.s8,
     ),
     child: Text(label, style: Theme.of(context).textTheme.titleSmall),
   );
@@ -31,7 +31,7 @@ class Footnote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(AppTheme.screenPadding),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     child: Text(text, style: Theme.of(context).textTheme.bodySmall),
   );
 }
@@ -49,8 +49,8 @@ class InfoBanner extends StatelessWidget {
       width: double.infinity,
       color: theme.colorScheme.surfaceContainerHighest,
       padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.screenPadding,
-        vertical: AppTheme.space8,
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s8,
       ),
       child: Text(text, style: theme.textTheme.bodySmall),
     );

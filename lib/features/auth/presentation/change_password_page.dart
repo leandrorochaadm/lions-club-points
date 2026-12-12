@@ -5,11 +5,12 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/auth_keys.dart';
 import 'package:lions_club_points/core/ui/password_field.dart';
 import 'package:lions_club_points/core/ui/submit_bar.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Troca obrigatória da senha, no primeiro acesso.
 ///
@@ -78,18 +79,18 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                maxWidth: AppTheme.maxContentWidth,
+                maxWidth: LionsSizes.maxContentWidth,
               ),
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(AppTheme.space24),
+                  padding: const EdgeInsets.all(AppSpacing.s24),
                   children: [
-                    const SizedBox(height: AppTheme.space24),
+                    const SizedBox(height: AppSpacing.s24),
                     Text(S.newPasswordTitle, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: AppTheme.space12),
+                    const SizedBox(height: AppSpacing.s12),
                     Text(S.newPasswordHint, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: AppTheme.space24),
+                    const SizedBox(height: AppSpacing.s24),
                     PasswordField(
                       key: ChangePasswordKeys.password,
                       toggleKey: ChangePasswordKeys.togglePassword,
@@ -98,7 +99,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                       reveal: _obscurePassword,
                       validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
                     ),
-                    const SizedBox(height: AppTheme.space16),
+                    const SizedBox(height: AppSpacing.s16),
                     PasswordField(
                       key: ChangePasswordKeys.confirmation,
                       controller: _confirmation,
@@ -110,7 +111,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                       showToggle: false,
                       validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
                     ),
-                    const SizedBox(height: AppTheme.space24),
+                    const SizedBox(height: AppSpacing.s24),
                     Text(
                       S.newPasswordFootnote,
                       style: theme.textTheme.bodySmall,

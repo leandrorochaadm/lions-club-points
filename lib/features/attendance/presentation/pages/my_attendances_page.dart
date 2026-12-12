@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -22,7 +21,7 @@ import 'package:lions_club_points/features/attendance/presentation/widgets/my_at
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_undo_button.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
 // REQ-027
@@ -111,9 +110,9 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     key: MyAttendancesKeys.filterBar,
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding, vertical: AppTheme.space8),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
     child: Row(
-      spacing: AppTheme.space8,
+      spacing: AppSpacing.s8,
       children: [
         for (final filter in AttendanceFilter.values)
           ChoiceChip(
@@ -183,7 +182,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
   @override
   Widget build(BuildContext context) => ListView.separated(
     key: MyAttendancesKeys.list,
-    padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     // REQ-027: one extra row for "see more" while there are other pages
     itemCount: _items.length + (_hasMore ? 1 : 0),
     separatorBuilder: (_, _) => const Divider(),
@@ -206,13 +205,13 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
             // REQ-086: a long wait for the approval shows a notice and the way to talk to the board.
             // Outside the tile, whose semantics would hide the button from a screen reader.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: PendingWaitNotice(attendance: attendance, activityName: attendance.activityName ?? ''),
             ),
             // REQ-030: only a pending attendance gets the undo button
             if (attendance.canBeUndone)
               Padding(
-                padding: const EdgeInsets.only(right: AppTheme.screenPadding, bottom: AppTheme.space8),
+                padding: const EdgeInsets.only(right: AppSpacing.s16, bottom: AppSpacing.s8),
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: MyAttendanceUndoButton(attendance: attendance),
@@ -226,7 +225,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
 
   Widget _seeMoreRow(BuildContext context) => Padding(
     key: _seeMoreRowKey,
-    padding: const EdgeInsets.all(AppTheme.space16),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     child: Center(
       child: OutlinedButton(
         key: MyAttendancesKeys.seeMore,

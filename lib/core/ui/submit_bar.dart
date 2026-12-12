@@ -4,8 +4,8 @@ import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/event_props.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
 
 /// Fronteira **widget → notifier, para escrita**.
 ///
@@ -230,7 +230,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,7 +240,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
                   key: SubmitBarKeys.errorBanner,
                   child: _FailureBanner(failure: failure),
                 ),
-                const SizedBox(height: AppTheme.space12),
+                const SizedBox(height: AppSpacing.s12),
               ],
               Row(
                 children: [
@@ -251,7 +251,7 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
                         child: widget.secondary!,
                       ),
                     ),
-                    const SizedBox(width: AppTheme.space12),
+                    const SizedBox(width: AppSpacing.s12),
                   ],
                   Expanded(
                     flex: widget.secondary == null ? 1 : 1,
@@ -301,8 +301,8 @@ class _SubmitButton extends StatelessWidget {
       onPressed: submitting ? null : onPressed,
       child: submitting
           ? SizedBox(
-              height: AppTheme.space16,
-              width: AppTheme.space16,
+              height: AppSpacing.s16,
+              width: AppSpacing.s16,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 color: scheme.onPrimary,
@@ -323,10 +323,10 @@ class _FailureBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(AppTheme.space12),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +336,7 @@ class _FailureBanner extends StatelessWidget {
             size: 20,
             color: theme.colorScheme.onErrorContainer,
           ),
-          const SizedBox(width: AppTheme.space8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               failure.message,

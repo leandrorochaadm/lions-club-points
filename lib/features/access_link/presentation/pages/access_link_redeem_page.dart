@@ -6,7 +6,6 @@ import 'package:lions_club_points/core/error/result_x.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
@@ -19,7 +18,8 @@ import 'package:lions_club_points/features/access_link/presentation/access_link_
 import 'package:lions_club_points/features/access_link/presentation/access_link_redeem_fields.dart';
 import 'package:lions_club_points/features/access_link/presentation/providers/access_link_providers.dart';
 import 'package:lions_club_points/features/auth/domain/password_policy.dart';
-import 'package:tekton_core/tekton_core.dart' show AppPasswordField, StaggeredEntrance, ThemeContext, resetAutofillForm;
+import 'package:tekton_core/tekton_core.dart'
+    show AppPasswordField, AppSpacing, StaggeredEntrance, ThemeContext, resetAutofillForm;
 
 /// "Criar senha pelo link" screen. Public: whoever opens it has no access yet.
 class AccessLinkRedeemPage extends ConsumerStatefulWidget {
@@ -180,10 +180,10 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
     key: AccessLinkRedeemKeys.checking,
     child: Center(
       child: Padding(
-        padding: EdgeInsets.all(AppTheme.screenPadding),
+        padding: EdgeInsets.all(AppSpacing.s16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: AppTheme.space16,
+          spacing: AppSpacing.s16,
           children: [
             CircularProgressIndicator.adaptive(),
             Text(S.accessLinkChecking, textAlign: TextAlign.center),
@@ -241,7 +241,7 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTheme.screenPadding),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       child: KeyedSubtree(
         key: AccessLinkRedeemKeys.form,
         child: AutofillGroup(
@@ -249,7 +249,7 @@ class _AccessLinkRedeemPageState extends ConsumerState<AccessLinkRedeemPage> {
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppTheme.space16,
+              spacing: AppSpacing.s16,
               children: [
                 for (final (index, field) in fields.indexed)
                   StaggeredEntrance(index: index, enabled: true, child: field),

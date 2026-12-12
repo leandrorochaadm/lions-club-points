@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// A conta entrou, mas não está ligada a clube nenhum.
 ///
@@ -71,10 +72,10 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppTheme.maxContentWidth,
+              maxWidth: LionsSizes.maxContentWidth,
             ),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppTheme.space32),
+              padding: const EdgeInsets.all(AppSpacing.s32),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,20 +85,20 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                     size: 40,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(height: AppTheme.space16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text(
                     S.noClubTitle,
                     style: theme.textTheme.titleLarge,
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: AppTheme.space16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text(S.noClubExplanation, style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: AppTheme.space12),
+                  const SizedBox(height: AppSpacing.s12),
                   Text(
                     invite.canRegisterClub ? S.noClubWhatToDo : S.noClubNoInviteWhatToDo,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: AppTheme.space32),
+                  const SizedBox(height: AppSpacing.s32),
                   // **A ação principal é continuar, não sair** — para quem tem
                   // convite de fundador em mãos. É a pessoa que criou a conta e
                   // ainda não cadastrou o clube, e para ela a saída é seguir.
@@ -113,7 +114,7 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                       onPressed: () => context.go(Routes.registerClub),
                       child: const Text(S.noClubRegisterClub),
                     ),
-                    const SizedBox(height: AppTheme.space8),
+                    const SizedBox(height: AppSpacing.s8),
                   ],
                   // Sair é secundário para quem pode cadastrar, e a ação
                   // principal para quem não pode.
@@ -125,7 +126,7 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                     onPressed: () => signOutAndGoHome(context, ref),
                     child: const Text(S.noClubSignOut),
                   ),
-                  const SizedBox(height: AppTheme.space16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text(
                     S.noClubFootnote,
                     style: theme.textTheme.bodySmall,

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/utils/pwa_install.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppSizes;
 
 /// Convite para colocar o ícone na tela inicial.
 ///
@@ -58,20 +58,20 @@ class _InstallBannerState extends ConsumerState<InstallBanner> {
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Row(
           children: [
             Image.asset('assets/images/logo.png', height: 40),
-            const SizedBox(width: AppTheme.space12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(S.installTitle, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppTheme.space4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(S.installHint, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: AppTheme.space8),
+                  const SizedBox(height: AppSpacing.s8),
                   // `Wrap`, e não `Row`: os dois botões, com a tipografia do
                   // tema, não cabem lado a lado na largura de referência de
                   // 360 px — sobra para o brasão e para o recuo, e a linha
@@ -79,8 +79,8 @@ class _InstallBannerState extends ConsumerState<InstallBanner> {
                   // a ficar lado a lado em tela larga.
                   Wrap(
                     alignment: WrapAlignment.end,
-                    spacing: AppTheme.space8,
-                    runSpacing: AppTheme.space8,
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
                     children: [
                       TextButton(
                         key: InstallBannerKeys.later,
@@ -102,7 +102,7 @@ class _InstallBannerState extends ConsumerState<InstallBanner> {
                         //
                         // A altura mínima continua sendo a do alvo de toque.
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, AppTheme.minTouchTarget),
+                          minimumSize: const Size(0, AppSizes.touchTarget),
                         ),
                         onPressed: () async {
                           await _install.prompt();

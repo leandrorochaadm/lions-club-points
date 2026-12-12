@@ -6,7 +6,6 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
@@ -28,7 +27,7 @@ import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// The board issues the access link of one member, then copies or sends it.
 class AccessLinkPage extends ConsumerStatefulWidget {
@@ -155,7 +154,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.screenPadding),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
         StaggeredEntrance(
           index: 0,
@@ -164,12 +163,12 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(member.fullName, key: AccessLinkKeys.memberName, style: context.text.titleLarge),
-              const SizedBox(height: AppTheme.space4),
+              const SizedBox(height: AppSpacing.s4),
               Text(club.name, key: AccessLinkKeys.clubName, style: context.text.bodySmall),
             ],
           ),
         ),
-        const SizedBox(height: AppTheme.space24),
+        const SizedBox(height: AppSpacing.s24),
         StaggeredEntrance(
           index: 1,
           enabled: true,
@@ -187,7 +186,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
             ),
           ),
         ),
-        const SizedBox(height: AppTheme.space16),
+        const SizedBox(height: AppSpacing.s16),
         _buildCard(club, member),
         _buildHistory(),
       ],
@@ -227,7 +226,7 @@ class _AccessLinkPageState extends ConsumerState<AccessLinkPage> {
     AsyncValue(isLoading: false, hasError: true) => Column(
       key: AccessLinkKeys.historyFailed,
       children: [
-        const SizedBox(height: AppTheme.space24),
+        const SizedBox(height: AppSpacing.s24),
         // Fixed text: the failure message may already be on the screen.
         Text(S.accessLinkHistoryFailed, textAlign: TextAlign.center, style: context.text.bodyMedium),
         TextButton(

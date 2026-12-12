@@ -8,7 +8,6 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
@@ -29,7 +28,7 @@ import 'package:lions_club_points/features/attendance/presentation/weekday_label
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, AppRadius, AppSpacing, ThemeContext;
 
 /// Card of one activity in the member's list: name, date line, poll situation and one action per day.
 // REQ-091
@@ -58,7 +57,7 @@ class MemberActivityCard extends StatelessWidget {
           if (item.poll case final poll?) _PollSituation(item: item, poll: poll),
           // REQ-021
           for (final (index, day) in activity.days.indexed) ...[
-            if (index > 0) const SizedBox(height: AppTheme.space8),
+            if (index > 0) const SizedBox(height: AppSpacing.s8),
             _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
           ],
         ],
@@ -78,7 +77,7 @@ class _DateLine extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Wrap(
       key: MemberActivitiesKeys.dateLine(activity.id),
-      spacing: AppTheme.space4,
+      spacing: AppSpacing.s4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (activity.days.length <= 1)
@@ -98,17 +97,17 @@ class _CanceledBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     child: Align(
       alignment: Alignment.centerLeft,
       child: DecoratedBox(
         key: MemberActivitiesKeys.canceledBadge(activityId),
         decoration: BoxDecoration(
           color: context.colors.errorContainer,
-          borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+          borderRadius: BorderRadius.circular(AppRadius.small),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.space8, vertical: AppTheme.space4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -117,7 +116,7 @@ class _CanceledBadge extends StatelessWidget {
                 size: context.text.labelLarge?.fontSize,
                 color: context.colors.onErrorContainer,
               ),
-              const SizedBox(width: AppTheme.space4),
+              const SizedBox(width: AppSpacing.s4),
               Flexible(
                 child: Text(
                   S.memberActivityCanceled,
@@ -149,7 +148,7 @@ class _PollSituation extends ConsumerWidget {
     if (status == MemberPollStatus.canceled) return _CanceledBadge(activityId: activityId);
     final timeZone = ref.watch(memberTimeZoneProvider).value ?? ClubTimeZone.saoPaulo;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: PollStatusBanner(
         key: MemberActivitiesKeys.answerPollButton(activityId),
         status: status,
@@ -179,7 +178,7 @@ class _AttendanceDayRow extends StatelessWidget {
         // REQ-091
         if (showDate)
           Wrap(
-            spacing: AppTheme.space4,
+            spacing: AppSpacing.s4,
             children: [
               Text(S.weekdayLead(weekdayLabel(day)), style: dayStyle),
               Text(Fmt.dayMonth(day), style: dayStyle),
@@ -318,7 +317,7 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
             Wrap(
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppTheme.space8,
+              spacing: AppSpacing.s8,
               children: [
                 badge,
                 // REQ-023: only a pending attendance may be undone
@@ -341,7 +340,7 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
             ),
             // REQ-086: a long wait for the approval shows a notice and the way to talk to the board
             Padding(
-              padding: const EdgeInsets.only(top: AppTheme.space8),
+              padding: const EdgeInsets.only(top: AppSpacing.s8),
               child: PendingWaitNotice(attendance: attendance, activityName: widget.item.activity.name),
             ),
           ],
@@ -359,7 +358,7 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
         mainAxisSize: MainAxisSize.min,
         children: [
           badge,
-          const SizedBox(height: AppTheme.space4),
+          const SizedBox(height: AppSpacing.s4),
           Align(
             key: MemberActivitiesKeys.rejectedNotice(activityId, widget.day),
             alignment: Alignment.centerRight,
@@ -384,11 +383,11 @@ class _OpensOnDayNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     child: Row(
       children: [
         Icon(AppIcons.clock.regular, color: context.colors.onSurfaceVariant),
-        const SizedBox(width: AppTheme.space8),
+        const SizedBox(width: AppSpacing.s8),
         Flexible(
           child: Text(
             S.attendanceOpensOnActivityDay,

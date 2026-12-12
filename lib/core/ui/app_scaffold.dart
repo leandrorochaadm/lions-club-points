@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// Andaime padrão de todas as telas.
 ///
@@ -109,7 +109,7 @@ class _Centered extends StatelessWidget {
     alignment: Alignment.topCenter,
     heightFactor: shrinkWrap ? 1 : null,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+      constraints: const BoxConstraints(maxWidth: LionsSizes.maxContentWidth),
       child: child,
     ),
   );
