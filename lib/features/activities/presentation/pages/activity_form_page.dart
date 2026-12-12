@@ -30,7 +30,23 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppIcons,
+        AppNavigationTile,
+        AppRadius,
+        AppSelectableTile,
+        AppSelectionMode,
+        AppSheetHeader,
+        AppSpacing,
+        AppSwitchTile,
+        AppTextField,
+        IconSwap,
+        PressScale,
+        StaggeredEntrance,
+        ThemeContext,
+        ValueSwitcher,
+        showAppBottomSheet;
 
 /// Lançamento, edição e marcação de presença de uma participação — **uma tela**.
 ///
@@ -504,6 +520,71 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
     );
   }
 
+  Future<void> _pickType(FormFieldState<String> field) async {
+    final choice = await _pickOption(
+      title: S.activityType,
+      selected: _typeId,
+      options: [for (final type in widget.types) (id: type.id, name: type.name)],
+    );
+    final id = choice?.id;
+    if (id == null || id == _typeId || !mounted) return;
+
+    // **Trocar o tipo não escreve no nome.** O nome era semeado com o nome do
+    // tipo, e o campo já chegava preenchido — o secretário salvava sem tocar
+    // nele, e a lista virava dez linhas 'Reunião ordinária' indistinguíveis. Em
+    // branco, o campo pede o que só ele sabe: qual reunião é esta. O tipo
+    // continua visível na lista, em linha própria.
+    setState(() => _typeId = id);
+    field.didChange(id);
+    ref.read(telemetryProvider).track(AppEvent.participationTypeSelected);
+  }
+
+  Future<void> _pickCause() async {
+    final choice = await _pickOption(
+      title: S.globalCause,
+      selected: _causeId,
+      options: [
+        // "Nenhuma" é a primeira opção, e é o padrão: reunião ordinária não
+        // serve causa nenhuma, e obrigar a escolher faria o secretário marcar a
+        // primeira da lista só para poder salvar — pior que campo vazio,
+        // porque parece dado.
+        (id: null, name: S.globalCauseNone),
+        for (final cause in widget.causes) (id: cause.id, name: cause.name),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _causeId = choice.id);
+  }
+
+  /// Single choice in a sheet; null when the sheet is dismissed.
+  Future<_Option?> _pickOption({required String title, required String? selected, required List<_Option> options}) =>
+      showAppBottomSheet<_Option>(
+        context,
+        builder: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSheetHeader(title: title),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final option in options)
+                      AppSelectableTile(
+                        mode: AppSelectionMode.radio,
+                        title: option.name,
+                        selected: option.id == selected,
+                        onChanged: (_) => Navigator.of(sheetContext).pop(option),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -522,33 +603,29 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<String>(
+          // A `FormField`, so that `Form.validate` still refuses a missing type.
+          FormField<String>(
             key: ActivityFormKeys.typeField,
-            // Sem `isExpanded`, um nome de tipo longo estoura a largura em
-            // 360 px — e o projeto não admite rolagem horizontal.
-            isExpanded: true,
             initialValue: _typeId,
-            decoration: const InputDecoration(labelText: S.activityType),
-            items: [
-              for (final type in widget.types)
-                DropdownMenuItem(
-                  value: type.id,
-                  child: Text(type.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            // **Trocar o tipo não escreve no nome.** O nome era semeado com o
-            // nome do tipo, e o campo já chegava preenchido — o secretário
-            // salvava sem tocar nele, e a lista virava dez linhas
-            // 'Reunião ordinária' indistinguíveis. Em branco, o campo pede o
-            // que só ele sabe: qual reunião é esta. O tipo continua visível na
-            // lista, em linha própria.
-            onChanged: (value) {
-              setState(() => _typeId = value);
-              ref.read(telemetryProvider).track(AppEvent.participationTypeSelected);
-            },
             validator: (value) => value == null ? S.requiredField : null,
+            builder: (field) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppNavigationTile(
+                  title: S.activityType,
+                  // As a subtitle, a long type name wraps instead of being cut.
+                  subtitle: _selectedType?.name ?? S.pollDeadlineChoose,
+                  onTap: () => _pickType(field),
+                ),
+                if (field.errorText case final error?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                    child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+                  ),
+              ],
+            ),
           ),
-          // A descrição do tipo, logo abaixo do dropdown. **É o único momento
+          // A descrição do tipo, logo abaixo da escolha. **É o único momento
           // em que ela é lida enquanto uma decisão está sendo tomada** — na
           // tela de manutenção quem lê já escreveu, na tabela pública quem lê
           // não está lançando nada. Aqui ela responde "escolhi o tipo certo?"
@@ -570,11 +647,12 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             ),
         ],
       ),
-      TextFormField(
+      AppTextField(
         key: ActivityFormKeys.nameField,
         controller: _name,
-        decoration: const InputDecoration(labelText: S.activityName),
-        textCapitalization: TextCapitalization.sentences,
+        labelText: S.activityName,
+        showClearButton: false,
+        textInputAction: TextInputAction.next,
         validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
       ),
       // **Pontos são leitura, não digitação.** Quem define o valor é o tipo
@@ -602,39 +680,23 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           ),
         ),
       ),
-      DropdownButtonFormField<String?>(
+      AppNavigationTile(
         key: ActivityFormKeys.causeField,
-        isExpanded: true,
-        initialValue: _causeId,
-        decoration: const InputDecoration(
-          labelText: '${S.globalCause} ${S.optionalField}',
-        ),
-        items: [
-          // "Nenhuma" é a primeira opção, e é o padrão: reunião ordinária
-          // não serve causa nenhuma, e obrigar a escolher faria o
-          // secretário marcar a primeira da lista só para poder salvar —
-          // pior que campo vazio, porque parece dado.
-          const DropdownMenuItem(value: null, child: Text(S.globalCauseNone)),
-          for (final cause in widget.causes)
-            DropdownMenuItem(
-              value: cause.id,
-              child: Text(cause.name, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: (value) => setState(() => _causeId = value),
+        title: '${S.globalCause} ${S.optionalField}',
+        subtitle: widget.causes.where((cause) => cause.id == _causeId).firstOrNull?.name ?? S.globalCauseNone,
+        onTap: _pickCause,
       ),
-      TextFormField(
+      AppTextField(
         key: ActivityFormKeys.noteField,
         controller: _note,
-        decoration: const InputDecoration(
-          labelText: '${S.activityNote} ${S.optionalField}',
-          // O campo é público, e o rótulo sozinho não diz isso — ver o
-          // comentário de `S.activityNoteHint`.
-          helperText: S.activityNoteHint,
-        ),
-        textCapitalization: TextCapitalization.sentences,
+        labelText: '${S.activityNote} ${S.optionalField}',
+        // O campo é público, e o rótulo sozinho não diz isso — ver o
+        // comentário de `S.activityNoteHint`.
+        decoration: const InputDecoration(helperText: S.activityNoteHint),
+        showClearButton: false,
+        keyboardType: TextInputType.multiline,
+        textInputAction: TextInputAction.newline,
         maxLines: 3,
-        minLines: 2,
       ),
       _DateField(
         tapKey: ActivityFormKeys.startDateField,
@@ -755,6 +817,9 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
   }
 }
 
+/// An entry of a single choice sheet; a null id means "none".
+typedef _Option = ({String? id, String name});
+
 /// Read-only date field that opens a picker; the text change is animated, so the
 /// end date following the start date is visible. A disabled field shows a lock and opens nothing.
 class _DateField extends StatelessWidget {
@@ -765,7 +830,7 @@ class _DateField extends StatelessWidget {
     required this.onTap,
     this.errorText,
     this.enabled = true,
-    this.icon = Icons.calendar_today_outlined,
+    this.icon,
   });
 
   static const double _iconSize = 20;
@@ -778,12 +843,12 @@ class _DateField extends StatelessWidget {
   final VoidCallback onTap;
   final bool enabled;
 
-  /// Icon of the enabled field.
-  final IconData icon;
+  /// Icon of the enabled field; a calendar when null.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    final shownIcon = enabled ? icon : Icons.lock_outline;
+    final shownIcon = enabled ? icon ?? AppIcons.calendar.regular : AppIcons.lock.regular;
 
     return InputDecorator(
       decoration: InputDecoration(
@@ -792,26 +857,19 @@ class _DateField extends StatelessWidget {
         errorMaxLines: _errorMaxLines,
         enabled: enabled,
       ),
-      child: InkWell(
+      child: PressScale(
         key: tapKey,
         // REQ-075
+        enabled: enabled,
         onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
           child: Row(
             children: [
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: context.duration((motion) => motion.medium),
-                  switchInCurve: context.motion.enter,
-                  layoutBuilder: (current, previous) =>
-                      Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
-                  child: Text(value, key: ValueKey(value)),
-                ),
+                child: ValueSwitcher(valueKey: value, child: Text(value)),
               ),
-              AnimatedSwitcher(
-                duration: context.duration((motion) => motion.medium),
-                switchInCurve: context.motion.enter,
+              IconSwap(
                 child: Icon(shownIcon, key: ValueKey(shownIcon), size: _iconSize),
               ),
             ],
@@ -863,7 +921,7 @@ class _PollDeadlineFields extends StatelessWidget {
           _DateField(
             tapKey: ActivityFormKeys.pollDeadlineTimeField,
             label: S.pollDeadlineTime,
-            icon: Icons.schedule,
+            icon: AppIcons.clock.regular,
             // Only the clock numbers matter: the date part is a placeholder.
             value: time == null ? S.pollDeadlineChoose : Fmt.time(DateTime(0, 1, 1, time.hour, time.minute)),
             errorText: date == null ? null : errorText,
@@ -920,11 +978,10 @@ class _PollSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
+        AppSwitchTile(
           key: ActivityFormKeys.pollSwitch,
-          title: const Text(S.activityHasPoll),
-          subtitle: const Text(S.activityHasPollHint),
-          contentPadding: EdgeInsets.zero,
+          title: S.activityHasPoll,
+          subtitle: S.activityHasPollHint,
           value: hasPoll,
           onChanged: onChanged,
         ),
@@ -977,7 +1034,7 @@ class _PollRestartSection extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.restart_alt, size: _iconSize, color: color),
+              Icon(AppIcons.refresh.regular, size: _iconSize, color: color),
               const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(S.pollRestartHint, style: theme.textTheme.bodySmall?.copyWith(color: color)),
@@ -1019,7 +1076,7 @@ class _DatesLockedNotice extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.lock_outline, size: _iconSize, color: color),
+            Icon(AppIcons.lock.regular, size: _iconSize, color: color),
             const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(S.activityDatesLocked, style: theme.textTheme.bodySmall?.copyWith(color: color)),

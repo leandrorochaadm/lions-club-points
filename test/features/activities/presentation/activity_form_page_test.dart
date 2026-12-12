@@ -253,7 +253,10 @@ ProviderContainer _container(
   ],
 );
 
-String _textOf(WidgetTester tester, Key key) => tester.widget<TextFormField>(find.byKey(key)).controller!.text;
+String _textOf(WidgetTester tester, Key key) => tester
+    .widget<TextFormField>(find.descendant(of: find.byKey(key), matching: find.byType(TextFormField)))
+    .controller!
+    .text;
 
 /// Os pontos exibidos. Não há controller para ler: o campo é só leitura, porque
 /// quem define o valor é o tipo de participação.
@@ -726,19 +729,12 @@ void main() {
 
       await _tap(tester, find.byKey(ActivityFormKeys.causeField));
 
-      // `toSet()` preservando a ordem de inserção: com o dropdown aberto, a opção
-      // **selecionada** é renderizada duas vezes — uma no campo, uma na lista —, e
-      // a duplicata atrapalharia a comparação sem dizer nada sobre a ordem.
+      // Só as opções da folha: os participantes usam o mesmo widget na tela.
       final nomes = tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byType(DropdownMenuItem<String?>),
-              matching: find.byType(Text),
-            ),
+          .widgetList<AppSelectableTile>(
+            find.descendant(of: find.byType(BottomSheet), matching: find.byType(AppSelectableTile)),
           )
-          .map((t) => t.data)
-          .whereType<String>()
-          .toSet()
+          .map((tile) => tile.title)
           .toList();
 
       // "Nenhuma" primeiro — é o padrão, e não entra na ordenação —, e as causas

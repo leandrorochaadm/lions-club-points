@@ -20,6 +20,7 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIcons, PressScale;
 
 import '../../../helpers/activity_poll_fakes.dart';
 import '../../../helpers/pump_app.dart';
@@ -211,9 +212,9 @@ void main() {
 
     for (final field in _dateFields) {
       expect(_decorationOf(tester, field).enabled, isFalse);
-      expect(tester.widget<InkWell>(find.byKey(field)).onTap, isNull);
-      expect(_iconIn(field, Icons.lock_outline), findsOneWidget);
-      expect(_iconIn(field, Icons.calendar_today_outlined), findsNothing);
+      expect(tester.widget<PressScale>(find.byKey(field)).onTap, isNull);
+      expect(_iconIn(field, AppIcons.lock.regular), findsOneWidget);
+      expect(_iconIn(field, AppIcons.calendar.regular), findsNothing);
 
       await tester.ensureVisible(find.byKey(field));
       await tester.pumpAndSettle();
@@ -278,9 +279,9 @@ void main() {
     expect(find.text(_lockedMessage), findsNothing);
     for (final field in _dateFields) {
       expect(_decorationOf(tester, field).enabled, isTrue);
-      expect(tester.widget<InkWell>(find.byKey(field)).onTap, isNotNull);
-      expect(_iconIn(field, Icons.calendar_today_outlined), findsOneWidget);
-      expect(_iconIn(field, Icons.lock_outline), findsNothing);
+      expect(tester.widget<PressScale>(find.byKey(field)).onTap, isNotNull);
+      expect(_iconIn(field, AppIcons.calendar.regular), findsOneWidget);
+      expect(_iconIn(field, AppIcons.lock.regular), findsNothing);
     }
   });
 
