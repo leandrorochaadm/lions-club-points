@@ -6,7 +6,6 @@ import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -16,6 +15,7 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_club.dart
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_invite_card.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_invite_tile.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Área do administrador da plataforma.
 ///
@@ -47,7 +47,7 @@ class AdminPage extends ConsumerWidget {
         children: const [
           SectionHeader(S.founderInvitesTitle),
           AdminInviteCard(),
-          SizedBox(height: AppTheme.space8),
+          SizedBox(height: AppSpacing.s8),
           _InvitesSection(),
           Divider(),
           SectionHeader(S.adminTitle),
@@ -82,7 +82,7 @@ class _InvitesSection extends ConsumerWidget {
       loading: const SizedBox.shrink(),
       data: (invites) => invites.isEmpty
           ? const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: Footnote(S.founderInvitesEmpty),
             )
           : Column(
@@ -107,13 +107,13 @@ class _ClubsSection extends ConsumerWidget {
       onRetry: () => ref.invalidate(adminClubsProvider),
       // Altura fixa pelo mesmo motivo da seção acima: o esqueleto padrão é uma
       // `ListView`, que dentro desta não tem altura.
-      loading: const SizedBox(height: AppTheme.space32),
+      loading: const SizedBox(height: AppSpacing.s32),
       data: (clubs) => Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.screenPadding,
-              vertical: AppTheme.space8,
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s8,
             ),
             child: Align(
               alignment: Alignment.centerLeft,
@@ -144,7 +144,7 @@ class _ClubRow extends StatelessWidget {
     return ListTile(
       key: AdminKeys.clubRow(club.id),
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.screenPadding,
+        horizontal: AppSpacing.s16,
       ),
       title: Text(club.name, style: theme.textTheme.titleMedium),
       subtitle: Text(

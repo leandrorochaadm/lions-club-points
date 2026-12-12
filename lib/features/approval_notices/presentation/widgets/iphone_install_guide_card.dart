@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/approval_notices/domain/entities/install_guide_policy.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, StaggeredEntrance, ThemeContext;
 
 const IconData _shareIcon = Icons.ios_share; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
 
@@ -59,7 +58,7 @@ class _IphoneInstallGuideCardState extends ConsumerState<IphoneInstallGuideCard>
       index: 0,
       enabled: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, AppTheme.space8, AppTheme.screenPadding, 0),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
         child: Semantics(
           container: true,
           // dart format off
@@ -69,14 +68,14 @@ class _IphoneInstallGuideCardState extends ConsumerState<IphoneInstallGuideCard>
             margin: EdgeInsets.zero,
             color: colors.surfaceContainerHigh,
             child: Padding(
-              padding: const EdgeInsets.all(AppTheme.space16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
                       Icon(_shareIcon, color: colors.primary),
-                      const SizedBox(width: AppTheme.space12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: Semantics(
                           header: true,
@@ -89,10 +88,10 @@ class _IphoneInstallGuideCardState extends ConsumerState<IphoneInstallGuideCard>
                     ],
                   ),
                   for (final step in _steps) ...[
-                    const SizedBox(height: AppTheme.space8),
+                    const SizedBox(height: AppSpacing.s8),
                     Text(step, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
                   ],
-                  const SizedBox(height: AppTheme.space8),
+                  const SizedBox(height: AppSpacing.s8),
                   Text(S.installGuideWhy, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
                   Align(
                     alignment: Alignment.centerRight,
@@ -103,7 +102,7 @@ class _IphoneInstallGuideCardState extends ConsumerState<IphoneInstallGuideCard>
                       // dart format off
                       style: TextButton.styleFrom( // ui-lint: ignore UI028 no text button in locked tekton_core
                       // dart format on
-                        minimumSize: const Size(AppTheme.minTouchTarget, AppTheme.minTouchTarget),
+                        minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
                       ),
                       onPressed: () => setState(() => _isVisible = false),
                       child: const Text(S.understood),

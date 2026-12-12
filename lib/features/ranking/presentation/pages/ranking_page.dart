@@ -11,7 +11,7 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/install_banner.dart';
@@ -40,11 +40,12 @@ import 'package:tekton_core/tekton_core.dart'
         AppIconPair,
         AppIcons,
         AppSizes,
+        AppSpacing,
         StateSwitcher,
         ThemeContext;
 
 /// Height kept for the ranking list, however tall the cards above it are.
-const double _minListHeight = AppTheme.listRowHeight * 2;
+const double _minListHeight = LionsSizes.listRowHeight * 2;
 
 /// **O ranking é a tela principal do sistema**, logado ou não.
 ///
@@ -273,7 +274,7 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
     child: Row(
       children: [
         Icon(icon.regular),
-        const SizedBox(width: AppTheme.space12),
+        const SizedBox(width: AppSpacing.s12),
         Flexible(child: Text(label)),
       ],
     ),
@@ -314,7 +315,7 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
           if (_isSignedIn) _actionsMenu(),
           if (widget.onSignIn case final onSignIn?)
             Padding(
-              padding: const EdgeInsets.only(right: AppTheme.space8),
+              padding: const EdgeInsets.only(right: AppSpacing.s8),
               child: AppButton(
                 key: RankingKeys.signInButton,
                 variant: AppButtonVariant.text,
@@ -332,7 +333,7 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+            constraints: const BoxConstraints(maxWidth: LionsSizes.maxContentWidth),
             child: Column(
               children: [
                 if (youSlug case final slug?) _YouCardSlot(slug: slug, ranking: ranking),
@@ -360,7 +361,7 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
                                   // On the board ranking the points table is in the app bar menu.
                                   if (!_isSignedIn)
                                     Padding(
-                                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                                      padding: const EdgeInsets.all(AppSpacing.s16),
                                       child: SizedBox(
                                         width: double.infinity,
                                         child: AppButton(
@@ -400,10 +401,10 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
                                 footer: Padding(
                                   // The board ranking keeps the last row and this line clear of the floating button.
                                   padding: EdgeInsets.fromLTRB(
-                                    AppTheme.screenPadding,
-                                    AppTheme.screenPadding,
-                                    AppTheme.screenPadding,
-                                    AppTheme.screenPadding + (_isSignedIn ? AppSizes.fab + AppTheme.space16 : 0),
+                                    AppSpacing.s16,
+                                    AppSpacing.s16,
+                                    AppSpacing.s16,
+                                    AppSpacing.s16 + (_isSignedIn ? AppSizes.fab + AppSpacing.s16 : 0),
                                   ),
                                   child: Text(
                                     S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
@@ -457,7 +458,7 @@ class _YouCardSlot extends ConsumerWidget {
     if (current == null && !ranking.isLoading) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, AppTheme.space8, AppTheme.screenPadding, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
       child: StateSwitcher(
         state: neighborhood == null ? _YouCardState.loading : _YouCardState.ready,
         child: neighborhood == null ? const RankingYouCardSkeleton() : RankingYouCard(neighborhood: neighborhood),
@@ -560,7 +561,7 @@ class _YearWithoutActivity extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTheme.space32),
+        padding: const EdgeInsets.all(AppSpacing.s32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -569,24 +570,24 @@ class _YearWithoutActivity extends StatelessWidget {
               size: 40,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: AppTheme.space16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               S.yearWithoutActivity(year.label),
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppTheme.space8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               others.isEmpty ? S.noYearWithActivity : S.availableYears,
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
             if (others.isNotEmpty) ...[
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               Wrap(
                 alignment: WrapAlignment.center,
-                spacing: AppTheme.space8,
-                runSpacing: AppTheme.space8,
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s8,
                 children: [
                   for (final other in others)
                     AppChip(

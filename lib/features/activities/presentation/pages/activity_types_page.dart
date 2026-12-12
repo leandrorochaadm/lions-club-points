@@ -5,6 +5,7 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -14,7 +15,7 @@ import 'package:lions_club_points/features/activities/domain/entities/activity_t
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSwitchTile, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSpacing, AppSwitchTile, ThemeContext;
 
 /// Manutenção do catálogo de tipos de participação do clube.
 ///
@@ -170,10 +171,10 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                       alignment: Alignment.centerLeft,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
-                          AppTheme.screenPadding,
-                          AppTheme.space8,
-                          AppTheme.screenPadding,
-                          AppTheme.space8,
+                          AppSpacing.s16,
+                          AppSpacing.s8,
+                          AppSpacing.s16,
+                          AppSpacing.s8,
                         ),
                         child: FilterChip(
                           key: ActivityTypesKeys.toggleArchived,
@@ -197,7 +198,7 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                           )
                         : ListView.separated(
                             // Keeps the last row clear of the floating button.
-                            padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
+                            padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                             itemCount: visible.length,
                             separatorBuilder: (_, _) => const Divider(),
                             itemBuilder: (context, index) => _Row(
@@ -278,8 +279,8 @@ class _Row extends StatelessWidget {
       // descrição aqui vem cortada em duas linhas — a ficha é onde ela cabe.
       onTap: onDetails,
       contentPadding: const EdgeInsets.only(
-        left: AppTheme.screenPadding,
-        right: AppTheme.space4,
+        left: AppSpacing.s16,
+        right: AppSpacing.s4,
       ),
       title: Text(
         type.isOffered ? type.name : '${type.name} (${S.archived})',
@@ -308,7 +309,7 @@ class _Row extends StatelessWidget {
           // a screen reader says what the icon means instead of skipping it.
           if (type.countsForStreak)
             Padding(
-              padding: const EdgeInsets.only(right: AppTheme.space8),
+              padding: const EdgeInsets.only(right: AppSpacing.s8),
               child: Semantics(
                 container: true,
                 label: S.countsForStreak,
@@ -377,7 +378,7 @@ Future<void> _showDetails(
     // para resolver.
     isScrollControlled: true,
     showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+    constraints: const BoxConstraints(maxWidth: LionsSizes.maxContentWidth),
     builder: (sheetContext) {
       final theme = Theme.of(sheetContext);
       final description = type.description;
@@ -387,17 +388,17 @@ Future<void> _showDetails(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppTheme.screenPadding,
+              AppSpacing.s16,
               0,
-              AppTheme.screenPadding,
-              AppTheme.screenPadding,
+              AppSpacing.s16,
+              AppSpacing.s16,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(type.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(
                   key: ActivityTypesKeys.detailsDescription,
                   // Sem descrição, a frase ocupa o lugar do texto: o campo vazio
@@ -407,7 +408,7 @@ Future<void> _showDetails(
                     color: description == null ? theme.colorScheme.onSurfaceVariant : null,
                   ),
                 ),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 _DetailLine(label: S.defaultPoints, value: S.pointsLabel(type.defaultPoints)),
                 _DetailLine(
                   label: S.typeStatus,
@@ -415,9 +416,9 @@ Future<void> _showDetails(
                   // própria.
                   value: type.isOffered ? S.typeStatusActive : S.typeStatusArchived,
                 ),
-                const SizedBox(height: AppTheme.space8),
+                const SizedBox(height: AppSpacing.s8),
                 _CountsForStreakSwitch(type: type),
-                const SizedBox(height: AppTheme.space16),
+                const SizedBox(height: AppSpacing.s16),
                 Row(
                   children: [
                     Expanded(
@@ -432,7 +433,7 @@ Future<void> _showDetails(
                         child: const Text(S.edit),
                       ),
                     ),
-                    const SizedBox(width: AppTheme.space16),
+                    const SizedBox(width: AppSpacing.s16),
                     Expanded(
                       child: FilledButton(
                         key: ActivityTypesKeys.detailsToggle,
@@ -539,7 +540,7 @@ class _DetailLine extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppTheme.space4),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -582,7 +583,7 @@ Future<({String name, String? description, int points})?> _askType(
                 decoration: const InputDecoration(labelText: S.name),
                 validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
               ),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               TextFormField(
                 key: ActivityTypesKeys.dialogDescription,
                 controller: description,
@@ -595,7 +596,7 @@ Future<({String name, String? description, int points})?> _askType(
                   helperMaxLines: 2,
                 ),
               ),
-              const SizedBox(height: AppTheme.space16),
+              const SizedBox(height: AppSpacing.s16),
               TextFormField(
                 key: ActivityTypesKeys.dialogPoints,
                 controller: points,

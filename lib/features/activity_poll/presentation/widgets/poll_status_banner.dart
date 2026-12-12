@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys/activity_poll_keys.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/member_poll_status.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/member_poll_status_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppTone, AppToneContext, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppIcons, AppRadius, AppSizes, AppSpacing, AppTone, AppToneContext, ThemeContext;
 
 /// Wide banner with the situation of the poll on the card of an activity; tapping it opens the poll. Icon, color and
 /// sentence tell the situation together.
@@ -71,18 +71,18 @@ class _BannerSurface extends StatelessWidget {
     final colors = context.tone(tone);
     return Material(
       color: colors.container,
-      borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+      borderRadius: BorderRadius.circular(AppRadius.small),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
           child: Padding(
-            padding: const EdgeInsets.all(AppTheme.space12),
+            padding: const EdgeInsets.all(AppSpacing.s12),
             child: Row(
               children: [
                 Icon(icon, color: colors.accent),
-                const SizedBox(width: AppTheme.space12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -102,7 +102,7 @@ class _BannerSurface extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: AppTheme.space8),
+                const SizedBox(width: AppSpacing.s8),
                 Icon(AppIcons.chevronRight.regular, color: colors.onContainer),
               ],
             ),

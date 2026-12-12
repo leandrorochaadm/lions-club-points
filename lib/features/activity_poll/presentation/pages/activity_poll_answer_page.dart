@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -18,7 +17,7 @@ import 'package:lions_club_points/features/attendance/presentation/member_activi
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppRadius, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppRadius, AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Poll of one activity, as the signed-in member sees it.
 // REQ-052
@@ -72,7 +71,7 @@ class _PollContent extends ConsumerWidget {
     // REQ-063
     final isOpen = !isCanceled && poll.isOpenAt(ref.watch(nowProvider));
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.space16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
         StaggeredEntrance(
           index: 0,
@@ -85,7 +84,7 @@ class _PollContent extends ConsumerWidget {
                 key: ActivityPollAnswerKeys.activityName,
                 style: context.text.titleLarge,
               ),
-              const SizedBox(height: AppTheme.space4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 '${memberActivityDateLabel(activity)} · ${activity.typeName}',
                 key: ActivityPollAnswerKeys.activityDates,
@@ -94,7 +93,7 @@ class _PollContent extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppTheme.space16),
+        const SizedBox(height: AppSpacing.s16),
         AnimatedSwitcher(
           duration: context.duration((motion) => motion.fast),
           layoutBuilder: (current, previous) =>
@@ -178,7 +177,7 @@ class _OpenPoll extends ConsumerWidget {
           foreground: context.colors.onPrimaryContainer,
         ),
       ),
-      const SizedBox(height: AppTheme.space16),
+      const SizedBox(height: AppSpacing.s16),
       StaggeredEntrance(
         index: 2,
         enabled: true,
@@ -219,12 +218,12 @@ class _DeadlineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppTheme.space16),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     decoration: BoxDecoration(color: background, borderRadius: AppRadius.all),
     child: Row(
       children: [
         Icon(icon, color: foreground),
-        const SizedBox(width: AppTheme.space8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: Text(message, style: context.text.titleMedium?.copyWith(color: foreground)),
         ),

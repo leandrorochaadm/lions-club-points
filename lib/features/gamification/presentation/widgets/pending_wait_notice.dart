@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/whatsapp_chat.dart';
@@ -26,7 +25,9 @@ import 'package:tekton_core/tekton_core.dart'
         AppButtonVariant,
         AppIcons,
         AppListTile,
+        AppRadius,
         AppSheetHeader,
+        AppSpacing,
         AppTone,
         AppToneContext,
         ThemeContext,
@@ -59,8 +60,8 @@ class PendingWaitNotice extends ConsumerWidget {
     final tone = context.tone(AppTone.warning);
     return Container(
       key: GamificationKeys.pendingWait(attendance.id),
-      padding: const EdgeInsets.all(AppTheme.space12),
-      decoration: BoxDecoration(color: tone.container, borderRadius: BorderRadius.circular(AppTheme.buttonRadius)),
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(color: tone.container, borderRadius: BorderRadius.circular(AppRadius.small)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -68,8 +69,8 @@ class PendingWaitNotice extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(AppIcons.hourglass.regular, size: AppTheme.space16, color: tone.onContainer),
-              const SizedBox(width: AppTheme.space8),
+              Icon(AppIcons.hourglass.regular, size: AppSpacing.s16, color: tone.onContainer),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(S.pendingWait(days), style: context.text.bodyMedium?.copyWith(color: tone.onContainer)),
               ),
@@ -82,7 +83,7 @@ class PendingWaitNotice extends ConsumerWidget {
             child: contacts.isEmpty
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: const EdgeInsets.only(top: AppTheme.space8),
+                    padding: const EdgeInsets.only(top: AppSpacing.s8),
                     child: AppButton(
                       key: GamificationKeys.talkToBoard(attendance.id),
                       label: S.talkToBoard,

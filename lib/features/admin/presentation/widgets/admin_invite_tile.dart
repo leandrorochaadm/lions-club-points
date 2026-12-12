@@ -4,7 +4,6 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
@@ -12,6 +11,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite.dart';
 import 'package:lions_club_points/features/admin/domain/entities/admin_invite_status.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Uma linha da lista de convites de fundação.
 ///
@@ -32,8 +32,8 @@ class AdminInviteTile extends ConsumerWidget {
     return ListTile(
       key: AdminKeys.inviteTile(invite.code),
       contentPadding: const EdgeInsets.only(
-        left: AppTheme.screenPadding,
-        right: AppTheme.space4,
+        left: AppSpacing.s16,
+        right: AppSpacing.s4,
       ),
       // A anotação é o título porque é o que identifica o convite para quem o
       // emitiu. O código só importa quando não há anotação.

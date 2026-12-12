@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/club/domain/entities/year_status.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Cabeçalho do ranking: nome do clube e ano, com o seletor de ano.
 ///
@@ -78,8 +78,8 @@ class YearSelector extends StatelessWidget {
         button: true,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.space12,
-            vertical: AppTheme.space12,
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s12,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

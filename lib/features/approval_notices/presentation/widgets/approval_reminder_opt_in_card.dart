@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/approval_notices/data/device/device_environment.dart';
@@ -10,7 +9,7 @@ import 'package:lions_club_points/features/approval_notices/domain/entities/appr
 import 'package:lions_club_points/features/approval_notices/presentation/providers/approval_reminder_subscription_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/device_environment_providers.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/reminder_subscription_error_label.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, StaggeredEntrance, ThemeContext;
 
 const IconData _reminderIcon =
     Icons.notifications_active_outlined; // ui-lint: ignore UI029 no AppIcons in locked tekton_core
@@ -94,7 +93,7 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
       index: 0,
       enabled: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, AppTheme.space8, AppTheme.screenPadding, 0),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
         child: Semantics(
           container: true,
           // dart format off
@@ -104,14 +103,14 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
             margin: EdgeInsets.zero,
             color: colors.surfaceContainerHigh,
             child: Padding(
-              padding: const EdgeInsets.all(AppTheme.space16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
                       Icon(_reminderIcon, color: colors.primary),
-                      const SizedBox(width: AppTheme.space12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: Semantics(
                           header: true,
@@ -123,13 +122,13 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppTheme.space8),
+                  const SizedBox(height: AppSpacing.s8),
                   Text(S.reminderOptInBody, style: theme.textTheme.bodyMedium?.copyWith(color: textColor)),
                   AnimatedSwitcher(
                     duration: duration,
                     child: error == null ? const SizedBox(width: double.infinity) : _errorMessage(theme, error),
                   ),
-                  const SizedBox(height: AppTheme.space12),
+                  const SizedBox(height: AppSpacing.s12),
                   // dart format off
                   FilledButton( // ui-lint: ignore UI028 keeps the app button theme
                   // dart format on
@@ -137,14 +136,14 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
                     // dart format off
                     style: FilledButton.styleFrom( // ui-lint: ignore UI028 keeps the app button theme
                     // dart format on
-                      minimumSize: const Size(AppTheme.minTouchTarget, AppTheme.minTouchTarget),
+                      minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
                     ),
                     onPressed: _isBusy ? null : _enable,
                     child: AnimatedSwitcher(
                       duration: duration,
                       child: _isBusy
                           ? const SizedBox.square(
-                              dimension: AppTheme.space16,
+                              dimension: AppSpacing.s16,
                               child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                             )
                           : const Text(S.reminderOptInButton, textAlign: TextAlign.center),
@@ -164,14 +163,14 @@ class _ApprovalReminderOptInCardState extends ConsumerState<ApprovalReminderOptI
 
     return Padding(
       key: ValueKey(message),
-      padding: const EdgeInsets.only(top: AppTheme.space8),
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: Semantics(
         key: ApprovalNoticesKeys.reminderOptInError,
         liveRegion: true,
         child: Row(
           children: [
             Icon(_alertIcon, color: color),
-            const SizedBox(width: AppTheme.space8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
             ),

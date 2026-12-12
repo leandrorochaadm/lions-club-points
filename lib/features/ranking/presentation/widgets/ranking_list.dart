@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// A lista do ranking, do 1º ao último.
 ///
@@ -32,7 +34,7 @@ class RankingList extends StatelessWidget {
     final entries = ranking.entries;
     return ListView.separated(
       // O último item precisa passar da barra inferior fixa.
-      padding: const EdgeInsets.only(bottom: AppTheme.space32),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s32),
       itemCount: entries.length + (header == null ? 0 : 1) + (footer == null ? 0 : 1),
       separatorBuilder: (context, index) => const Divider(),
       itemBuilder: (context, index) {
@@ -80,11 +82,11 @@ class RankingRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppTheme.listRowHeight),
+        constraints: const BoxConstraints(minHeight: LionsSizes.listRowHeight),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.screenPadding,
-            vertical: AppTheme.space8,
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s8,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -101,7 +103,7 @@ class RankingRow extends StatelessWidget {
                   maxLines: 1,
                 ),
               ),
-              const SizedBox(width: AppTheme.space12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +115,7 @@ class RankingRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppTheme.space4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       '${entry.points} ${S.points} · '
                       '${S.participations(entry.participations)}',

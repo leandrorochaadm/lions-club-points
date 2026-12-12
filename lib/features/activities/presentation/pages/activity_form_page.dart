@@ -9,7 +9,6 @@ import 'package:lions_club_points/core/observability/funnel_timer.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys/activity_keys.dart';
@@ -31,7 +30,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Lançamento, edição e marcação de presença de uma participação — **uma tela**.
 ///
@@ -559,8 +558,8 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
             Padding(
               key: ActivityFormKeys.typeDescription,
               padding: const EdgeInsets.only(
-                top: AppTheme.space8,
-                left: AppTheme.space4,
+                top: AppSpacing.s8,
+                left: AppSpacing.s4,
               ),
               child: Text(
                 description,
@@ -595,7 +594,7 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           key: ActivityFormKeys.pointsField,
           decoration: const InputDecoration(labelText: S.activityPoints, helperText: S.activityPointsFromType),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
             child: Text(
               _points?.toString() ?? '—',
               style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: opacity)),
@@ -698,19 +697,19 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
         // A `Column`, not a lazy `ListView`: a field scrolled out of view must
         // stay mounted, or `Form.validate` would silently skip it.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppTheme.screenPadding),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppTheme.space16,
+                spacing: AppSpacing.s16,
                 children: [
                   for (final (index, field) in fields.indexed)
                     StaggeredEntrance(index: index, enabled: true, child: field),
                 ],
               ),
-              const SizedBox(height: AppTheme.space24),
+              const SizedBox(height: AppSpacing.s24),
               // REQ-044
               ActivityParticipants(
                 activityId: widget.initial?.id,
@@ -798,7 +797,7 @@ class _DateField extends StatelessWidget {
         // REQ-075
         onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
           child: Row(
             children: [
               Expanded(
@@ -849,10 +848,10 @@ class _PollDeadlineFields extends StatelessWidget {
 
     return Padding(
       // Room for the floating label, which `AnimatedSize` would clip.
-      padding: const EdgeInsets.only(top: AppTheme.space8),
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppTheme.space16,
+        spacing: AppSpacing.s16,
         children: [
           _DateField(
             tapKey: ActivityFormKeys.pollDeadlineDateField,
@@ -970,16 +969,16 @@ class _PollRestartSection extends StatelessWidget {
     final color = theme.colorScheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppTheme.space16),
+      padding: const EdgeInsets.only(top: AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppTheme.space8,
+        spacing: AppSpacing.s8,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.restart_alt, size: _iconSize, color: color),
-              const SizedBox(width: AppTheme.space8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(S.pollRestartHint, style: theme.textTheme.bodySmall?.copyWith(color: color)),
               ),
@@ -1013,15 +1012,15 @@ class _DatesLockedNotice extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        borderRadius: BorderRadius.circular(AppRadius.standard),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space12),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.lock_outline, size: _iconSize, color: color),
-            const SizedBox(width: AppTheme.space8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(S.activityDatesLocked, style: theme.textTheme.bodySmall?.copyWith(color: color)),
             ),

@@ -6,7 +6,6 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
@@ -29,6 +28,7 @@ import 'package:tekton_core/tekton_core.dart'
         AppIcons,
         AppRadius,
         AppSheetHeader,
+        AppSpacing,
         StaggeredEntrance,
         ThemeContext,
         ValueSwitcher,
@@ -61,7 +61,7 @@ class _ResultContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(AppTheme.space16),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     children: [
       // REQ-067: one total for the whole event, never a count per day
       StaggeredEntrance(
@@ -69,17 +69,17 @@ class _ResultContent extends StatelessWidget {
         enabled: true,
         child: _TotalBanner(total: result.totalPeople),
       ),
-      const SizedBox(height: AppTheme.space12),
+      const SizedBox(height: AppSpacing.s12),
       _ShareLinkActions(activityId: activityId),
       for (final (index, day) in result.days.indexed) ...[
-        const SizedBox(height: AppTheme.space16),
+        const SizedBox(height: AppSpacing.s16),
         StaggeredEntrance(
           index: index + 1,
           enabled: true,
           child: _DaySection(activityId: activityId, result: result, day: day),
         ),
       ],
-      const SizedBox(height: AppTheme.space24),
+      const SizedBox(height: AppSpacing.s24),
       StaggeredEntrance(
         index: result.days.length + 1,
         enabled: true,
@@ -96,12 +96,12 @@ class _TotalBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppTheme.space16),
+    padding: const EdgeInsets.all(AppSpacing.s16),
     decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: AppRadius.all),
     child: Row(
       children: [
         Icon(AppIcons.users.regular, color: context.colors.onPrimaryContainer),
-        const SizedBox(width: AppTheme.space12),
+        const SizedBox(width: AppSpacing.s12),
         Expanded(
           // REQ-069: the total changes when the board marks an answer, so the new number slides in
           child: ValueSwitcher(
@@ -127,8 +127,8 @@ class _ShareLinkActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Wrap(
-    spacing: AppTheme.space8,
-    runSpacing: AppTheme.space8,
+    spacing: AppSpacing.s8,
+    runSpacing: AppSpacing.s8,
     children: [
       AppButton(
         key: ActivityPollResultKeys.copyLink,
@@ -189,7 +189,7 @@ class _DaySection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(Fmt.dayMonth(day), style: context.text.titleMedium),
-        const SizedBox(height: AppTheme.space8),
+        const SizedBox(height: AppSpacing.s8),
         if (going.isEmpty && notGoing.isEmpty) Text(S.pollDayNoAnswers, style: muted),
         for (final entry in going)
           _MemberLine(
@@ -233,13 +233,13 @@ class _MemberLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppTheme.space4),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
     child: Row(
       children: [
         Icon(icon, color: color),
-        const SizedBox(width: AppTheme.space8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(child: Text(text, style: style)),
-        const SizedBox(width: AppTheme.space8),
+        const SizedBox(width: AppSpacing.s8),
         _MarkButton(activityId: activityId, entry: entry),
       ],
     ),
@@ -259,13 +259,13 @@ class _NoResponseSection extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(S.pollNoResponse, style: context.text.titleMedium),
-      const SizedBox(height: AppTheme.space8),
+      const SizedBox(height: AppSpacing.s8),
       if (result.allResponded)
         Row(
           key: ActivityPollResultKeys.allResponded,
           children: [
             Icon(AppIcons.check.regular, color: context.colors.primary),
-            const SizedBox(width: AppTheme.space8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(S.pollAllResponded, style: context.text.bodyLarge?.copyWith(color: context.colors.primary)),
             ),
@@ -288,11 +288,11 @@ class _NoResponseLine extends ConsumerWidget {
     final whatsApp = entry.whatsApp;
     return Padding(
       key: ActivityPollResultKeys.noResponse(entry.memberId),
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.space4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppTheme.space8,
-        runSpacing: AppTheme.space4,
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s4,
         children: [
           Text(entry.fullName, style: context.text.bodyLarge),
           // REQ-068: without an Access there is no number to call, so only the name shows
@@ -365,7 +365,7 @@ class _MarkButton extends ConsumerWidget {
               children: [
                 AppSheetHeader(title: S.markPollAnswer, subtitle: entry.fullName),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(AppTheme.space24, 0, AppTheme.space24, AppTheme.space16),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s24, 0, AppSpacing.s24, AppSpacing.s16),
                   // REQ-069: same form as the member's answer, opened with the saved answer; the deadline is not
                   // checked, so the board marks even after it
                   child: PollAnswerForm(

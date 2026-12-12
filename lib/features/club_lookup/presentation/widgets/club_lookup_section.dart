@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys/membership_request_keys.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
@@ -14,7 +13,7 @@ import 'package:lions_club_points/features/club_lookup/presentation/providers/cl
 import 'package:lions_club_points/features/location/domain/entities/city.dart';
 import 'package:lions_club_points/features/location/domain/entities/zip_code.dart';
 import 'package:lions_club_points/features/location/presentation/providers/location_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppTextField, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppTextField, StaggeredEntrance, ThemeContext;
 
 /// Club part of the membership request: the zip code finds the state and city, whose clubs are listed.
 class ClubLookupSection extends ConsumerStatefulWidget {
@@ -110,7 +109,7 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
     final city = _city;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppTheme.space16,
+      spacing: AppSpacing.s16,
       children: [
         StaggeredEntrance(
           index: 0,
@@ -143,7 +142,7 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
           validator: (_) => _validateClubChoice(city: _city)?.label,
           builder: (field) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppTheme.space16,
+            spacing: AppSpacing.s16,
             children: [
               StaggeredEntrance(
                 index: 1,
@@ -191,7 +190,7 @@ class _ClubLookupSectionState extends ConsumerState<ClubLookupSection> {
           final errorText = field.errorText;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppTheme.space8,
+            spacing: AppSpacing.s8,
             children: [
               Text(S.yourClub, style: theme.textTheme.titleSmall),
               // REQ-009: a city without any club in the app is warned in place of the options.

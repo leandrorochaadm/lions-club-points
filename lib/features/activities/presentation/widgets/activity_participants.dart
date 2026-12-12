@@ -18,7 +18,7 @@ import 'package:lions_club_points/features/attendance/presentation/widgets/atten
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, ThemeContext;
 
 /// The participants section of the activity form: counter, mark/unmark all and the list of members.
 ///
@@ -115,7 +115,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(S.participants, style: theme.sectionLabel),
-        const SizedBox(height: AppTheme.space8),
+        const SizedBox(height: AppSpacing.s8),
         // A club without members (its first day): saving stays enabled, because registering the activity with nobody
         // marked is a two-step flow the club already uses.
         if (members.isEmpty)
@@ -126,7 +126,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
             key: ActivityFormKeys.participantsCounter,
             style: theme.textTheme.bodyMedium,
           ),
-          const SizedBox(height: AppTheme.space8),
+          const SizedBox(height: AppSpacing.s8),
           // `Expanded` on both: the theme asks buttons for the full width, which overflows a bare `Row`.
           Row(
             children: [
@@ -143,7 +143,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
                   child: const Text(S.markAll),
                 ),
               ),
-              const SizedBox(width: AppTheme.space8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: OutlinedButton(
                   key: ActivityFormKeys.unmarkAllButton,
@@ -153,7 +153,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
               ),
             ],
           ),
-          const SizedBox(height: AppTheme.space8),
+          const SizedBox(height: AppSpacing.s8),
           // `Column`, not `ListView`: the whole screen scrolls.
           Column(
             key: ActivityFormKeys.participantsList,
@@ -226,16 +226,16 @@ class _DecisionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = attendance.status;
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppTheme.space12);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.s12);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.space8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The badge goes below the name when they do not fit side by side.
           Wrap(
-            spacing: AppTheme.space8,
-            runSpacing: AppTheme.space4,
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(member.fullName, style: Theme.of(context).textTheme.bodyLarge),
@@ -253,8 +253,8 @@ class _DecisionRow extends StatelessWidget {
             OverflowBar(
               alignment: MainAxisAlignment.end,
               overflowAlignment: OverflowBarAlignment.end,
-              spacing: AppTheme.space8,
-              overflowSpacing: AppTheme.space8,
+              spacing: AppSpacing.s8,
+              overflowSpacing: AppSpacing.s8,
               children: [
                 // REQ-046
                 if (status.canBeApproved)
@@ -273,7 +273,7 @@ class _DecisionRow extends StatelessWidget {
                     // The theme asks outlined buttons for the full width, which an OverflowBar does not limit.
                     style: OutlinedButton.styleFrom(
                       padding: buttonPadding,
-                      minimumSize: const Size(AppTheme.minTouchTarget, _buttonHeight),
+                      minimumSize: const Size(AppSizes.touchTarget, _buttonHeight),
                     ),
                     child: _ActionLabel(S.reject, acting: actingReject),
                   ),
@@ -306,7 +306,7 @@ class _ActionLabel extends StatelessWidget {
       ),
       if (acting)
         const SizedBox.square(
-          dimension: AppTheme.space16,
+          dimension: AppSpacing.s16,
           child: CircularProgressIndicator.adaptive(strokeWidth: _progressStroke),
         ),
     ],

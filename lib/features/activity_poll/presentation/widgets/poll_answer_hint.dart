@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_hint_label.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppTone, AppToneContext, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, AppTone, AppToneContext, ThemeContext;
 
 /// What a member answered in the poll for one day, beside their pending attendance. Still, without effect: it is
 /// only information for the board and does not count attendance (REQ-065).
@@ -25,8 +24,8 @@ class PollAnswerHint extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: AppTheme.space16, color: color),
-        const SizedBox(width: AppTheme.space4),
+        Icon(icon, size: AppSpacing.s16, color: color),
+        const SizedBox(width: AppSpacing.s4),
         Flexible(
           child: Text(choice.hintLabel, style: context.text.bodyMedium?.copyWith(color: color)),
         ),

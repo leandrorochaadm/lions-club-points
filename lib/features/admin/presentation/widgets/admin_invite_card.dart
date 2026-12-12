@@ -4,11 +4,11 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// O cartão que emite um convite de fundação.
 ///
@@ -26,14 +26,14 @@ class AdminInviteCard extends ConsumerWidget {
 
     return Card(
       key: AdminKeys.inviteCard,
-      margin: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(S.founderInvitesHint, style: theme.textTheme.bodySmall),
-            const SizedBox(height: AppTheme.space12),
+            const SizedBox(height: AppSpacing.s12),
             Align(
               alignment: Alignment.centerLeft,
               child: ElevatedButton.icon(

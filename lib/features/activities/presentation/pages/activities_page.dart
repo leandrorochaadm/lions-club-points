@@ -7,6 +7,7 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
+import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -19,7 +20,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/providers/
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSpacing, ThemeContext;
 
 /// Participações do ano leonístico.
 class ActivitiesPage extends ConsumerWidget {
@@ -63,7 +64,7 @@ class ActivitiesPage extends ConsumerWidget {
                 : Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.all(AppTheme.screenPadding),
+                        padding: const EdgeInsets.all(AppSpacing.s16),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
@@ -78,7 +79,7 @@ class ActivitiesPage extends ConsumerWidget {
                         child: ListView.separated(
                           key: ActivitiesKeys.list,
                           // Keeps the last row clear of the floating button.
-                          padding: const EdgeInsets.only(bottom: AppSizes.fab + AppTheme.space16),
+                          padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const Divider(),
                           itemBuilder: (context, index) => _ActivityRow(
@@ -161,8 +162,8 @@ class _ActivityRow extends ConsumerWidget {
         onCancel: () => _cancel(context, ref),
       ),
       contentPadding: const EdgeInsets.only(
-        left: AppTheme.screenPadding,
-        right: AppTheme.space4,
+        left: AppSpacing.s16,
+        right: AppSpacing.s4,
       ),
       // Sempre três linhas: a segunda do subtítulo traz o tipo, que existe em
       // toda participação. A altura padrão do `ListTile` não as comportaria.
@@ -255,7 +256,7 @@ Future<void> _showDetails(
     isScrollControlled: true,
     showDragHandle: true,
     constraints: BoxConstraints(
-      maxWidth: AppTheme.maxContentWidth,
+      maxWidth: LionsSizes.maxContentWidth,
       // **Teto, não altura.** `maxHeight` deixa a folha encolher até o tamanho
       // do conteúdo — clube de dois presentes não abre uma folha de tela cheia
       // com o rodapé lá embaixo. Acima do teto, quem rola é só o miolo.
@@ -306,17 +307,17 @@ class _DetailsSheet extends ConsumerWidget {
           // ── Cabeçalho fixo ────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppTheme.screenPadding,
+              AppSpacing.s16,
               0,
-              AppTheme.screenPadding,
-              AppTheme.space12,
+              AppSpacing.s16,
+              AppSpacing.s12,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(activity.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppTheme.space12),
+                const SizedBox(height: AppSpacing.s12),
                 _DetailLine(label: S.activityType, value: activity.typeName),
                 // Data **completa** aqui: a lista mostra `05/08` porque o ano
                 // está no cabeçalho dela, e a ficha se abre sem esse contexto.
@@ -345,19 +346,19 @@ class _DetailsSheet extends ConsumerWidget {
           // por `Expanded` reintroduziria a folha sempre cheia.
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(vertical: AppTheme.space12),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(S.activityDetailsNote, style: theme.sectionLabel),
-                        const SizedBox(height: AppTheme.space4),
+                        const SizedBox(height: AppSpacing.s4),
                         Text(
                           key: ActivitiesKeys.detailsNote,
                           // Sem observação, a frase ocupa o lugar do texto: o
@@ -368,7 +369,7 @@ class _DetailsSheet extends ConsumerWidget {
                             color: activity.note == null ? theme.colorScheme.onSurfaceVariant : null,
                           ),
                         ),
-                        const SizedBox(height: AppTheme.space16),
+                        const SizedBox(height: AppSpacing.s16),
                         // A contagem vem da participação, que já a traz; os
                         // nomes vêm da leitura própria. Assim o título da seção
                         // aparece completo antes de os nomes chegarem, em vez de
@@ -389,15 +390,15 @@ class _DetailsSheet extends ConsumerWidget {
                     // O esqueleto padrão é de lista de tela cheia e estouraria a
                     // altura que sobrou aqui dentro.
                     loading: const Padding(
-                      padding: EdgeInsets.all(AppTheme.space16),
+                      padding: EdgeInsets.all(AppSpacing.s16),
                       child: Center(child: CircularProgressIndicator()),
                     ),
                     data: (members) => members.isEmpty
                         ? const Padding(
                             padding: EdgeInsets.fromLTRB(
-                              AppTheme.screenPadding,
-                              AppTheme.space8,
-                              AppTheme.screenPadding,
+                              AppSpacing.s16,
+                              AppSpacing.s8,
+                              AppSpacing.s16,
                               0,
                             ),
                             child: Text(
@@ -426,8 +427,8 @@ class _DetailsSheet extends ConsumerWidget {
                                 Padding(
                                   key: ActivitiesKeys.detailsParticipant(member.id),
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: AppTheme.screenPadding,
-                                    vertical: AppTheme.space4,
+                                    horizontal: AppSpacing.s16,
+                                    vertical: AppSpacing.s4,
                                   ),
                                   child: Text(
                                     member.fullName,
@@ -449,9 +450,9 @@ class _DetailsSheet extends ConsumerWidget {
             child: hasPoll
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppTheme.screenPadding,
-                      AppTheme.screenPadding,
-                      AppTheme.screenPadding,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
                       0,
                     ),
                     // dart format off
@@ -473,7 +474,7 @@ class _DetailsSheet extends ConsumerWidget {
           // Ficam fora do miolo de propósito: com 38 presentes, um botão que
           // rolasse junto ficaria a 38 nomes de distância.
           Padding(
-            padding: const EdgeInsets.all(AppTheme.screenPadding),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             child: IntrinsicHeight(
               // Com o rótulo de cancelar em duas linhas, o botão vizinho
               // acompanha a altura em vez de flutuar no meio. `stretch` sozinho
@@ -497,7 +498,7 @@ class _DetailsSheet extends ConsumerWidget {
                   // pergunta que o menu da linha já faz ao domínio. Sem ele, o
                   // editar ocupa a largura toda em vez de deixar meia folha vazia.
                   if (activity.canBeCanceled) ...[
-                    const SizedBox(width: AppTheme.space16),
+                    const SizedBox(width: AppSpacing.s16),
                     Expanded(
                       child: FilledButton(
                         key: ActivitiesKeys.detailsCancel,
@@ -505,8 +506,8 @@ class _DetailsSheet extends ConsumerWidget {
                         // do botão o espremeria em duas linhas desalinhadas.
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.space8,
-                            vertical: AppTheme.space12,
+                            horizontal: AppSpacing.s8,
+                            vertical: AppSpacing.s12,
                           ),
                           alignment: Alignment.center,
                         ),
@@ -540,7 +541,7 @@ class _DetailLine extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppTheme.space4),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

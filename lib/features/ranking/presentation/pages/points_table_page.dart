@@ -9,6 +9,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Tabela de pontos: quanto vale cada tipo de participação.
 ///
@@ -107,8 +108,8 @@ class _Row extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.screenPadding,
-        vertical: AppTheme.space12,
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s12,
       ),
       child: Row(
         // `start`: com a descrição, a linha cresce para baixo, e os pontos
@@ -124,7 +125,7 @@ class _Row extends StatelessWidget {
                 // explica o item em vez de dizer de qual catálogo ele vinha.
                 if (row.description case final description?)
                   Padding(
-                    padding: const EdgeInsets.only(top: AppTheme.space4),
+                    padding: const EdgeInsets.only(top: AppSpacing.s4),
                     child: Text(
                       description,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -135,7 +136,7 @@ class _Row extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: AppTheme.space12),
+          const SizedBox(width: AppSpacing.s12),
           Text('${row.points}', style: theme.tabularNumber),
         ],
       ),

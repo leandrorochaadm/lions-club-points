@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/officer_ranking_notice.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Avisa o dirigente, dentro do próprio ranking, por que ele não está na lista.
 ///
@@ -37,8 +37,8 @@ class OfficerRankingBanner extends StatelessWidget {
         onTap: () => showOfficerNotice(context, role: role),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.screenPadding,
-            vertical: AppTheme.space8,
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s8,
           ),
           child: Row(
             children: [
@@ -47,7 +47,7 @@ class OfficerRankingBanner extends StatelessWidget {
                 size: 18,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: AppTheme.space8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(S.officerNotRanked, style: theme.textTheme.bodySmall),
               ),
@@ -92,7 +92,7 @@ Future<void> showOfficerNotice(
           children: [
             for (final paragraph in OfficerRankingNotice.paragraphsForCurrentOfficer(role)) ...[
               Text(paragraph, style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: AppTheme.space12),
+              const SizedBox(height: AppSpacing.s12),
             ],
           ],
         ),

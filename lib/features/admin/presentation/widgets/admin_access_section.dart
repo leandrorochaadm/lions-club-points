@@ -4,7 +4,6 @@ import 'package:lions_club_points/core/config/app_config.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
@@ -17,6 +16,7 @@ import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
 import 'package:lions_club_points/features/club/domain/entities/partner_invite.dart';
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Um cargo do clube, na tela do administrador.
 ///
@@ -55,17 +55,17 @@ class AdminAccessSection extends ConsumerWidget {
           SectionHeader(role.label.toUpperCase()),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppTheme.screenPadding,
+              AppSpacing.s16,
               0,
-              AppTheme.screenPadding,
-              AppTheme.space8,
+              AppSpacing.s16,
+              AppSpacing.s8,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(S.adminNoAccess, style: theme.textTheme.bodySmall),
                 if (pending != null) ...[
-                  const SizedBox(height: AppTheme.space4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(S.adminPartnerInvitePending, style: theme.textTheme.bodySmall),
                   // **Qual** convite, e não só que existe um. Sem isto, a única
                   // ação possível era emitir outro — que revoga o anterior —, e
@@ -78,13 +78,13 @@ class AdminAccessSection extends ConsumerWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ] else if (expired != null) ...[
-                  const SizedBox(height: AppTheme.space4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(S.adminPartnerInviteExpired, style: theme.textTheme.bodySmall),
                 ],
-                const SizedBox(height: AppTheme.space8),
+                const SizedBox(height: AppSpacing.s8),
                 Wrap(
-                  spacing: AppTheme.space8,
-                  runSpacing: AppTheme.space8,
+                  spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s8,
                   children: [
                     // Copiar vem antes de emitir: com um convite bom em
                     // circulação, reenviá-lo é o que resolve na maioria das
@@ -117,8 +117,8 @@ class AdminAccessSection extends ConsumerWidget {
         ListTile(
           key: AdminKeys.accessTile(role.value),
           contentPadding: const EdgeInsets.only(
-            left: AppTheme.screenPadding,
-            right: AppTheme.space4,
+            left: AppSpacing.s16,
+            right: AppSpacing.s4,
           ),
           title: Text(access.memberName, style: theme.textTheme.bodyLarge),
           subtitle: access.identity == null ? null : Text(access.identity!, style: theme.textTheme.bodySmall),
@@ -142,7 +142,7 @@ class AdminAccessSection extends ConsumerWidget {
         ),
         // REQ-072
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppTheme.screenPadding, 0, AppTheme.screenPadding, AppTheme.space8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s8),
           child: AdminAccessLinkButton(
             clubId: clubId,
             role: role,

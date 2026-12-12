@@ -7,7 +7,6 @@ import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/theme/app_theme.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
@@ -18,6 +17,7 @@ import 'package:lions_club_points/features/admin/domain/entities/admin_club_deta
 import 'package:lions_club_points/features/admin/presentation/providers/admin_providers.dart';
 import 'package:lions_club_points/features/admin/presentation/widgets/admin_access_section.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_role.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSpacing;
 
 /// Um clube, como o administrador da plataforma o vê.
 ///
@@ -83,16 +83,16 @@ class _Identification extends StatelessWidget {
         const SectionHeader(S.adminClubDataTitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppTheme.screenPadding,
+            AppSpacing.s16,
             0,
-            AppTheme.screenPadding,
-            AppTheme.space8,
+            AppSpacing.s16,
+            AppSpacing.s8,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(club.name, style: theme.textTheme.titleMedium),
-              const SizedBox(height: AppTheme.space4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 '${club.city} — ${club.state} · ${S.division} ${club.division} · '
                 '${S.district} ${club.district}',
@@ -102,7 +102,7 @@ class _Identification extends StatelessWidget {
               // devolve um `TextInputFormatter`, que não serve para exibir.
               Text('${S.cnpj}: ${Fmt.cnpj(club.cnpj)}', style: theme.textTheme.bodySmall),
               Text(club.address, style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               OutlinedButton.icon(
                 key: AdminKeys.copyPublicLinkButton,
                 onPressed: () => _copyLink(context, club.slug),
@@ -142,17 +142,17 @@ class _Situation extends ConsumerWidget {
         const SectionHeader(S.adminSituationTitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppTheme.screenPadding,
+            AppSpacing.s16,
             0,
-            AppTheme.screenPadding,
-            AppTheme.space8,
+            AppSpacing.s16,
+            AppSpacing.s8,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Em palavra, nunca só em cor.
               Text(blocked ? S.blocked : S.active, style: theme.textTheme.bodyLarge),
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               OutlinedButton(
                 key: AdminKeys.blockButton,
                 onPressed: () => _toggle(context, ref, blocked: blocked),
@@ -211,10 +211,10 @@ class _ClosedYears extends ConsumerWidget {
         const SectionHeader(S.adminClosedYears),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppTheme.screenPadding,
+            AppSpacing.s16,
             0,
-            AppTheme.screenPadding,
-            AppTheme.space8,
+            AppSpacing.s16,
+            AppSpacing.s8,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +223,7 @@ class _ClosedYears extends ConsumerWidget {
                 years.isEmpty ? S.adminNoClosedYear : years.map((year) => year.label).join(' · '),
                 style: theme.textTheme.bodySmall,
               ),
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppSpacing.s8),
               OutlinedButton(
                 key: AdminKeys.reopenYearButton,
                 // **Desabilitado quando não há ano encerrado.** Oferecer a ação
