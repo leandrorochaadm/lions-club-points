@@ -100,7 +100,13 @@ Future<List<Uri>> _pumpPage(
       }),
     ],
   );
-  await pumpApp(tester, const MemberActivitiesPage(), container: container, size: const Size(360, 1200));
+  await pumpApp(
+    tester,
+    const MemberActivitiesPage(),
+    container: container,
+    size: const Size(360, 1200),
+    reduceMotion: true,
+  );
   await tester.pumpAndSettle();
   return opened;
 }

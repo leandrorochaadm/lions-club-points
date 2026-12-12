@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppRadius, AppSpacing, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppIcons, AppRadius, AppSpacing, AppStatusDot, AppTone, AppToneContext, ThemeContext, ValueSwitcher;
 
-/// Label of an attendance status on a background of the matching theme color.
+/// Icon and label of an attendance status on a background of the matching tone. A pending one pulses: it is still
+/// waiting for an answer.
 class AttendanceStatusBadge extends StatelessWidget {
   const AttendanceStatusBadge({super.key, required this.status});
 
@@ -11,19 +13,33 @@ class AttendanceStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     // REQ-026
-    final (background, foreground) = switch (status) {
-      AttendanceStatus.pending => (colors.secondaryContainer, colors.onSecondaryContainer),
-      AttendanceStatus.approved => (colors.primaryContainer, colors.onPrimaryContainer),
-      AttendanceStatus.rejected => (colors.errorContainer, colors.onErrorContainer),
-      AttendanceStatus.canceled => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
+    final (tone, icon) = switch (status) {
+      AttendanceStatus.pending => (AppTone.warning, null),
+      AttendanceStatus.approved => (AppTone.success, AppIcons.check.regular),
+      AttendanceStatus.rejected => (AppTone.danger, AppIcons.close.regular),
+      AttendanceStatus.canceled => (AppTone.neutral, AppIcons.cancelled.regular),
     };
-    return DecoratedBox(
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.small)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
-        child: Text(status.label, style: context.text.labelLarge?.copyWith(color: foreground)),
+    final colors = context.tone(tone);
+    final style = context.text.labelLarge?.copyWith(color: colors.onContainer);
+    return ValueSwitcher(
+      valueKey: status,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: colors.container, borderRadius: BorderRadius.circular(AppRadius.small)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon == null)
+                AppStatusDot(tone: tone, live: true)
+              else
+                Icon(icon, size: style?.fontSize, color: colors.onContainer),
+              const SizedBox(width: AppSpacing.s4),
+              Flexible(child: Text(status.label, style: style)),
+            ],
+          ),
+        ),
       ),
     );
   }

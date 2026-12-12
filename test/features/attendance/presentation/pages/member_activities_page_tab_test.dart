@@ -8,6 +8,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_ta
 import 'package:lions_club_points/features/attendance/presentation/pages/member_activities_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 
+import '../../../../helpers/attendance_tab_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -36,19 +37,10 @@ void main() {
   testWidgets('should show the tab bar on top with Marcar selected and no app bar icon', (tester) async {
     await _pumpPage(tester, FakeMemberActivityRepository());
 
-    expect(
-      find.descendant(
-        of: find.byKey(AttendanceTabKeys.option(AttendanceTab.mark)),
-        matching: find.byKey(AttendanceTabKeys.selected),
-      ),
-      findsOneWidget,
-    );
+    expect(selectedAttendanceTab(tester), AttendanceTab.mark);
     expect(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)), findsNothing);
-    expect(
-      find.descendant(of: find.byKey(AttendanceTabKeys.bar), matching: find.byKey(MemberActivitiesKeys.myAttendances)),
-      findsOneWidget,
-    );
-    expect(tester.widget(find.byType(IconButton)).key, MemberActivitiesKeys.myAttendances);
+    expect(attendanceTabOption(AttendanceTab.mine), findsOneWidget);
+    expect(find.byType(IconButton), findsNothing);
   });
 
   // REQ-088: with no activity the bar stays above the empty message

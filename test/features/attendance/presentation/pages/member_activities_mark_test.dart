@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/tekton_core.dart' show SuccessCheck;
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -89,6 +90,7 @@ Future<void> _pumpPage(
         memberAccessRepositoryProvider.overrideWithValue(FakeMemberAccessRepository()..mineResult = access),
       ],
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -97,7 +99,8 @@ Finder _markButton(String activityId, DateTime day) => find.byKey(MemberActiviti
 
 Finder _status(String activityId, DateTime day) => find.byKey(MemberActivitiesKeys.status(activityId, day));
 
-bool _isEnabled(WidgetTester tester, Finder button) => tester.widget<FilledButton>(button).onPressed != null;
+bool _isEnabled(WidgetTester tester, Finder button) =>
+    tester.widget<TextButton>(find.descendant(of: button, matching: find.byType(TextButton))).onPressed != null;
 
 void main() {
   // REQ-022: João marks the 05/08 meeting worth 10 points: 1 pending attendance
@@ -109,6 +112,8 @@ void main() {
     // What the server answers once the attendance is saved.
     activities.activities = [_meeting(status: AttendanceStatus.pending)];
     await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
@@ -206,6 +211,8 @@ void main() {
     expect(_markButton('a2', DateTime(2026, 12, 22)), findsNothing);
     await tester.tap(_markButton('a2', startDay));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: startDay)]);
   });
@@ -219,7 +226,7 @@ void main() {
     await tester.tap(_markButton('a1', _meetingDay));
     await tester.pump();
     await tester.tap(_markButton('a1', _meetingDay), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(attendances.calls, 1);
     expect(_isEnabled(tester, _markButton('a1', _meetingDay)), isFalse);
@@ -227,6 +234,8 @@ void main() {
     expect(find.text(_markLabel), findsNothing);
 
     held.complete(const Result<AttendanceMarkError?>.success(null));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
@@ -240,6 +249,8 @@ void main() {
     await _pumpPage(tester, activities, attendances);
 
     await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
@@ -261,6 +272,8 @@ void main() {
 
       await tester.tap(_markButton('a1', _meetingDay));
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pumpAndSettle();
 
       expect(inToast(find.text(failure.message)), findsOneWidget);
       expect(activities.calls, 1);
@@ -270,6 +283,8 @@ void main() {
       expect(_isEnabled(tester, _markButton('a1', _meetingDay)), isTrue);
 
       await tester.tap(_markButton('a1', _meetingDay));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1300));
       await tester.pumpAndSettle();
 
       expect(attendances.calls, 2);
@@ -292,6 +307,8 @@ void main() {
       await tester.pump();
       await tester.pumpWidget(const SizedBox());
       held.complete(answer);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1300));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -332,6 +349,8 @@ void main() {
     activities.activities = [_meeting(status: AttendanceStatus.pending)];
     await tester.tap(_markButton('a1', _meetingDay));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a1', day: _meetingDay)]);
     expect(find.descendant(of: _status('a1', _meetingDay), matching: find.text(_pendingLabel)), findsOneWidget);
@@ -345,6 +364,8 @@ void main() {
     await _pumpPage(tester, activities, attendances);
 
     await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
@@ -368,4 +389,39 @@ void main() {
     expect(find.text(_markLabel), findsNothing);
     expect(attendances.calls, 0);
   });
+
+  // REQ-022: the mark button only shows the check after the attendance is saved
+  testWidgets('should show the check on the button after a successful mark', (tester) async {
+    final activities = FakeMemberActivityRepository()..activities = [_meeting()];
+    await _pumpPage(tester, activities, FakeMemberAttendanceRepository());
+
+    activities.activities = [_meeting(status: AttendanceStatus.pending)];
+    await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.descendant(of: _markButton('a1', _meetingDay), matching: find.byType(SuccessCheck)), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+  });
+
+  // REQ-022: a mark that fails or is refused shows no check
+  for (final answer in [
+    const Result<AttendanceMarkError?>.failure(NetworkFailure()),
+    const Result<AttendanceMarkError?>.success(AttendanceMarkError.notOpenYet),
+  ]) {
+    testWidgets('should not show the check when the mark answers $answer', (tester) async {
+      final attendances = FakeMemberAttendanceRepository()..result = answer;
+      await _pumpPage(tester, FakeMemberActivityRepository()..activities = [_meeting()], attendances);
+
+      await tester.tap(_markButton('a1', _meetingDay));
+      await tester.pump();
+      await tester.pump();
+
+      expect(attendances.calls, 1);
+      expect(find.byType(SuccessCheck), findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
 }

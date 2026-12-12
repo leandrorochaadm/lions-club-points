@@ -6,6 +6,7 @@ import 'package:lions_club_points/features/attendance/presentation/pages/my_atte
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 
+import '../../../../helpers/attendance_tab_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
 import '../../../../helpers/pump_app.dart';
@@ -26,13 +27,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byKey(AttendanceTabKeys.option(AttendanceTab.mine)),
-        matching: find.byKey(AttendanceTabKeys.selected),
-      ),
-      findsOneWidget,
-    );
+    expect(selectedAttendanceTab(tester), AttendanceTab.mine);
     expect(
       tester.getBottomLeft(find.byKey(AttendanceTabKeys.bar)).dy,
       lessThanOrEqualTo(tester.getTopLeft(find.byKey(MyAttendancesKeys.filterBar)).dy),

@@ -42,6 +42,8 @@ Future<void> _pump(
       ),
     ),
     container: ProviderContainer(),
+    // The dot of the unanswered banner pulses forever.
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -237,7 +239,8 @@ void main() {
         ),
         container: ProviderContainer(),
       );
-      await tester.pumpAndSettle();
+      // The live dot never settles.
+      await tester.pump(const Duration(seconds: 1));
       expect(
         find.descendant(of: find.byType(PollStatusBanner), matching: find.byType(AnimatedSwitcher)),
         findsOneWidget,

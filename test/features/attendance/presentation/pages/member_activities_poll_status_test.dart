@@ -24,6 +24,7 @@ Future<void> _pumpPage(WidgetTester tester, MemberActivity item, DateTime now) a
     tester,
     const MemberActivitiesPage(),
     container: memberPollContainer(FakeMemberActivityRepository()..activities = [item], now: now),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -57,6 +58,7 @@ void main() {
         FakeMemberActivityRepository()..activities = [dinnerWithPoll],
         attendances: attendances,
       ),
+      reduceMotion: true,
     );
     await tester.pumpAndSettle();
 
@@ -86,6 +88,7 @@ void main() {
         FakeMemberActivityRepository()..activities = [dinnerWithPoll],
         timeZone: ClubTimeZone.portoVelho,
       ),
+      reduceMotion: true,
     );
     await tester.pumpAndSettle();
 
@@ -139,6 +142,7 @@ void main() {
         now: _afterDeadline,
       ),
       destinations: [Routes.memberActivityPoll],
+      reduceMotion: true,
     );
     await tester.pumpAndSettle();
 

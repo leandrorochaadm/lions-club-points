@@ -85,6 +85,7 @@ Future<void> _pumpPage(
         ),
       ],
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -103,6 +104,8 @@ void main() {
     expect(find.text(_markLabel), findsOneWidget);
     activities.activities = [_meeting(status: AttendanceStatus.pending)];
     await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a1', day: _meetingDay)]);
@@ -135,6 +138,8 @@ void main() {
     // What the server lists after the deadline.
     activities.activities = [];
     await tester.tap(_markButton('a1', _meetingDay));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);

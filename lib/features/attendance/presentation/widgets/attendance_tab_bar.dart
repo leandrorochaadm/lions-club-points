@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_tab_label.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppSizes, AppRadius;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSegmentedControl, AppSpacing;
 
 /// Wide strip on top of both parts of the Presença tab: marks the chosen part and leads to the other one.
 // REQ-088
@@ -15,113 +12,24 @@ class AttendanceTabBar extends StatelessWidget {
 
   final AttendanceTab selected;
 
-  // No motion: it is a repeated action, and the change shows in color, filled icon and the touch feedback.
   @override
   Widget build(BuildContext context) => Padding(
     key: AttendanceTabKeys.bar,
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
-    child: Row(
-      spacing: AppSpacing.s8,
-      children: [
-        for (final tab in AttendanceTab.values)
-          Expanded(
-            child: tab == selected ? _SelectedPart(tab: tab) : _OtherPart(tab: tab),
-          ),
-      ],
+    child: AppSegmentedControl<AttendanceTab>(
+      options: AttendanceTab.values,
+      selected: selected,
+      labelOf: (tab) => tab.label,
+      iconOf: _iconOf,
+      onChanged: (tab) => context.go(tab.location),
     ),
   );
-}
 
-/// The chosen part. Not a button: there is nowhere to go.
-class _SelectedPart extends StatelessWidget {
-  const _SelectedPart({required this.tab});
-
-  final AttendanceTab tab;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSecondaryContainer;
-    return KeyedSubtree(
-      key: AttendanceTabKeys.option(tab),
-      child: Semantics(
-        selected: true,
-        child: Container(
-          key: AttendanceTabKeys.selected,
-          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
-          padding: const EdgeInsets.all(AppSpacing.s8),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.small),
-          ),
-          child: _PartContent(tab: tab, selected: true, color: color),
-        ),
-      ),
-    );
-  }
-}
-
-/// The other part, as a wide button.
-class _OtherPart extends StatelessWidget {
-  const _OtherPart({required this.tab});
-
-  final AttendanceTab tab;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    // dart format off
-    return IconButton( // ui-lint: ignore UI028 required by plan
-      key: AttendanceTabKeys.option(tab),
-      style: IconButton.styleFrom( // ui-lint: ignore UI028 required by plan
-        minimumSize: const Size.fromHeight(AppSizes.touchTarget),
-        padding: const EdgeInsets.all(AppSpacing.s8),
-        side: BorderSide(color: colors.outline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.small)),
-      ),
-      onPressed: () {
-        unawaited(HapticFeedback.selectionClick());
-        context.go(tab.location);
-      },
-      icon: _PartContent(tab: tab, selected: false, color: colors.onSurface),
-    );
-    // dart format on
-  }
-}
-
-class _PartContent extends StatelessWidget {
-  const _PartContent({required this.tab, required this.selected, required this.color});
-
-  final AttendanceTab tab;
-  final bool selected;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, selectedIcon) = switch (tab) {
-      AttendanceTab.mark => (
-        Icons.how_to_reg_outlined, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.how_to_reg, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
-      AttendanceTab.mine => (
-        Icons.fact_check_outlined, // ui-lint: ignore UI029 icon pair set by the plan
-        Icons.fact_check, // ui-lint: ignore UI029 icon pair set by the plan
-      ),
+  IconData _iconOf(AttendanceTab tab) {
+    final pair = switch (tab) {
+      AttendanceTab.mark => AppIcons.userCheck,
+      AttendanceTab.mine => AppIcons.checklist,
     };
-    // With large system text the label goes below the icon instead of breaking in the middle of the word.
-    return Wrap(
-      alignment: WrapAlignment.center,
-      runAlignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.s8,
-      children: [
-        Icon(selected ? selectedIcon : icon, color: color),
-        Text(
-          tab.label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color),
-        ),
-      ],
-    );
+    return tab == selected ? pair.fill : pair.regular;
   }
 }

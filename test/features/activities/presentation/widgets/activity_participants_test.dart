@@ -119,6 +119,7 @@ Future<_Screen> _pump(
     tester,
     _Host(activityId: activityId, marked: marked, enabled: enabled, approved: screen.approved),
     container: container,
+    reduceMotion: true,
   );
   if (settle) {
     await tester.pumpAndSettle();

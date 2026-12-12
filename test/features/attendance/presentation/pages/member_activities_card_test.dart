@@ -93,13 +93,17 @@ Future<void> _pumpPage(
         if (listGivenDirectly) memberActivitiesProvider.overrideWith((ref) async => activities.activities),
       ],
     ),
+    reduceMotion: true,
   );
   if (settle) await tester.pumpAndSettle();
 }
 
 Finder _card(String activityId) => find.byKey(MemberActivitiesKeys.card(activityId));
 
-Finder _dateLine(String activityId) => find.byKey(MemberActivitiesKeys.dateLine(activityId));
+Finder _header(String activityId) => find.byKey(MemberActivitiesKeys.tile(activityId));
+
+Finder _headerWith(String activityId, String text) =>
+    find.descendant(of: _header(activityId), matching: find.textContaining(text));
 
 Finder _row(String activityId, DateTime day) => find.byKey(MemberActivitiesKeys.day(activityId, day));
 
@@ -126,13 +130,8 @@ void main() {
       size: const Size(480, 780),
     );
 
-    final weekday = _within(_dateLine('j1'), 'Sábado,');
-    final dateAndType = _within(_dateLine('j1'), '20/12 · Social');
-    expect(_dateLine('j1'), findsOneWidget);
-    expect(weekday, findsOneWidget);
-    expect(dateAndType, findsOneWidget);
-    expect(tester.getCenter(weekday).dy, moreOrLessEquals(tester.getCenter(dateAndType).dy, epsilon: 1));
-    expect(tester.getTopLeft(weekday).dx, lessThan(tester.getTopLeft(dateAndType).dx));
+    expect(_header('j1'), findsOneWidget);
+    expect(_within(_header('j1'), 'Sábado, 20/12 · Social'), findsOneWidget);
     expect(_within(_card('j1'), 'Jantar de confraternização'), findsOneWidget);
   });
 
@@ -185,9 +184,9 @@ void main() {
       now: DateTime.utc(2026, 12, 21, 15),
     );
 
-    expect(_within(_dateLine('a2'), '20/12 a 22/12 · Reunião'), findsOneWidget);
+    expect(_within(_header('a2'), '20/12 a 22/12 · Reunião'), findsOneWidget);
     for (final weekday in ['Domingo,', 'Segunda,', 'Terça,']) {
-      expect(_within(_dateLine('a2'), weekday), findsNothing);
+      expect(_headerWith('a2', weekday), findsNothing);
     }
     expect(_within(_row('a2', day20), 'Domingo,'), findsOneWidget);
     expect(_within(_row('a2', day20), '20/12'), findsOneWidget);
@@ -211,8 +210,8 @@ void main() {
     expect(row, findsOneWidget);
     expect(find.descendant(of: row, matching: find.textContaining('20/12')), findsNothing);
     expect(find.descendant(of: row, matching: find.textContaining('Sábado')), findsNothing);
-    expect(find.text('Sábado,'), findsOneWidget);
-    expect(_within(_dateLine('j1'), 'Sábado,'), findsOneWidget);
+    expect(find.textContaining('Sábado,'), findsOneWidget);
+    expect(_headerWith('j1', 'Sábado,'), findsOneWidget);
   });
 
   // REQ-091: 05/08/2026 activity opened on 05/09, after the deadline
@@ -226,7 +225,7 @@ void main() {
     );
 
     expect(_card('a1'), findsOneWidget);
-    expect(_within(_dateLine('a1'), 'Quarta,'), findsOneWidget);
+    expect(_headerWith('a1', 'Quarta,'), findsOneWidget);
     expect(find.text(_markLabel), findsNothing);
     expect(_markButton('a1', day), findsNothing);
     expect(_notice('a1', day), findsNothing);
@@ -305,13 +304,15 @@ void main() {
     await tester.tap(button);
     await tester.pump();
     await tester.tap(button, warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(attendances.calls, 1);
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(tester.widget<TextButton>(find.descendant(of: button, matching: find.byType(TextButton))).onPressed, isNull);
     expect(_within(button, _markingLabel), findsOneWidget);
 
     held.complete(const Result<AttendanceMarkError?>.success(null));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'j1', day: _dinnerDay)]);

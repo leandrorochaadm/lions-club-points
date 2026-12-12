@@ -13,6 +13,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import 'package:tekton_core/tekton_core.dart' show AppListTile;
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/member_attendance_fakes.dart';
@@ -88,7 +89,13 @@ Future<ProviderContainer> _pumpPage(
       ),
     ],
   );
-  await pumpApp(tester, const MemberActivitiesPage(), container: container, size: size);
+  await pumpApp(
+    tester,
+    const MemberActivitiesPage(),
+    container: container,
+    size: size,
+    reduceMotion: true,
+  );
   await tester.pumpAndSettle();
   return container;
 }
@@ -134,7 +141,7 @@ void main() {
     await _pumpPage(tester, FakeMemberActivityRepository());
 
     expect(find.text(_emptyMessage), findsOneWidget);
-    expect(find.byType(ListTile), findsNothing);
+    expect(find.byType(AppListTile), findsNothing);
   });
 
   // REQ-026: a rejected attendance shows "rejected" with the rejection notice and no button

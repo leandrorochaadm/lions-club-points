@@ -13,6 +13,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_fi
 import 'package:lions_club_points/features/attendance/presentation/pages/my_attendances_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 
+import 'package:tekton_core/tekton_core.dart' show AppFilterChip;
 import '../../../../helpers/member_attendance_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -46,13 +47,19 @@ ProviderContainer _container(FakeMemberAttendanceRepository repository) => Provi
 );
 
 Future<void> _pumpPage(WidgetTester tester, FakeMemberAttendanceRepository repository) async {
-  await pumpApp(tester, const MyAttendancesPage(), container: _container(repository), size: _tallScreen);
+  await pumpApp(
+    tester,
+    const MyAttendancesPage(),
+    container: _container(repository),
+    size: _tallScreen,
+    reduceMotion: true,
+  );
   await tester.pumpAndSettle();
 }
 
 Finder _chip(AttendanceFilter filter) => find.byKey(MyAttendancesKeys.filter(filter));
 
-bool _isSelected(WidgetTester tester, AttendanceFilter filter) => tester.widget<ChoiceChip>(_chip(filter)).selected;
+bool _isSelected(WidgetTester tester, AttendanceFilter filter) => tester.widget<AppFilterChip>(_chip(filter)).selected;
 
 /// Scrolls the filter bar to the chip and taps it, without waiting for the answer.
 Future<void> _tapChip(WidgetTester tester, AttendanceFilter filter) async {

@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/attendance/presentation/pages/member_
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
 
+import 'package:tekton_core/tekton_core.dart' show AppListTile;
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -45,6 +46,9 @@ Future<void> _pumpPage(WidgetTester tester, FakeMemberActivityRepository reposit
 Finder _inTile(String activityId, String text) =>
     find.descendant(of: find.byKey(MemberActivitiesKeys.tile(activityId)), matching: find.text(text));
 
+Finder _inTileContaining(String activityId, String text) =>
+    find.descendant(of: find.byKey(MemberActivitiesKeys.tile(activityId)), matching: find.textContaining(text));
+
 void main() {
   // REQ-018: the board registers the "Reunião de 5 de agosto" of 05/08: 1 activity on João's list
   testWidgets('should show the club activity on the member list', (tester) async {
@@ -52,9 +56,9 @@ void main() {
 
     expect(find.byKey(MemberActivitiesKeys.page), findsOneWidget);
     expect(find.text('Eventos para marcar presença'), findsOneWidget);
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(AppListTile), findsOneWidget);
     expect(_inTile('a1', 'Reunião de 5 de agosto'), findsOneWidget);
-    expect(_inTile('a1', '05/08 · Reunião'), findsOneWidget);
+    expect(_inTileContaining('a1', '05/08 · Reunião'), findsOneWidget);
     expect(find.byKey(MemberActivitiesKeys.empty), findsNothing);
   });
 
@@ -63,7 +67,7 @@ void main() {
     // The database function only returns the activities of João's club.
     await _pumpPage(tester, FakeMemberActivityRepository()..activities = [_meeting]);
 
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(AppListTile), findsOneWidget);
     expect(find.text('Reunião do Clube B'), findsNothing);
   });
 
@@ -72,15 +76,14 @@ void main() {
     final repository = FakeMemberActivityRepository()..activities = [_meeting];
     await _pumpPage(tester, repository);
 
-    // REQ-027: the only icon button navigates to my attendances
-    expect(tester.widget<IconButton>(find.byType(IconButton)).key, MemberActivitiesKeys.myAttendances);
+    // REQ-027: my attendances is reached by the tab bar, so no icon button at all
+    expect(find.byType(IconButton), findsNothing);
     expect(find.byWidgetPredicate((widget) => widget is PopupMenuButton), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.byType(TextField), findsNothing);
 
-    final tile = tester.widget<ListTile>(find.byType(ListTile));
+    final tile = tester.widget<AppListTile>(find.byType(AppListTile));
     expect(tile.onTap, isNull);
-    expect(tile.onLongPress, isNull);
     expect(tile.trailing, isNull);
 
     await tester.tap(find.byKey(MemberActivitiesKeys.tile('a1')));
@@ -98,7 +101,7 @@ void main() {
     final campaign = _item('a2', 'Campanha do agasalho', DateTime(2026, 12, 20), endDate: DateTime(2026, 12, 22));
     await _pumpPage(tester, FakeMemberActivityRepository()..activities = [campaign]);
 
-    expect(_inTile('a2', '20/12 a 22/12 · Reunião'), findsOneWidget);
+    expect(_inTileContaining('a2', '20/12 a 22/12 · Reunião'), findsOneWidget);
   });
 
   // REQ-018: no activity: the empty message and 0 activities
@@ -107,7 +110,7 @@ void main() {
 
     expect(find.byKey(MemberActivitiesKeys.empty), findsOneWidget);
     expect(find.text(_emptyMessage), findsOneWidget);
-    expect(find.byType(ListTile), findsNothing);
+    expect(find.byType(AppListTile), findsNothing);
   });
 
   // REQ-018: the list keeps the order returned for the member club

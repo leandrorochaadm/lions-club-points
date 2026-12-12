@@ -29,6 +29,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
 import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
+import '../../helpers/attendance_tab_finders.dart';
 import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
 import '../../helpers/member_activity_fakes.dart';
@@ -156,6 +157,9 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, Stri
   addTearDown(container.dispose);
   final router = container.read(appRouterProvider);
 
+  // The live dot of a pending item pulses forever, so the screens run with motion reduced.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -186,18 +190,19 @@ Future<void> _tap(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
-int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
+Future<void> _tapTab(WidgetTester tester, AttendanceTab tab) async {
+  await tester.tap(attendanceTabOption(tab));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+}
 
-void _expectSelected(AttendanceTab tab) => expect(
-  find.descendant(of: find.byKey(AttendanceTabKeys.option(tab)), matching: find.byKey(AttendanceTabKeys.selected)),
-  findsOneWidget,
-);
+int _markedTab(WidgetTester tester) => tester.widget<AppNavigationBar>(find.byKey(MemberShellKeys.bar)).selectedIndex;
 
 void _expectMarkPart(WidgetTester tester, GoRouter router) {
   expect(_path(router), '/associado/eventos');
   expect(find.byKey(MemberActivitiesKeys.page), findsOneWidget);
   expect(find.text('Eventos para marcar presença'), findsOneWidget);
-  _expectSelected(AttendanceTab.mark);
+  expect(selectedAttendanceTab(tester), AttendanceTab.mark);
   expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
   expect(_markedTab(tester), 1);
 }
@@ -217,12 +222,12 @@ void main() {
     testWidgets('should show my attendances with the attendance tab marked when tapping Minhas', (tester) async {
       final router = await _pumpApp(tester, _memberContainer(), '/associado/eventos');
 
-      await _tap(tester, AttendanceTabKeys.option(AttendanceTab.mine));
+      await _tapTab(tester, AttendanceTab.mine);
 
       expect(_path(router), '/associado/presencas');
       expect(find.byKey(MyAttendancesKeys.page), findsOneWidget);
       expect(find.byKey(MyAttendancesKeys.item('at1')), findsOneWidget);
-      _expectSelected(AttendanceTab.mine);
+      expect(selectedAttendanceTab(tester), AttendanceTab.mine);
       expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
       expect(_markedTab(tester), 1);
     });
@@ -231,7 +236,7 @@ void main() {
     testWidgets('should go back to the mark part when tapping Marcar', (tester) async {
       final router = await _pumpApp(tester, _memberContainer(), '/associado/presencas');
 
-      await _tap(tester, AttendanceTabKeys.option(AttendanceTab.mark));
+      await _tapTab(tester, AttendanceTab.mark);
 
       _expectMarkPart(tester, router);
     });

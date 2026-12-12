@@ -32,6 +32,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
 import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
+import '../../helpers/attendance_tab_finders.dart';
 import '../../helpers/access_link_preview_fakes.dart';
 import '../../helpers/access_link_redemption_fakes.dart';
 import '../../helpers/club_lookup_fakes.dart';
@@ -168,6 +169,9 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container) asyn
   addTearDown(container.dispose);
   final router = container.read(appRouterProvider);
 
+  // The live dot of a pending item pulses forever, so the screens run with motion reduced.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -226,13 +230,7 @@ void main() {
       expect(_path(router), '/associado/eventos');
       expect(find.byKey(MemberActivitiesKeys.page), findsOneWidget);
       expect(_markedTab(tester), 1);
-      expect(
-        find.descendant(
-          of: find.byKey(AttendanceTabKeys.option(AttendanceTab.mark)),
-          matching: find.byKey(AttendanceTabKeys.selected),
-        ),
-        findsOneWidget,
-      );
+      expect(selectedAttendanceTab(tester), AttendanceTab.mark);
     });
 
     // REQ-015 C1: the access link of João Silva, with 120 points, saved with (69) 99999-0001 and an 8 character

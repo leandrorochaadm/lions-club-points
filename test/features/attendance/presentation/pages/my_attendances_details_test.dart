@@ -44,6 +44,7 @@ Future<void> _pumpPage(WidgetTester tester, List<Attendance> attendances) async 
       ],
     ),
     size: _tallScreen,
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }

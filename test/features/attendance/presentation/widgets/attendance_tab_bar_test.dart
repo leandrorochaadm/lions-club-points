@@ -6,6 +6,9 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSegmentedControl;
+
+import '../../../../helpers/attendance_tab_finders.dart';
 import '../../../../helpers/pump_app.dart';
 
 Future<void> _pumpBar(WidgetTester tester, AttendanceTab selected) async {
@@ -23,8 +26,10 @@ Future<void> _pumpBar(WidgetTester tester, AttendanceTab selected) async {
   await tester.pumpAndSettle();
 }
 
-Finder _inOption(AttendanceTab tab, Finder matching) =>
-    find.descendant(of: find.byKey(AttendanceTabKeys.option(tab)), matching: matching);
+IconData? _iconOf(WidgetTester tester, AttendanceTab tab) {
+  final control = tester.widget<AppSegmentedControl<AttendanceTab>>(find.byType(AppSegmentedControl<AttendanceTab>));
+  return control.iconOf?.call(tab);
+}
 
 void main() {
   group('AttendanceTabBar', () {
@@ -33,35 +38,23 @@ void main() {
       await _pumpBar(tester, AttendanceTab.mark);
 
       expect(find.byKey(AttendanceTabKeys.bar), findsOneWidget);
-      expect(find.byKey(AttendanceTabKeys.selected), findsOneWidget);
-      expect(_inOption(AttendanceTab.mark, find.byKey(AttendanceTabKeys.selected)), findsOneWidget);
-      expect(_inOption(AttendanceTab.mark, find.text('Marcar')), findsOneWidget);
-      expect(_inOption(AttendanceTab.mark, find.byIcon(Icons.how_to_reg)), findsOneWidget);
-      expect(_inOption(AttendanceTab.mark, find.byType(IconButton)), findsNothing);
-
-      expect(find.byType(IconButton), findsOneWidget);
-      expect(tester.widget(find.byType(IconButton)).key, AttendanceTabKeys.option(AttendanceTab.mine));
-      expect(_inOption(AttendanceTab.mine, find.text('Minhas')), findsOneWidget);
-      expect(_inOption(AttendanceTab.mine, find.byIcon(Icons.fact_check_outlined)), findsOneWidget);
-
-      final selected = tester.widget<Container>(find.byKey(AttendanceTabKeys.selected));
-      final colors = Theme.of(tester.element(find.byKey(AttendanceTabKeys.selected))).colorScheme;
-      final decoration = selected.decoration;
-      expect(decoration is BoxDecoration ? decoration.color : selected.color, colors.secondaryContainer);
-
-      final mark = tester.getRect(find.byKey(AttendanceTabKeys.selected));
-      final mine = tester.getRect(find.byKey(AttendanceTabKeys.option(AttendanceTab.mine)));
-      expect(mark.right, lessThanOrEqualTo(mine.left));
-      expect(mark.height, greaterThanOrEqualTo(kMinInteractiveDimension));
-      expect(mine.height, greaterThanOrEqualTo(kMinInteractiveDimension));
-      expect(mine.width, greaterThan(140));
+      expect(selectedAttendanceTab(tester), AttendanceTab.mark);
+      expect(attendanceTabOption(AttendanceTab.mark), findsOneWidget);
+      expect(attendanceTabOption(AttendanceTab.mine), findsOneWidget);
+      expect(_iconOf(tester, AttendanceTab.mark), AppIcons.userCheck.fill);
+      expect(_iconOf(tester, AttendanceTab.mine), AppIcons.checklist.regular);
+      expect(find.byType(IconButton), findsNothing);
+      expect(
+        tester.getSize(find.byType(AppSegmentedControl<AttendanceTab>)).height,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+      );
     });
 
     // REQ-088: tapping Minhas goes to my attendances
     testWidgets('should go to my attendances when tapping Minhas', (tester) async {
       await _pumpBar(tester, AttendanceTab.mark);
 
-      await tester.tap(find.byKey(AttendanceTabKeys.option(AttendanceTab.mine)));
+      await tester.tap(attendanceTabOption(AttendanceTab.mine));
       await tester.pumpAndSettle();
 
       expect(find.text('destino: /associado/presencas'), findsOneWidget);
@@ -71,23 +64,22 @@ void main() {
     testWidgets('should go to the activities when tapping Marcar', (tester) async {
       await _pumpBar(tester, AttendanceTab.mine);
 
-      expect(_inOption(AttendanceTab.mine, find.byKey(AttendanceTabKeys.selected)), findsOneWidget);
-      expect(_inOption(AttendanceTab.mine, find.byIcon(Icons.fact_check)), findsOneWidget);
-      expect(_inOption(AttendanceTab.mark, find.byIcon(Icons.how_to_reg_outlined)), findsOneWidget);
-      expect(tester.widget(find.byType(IconButton)).key, AttendanceTabKeys.option(AttendanceTab.mark));
+      expect(selectedAttendanceTab(tester), AttendanceTab.mine);
+      expect(_iconOf(tester, AttendanceTab.mine), AppIcons.checklist.fill);
+      expect(_iconOf(tester, AttendanceTab.mark), AppIcons.userCheck.regular);
 
-      await tester.tap(find.byKey(AttendanceTabKeys.option(AttendanceTab.mark)));
+      await tester.tap(attendanceTabOption(AttendanceTab.mark));
       await tester.pumpAndSettle();
 
       expect(find.text('destino: /associado/eventos'), findsOneWidget);
     });
 
-    // REQ-088: the chosen part is not a button, so tapping it again does nothing
+    // REQ-088: tapping the chosen part again does nothing
     testWidgets('should not navigate when tapping the selected part', (tester) async {
       await _pumpBar(tester, AttendanceTab.mark);
 
-      await tester.tap(find.byKey(AttendanceTabKeys.selected));
-      await tester.tap(find.byKey(AttendanceTabKeys.selected));
+      await tester.tap(attendanceTabOption(AttendanceTab.mark));
+      await tester.tap(attendanceTabOption(AttendanceTab.mark));
       await tester.pumpAndSettle();
 
       expect(find.byType(AttendanceTabBar), findsOneWidget);

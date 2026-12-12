@@ -1,18 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_filter.dart';
-import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 
 /// Keys of the screen with the activities of the member's club.
 abstract final class MemberActivitiesKeys {
   static const Key page = Key('member-activities-page');
   static const Key list = Key('member-activities-list');
   static const Key empty = Key('member-activities-empty');
-  static const Key myAttendances = Key('member-activities-my-attendances');
   static Key tile(String activityId) => Key('member-activities-tile-$activityId');
 
   // REQ-091
   static Key card(String activityId) => Key('member-activities-card-$activityId');
-  static Key dateLine(String activityId) => Key('member-activities-date-line-$activityId');
   static Key opensOnDayNotice(String activityId, DateTime day) =>
       Key('member-activities-opens-on-day-$activityId-${_date(day)}');
 
@@ -55,13 +52,4 @@ abstract final class MyAttendancesKeys {
 // REQ-088
 abstract final class AttendanceTabKeys {
   static const Key bar = Key('attendance-tab-bar');
-
-  /// The chosen part, which is not a button.
-  static const Key selected = Key('attendance-tab-selected');
-
-  static Key option(AttendanceTab tab) => switch (tab) {
-    AttendanceTab.mark => const Key('attendance-tab-mark'),
-    // The same key of the former app bar icon, which keeps the protected tests of REQ-027 tapping it.
-    AttendanceTab.mine => MemberActivitiesKeys.myAttendances,
-  };
 }

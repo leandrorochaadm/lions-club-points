@@ -55,6 +55,7 @@ Future<void> _pumpPage(
     const MyAttendancesPage(),
     container: _container(repository, activities: activities),
     size: _tallScreen,
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -186,7 +187,14 @@ void main() {
 
     expect(repository.listCalls, 2);
     expect(find.text(_loadingMore), findsOneWidget);
-    expect(tester.widget<OutlinedButton>(find.byKey(MyAttendancesKeys.seeMore)).onPressed, isNull);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.descendant(of: find.byKey(MyAttendancesKeys.seeMore), matching: find.byType(TextButton)),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(_shownItems(), findsNWidgets(20));
 
     held.complete(Result.success(repository.attendances.sublist(20, 41)));
@@ -194,7 +202,14 @@ void main() {
 
     expect(_shownItems(), findsNWidgets(40));
     expect(find.text(_loadingMore), findsNothing);
-    expect(tester.widget<OutlinedButton>(find.byKey(MyAttendancesKeys.seeMore)).onPressed, isNotNull);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.descendant(of: find.byKey(MyAttendancesKeys.seeMore), matching: find.byType(TextButton)),
+          )
+          .onPressed,
+      isNotNull,
+    );
   });
 
   // REQ-027: without internet when tapping "Ver mais", the 20 attendances and the button stay, with the failure notice
@@ -207,7 +222,14 @@ void main() {
 
     expect(find.text('Não foi possível conectar. Verifique sua internet e tente de novo.'), findsOneWidget);
     expect(_shownItems(), findsNWidgets(20));
-    expect(tester.widget<OutlinedButton>(find.byKey(MyAttendancesKeys.seeMore)).onPressed, isNotNull);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.descendant(of: find.byKey(MyAttendancesKeys.seeMore), matching: find.byType(TextButton)),
+          )
+          .onPressed,
+      isNotNull,
+    );
 
     repository.listResult = null;
     await _tapSeeMore(tester);
@@ -240,7 +262,13 @@ void main() {
   testWidgets('should show the loading view while the first page loads', (tester) async {
     final held = Completer<Result<List<Attendance>>>();
     final repository = FakeMemberAttendanceRepository()..listHeld = held;
-    await pumpApp(tester, const MyAttendancesPage(), container: _container(repository), size: _tallScreen);
+    await pumpApp(
+      tester,
+      const MyAttendancesPage(),
+      container: _container(repository),
+      size: _tallScreen,
+      reduceMotion: true,
+    );
     await tester.pump();
 
     expect(find.byKey(AsyncViewKeys.loading), findsOneWidget);
@@ -265,6 +293,7 @@ void main() {
       ),
       container: _container(FakeMemberAttendanceRepository()..attendances = _attendances(20)),
       size: _tallScreen,
+      reduceMotion: true,
     );
     // One frame delivers the data: nothing may still be moving after it.
     await tester.pump();

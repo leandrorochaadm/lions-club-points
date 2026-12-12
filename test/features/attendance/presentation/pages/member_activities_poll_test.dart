@@ -19,6 +19,7 @@ Future<void> _pumpPage(
     tester,
     const MemberActivitiesPage(),
     container: memberPollContainer(activities, attendances: attendances, timeZone: timeZone),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -89,6 +90,7 @@ void main() {
       const MemberActivitiesPage(),
       container: memberPollContainer(FakeMemberActivityRepository()..activities = [dinnerWithPoll]),
       destinations: [Routes.memberActivityPoll],
+      reduceMotion: true,
     );
     await tester.pumpAndSettle();
 

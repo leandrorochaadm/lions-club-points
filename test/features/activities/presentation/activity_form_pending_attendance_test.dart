@@ -129,7 +129,12 @@ void main() {
       Attendance joao(AttendanceStatus status) =>
           Attendance(id: 'att-joao', activityId: 'a1', memberId: 'm-joao', day: DateTime(2026, 8, 5), status: status);
       final attendances = FakeAttendanceApprovalRepository()..activityAttendances = [joao(AttendanceStatus.pending)];
-      await pumpApp(tester, const ActivityFormPage(activityId: 'a1'), container: _container(activities, attendances));
+      await pumpApp(
+        tester,
+        const ActivityFormPage(activityId: 'a1'),
+        container: _container(activities, attendances),
+        reduceMotion: true,
+      );
       await tester.pumpAndSettle();
 
       attendances.activityAttendances = [joao(AttendanceStatus.approved)];
@@ -157,6 +162,7 @@ void main() {
         tester,
         const ActivityFormPage(activityId: 'a1'),
         container: _container(activities, attendances, withMaria: true),
+        reduceMotion: true,
       );
       await tester.pumpAndSettle();
 

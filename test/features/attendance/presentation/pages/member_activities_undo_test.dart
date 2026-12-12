@@ -81,6 +81,7 @@ Future<void> _pumpPage(
         ),
       ],
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -91,7 +92,8 @@ Finder _markButton(String activityId, DateTime day) => find.byKey(MemberActiviti
 
 Finder _status(String activityId, DateTime day) => find.byKey(MemberActivitiesKeys.status(activityId, day));
 
-bool _isEnabled(WidgetTester tester, Finder button) => tester.widget<TextButton>(button).onPressed != null;
+bool _isEnabled(WidgetTester tester, Finder button) =>
+    tester.widget<TextButton>(find.descendant(of: button, matching: find.byType(TextButton))).onPressed != null;
 
 void main() {
   // REQ-023: João marks the 12/08 meeting by mistake and undoes it: 0 attendances on 12/08
@@ -157,6 +159,8 @@ void main() {
     activities.activities = [_meeting(status: AttendanceStatus.pending)];
     await tester.tap(_markButton('a1', _meetingDay));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
 
     expect(attendances.undone, ['att-a1']);
     expect(attendances.marked, [(activityId: 'a1', day: _meetingDay)]);
@@ -196,7 +200,7 @@ void main() {
     await tester.tap(_undoButton('a1', _meetingDay));
     await tester.pump();
     await tester.tap(_undoButton('a1', _meetingDay), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(attendances.undoCalls, 1);
     expect(_isEnabled(tester, _undoButton('a1', _meetingDay)), isFalse);

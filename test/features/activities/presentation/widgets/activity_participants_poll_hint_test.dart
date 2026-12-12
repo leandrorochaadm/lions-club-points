@@ -79,6 +79,7 @@ Future<void> _pump(WidgetTester tester, {required ActivityPoll? poll, required P
         pollResultProvider.overrideWith((ref, _) async => result),
       ],
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }

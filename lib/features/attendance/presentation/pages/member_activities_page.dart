@@ -10,7 +10,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_ta
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/member_activity_card.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, StaggeredEntrance;
 
 /// Activities of the signed-in member's club. The member only marks their own attendance in them.
 // REQ-018
@@ -31,12 +31,12 @@ class MemberActivitiesPage extends ConsumerWidget {
             value: ref.watch(memberActivitiesProvider),
             onRetry: () => ref.invalidate(memberActivitiesProvider),
             data: (items) => items.isEmpty
-                ? const StaggeredEntrance(
+                ? StaggeredEntrance(
                     index: 0,
                     enabled: true,
                     child: EmptyView(
                       key: MemberActivitiesKeys.empty,
-                      icon: Icons.event_busy_outlined,
+                      icon: AppIcons.calendar.regular,
                       title: S.noOpenActivities,
                     ),
                   )

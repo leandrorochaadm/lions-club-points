@@ -75,6 +75,8 @@ Future<void> _pumpPage(
         : const MyAttendancesPage(),
     container: container,
     size: _tallScreen,
+    // The dot of a pending attendance pulses forever.
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -93,7 +95,8 @@ Finder _item(String attendanceId) => find.byKey(MyAttendancesKeys.item(attendanc
 
 Finder _shownItems() => find.descendant(of: find.byKey(MyAttendancesKeys.list), matching: find.byType(AppListTile));
 
-bool _isEnabled(WidgetTester tester, Finder button) => tester.widget<TextButton>(button).enabled;
+bool _isEnabled(WidgetTester tester, Finder button) =>
+    tester.widget<TextButton>(find.descendant(of: button, matching: find.byType(TextButton))).enabled;
 
 Future<void> _tapUndo(WidgetTester tester, String attendanceId) async {
   await tester.tap(_undoButton(attendanceId));
@@ -249,7 +252,7 @@ void main() {
     await tester.tap(_undoButton('a1'));
     await tester.pump();
     await tester.tap(_undoButton('a1'), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(repository.undoCalls, 1);
     expect(_isEnabled(tester, _undoButton('a1')), isFalse);
@@ -269,7 +272,9 @@ void main() {
     await _pumpPage(tester, FakeMemberAttendanceRepository()..attendances = [_august12()]);
 
     expect(tester.getSemantics(_item('a1')).getSemanticsData().label, 'Reunião de 12 de agosto — 12/08 — pendente');
-    final button = tester.getSemantics(_undoButton('a1')).getSemanticsData();
+    final button = tester
+        .getSemantics(find.descendant(of: _undoButton('a1'), matching: find.byType(TextButton)))
+        .getSemanticsData();
     expect(button.label, _undoLabel);
     expect(button.hasAction(SemanticsAction.tap), isTrue);
     semantics.dispose();

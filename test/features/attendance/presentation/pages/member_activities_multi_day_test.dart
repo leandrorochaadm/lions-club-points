@@ -18,6 +18,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 
+import 'package:tekton_core/tekton_core.dart' show AppButton;
 import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_access_fakes.dart';
 import '../../../../helpers/member_activity_fakes.dart';
@@ -85,6 +86,7 @@ Future<void> _pumpPage(
         ],
       ],
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -97,7 +99,8 @@ Finder _status(DateTime day) => find.byKey(MemberActivitiesKeys.status('a2', day
 
 Finder _inRow(DateTime day, String text) => find.descendant(of: _row(day), matching: find.text(text));
 
-bool _isEnabled(WidgetTester tester, Finder button) => tester.widget<FilledButton>(button).onPressed != null;
+bool _isEnabled(WidgetTester tester, Finder button) =>
+    tester.widget<TextButton>(find.descendant(of: button, matching: find.byType(TextButton))).onPressed != null;
 
 void _expectThreeDatedRows() {
   expect(_inRow(_day20, '20/12'), findsOneWidget);
@@ -129,7 +132,7 @@ void main() {
 
     expect(_row(_day21), findsOneWidget);
     expect(_markButton(_day21), findsNothing);
-    expect(find.descendant(of: _row(_day21), matching: find.byType(FilledButton)), findsNothing);
+    expect(find.descendant(of: _row(_day21), matching: find.byType(AppButton)), findsNothing);
     expect(_status(_day21), findsNothing);
     expect(attendances.calls, 0);
   });
@@ -145,6 +148,8 @@ void main() {
       _campaign(attendances: [_attendance(_day21, AttendanceStatus.pending)]),
     ];
     await tester.tap(_markButton(_day21));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: _day21)]);
@@ -171,6 +176,8 @@ void main() {
       _campaign(attendances: [_attendance(_day20, AttendanceStatus.pending)]),
     ];
     await tester.tap(_markButton(_day20));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: _day20)]);
@@ -222,7 +229,7 @@ void main() {
     expect(row, findsOneWidget);
     expect(find.descendant(of: row, matching: find.textContaining('05/08')), findsNothing);
     expect(find.text('05/08'), findsNothing);
-    expect(find.text('05/08 · Reunião'), findsOneWidget);
+    expect(find.textContaining('05/08 · Reunião'), findsOneWidget);
     expect(find.text(_markLabel), findsOneWidget);
     expect(find.descendant(of: row, matching: find.byKey(MemberActivitiesKeys.markButton('a1', day))), findsOneWidget);
   });
@@ -280,7 +287,7 @@ void main() {
     await tester.tap(_markButton(_day21));
     await tester.pump();
     await tester.tap(_markButton(_day21), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(attendances.calls, 1);
     expect(_isEnabled(tester, _markButton(_day21)), isFalse);
@@ -290,6 +297,8 @@ void main() {
     expect(_inRow(_day20, _markLabel), findsOneWidget);
 
     held.complete(const Result<AttendanceMarkError?>.success(null));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: _day21)]);
@@ -303,6 +312,8 @@ void main() {
     await _pumpPage(tester, activities, attendances, now: _on21st);
 
     await tester.tap(_markButton(_day21));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: _day21)]);
@@ -319,6 +330,8 @@ void main() {
     await _pumpPage(tester, activities, attendances, now: _on21st);
 
     await tester.tap(_markButton(_day21));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.marked, [(activityId: 'a2', day: _day21)]);

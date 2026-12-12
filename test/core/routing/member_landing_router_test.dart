@@ -29,6 +29,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
 import 'package:tekton_core/tekton_core.dart' show AppNavigationBar;
 
+import '../../helpers/attendance_tab_finders.dart';
 import '../../helpers/meeting_streak_fakes.dart';
 import '../../helpers/member_access_fakes.dart';
 import '../../helpers/member_activity_fakes.dart';
@@ -164,6 +165,9 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, {Str
   addTearDown(container.dispose);
   final router = container.read(appRouterProvider);
 
+  // The live dot of a pending item pulses forever, so the screens run with motion reduced.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -199,13 +203,7 @@ void main() {
 
       expect(_path(router), '/associado/eventos');
       expect(find.byKey(MemberActivitiesKeys.page), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(AttendanceTabKeys.option(AttendanceTab.mark)),
-          matching: find.byKey(AttendanceTabKeys.selected),
-        ),
-        findsOneWidget,
-      );
+      expect(selectedAttendanceTab(tester), AttendanceTab.mark);
       expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
       expect(_markedTab(tester), 1);
     });

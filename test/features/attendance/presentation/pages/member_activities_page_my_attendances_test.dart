@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
-import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:lions_club_points/features/attendance/presentation/attendance_tab.dart';
 import 'package:lions_club_points/features/attendance/presentation/pages/member_activities_page.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 
+import '../../../../helpers/attendance_tab_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -22,7 +23,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(MemberActivitiesKeys.myAttendances));
+    await tester.tap(attendanceTabOption(AttendanceTab.mine));
     await tester.pumpAndSettle();
 
     expect(find.text('destino: /associado/presencas'), findsOneWidget);

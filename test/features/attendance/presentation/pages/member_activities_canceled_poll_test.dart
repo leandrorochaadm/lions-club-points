@@ -22,6 +22,7 @@ Future<void> _pumpPage(WidgetTester tester, List<MemberActivity> items) async {
     tester,
     const MemberActivitiesPage(),
     container: memberPollContainer(FakeMemberActivityRepository()..activities = items, now: _dec16),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }

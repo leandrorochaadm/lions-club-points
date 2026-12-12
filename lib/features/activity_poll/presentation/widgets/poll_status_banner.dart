@@ -7,7 +7,7 @@ import 'package:lions_club_points/core/ui/keys/activity_poll_keys.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/member_poll_status.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/member_poll_status_label.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppIcons, AppRadius, AppSizes, AppSpacing, AppTone, AppToneContext, ThemeContext;
+    show AppIcons, AppRadius, AppSizes, AppSpacing, AppStatusDot, AppTone, AppToneContext, ThemeContext;
 
 /// Wide banner with the situation of the poll on the card of an activity; tapping it opens the poll. Icon, color and
 /// sentence tell the situation together.
@@ -88,10 +88,21 @@ class _BannerSurface extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        status.label,
-                        key: PollStatusBannerKeys.label,
-                        style: context.text.titleSmall?.copyWith(color: colors.onContainer),
+                      Row(
+                        children: [
+                          // Pulses while the member still has to act.
+                          if (status == MemberPollStatus.notAnswered) ...[
+                            AppStatusDot(tone: tone, live: true),
+                            const SizedBox(width: AppSpacing.s8),
+                          ],
+                          Flexible(
+                            child: Text(
+                              status.label,
+                              key: PollStatusBannerKeys.label,
+                              style: context.text.titleSmall?.copyWith(color: colors.onContainer),
+                            ),
+                          ),
+                        ],
                       ),
                       if (status == MemberPollStatus.notAnswered)
                         Text(

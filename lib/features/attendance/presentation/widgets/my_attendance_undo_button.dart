@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -11,7 +8,7 @@ import 'package:lions_club_points/features/attendance/domain/entities/attendance
 import 'package:lions_club_points/features/attendance/presentation/attendance_undo_error_label.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant;
 
 /// Undoes one attendance from "Minhas presenças", staying locked while the request is being sent.
 // REQ-030
@@ -30,7 +27,6 @@ class _MyAttendanceUndoButtonState extends ConsumerState<MyAttendanceUndoButton>
   // REQ-030
   // REQ-023: the use case only deletes a pending attendance
   Future<void> _undo() async {
-    unawaited(HapticFeedback.lightImpact());
     setState(() => _undoing = true);
     try {
       final result = await ref.read(undoAttendanceProvider)(widget.attendance);
@@ -56,16 +52,10 @@ class _MyAttendanceUndoButtonState extends ConsumerState<MyAttendanceUndoButton>
   }
 
   @override
-  Widget build(BuildContext context) => TextButton(
+  Widget build(BuildContext context) => AppButton(
     key: MyAttendancesKeys.undoButton(widget.attendance.id),
-    onPressed: _undoing ? null : _undo,
-    child: AnimatedSwitcher(
-      duration: context.duration((motion) => motion.fast),
-      child: Text(
-        _undoing ? S.undoingAttendance : S.undoAttendance,
-        key: ValueKey(_undoing),
-        textAlign: TextAlign.center,
-      ),
-    ),
+    variant: AppButtonVariant.text,
+    label: _undoing ? S.undoingAttendance : S.undoAttendance,
+    onPressed: _undo,
   );
 }

@@ -76,24 +76,31 @@ class PendingWaitNotice extends ConsumerWidget {
               ),
             ],
           ),
-          // The button grows in once the board is known, instead of popping in.
-          AnimatedSize(
-            duration: context.duration((motion) => motion.medium),
-            alignment: Alignment.topLeft,
-            child: contacts.isEmpty
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s8),
-                    child: AppButton(
-                      key: GamificationKeys.talkToBoard(attendance.id),
-                      label: S.talkToBoard,
-                      variant: AppButtonVariant.outline,
-                      size: AppButtonSize.small,
-                      onPressed: () => _talkToBoard(context, ref, contacts),
-                    ),
-                  ),
-          ),
+          // The button grows in once the board is known, instead of popping in. `AnimatedSize` does not accept a
+          // zero duration, so reduced motion skips it.
+          if (context.reduceMotion)
+            _talkButton(context, ref, contacts)
+          else
+            AnimatedSize(
+              duration: context.motion.medium,
+              alignment: Alignment.topLeft,
+              child: _talkButton(context, ref, contacts),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _talkButton(BuildContext context, WidgetRef ref, List<BoardContact> contacts) {
+    if (contacts.isEmpty) return const SizedBox(width: double.infinity);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
+      child: AppButton(
+        key: GamificationKeys.talkToBoard(attendance.id),
+        label: S.talkToBoard,
+        variant: AppButtonVariant.outline,
+        size: AppButtonSize.small,
+        onPressed: () => _talkToBoard(context, ref, contacts),
       ),
     );
   }

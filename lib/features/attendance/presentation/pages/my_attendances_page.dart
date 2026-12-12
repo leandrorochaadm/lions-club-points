@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -21,7 +18,16 @@ import 'package:lions_club_points/features/attendance/presentation/widgets/my_at
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/my_attendance_undo_button.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppFilterChip,
+        AppIcons,
+        AppSpacing,
+        HairlineDivider,
+        StaggeredEntrance,
+        ThemeContext;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
 // REQ-027
@@ -40,7 +46,6 @@ class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
   // REQ-028
   void _choose(AttendanceFilter filter) {
     if (filter == _filter) return;
-    unawaited(HapticFeedback.selectionClick());
     setState(() => _filter = filter);
   }
 
@@ -90,10 +95,10 @@ class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
     index: 0,
     enabled: true,
     child: _filter == AttendanceFilter.all
-        ? const EmptyView(key: MyAttendancesKeys.empty, icon: Icons.event_note_outlined, title: S.noAttendancesYet)
-        : const EmptyView(
+        ? EmptyView(key: MyAttendancesKeys.empty, icon: AppIcons.calendarCheck.regular, title: S.noAttendancesYet)
+        : EmptyView(
             key: MyAttendancesKeys.emptyInFilter,
-            icon: Icons.filter_alt_off_outlined,
+            icon: AppIcons.filter.regular,
             title: S.noAttendancesInFilter,
           ),
   );
@@ -115,9 +120,9 @@ class _FilterBar extends StatelessWidget {
       spacing: AppSpacing.s8,
       children: [
         for (final filter in AttendanceFilter.values)
-          ChoiceChip(
+          AppFilterChip(
             key: MyAttendancesKeys.filter(filter),
-            label: Text(filter.label),
+            label: filter.label,
             selected: filter == selected,
             onSelected: (_) => onSelected(filter),
           ),
@@ -157,7 +162,6 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
 
   // REQ-027
   Future<void> _loadMore() async {
-    unawaited(HapticFeedback.lightImpact());
     setState(() => _loadingMore = true);
     try {
       final result = await ref.read(listMyAttendancesProvider)(offset: _items.length, status: widget.status);
@@ -185,8 +189,8 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     // REQ-027: one extra row for "see more" while there are other pages
     itemCount: _items.length + (_hasMore ? 1 : 0),
-    separatorBuilder: (_, _) => const Divider(),
-    // Keeps the "see more" row alive when it moves down, so its label still cross-fades after a page is appended.
+    separatorBuilder: (_, _) => const HairlineDivider(),
+    // Keeps the "see more" row alive when it moves down, so it keeps its state after a page is appended.
     findItemIndexCallback: (key) => key == _seeMoreRowKey && _hasMore ? _items.length : null,
     itemBuilder: (context, index) {
       if (index == _items.length) return _seeMoreRow(context);
@@ -227,17 +231,11 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
     key: _seeMoreRowKey,
     padding: const EdgeInsets.all(AppSpacing.s16),
     child: Center(
-      child: OutlinedButton(
+      child: AppButton(
         key: MyAttendancesKeys.seeMore,
-        onPressed: _loadingMore ? null : _loadMore,
-        child: AnimatedSwitcher(
-          duration: context.duration((motion) => motion.fast),
-          child: Text(
-            _loadingMore ? S.loadingMore : S.seeMore,
-            key: ValueKey(_loadingMore),
-            textAlign: TextAlign.center,
-          ),
-        ),
+        variant: AppButtonVariant.outline,
+        label: _loadingMore ? S.loadingMore : S.seeMore,
+        onPressed: _loadMore,
       ),
     ),
   );

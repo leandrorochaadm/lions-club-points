@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -28,7 +25,17 @@ import 'package:lions_club_points/features/attendance/presentation/weekday_label
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_status_badge.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/pending_wait_notice.dart';
-import 'package:tekton_core/tekton_core.dart' show AppCard, AppIcons, AppRadius, AppSpacing, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppCard,
+        AppIcons,
+        AppListTile,
+        AppRadius,
+        AppSpacing,
+        ThemeContext,
+        ValueSwitcher;
 
 /// Card of one activity in the member's list: name, date line, poll situation and one action per day.
 // REQ-091
@@ -42,50 +49,38 @@ class MemberActivityCard extends StatelessWidget {
     final activity = item.activity;
     return AppCard(
       key: MemberActivitiesKeys.card(activity.id),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // dart format off
-          ListTile( // ui-lint: ignore UI028 protected tests read this ListTile
-          // dart format on
-            key: MemberActivitiesKeys.tile(activity.id),
-            contentPadding: EdgeInsets.zero,
-            title: Text(activity.name, style: context.text.titleMedium),
-            subtitle: _DateLine(activity: activity),
+          AppListTile(key: MemberActivitiesKeys.tile(activity.id), title: activity.name, subtitle: _dateLine(activity)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // REQ-052
+                if (item.poll case final poll?) _PollSituation(item: item, poll: poll),
+                // REQ-021
+                for (final (index, day) in activity.days.indexed) ...[
+                  if (index > 0) const SizedBox(height: AppSpacing.s8),
+                  _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
+                ],
+              ],
+            ),
           ),
-          // REQ-052
-          if (item.poll case final poll?) _PollSituation(item: item, poll: poll),
-          // REQ-021
-          for (final (index, day) in activity.days.indexed) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.s8),
-            _AttendanceDayRow(item: item, day: day, showDate: activity.days.length > 1),
-          ],
         ],
       ),
     );
   }
-}
 
-/// "Sábado, 20/12 · Social". A longer activity leaves the weekday to each of its day rows.
-// REQ-091
-class _DateLine extends StatelessWidget {
-  const _DateLine({required this.activity});
-
-  final Activity activity;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Wrap(
-      key: MemberActivitiesKeys.dateLine(activity.id),
-      spacing: AppSpacing.s4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (activity.days.length <= 1)
-          Text(S.weekdayLead(weekdayLabel(activity.startDate)), style: context.text.titleSmall),
-        Text('${memberActivityDateLabel(activity)} · ${activity.typeName}'),
-      ],
-    ),
-  );
+  /// "Sábado, 20/12 · Social". A longer activity leaves the weekday to each of its day rows.
+  // REQ-091
+  String _dateLine(Activity activity) {
+    final line = '${memberActivityDateLabel(activity)} · ${activity.typeName}';
+    if (activity.days.length > 1) return line;
+    return '${S.weekdayLead(weekdayLabel(activity.startDate))} $line';
+  }
 }
 
 /// Mark of a canceled activity with poll, which takes no answer.
@@ -204,13 +199,23 @@ class _AttendanceAction extends ConsumerStatefulWidget {
   ConsumerState<_AttendanceAction> createState() => _AttendanceActionState();
 }
 
+/// What the action of a day shows while it has no attendance.
+enum _DayAction { none, opensOnDay, mark }
+
+/// The mark was not registered and the member was already told: the button shakes instead of showing the check.
+final class _MarkRefused implements Exception {
+  const _MarkRefused();
+}
+
 class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
   bool _marking = false;
   bool _undoing = false;
 
+  /// Keeps the mark button on screen until its check has been seen, even with the attendance already read back.
+  bool _celebrating = false;
+
   // REQ-022
   Future<void> _mark() async {
-    unawaited(HapticFeedback.lightImpact());
     setState(() => _marking = true);
     try {
       final today = ref.read(memberTodayProvider).requireValue;
@@ -218,21 +223,32 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
       if (!mounted) return;
       switch (result) {
         case Success(value: null):
+          setState(() => _celebrating = true);
           ref.invalidate(memberActivitiesProvider);
         case Success(value: final error?):
           showProblem(context, error.label);
           ref.invalidate(memberActivitiesProvider);
+          throw const _MarkRefused();
         case Failed(:final failure):
           showProblem(context, failure.message);
+          throw const _MarkRefused();
       }
     } finally {
       if (mounted) setState(() => _marking = false);
     }
   }
 
+  void _onMarkError(Object error, StackTrace stack) {
+    if (error is _MarkRefused) return;
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+  }
+
+  void _endCelebration() {
+    if (mounted) setState(() => _celebrating = false);
+  }
+
   // REQ-023
   Future<void> _undo(Attendance attendance) async {
-    unawaited(HapticFeedback.lightImpact());
     setState(() => _undoing = true);
     try {
       final result = await ref.read(undoAttendanceProvider)(attendance);
@@ -253,53 +269,48 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
 
   // REQ-022
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: context.duration((motion) => motion.medium),
-    layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-    child: _content(context),
-  );
+  Widget build(BuildContext context) {
+    final (contentKey, content) = _content(context);
+    return ValueSwitcher(valueKey: contentKey, child: content);
+  }
 
-  Widget _content(BuildContext context) {
+  /// The content and what identifies it, so only a change of situation is animated.
+  (Object, Widget) _content(BuildContext context) {
     final activityId = widget.item.activity.id;
     final attendance = widget.item.attendanceOn(widget.day);
-    if (attendance == null) {
-      // REQ-019: nothing to mark before the activity day, nor while the club day is unknown
-      // REQ-020: nor after the deadline
-      final today = ref.watch(memberTodayProvider).value;
-      final activity = widget.item.activity;
-      if (today == null || activity.isSelfCheckInDeadlinePassedOn(today)) {
-        return const SizedBox.shrink(key: ValueKey(false));
-      }
-      // REQ-091, REQ-019: says why there is no button yet
-      if (!activity.isSelfCheckInOpenOn(widget.day, today)) {
-        return KeyedSubtree(
-          key: const ValueKey('closed'),
-          child: _OpensOnDayNotice(key: MemberActivitiesKeys.opensOnDayNotice(activityId, widget.day)),
-        );
-      }
-      // REQ-091: as wide as the card
-      return SizedBox(
-        key: const ValueKey(true),
-        width: double.infinity,
-        // dart format off
-        child: FilledButton( // ui-lint: ignore UI028 protected tests read this FilledButton
-        // dart format on
-          key: MemberActivitiesKeys.markButton(activityId, widget.day),
-          onPressed: _marking ? null : _mark,
-          child: AnimatedSwitcher(
-            duration: context.duration((motion) => motion.fast),
-            child: Text(
-              _marking ? S.markingAttendance : S.markAttendance,
-              key: ValueKey(_marking),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
+    if (_celebrating) return (_DayAction.mark, _markButton(activityId));
+    if (attendance != null) return (attendance.status, _statusContent(context, attendance));
+    // REQ-019: nothing to mark before the activity day, nor while the club day is unknown
+    // REQ-020: nor after the deadline
+    final today = ref.watch(memberTodayProvider).value;
+    final activity = widget.item.activity;
+    if (today == null || activity.isSelfCheckInDeadlinePassedOn(today)) {
+      return (_DayAction.none, const SizedBox.shrink());
+    }
+    // REQ-091, REQ-019: says why there is no button yet
+    if (!activity.isSelfCheckInOpenOn(widget.day, today)) {
+      return (
+        _DayAction.opensOnDay,
+        _OpensOnDayNotice(key: MemberActivitiesKeys.opensOnDayNotice(activityId, widget.day)),
       );
     }
-    // Keyed by status so a status change fades, while the keys below stay the same for the day.
-    return KeyedSubtree(key: ValueKey(attendance.status), child: _statusContent(context, attendance));
+    return (_DayAction.mark, _markButton(activityId));
   }
+
+  // REQ-091: as wide as the card
+  Widget _markButton(String activityId) => SizedBox(
+    width: double.infinity,
+    child: AppButton(
+      key: MemberActivitiesKeys.markButton(activityId, widget.day),
+      label: _marking ? S.markingAttendance : S.markAttendance,
+      expand: true,
+      showSuccess: true,
+      successLabel: S.attendanceMarked,
+      onPressed: _mark,
+      onError: _onMarkError,
+      onSuccessDone: _endCelebration,
+    ),
+  );
 
   // REQ-026: each day with an attendance shows its status
   Widget _statusContent(BuildContext context, Attendance attendance) {
@@ -322,19 +333,11 @@ class _AttendanceActionState extends ConsumerState<_AttendanceAction> {
                 badge,
                 // REQ-023: only a pending attendance may be undone
                 if (attendance.canBeUndone)
-                  // dart format off
-                  TextButton( // ui-lint: ignore UI028 protected tests read this TextButton
-                  // dart format on
+                  AppButton(
                     key: MemberActivitiesKeys.undoButton(activityId, widget.day),
-                    onPressed: _undoing ? null : () => _undo(attendance),
-                    child: AnimatedSwitcher(
-                      duration: context.duration((motion) => motion.fast),
-                      child: Text(
-                        _undoing ? S.undoingAttendance : S.undoAttendance,
-                        key: ValueKey(_undoing),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                    variant: AppButtonVariant.text,
+                    label: _undoing ? S.undoingAttendance : S.undoAttendance,
+                    onPressed: () => _undo(attendance),
                   ),
               ],
             ),

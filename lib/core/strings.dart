@@ -373,6 +373,7 @@ abstract final class S {
   static const String noOpenActivities = 'Nenhum evento aberto para marcar presença agora.'; // REQ-026 / REQ-018
   static const String markAttendance = 'Marcar presença';
   static const String markingAttendance = 'Marcando...';
+  static const String attendanceMarked = 'Presença marcada';
   static const String attendancePending = 'pendente';
   static const String attendanceApproved = 'aprovada';
   static const String attendanceRejected = 'recusada';

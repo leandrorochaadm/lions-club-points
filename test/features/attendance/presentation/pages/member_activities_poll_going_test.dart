@@ -47,6 +47,7 @@ Future<void> _pumpPage(
       now: _onDinnerDay,
       responses: FakePollResponseRepository()..mineResult = Result.success(_goingResponse),
     ),
+    reduceMotion: true,
   );
   await tester.pumpAndSettle();
 }
@@ -71,6 +72,8 @@ void main() {
     // What the server answers once the attendance is saved.
     activities.activities = [_dinner(status: AttendanceStatus.pending)];
     await tester.tap(_markButton());
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(attendances.calls, 1);
