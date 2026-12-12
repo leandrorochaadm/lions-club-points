@@ -46,7 +46,7 @@ abstract final class AppConfig {
   /// outro — o push seguinte cobra.
   static const String appVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '1.2.1+31',
+    defaultValue: '1.2.1+32',
   );
 
   /// Hash curto do commit publicado. Vazio fora do build de publicação.
