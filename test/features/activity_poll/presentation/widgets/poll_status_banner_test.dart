@@ -10,7 +10,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/poll_deadl
 import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_status_banner.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/member_activity.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
-import 'package:tekton_core/tekton_core.dart' show AppTone, AppToneContext;
+import 'package:tekton_core/tekton_core.dart' show AppTone, AppToneContext, LivePulse, PressScale;
 
 import '../../../../helpers/member_poll_fixtures.dart';
 import '../../../../helpers/pump_app.dart';
@@ -195,17 +195,30 @@ void main() {
       }
     });
 
-    // REQ-090: the banner answers the touch with ripple and a light vibration
+    // REQ-090: the banner answers the touch with a spring and a light vibration
     testWidgets('should give touch feedback', (tester) async {
       final haptics = _recordHaptics(tester);
       await _pump(tester, MemberPollStatus.notAnswered);
 
-      expect(find.descendant(of: find.byType(PollStatusBanner), matching: find.byType(InkWell)), findsOneWidget);
+      expect(find.descendant(of: find.byType(PollStatusBanner), matching: find.byType(PressScale)), findsOneWidget);
 
       await tester.tap(_banner);
       await tester.pumpAndSettle();
 
       expect(haptics, ['HapticFeedbackType.lightImpact']);
+    });
+
+    // REQ-090: only the poll that still waits for the answer pulses
+    testWidgets('should pulse only while the answer is missing', (tester) async {
+      for (final status in [MemberPollStatus.notAnswered, MemberPollStatus.answered, MemberPollStatus.closed]) {
+        await _pump(tester, status);
+
+        expect(
+          find.byType(LivePulse),
+          status == MemberPollStatus.notAnswered ? findsOneWidget : findsNothing,
+          reason: '$status',
+        );
+      }
     });
 
     // REQ-090: screen readers announce the banner as a button

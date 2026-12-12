@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/poll_answe
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_label.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppFilterChip, AppSpacing, AppTextField, ExpandReveal, ThemeContext;
+    show AppButton, AppFilterChip, AppSpacing, AppTextField, ExpandReveal, ThemeContext, ValueSwitcher;
 
 typedef PollAnswerSubmit =
     Future<Result<PollAnswerError?>> Function({required Map<DateTime, PollChoice?> choices, int? guestCount});
@@ -23,12 +23,24 @@ typedef PollAnswerSubmit =
 /// Refusals and failures show inside the form, so it also works inside a sheet.
 // REQ-062
 class PollAnswerForm extends StatefulWidget {
-  const PollAnswerForm({super.key, required this.activity, required this.onSubmit, this.initial, this.onAnswered});
+  const PollAnswerForm({
+    super.key,
+    required this.activity,
+    required this.onSubmit,
+    this.initial,
+    this.onAnswered,
+    this.onDone,
+  });
 
   final Activity activity;
   final PollResponse? initial;
   final PollAnswerSubmit onSubmit;
+
+  /// Called as soon as the answer is saved.
   final VoidCallback? onAnswered;
+
+  /// Called after the success check of the button.
+  final VoidCallback? onDone;
 
   @override
   State<PollAnswerForm> createState() => _PollAnswerFormState();
@@ -72,13 +84,20 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
     if (!mounted) return;
     switch (result) {
       case Success(value: null):
-        unawaited(HapticFeedback.lightImpact());
+        unawaited(HapticFeedback.mediumImpact());
         widget.onAnswered?.call();
       case Success(value: final refusal?):
         setState(() => _refusal = refusal);
+        throw const _AnswerNotSaved();
       case Failed(:final failure):
         setState(() => _failureMessage = failure.message);
+        throw const _AnswerNotSaved();
     }
+  }
+
+  void _onSendError(Object error, StackTrace stack) {
+    if (error is _AnswerNotSaved) return;
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
   }
 
   @override
@@ -138,11 +157,20 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
           label: S.sendPollAnswer,
           expand: true,
           errorTrigger: refusal ?? _failureMessage,
+          showSuccess: true,
+          successLabel: S.submitDone,
+          onSuccessDone: widget.onDone,
+          onError: _onSendError,
           onPressed: _send,
         ),
       ],
     );
   }
+}
+
+/// Keeps the button from showing the success check; the form already says what went wrong.
+final class _AnswerNotSaved implements Exception {
+  const _AnswerNotSaved();
 }
 
 /// A warning that fades in where the problem is; takes no space while there is none.
@@ -155,9 +183,8 @@ class _FormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = this.message;
-    return AnimatedSwitcher(
-      duration: context.duration((motion) => motion.fast),
-      layoutBuilder: (current, previous) => Stack(children: [...previous, ?current]),
+    return ValueSwitcher(
+      valueKey: message ?? '',
       child: message == null
           ? const SizedBox.shrink()
           : Padding(

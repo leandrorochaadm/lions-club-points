@@ -9,7 +9,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_an
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_response.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, SuccessCheck;
 
 import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
@@ -91,6 +91,9 @@ Future<void> _answerGoing(WidgetTester tester, int guests) async {
 
   _expectSent(responses, PollChoice.going, guests);
   _expectNoError();
+  // The success check of the button holds before the form is free again.
+  await tester.pump(const Duration(milliseconds: 1300));
+  await tester.pumpAndSettle();
   expect(_isSendEnabled(tester), isTrue);
 }
 
@@ -234,6 +237,36 @@ void main() {
     expect(_isSendEnabled(tester), isTrue);
   });
 
+  // REQ-062: the check shows only when the answer is saved
+  testWidgets('should show the check only after the answer is saved', (tester) async {
+    await _pumpPage(tester, FakePollResponseRepository());
+
+    await _tap(tester, _choice(PollChoice.going));
+    await _typeGuestCount(tester, '2');
+    await _tap(tester, _sendButton);
+
+    expect(_within(_sendButton, find.byType(SuccessCheck)), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1300));
+  });
+
+  for (final (name, result) in [
+    ('failure', const Result<PollAnswerError?>.failure(NetworkFailure())),
+    ('refusal', const Result<PollAnswerError?>.success(PollAnswerError.pollClosed)),
+  ]) {
+    testWidgets('should show no check after a $name', (tester) async {
+      await _pumpPage(tester, FakePollResponseRepository()..answerResult = result);
+
+      await _tap(tester, _choice(PollChoice.going));
+      await _typeGuestCount(tester, '2');
+      await _tap(tester, _sendButton);
+
+      expect(_formError, findsOneWidget);
+      expect(_within(_sendButton, find.byType(SuccessCheck)), findsNothing);
+      expect(_isSendEnabled(tester), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // REQ-062: João taps send twice while the answer is being saved: 1 answer sent
   testWidgets('should send once on double tap', (tester) async {
     final held = Completer<Result<PollAnswerError?>>();
@@ -255,6 +288,9 @@ void main() {
     expect(_within(_sendButton, find.byType(CircularProgressIndicator)), findsOneWidget);
 
     held.complete(const Result<PollAnswerError?>.success(null));
+    await tester.pumpAndSettle();
+    // The success check of the button holds before the form is free again.
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(responses.answered, hasLength(1));

@@ -17,7 +17,8 @@ import 'package:lions_club_points/features/attendance/presentation/member_activi
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppRadius, AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppIcons, AppRadius, AppSpacing, StaggeredEntrance, StateSwitcher, ThemeContext;
 
 /// Poll of one activity, as the signed-in member sees it.
 // REQ-052
@@ -56,6 +57,9 @@ class ActivityPollAnswerPage extends ConsumerWidget {
   }
 }
 
+/// What shows below the header of the poll.
+enum _PollView { canceled, open, closed }
+
 class _PollContent extends ConsumerWidget {
   const _PollContent({required this.item, required this.poll});
 
@@ -70,6 +74,11 @@ class _PollContent extends ConsumerWidget {
     final isCanceled = activity.isCanceled;
     // REQ-063
     final isOpen = !isCanceled && poll.isOpenAt(ref.watch(nowProvider));
+    final view = isCanceled
+        ? _PollView.canceled
+        : isOpen
+        ? _PollView.open
+        : _PollView.closed;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
@@ -94,54 +103,52 @@ class _PollContent extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
-        AnimatedSwitcher(
-          duration: context.duration((motion) => motion.fast),
-          layoutBuilder: (current, previous) =>
-              Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-          child: isCanceled
-              // REQ-066
-              ? StaggeredEntrance(
-                  index: 1,
-                  enabled: true,
-                  child: _DeadlineBanner(
-                    key: ActivityPollAnswerKeys.canceled,
-                    icon: AppIcons.cancelled.regular,
-                    message: S.pollActivityCanceled,
-                    background: context.colors.errorContainer,
-                    foreground: context.colors.onErrorContainer,
-                  ),
-                )
-              : isOpen
-              ? _OpenPoll(
-                  activity: activity,
-                  deadlineText: S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
-                  onSubmit: ({required choices, guestCount}) => ref.read(answerActivityPollProvider)(
-                    activity: activity,
-                    poll: poll,
-                    choices: choices,
-                    guestCount: guestCount,
-                    // REQ-063: the time of sending; it also redraws the page as closed after the deadline
-                    now: ref.refresh(nowProvider),
-                  ),
-                  onAnswered: () {
-                    // REQ-063
-                    showDone(context, S.pollAnswerSent(poll.deadlineLabel(timeZone)));
-                    // REQ-090: the banner of the list shows the poll as answered
-                    ref.invalidate(memberActivitiesProvider);
-                  },
-                )
-              // REQ-063
-              : StaggeredEntrance(
-                  index: 1,
-                  enabled: true,
-                  child: _DeadlineBanner(
-                    key: ActivityPollAnswerKeys.closed,
-                    icon: AppIcons.lock.regular,
-                    message: S.pollClosed,
-                    background: context.colors.surfaceContainerHighest,
-                    foreground: context.colors.onSurfaceVariant,
-                  ),
-                ),
+        StateSwitcher(
+          state: view,
+          child: switch (view) {
+            // REQ-066
+            _PollView.canceled => StaggeredEntrance(
+              index: 1,
+              enabled: true,
+              child: _DeadlineBanner(
+                key: ActivityPollAnswerKeys.canceled,
+                icon: AppIcons.cancelled.regular,
+                message: S.pollActivityCanceled,
+                background: context.colors.errorContainer,
+                foreground: context.colors.onErrorContainer,
+              ),
+            ),
+            _PollView.open => _OpenPoll(
+              activity: activity,
+              deadlineText: S.pollAnswerUntil(poll.deadlineLabel(timeZone)),
+              onSubmit: ({required choices, guestCount}) => ref.read(answerActivityPollProvider)(
+                activity: activity,
+                poll: poll,
+                choices: choices,
+                guestCount: guestCount,
+                // REQ-063: the time of sending; it also redraws the page as closed after the deadline
+                now: ref.refresh(nowProvider),
+              ),
+              onAnswered: () {
+                // REQ-063
+                showDone(context, S.pollAnswerSent(poll.deadlineLabel(timeZone)));
+                // REQ-090: the banner of the list shows the poll as answered
+                ref.invalidate(memberActivitiesProvider);
+              },
+            ),
+            // REQ-063
+            _PollView.closed => StaggeredEntrance(
+              index: 1,
+              enabled: true,
+              child: _DeadlineBanner(
+                key: ActivityPollAnswerKeys.closed,
+                icon: AppIcons.lock.regular,
+                message: S.pollClosed,
+                background: context.colors.surfaceContainerHighest,
+                foreground: context.colors.onSurfaceVariant,
+              ),
+            ),
+          },
         ),
       ],
     );

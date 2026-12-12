@@ -1,13 +1,20 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/activity_poll_keys.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/member_poll_status.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/member_poll_status_label.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppIcons, AppRadius, AppSizes, AppSpacing, AppStatusDot, AppTone, AppToneContext, ThemeContext;
+    show
+        AppIcons,
+        AppRadius,
+        AppSizes,
+        AppSpacing,
+        AppTone,
+        AppToneContext,
+        LivePulse,
+        PressScale,
+        ThemeContext,
+        ValueSwitcher;
 
 /// Wide banner with the situation of the poll on the card of an activity; tapping it opens the poll. Icon, color and
 /// sentence tell the situation together.
@@ -25,11 +32,6 @@ class PollStatusBanner extends StatelessWidget {
 
   final VoidCallback onTap;
 
-  void _open() {
-    unawaited(HapticFeedback.lightImpact());
-    onTap();
-  }
-
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
@@ -38,14 +40,13 @@ class PollStatusBanner extends StatelessWidget {
         child: SizedBox(
           key: PollStatusBannerKeys.banner,
           width: double.infinity,
-          child: AnimatedSwitcher(
-            duration: context.duration((motion) => motion.fast),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.topCenter,
-              fit: StackFit.passthrough,
-              children: [...previous, ?current],
+          // Springs and vibrates on touch.
+          child: PressScale(
+            onTap: onTap,
+            child: ValueSwitcher(
+              valueKey: status,
+              child: _BannerSurface(status: status, deadlineLabel: deadlineLabel),
             ),
-            child: _BannerSurface(key: ValueKey(status), status: status, deadlineLabel: deadlineLabel, onTap: _open),
           ),
         ),
       ),
@@ -54,11 +55,10 @@ class PollStatusBanner extends StatelessWidget {
 }
 
 class _BannerSurface extends StatelessWidget {
-  const _BannerSurface({super.key, required this.status, required this.deadlineLabel, required this.onTap});
+  const _BannerSurface({required this.status, required this.deadlineLabel});
 
   final MemberPollStatus status;
   final String deadlineLabel;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -69,54 +69,49 @@ class _BannerSurface extends StatelessWidget {
       MemberPollStatus.closed || MemberPollStatus.canceled => (AppIcons.lock.regular, AppTone.neutral),
     };
     final colors = context.tone(tone);
-    return Material(
-      color: colors.container,
-      borderRadius: BorderRadius.circular(AppRadius.small),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s12),
-            child: Row(
-              children: [
-                Icon(icon, color: colors.accent),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          // Pulses while the member still has to act.
-                          if (status == MemberPollStatus.notAnswered) ...[
-                            AppStatusDot(tone: tone, live: true),
-                            const SizedBox(width: AppSpacing.s8),
-                          ],
-                          Flexible(
-                            child: Text(
-                              status.label,
-                              key: PollStatusBannerKeys.label,
-                              style: context.text.titleSmall?.copyWith(color: colors.onContainer),
-                            ),
-                          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(color: colors.container, borderRadius: BorderRadius.circular(AppRadius.small)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s12),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.accent),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        // Pulses while the member still has to act.
+                        if (status == MemberPollStatus.notAnswered) ...[
+                          LivePulse(color: colors.accent),
+                          const SizedBox(width: AppSpacing.s8),
                         ],
-                      ),
-                      if (status == MemberPollStatus.notAnswered)
-                        Text(
-                          S.pollAnswerUntil(deadlineLabel),
-                          key: PollStatusBannerKeys.deadline,
-                          style: context.text.bodyLarge?.copyWith(color: colors.onContainer),
+                        Flexible(
+                          child: Text(
+                            status.label,
+                            key: PollStatusBannerKeys.label,
+                            style: context.text.titleSmall?.copyWith(color: colors.onContainer),
+                          ),
                         ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    if (status == MemberPollStatus.notAnswered)
+                      Text(
+                        S.pollAnswerUntil(deadlineLabel),
+                        key: PollStatusBannerKeys.deadline,
+                        style: context.text.bodyLarge?.copyWith(color: colors.onContainer),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.s8),
-                Icon(AppIcons.chevronRight.regular, color: colors.onContainer),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Icon(AppIcons.chevronRight.regular, color: colors.onContainer),
+            ],
           ),
         ),
       ),

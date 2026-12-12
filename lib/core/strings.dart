@@ -1008,6 +1008,7 @@ abstract final class S {
   static const String pollResultTitle = 'Resultado da enquete';
   static const String seePoll = 'Ver enquete';
   static String pollTotalPeople(int count) => 'Total de pessoas: $count';
+  static String pollAnsweredCount(int answered, int members) => 'Responderam: $answered de $members';
   static String pollMemberGoing(String name) => '$name — vai';
   static String pollMemberNotGoing(String name) => '$name — não vai';
   static const String pollDayNoAnswers = 'Ninguém marcou este dia ainda.';

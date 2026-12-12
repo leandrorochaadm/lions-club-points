@@ -38,6 +38,7 @@ abstract final class PollStatusBannerKeys {
 abstract final class ActivityPollResultKeys {
   static const Key page = Key('activity-poll-result-page');
   static const Key total = Key('activity-poll-result-total');
+  static const Key answeredCount = Key('activity-poll-result-answered-count');
 
   static Key day(DateTime day) => Key('activity-poll-result-day-${ActivityPollAnswerKeys._date(day)}');
 

@@ -22,6 +22,8 @@ import 'package:lions_club_points/features/activity_poll/presentation/widgets/po
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
     show
+        AnimatedCount,
+        AnimatedProgressBar,
         AppButton,
         AppButtonSize,
         AppButtonVariant,
@@ -31,8 +33,8 @@ import 'package:tekton_core/tekton_core.dart'
         AppSpacing,
         StaggeredEntrance,
         ThemeContext,
-        ValueSwitcher,
-        showAppBottomSheet;
+        showAppBottomSheet,
+        StackOnLargeText;
 
 /// Answers to the poll of one activity, as the board sees them.
 // REQ-067
@@ -67,7 +69,11 @@ class _ResultContent extends StatelessWidget {
       StaggeredEntrance(
         index: 0,
         enabled: true,
-        child: _TotalBanner(total: result.totalPeople),
+        child: _TotalBanner(
+          total: result.totalPeople,
+          answered: result.entries.length - result.withoutResponse.length,
+          members: result.entries.length,
+        ),
       ),
       const SizedBox(height: AppSpacing.s12),
       _ShareLinkActions(activityId: activityId),
@@ -90,28 +96,49 @@ class _ResultContent extends StatelessWidget {
 }
 
 class _TotalBanner extends StatelessWidget {
-  const _TotalBanner({required this.total});
+  const _TotalBanner({required this.total, required this.answered, required this.members});
 
   final int total;
+
+  /// How far the whole event is: members who answered, out of [members]. Never a count per day (REQ-067).
+  final int answered;
+  final int members;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.s16),
     decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: AppRadius.all),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(AppIcons.users.regular, color: context.colors.onPrimaryContainer),
-        const SizedBox(width: AppSpacing.s12),
-        Expanded(
-          // REQ-069: the total changes when the board marks an answer, so the new number slides in
-          child: ValueSwitcher(
-            key: ActivityPollResultKeys.total,
-            valueKey: total,
-            child: Text(
-              S.pollTotalPeople(total),
-              style: context.text.headlineSmall?.copyWith(color: context.colors.onPrimaryContainer),
+        Row(
+          children: [
+            Icon(AppIcons.users.regular, color: context.colors.onPrimaryContainer),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              // REQ-069: the total changes when the board marks an answer, so the number counts to the new one
+              child: AnimatedCount(
+                key: ActivityPollResultKeys.total,
+                value: total,
+                format: (value) => S.pollTotalPeople(value.toInt()),
+                style: context.text.headlineSmall?.copyWith(color: context.colors.onPrimaryContainer),
+              ),
             ),
-          ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        AnimatedProgressBar(
+          value: members == 0 ? 0 : answered / members,
+          color: context.colors.primary,
+          backgroundColor: context.colors.surface,
+          semanticsLabel: S.pollAnsweredCount(answered, members),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        AnimatedCount(
+          key: ActivityPollResultKeys.answeredCount,
+          value: answered,
+          format: (value) => S.pollAnsweredCount(value.toInt(), members),
+          style: context.text.bodyLarge?.copyWith(color: context.colors.onPrimaryContainer),
         ),
       ],
     ),
@@ -234,14 +261,17 @@ class _MemberLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
-    child: Row(
-      children: [
-        Icon(icon, color: color),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(child: Text(text, style: style)),
-        const SizedBox(width: AppSpacing.s8),
-        _MarkButton(activityId: activityId, entry: entry),
-      ],
+    // With large text the button goes below the name, which then keeps the whole width.
+    child: StackOnLargeText(
+      spacing: AppSpacing.s8,
+      main: Row(
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(child: Text(text, style: style)),
+        ],
+      ),
+      side: _MarkButton(activityId: activityId, entry: entry),
     ),
   );
 }
@@ -377,10 +407,13 @@ class _MarkButton extends ConsumerWidget {
                       choices: choices,
                       guestCount: guestCount,
                     ),
-                    onAnswered: () {
-                      sheetRef.invalidate(pollResultProvider(activityId));
+                    onAnswered: () => sheetRef.invalidate(pollResultProvider(activityId)),
+                    // The sheet stays until the check of the button ends.
+                    onDone: () {
+                      // Already closing by hand: popping again would close the page.
+                      if (!(ModalRoute.of(sheetContext)?.isCurrent ?? false)) return;
+                      showDone(sheetContext, S.pollAnswerMarked);
                       Navigator.pop(sheetContext);
-                      showDone(context, S.pollAnswerMarked);
                     },
                   ),
                 ),

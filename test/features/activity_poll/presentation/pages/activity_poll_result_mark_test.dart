@@ -16,6 +16,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_re
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result_entry.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_result_page.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AnimatedProgressBar;
 
 import '../../../../helpers/poll_response_fakes.dart';
 import '../../../../helpers/poll_result_fakes.dart';
@@ -113,6 +114,19 @@ Future<void> _mark(WidgetTester tester, String memberId, PollChoice choice, {int
   await _tap(tester, _choice(choice));
   if (guests != null) await _typeGuestCount(tester, '$guests');
   await _tap(tester, _inSheet(_sendButton));
+  // The sheet closes after the success check of the button.
+  await tester.pump(const Duration(milliseconds: 1300));
+  await tester.pumpAndSettle();
+}
+
+/// The total sits at the top of the list, which the mark of a member further down scrolls away.
+Future<void> _scrollToTotal(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(ActivityPollResultKeys.total),
+    -200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
 }
 
 void _expectMarked(FakePollResultRepository results, String memberId, PollChoice choice, int guestCount) {
@@ -123,11 +137,34 @@ void _expectMarked(FakePollResultRepository results, String memberId, PollChoice
   expect(results.marked.single.guestCount, guestCount);
 }
 
+double _progress(WidgetTester tester) => tester.widget<AnimatedProgressBar>(find.byType(AnimatedProgressBar)).value;
+
 void main() {
+  // REQ-067: how many members answered the poll of the whole event, and it follows a new mark (REQ-069)
+  testWidgets('should show how many members answered and update it after a mark', (tester) async {
+    final results = _before();
+    await _pumpPage(tester, _container(results));
+    expect(find.text(S.pollAnsweredCount(1, 4)), findsOneWidget);
+    expect(_progress(tester), 0.25);
+
+    results.ofActivityResult = Result.success([
+      _joaoGoing,
+      _entry('antonio', 'Antônio Pereira', {dinnerDay: PollChoice.going}),
+      _carlosPending,
+      _presidentPending,
+    ]);
+    await _mark(tester, 'antonio', PollChoice.going, guests: 0);
+
+    await _scrollToTotal(tester);
+    expect(find.text(S.pollAnsweredCount(2, 4)), findsOneWidget);
+    expect(_progress(tester), 0.5);
+  });
+
   // REQ-069: the board marks "going" for Antônio, without guests: 1 name less in "Sem resposta", total of people +1
   testWidgets('should mark going for Antônio and update the result', (tester) async {
     final results = _before();
     await _pumpPage(tester, _container(results));
+    await _scrollToTotal(tester);
     expect(_total(1), findsOneWidget);
     expect(_withoutResponseCount(tester, _allMembers), 3);
 
@@ -143,6 +180,7 @@ void main() {
     _expectMarked(results, 'antonio', PollChoice.going, 0);
     expect(_sheet, findsNothing);
     expect(results.lookedUp, ['a1', 'a1']);
+    await _scrollToTotal(tester);
     expect(_total(2), findsOneWidget);
     expect(find.byKey(ActivityPollResultKeys.noResponse('antonio')), findsNothing);
     expect(_withoutResponseCount(tester, _allMembers), 2);
@@ -164,6 +202,7 @@ void main() {
     _expectMarked(results, 'carlos', PollChoice.notGoing, 0);
     expect(_sheet, findsNothing);
     expect(results.lookedUp, ['a1', 'a1']);
+    await _scrollToTotal(tester);
     expect(_total(1), findsOneWidget);
     expect(find.byKey(ActivityPollResultKeys.noResponse('carlos')), findsNothing);
     expect(_withoutResponseCount(tester, _allMembers), 2);
@@ -184,6 +223,7 @@ void main() {
 
     _expectMarked(results, 'paulo', PollChoice.going, 1);
     expect(_sheet, findsNothing);
+    await _scrollToTotal(tester);
     expect(_total(3), findsOneWidget);
     expect(find.byKey(ActivityPollResultKeys.noResponse('paulo')), findsNothing);
   });
@@ -207,6 +247,7 @@ void main() {
     _expectMarked(results, 'carlos', PollChoice.going, 0);
     expect(_sheet, findsNothing);
     expect(find.text(S.pollClosed), findsNothing);
+    await _scrollToTotal(tester);
     expect(_total(2), findsOneWidget);
     expect(find.byKey(ActivityPollResultKeys.noResponse('carlos')), findsNothing);
   });
@@ -336,6 +377,9 @@ void main() {
     expect(_within(_inSheet(_sendButton), find.byType(CircularProgressIndicator)), findsOneWidget);
 
     held.complete(const Result<PollAnswerError?>.success(null));
+    await tester.pumpAndSettle();
+    // The sheet closes after the success check of the button.
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
     expect(results.marked, hasLength(1));
