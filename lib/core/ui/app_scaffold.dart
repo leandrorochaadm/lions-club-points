@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
+import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/theme/lions_sizes.dart';
+import 'package:tekton_core/tekton_core.dart' show AppIconButton, AppIcons, Reveal;
 
 /// Andaime padrão de todas as telas.
 ///
@@ -55,7 +57,12 @@ class AppScaffold extends StatelessWidget {
       // Toda tela respeita a área segura sem precisar lembrar disso. Com `AppBar`
       // o `Scaffold` já tira o recuo de cima do corpo, e com barra de baixo, o de
       // baixo: o `SafeArea` só age onde falta e nunca dobra o recuo.
-      body: SafeArea(child: _Centered(child: body)),
+      body: SafeArea(
+        child: _Centered(
+          // Fade only: a rise would push the body into the bottom inset while it plays.
+          child: Reveal(id: title == null ? null : 'scaffold-$title', offsetY: 0, child: body),
+        ),
+      ),
       floatingActionButton: floatingActionButton,
       // `shrinkWrap` é obrigatório na barra inferior: sem ele o `Align` se
       // expande até a altura máxima disponível e o corpo da tela fica com
@@ -83,8 +90,10 @@ class AppScaffold extends StatelessWidget {
     final parent = Routes.parentOf(router?.state.uri.path ?? '');
     if (!canPop && parent == null) return null;
 
-    return BackButton(
+    return AppIconButton(
       key: AppScaffoldKeys.backButton,
+      icon: AppIcons.chevronLeft.regular,
+      tooltip: S.back,
       onPressed: () {
         // Voltar pela pilha do roteador mantém a URL em dia — é o que faz o
         // botão do navegador e o gesto do iOS contarem a mesma história.

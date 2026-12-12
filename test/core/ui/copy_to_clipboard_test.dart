@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/copy_to_clipboard.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSheetHeader;
 
 import '../../helpers/pump_app.dart';
 
@@ -181,7 +182,7 @@ void main() {
     expect(find.byKey(CopyKeys.manualDialog), findsOneWidget);
     expect(find.byKey(CopyKeys.manualText), findsOneWidget);
     // E não empilha um segundo diálogo por cima do primeiro.
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppSheetHeader), findsOneWidget);
   });
 
   testWidgets('fechar o diálogo é escolha de quem já copiou à mão', (tester) async {

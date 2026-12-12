@@ -7,7 +7,8 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/features/club/domain/entities/founder_invite.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppEmptyState, AppIcons, AppLivingIllustration, AppSpacing;
 import 'package:lions_club_points/core/theme/lions_sizes.dart';
 
 /// A conta entrou, mas não está ligada a clube nenhum.
@@ -80,20 +81,11 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.group_off_outlined,
-                    size: 40,
-                    color: theme.colorScheme.onSurfaceVariant,
+                  AppEmptyState(
+                    title: S.noClubTitle,
+                    message: S.noClubExplanation,
+                    illustration: AppLivingIllustration(icon: AppIcons.users.regular),
                   ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text(
-                    S.noClubTitle,
-                    style: theme.textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text(S.noClubExplanation, style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: AppSpacing.s12),
                   Text(
                     invite.canRegisterClub ? S.noClubWhatToDo : S.noClubNoInviteWhatToDo,
                     style: theme.textTheme.bodyMedium,
@@ -109,22 +101,25 @@ class _NoClubViewState extends ConsumerState<NoClubView> {
                   // de parceiro recusado fica com conta em pé, sem clube, e
                   // caía exatamente aqui.
                   if (invite.canRegisterClub) ...[
-                    ElevatedButton(
+                    AppButton(
                       key: NoClubViewKeys.registerClub,
+                      label: S.noClubRegisterClub,
+                      expand: true,
                       onPressed: () => context.go(Routes.registerClub),
-                      child: const Text(S.noClubRegisterClub),
                     ),
                     const SizedBox(height: AppSpacing.s8),
                   ],
                   // Sair é secundário para quem pode cadastrar, e a ação
                   // principal para quem não pode.
-                  TextButton(
+                  AppButton(
                     key: NoClubViewKeys.signOut,
+                    label: S.noClubSignOut,
+                    expand: true,
+                    variant: invite.canRegisterClub ? AppButtonVariant.text : AppButtonVariant.primary,
                     // **Só sai.** Esta tela não apaga mais conta nenhuma — nem
                     // no `initState`, nem no botão. O que precisar de limpeza
                     // se resolve à mão, pelo SQL Editor.
                     onPressed: () => signOutAndGoHome(context, ref),
-                    child: const Text(S.noClubSignOut),
                   ),
                   const SizedBox(height: AppSpacing.s16),
                   Text(

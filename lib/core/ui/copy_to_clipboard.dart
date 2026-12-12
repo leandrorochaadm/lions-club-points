@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppIcons, AppRadius, AppSheetHeader, AppSpacing, showAppBottomSheet;
 
 /// Copia para a área de transferência **e resolve a recusa do navegador**.
 ///
@@ -22,11 +23,11 @@ import 'package:tekton_core/tekton_core.dart' show AppSpacing, AppRadius;
 /// tela dizia que nada tinha acontecido**, sem mensagem de sucesso nem de erro.
 /// É o desfecho mais caro possível: o administrador emite de novo.
 ///
-/// ── Por que um diálogo, e não só um aviso ───────────────────────────────────
+/// ── Por que uma folha, e não só um aviso ────────────────────────────────────
 ///
 /// O texto perdido é um convite com código que **não se digita de memória** e
 /// não aparece em lugar nenhum depois. Um "não foi possível copiar" deixaria o
-/// administrador com um convite válido e inalcançável. O diálogo põe o texto à
+/// administrador com um convite válido e inalcançável. A folha põe o texto à
 /// vista, selecionável, e oferece um botão — cujo toque é gesto fresco, então
 /// a segunda tentativa costuma passar.
 ///
@@ -50,64 +51,71 @@ Future<void> _showManualCopy(
   BuildContext context,
   String text,
   String successMessage,
-) => showDialog<void>(
-  context: context,
-  builder: (context) => AlertDialog(
+) => showAppBottomSheet<void>(
+  context,
+  isScrollControlled: true,
+  builder: (sheetContext) => KeyedSubtree(
     key: CopyKeys.manualDialog,
-    title: const Text(S.copyBlockedTitle),
-    content: SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(S.copyBlockedMessage),
-          const SizedBox(height: AppSpacing.s12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.s12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppRadius.small),
+    child: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppSheetHeader(title: S.copyBlockedTitle, showClose: false),
+            const Text(S.copyBlockedMessage),
+            const SizedBox(height: AppSpacing.s12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.s12),
+              decoration: BoxDecoration(
+                color: Theme.of(sheetContext).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppRadius.small),
+              ),
+              // `SelectableText`, e não `Text`: é o que sustenta a promessa da
+              // mensagem. Se o botão falhar de novo, selecionar à mão é a última
+              // saída — e sem isto não haveria saída nenhuma.
+              child: SelectableText(
+                key: CopyKeys.manualText,
+                text,
+                style: Theme.of(sheetContext).textTheme.bodyMedium,
+              ),
             ),
-            // `SelectableText`, e não `Text`: é o que sustenta a promessa da
-            // mensagem. Se o botão falhar de novo, selecionar à mão é a última
-            // saída — e sem isto não haveria saída nenhuma.
-            child: SelectableText(
-              key: CopyKeys.manualText,
-              text,
-              style: Theme.of(context).textTheme.bodyMedium,
+            const SizedBox(height: AppSpacing.s12),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                AppButton(
+                  key: CopyKeys.manualClose,
+                  label: S.close,
+                  variant: AppButtonVariant.text,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                ),
+                AppButton(
+                  key: CopyKeys.manualCopy,
+                  label: S.copyShort,
+                  leadingIcon: AppIcons.copy.regular,
+                  // Second attempt, with no network in between: the tap just
+                  // happened, so the activation window is open. On a new refusal
+                  // the sheet stays open with the selectable text.
+                  onPressed: () async {
+                    try {
+                      await Clipboard.setData(ClipboardData(text: text));
+                      if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                      if (context.mounted) showDone(context, successMessage);
+                    } on Object {
+                      if (sheetContext.mounted) showProblem(sheetContext, S.copyStillBlocked);
+                    }
+                  },
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
-    actionsPadding: const EdgeInsets.all(AppSpacing.s12),
-    actions: [
-      TextButton(
-        key: CopyKeys.manualClose,
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text(S.close),
-      ),
-      ElevatedButton.icon(
-        key: CopyKeys.manualCopy,
-        // Segunda tentativa, agora **sem rede no meio**: o toque acabou de
-        // acontecer, então a janela de ativação está aberta. Falhando de novo,
-        // o diálogo continua aberto com o texto selecionável — não se empilha
-        // outro diálogo por cima.
-        onPressed: () async {
-          try {
-            await Clipboard.setData(ClipboardData(text: text));
-            if (context.mounted) {
-              Navigator.of(context).pop();
-              showDone(context, successMessage);
-            }
-          } on Object {
-            if (context.mounted) showDone(context, S.copyStillBlocked);
-          }
-        },
-        icon: const Icon(Icons.copy),
-        label: const Text(S.copyShort),
-      ),
-    ],
   ),
 );

@@ -157,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sem volta'), findsOneWidget);
-    expect(find.byType(BackButton), findsNothing);
+    expect(find.byKey(AppScaffoldKeys.backButton), findsNothing);
   });
 
   testWidgets('showBack (padrão) mostra a seta quando dá para voltar', (
@@ -189,7 +189,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Com volta'), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byKey(AppScaffoldKeys.backButton), findsOneWidget);
   });
 
   // A phone with a notch of 47 px and a gesture bar of 34 px: no title or button under them

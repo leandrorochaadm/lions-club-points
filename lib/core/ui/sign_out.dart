@@ -6,6 +6,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/features/approval_notices/presentation/providers/approval_reminder_subscription_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant, AppIcons;
 
 /// A saída do sistema — encerrar a sessão e voltar para a entrada.
 ///
@@ -23,7 +24,9 @@ Future<void> signOutAndGoHome(BuildContext context, WidgetRef ref) async {
 }
 
 /// Longest wait for the reminder cleanup before signing out anyway.
-const Duration _reminderCleanupTimeout = Duration(seconds: 5);
+const Duration _reminderCleanupTimeout = Duration(
+  seconds: 5,
+); // ui-lint: ignore UI002 network timeout of REQ-039, not an animation
 
 /// Stops the reminder of this device.
 // REQ-039
@@ -42,16 +45,17 @@ Future<void> _forgetReminderDevice(WidgetRef ref) async {
 /// configuração. A área do administrador tem duas telas e nenhum menu: sem este
 /// botão, quem entra como administrador da plataforma não tem por onde sair.
 ///
-/// Ícone com `tooltip`, e não `IconButton` mudo: o rótulo em texto é o que
-/// nomeia a ação para leitor de tela.
+/// Icon plus visible label, never a mute icon. The `Future` goes straight to
+/// `onPressed`, so the button stays locked until the sign out ends.
 class SignOutButton extends ConsumerWidget {
   const SignOutButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+  Widget build(BuildContext context, WidgetRef ref) => AppButton(
     key: SignOutKeys.button,
-    icon: const Icon(Icons.logout),
-    tooltip: S.signOut,
+    label: S.signOut,
+    variant: AppButtonVariant.dangerText,
+    leadingIcon: AppIcons.logout.regular,
     onPressed: () => signOutAndGoHome(context, ref),
   );
 }

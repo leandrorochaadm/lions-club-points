@@ -260,7 +260,7 @@ void main() {
       expect(find.byKey(RankingKeys.statementTotal), findsOneWidget);
       expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
       expect(_markedTab(tester), 0);
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byKey(AppScaffoldKeys.backButton), findsOneWidget);
     });
 
     // REQ-088: the points table opened from the Ranking tab keeps the bar, with Ranking marked and a back arrow
@@ -275,7 +275,7 @@ void main() {
       expect(find.text('Reunião ordinária'), findsOneWidget);
       expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
       expect(_markedTab(tester), 0);
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byKey(AppScaffoldKeys.backButton), findsOneWidget);
     });
 
     // REQ-088: choosing another year stays on the Ranking tab, and the statement opens in that year
