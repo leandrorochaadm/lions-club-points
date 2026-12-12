@@ -5,7 +5,9 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/widgets/poll_answer_hint.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/pending_attendance.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, ThemeContext;
+import 'package:lions_club_points/features/pending_approvals/presentation/decision_not_done.dart';
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppCard, AppSpacing, HairlineDivider, ThemeContext;
 
 /// The pending attendances of one activity, approved or rejected one by one, or approved all at once.
 class PendingAttendanceGroupCard extends StatelessWidget {
@@ -15,23 +17,20 @@ class PendingAttendanceGroupCard extends StatelessWidget {
     required this.onApprove,
     required this.onReject,
     required this.onApproveAll,
-    this.actingKey,
     super.key,
   });
 
   final PendingAttendanceGroup group;
   final bool enabled;
-  final ValueChanged<PendingAttendance> onApprove;
-  final ValueChanged<PendingAttendance> onReject;
-  final VoidCallback onApproveAll;
 
-  /// Key of the button whose decision is being sent, which shows the progress.
-  final Key? actingKey;
+  /// Each decision fails with [DecisionNotDone] when it does not go through.
+  final Future<void> Function(PendingAttendance item) onApprove;
+  final Future<void> Function(PendingAttendance item) onReject;
+  final Future<void> Function() onApproveAll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final approveAllKey = PendingApprovalsKeys.approveAll(group.activity.id);
     // REQ-034: the activity with its number of pending attendances, then each member and day.
     // REQ-035: the whole activity or one attendance can be approved.
     // REQ-036: one attendance can be rejected.
@@ -49,32 +48,31 @@ class PendingAttendanceGroupCard extends StatelessWidget {
               key: PendingApprovalsKeys.attendanceGroupTitle(group.activity.id),
               style: theme.textTheme.titleMedium,
             ),
-            FilledButton(
-              key: approveAllKey,
+            AppButton(
+              key: PendingApprovalsKeys.approveAll(group.activity.id),
+              label: S.approveAll,
+              showSuccess: true,
+              onError: reportDecisionError,
               onPressed: enabled ? onApproveAll : null,
-              child: _ActionLabel(S.approveAll, acting: actingKey == approveAllKey),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.s8),
         for (final (index, item) in group.attendances.indexed) ...[
-          if (index > 0) const Divider(height: AppSpacing.s4),
+          if (index > 0) const HairlineDivider(),
           _PendingAttendanceRow(
             item,
             key: ValueKey(item.attendance.id),
-            actingApprove: actingKey == PendingApprovalsKeys.attendanceApprove(item.attendance.id),
-            actingReject: actingKey == PendingApprovalsKeys.attendanceReject(item.attendance.id),
             onApprove: enabled ? () => onApprove(item) : null,
             onReject: enabled ? () => onReject(item) : null,
           ),
         ],
       ],
     );
-    return Card(
-      key: PendingApprovalsKeys.attendanceGroup(group.activity.id),
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s16),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+      child: AppCard(
+        key: PendingApprovalsKeys.attendanceGroup(group.activity.id),
         // The card shrinks smoothly when a decided attendance leaves it. AnimatedSize takes no zero duration.
         child: context.reduceMotion
             ? content
@@ -90,30 +88,16 @@ class PendingAttendanceGroupCard extends StatelessWidget {
 }
 
 class _PendingAttendanceRow extends StatelessWidget {
-  const _PendingAttendanceRow(
-    this.item, {
-    required this.actingApprove,
-    required this.actingReject,
-    required this.onApprove,
-    required this.onReject,
-    super.key,
-  });
-
-  /// Material's default button height.
-  static const double _buttonHeight = 40;
+  const _PendingAttendanceRow(this.item, {required this.onApprove, required this.onReject, super.key});
 
   final PendingAttendance item;
-  final bool actingApprove;
-  final bool actingReject;
-  final VoidCallback? onApprove;
-  final VoidCallback? onReject;
+  final Future<void> Function()? onApprove;
+  final Future<void> Function()? onReject;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // The two buttons go below name and day: beside them they leave no room for the name on a phone.
-    // Narrower than the default padding, so both buttons fit side by side on a 360 px phone.
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.s12);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -142,54 +126,24 @@ class _PendingAttendanceRow extends StatelessWidget {
           spacing: AppSpacing.s8,
           overflowSpacing: AppSpacing.s8,
           children: [
-            FilledButton.tonal(
+            AppButton(
               key: PendingApprovalsKeys.attendanceApprove(item.attendance.id),
+              label: S.approve,
+              variant: AppButtonVariant.secondary,
+              showSuccess: true,
+              onError: reportDecisionError,
               onPressed: onApprove,
-              style: FilledButton.styleFrom(padding: buttonPadding),
-              child: _ActionLabel(S.approve, acting: actingApprove),
             ),
-            OutlinedButton(
+            AppButton(
               key: PendingApprovalsKeys.attendanceReject(item.attendance.id),
+              label: S.reject,
+              variant: AppButtonVariant.outline,
+              onError: reportDecisionError,
               onPressed: onReject,
-              // The theme asks outlined buttons for the full width, which an OverflowBar does not limit. The height
-              // matches the filled button beside it; the touch target stays at 48.
-              style: OutlinedButton.styleFrom(
-                padding: buttonPadding,
-                minimumSize: const Size(AppSizes.touchTarget, _buttonHeight),
-              ),
-              child: _ActionLabel(S.reject, acting: actingReject),
             ),
           ],
         ),
       ],
     );
   }
-}
-
-/// A button label that fades into a progress indicator, without changing the size of the button.
-class _ActionLabel extends StatelessWidget {
-  const _ActionLabel(this.text, {required this.acting});
-
-  static const double _progressStroke = 2;
-
-  final String text;
-  final bool acting;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    children: [
-      AnimatedOpacity(
-        opacity: acting ? 0 : 1,
-        duration: context.duration((motion) => motion.fast),
-        alwaysIncludeSemantics: true,
-        child: Text(text, textAlign: TextAlign.center),
-      ),
-      if (acting)
-        const SizedBox.square(
-          dimension: AppSpacing.s16,
-          child: CircularProgressIndicator.adaptive(strokeWidth: _progressStroke),
-        ),
-    ],
-  );
 }

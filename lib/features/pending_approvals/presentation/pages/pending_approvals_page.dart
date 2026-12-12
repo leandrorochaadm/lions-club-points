@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -25,16 +24,20 @@ import 'package:lions_club_points/features/membership_request/presentation/membe
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_approvals.dart';
 import 'package:lions_club_points/features/pending_approvals/domain/entities/pending_attendance_group.dart';
+import 'package:lions_club_points/features/pending_approvals/presentation/decision_not_done.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/membership_request_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_attendance_group_card.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/queue_cleared_celebration.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, StaggeredEntrance, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, StaggeredEntrance, StateSwitcher, ThemeContext;
 
 /// Height kept for the list, however tall the cards above it are.
 const double _minListHeight = LionsSizes.listRowHeight * 2;
+
+/// What the list area shows: a change of state is animated.
+enum _QueueState { list, empty, cleared }
 
 /// The board's pending approvals: the pending attendances by activity and the membership requests of its club.
 /// It is where the board lands (REQ-001), so the cards of the board sit on top of the list.
@@ -45,96 +48,131 @@ class PendingApprovalsPage extends ConsumerStatefulWidget {
   ConsumerState<PendingApprovalsPage> createState() => _PendingApprovalsPageState();
 }
 
-class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
+class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> with SingleTickerProviderStateMixin {
+  // Keeps an approved item on screen while its check is drawn. A ticker, not a timer: it dies with the screen.
+  late final AnimationController _checkHold;
+
   // Locks the whole screen, so that two decisions never run at once.
   bool _busy = false;
-
-  // The attendance button whose decision is being sent.
-  Key? _actingKey;
 
   // A decision on this screen emptied the list: "Tudo em dia!" takes the place of the empty message.
   // REQ-084
   bool _cleared = false;
 
-  // REQ-035
-  Future<void> _approveAttendance(PendingAttendance item) => _decideAttendance(
-    PendingApprovalsKeys.attendanceApprove(item.attendance.id),
-    () => ref.read(approveAttendanceProvider)(item.attendance),
-  );
+  @override
+  void initState() {
+    super.initState();
+    _checkHold = AnimationController(vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _checkHold.dispose();
+    super.dispose();
+  }
 
   // REQ-035
-  Future<void> _approveAll(PendingAttendanceGroup group) =>
-      _decideAttendance(PendingApprovalsKeys.approveAll(group.activity.id), () async {
-        final result = await ref.read(approveActivityAttendancesProvider)(group.activity.id);
-        return switch (result) {
-          Success() => const Result<AttendanceApprovalError?>.success(null),
-          Failed(:final failure) => Result<AttendanceApprovalError?>.failure(failure),
-        };
-      });
+  Future<void> _approveAttendance(PendingAttendance item) =>
+      _decideAttendance(() => ref.read(approveAttendanceProvider)(item.attendance), approve: true);
+
+  // REQ-035
+  Future<void> _approveAll(PendingAttendanceGroup group) => _decideAttendance(() async {
+    final result = await ref.read(approveActivityAttendancesProvider)(group.activity.id);
+    return switch (result) {
+      Success() => const Result<AttendanceApprovalError?>.success(null),
+      Failed(:final failure) => Result<AttendanceApprovalError?>.failure(failure),
+    };
+  }, approve: true);
 
   // REQ-036
-  Future<void> _rejectAttendance(PendingAttendance item) => _decideAttendance(
-    PendingApprovalsKeys.attendanceReject(item.attendance.id),
-    () => ref.read(rejectAttendanceProvider)(item.attendance),
-  );
+  Future<void> _rejectAttendance(PendingAttendance item) =>
+      _decideAttendance(() => ref.read(rejectAttendanceProvider)(item.attendance), approve: false);
 
   // REQ-035, REQ-036: a decided attendance leaves the pending list; only an approved one counts in the ranking.
-  Future<void> _decideAttendance(Key actingKey, Future<Result<AttendanceApprovalError?>> Function() send) async {
-    if (_busy) return;
-    unawaited(HapticFeedback.lightImpact());
-    setState(() {
-      _busy = true;
-      _actingKey = actingKey;
-    });
+  Future<void> _decideAttendance(Future<Result<AttendanceApprovalError?>> Function() send, {required bool approve}) =>
+      _runDecision(
+        approve: approve,
+        send: () async {
+          final result = await send();
+          return switch (result) {
+            Success(value: final error) => Result<String?>.success(error?.label),
+            Failed(:final failure) => Result<String?>.failure(failure),
+          };
+        },
+        onDone: () => ref.invalidate(clubRankingProvider),
+      );
+
+  // REQ-037: approving or rejecting takes the request out of the pending list.
+  Future<void> _decide(MembershipRequest request, {required bool approve}) => _runDecision(
+    approve: approve,
+    send: () async {
+      final result = approve
+          ? await ref.read(approveMembershipRequestProvider)(request)
+          : await ref.read(rejectMembershipRequestProvider)(request);
+      return switch (result) {
+        Success(value: final error) => Result<String?>.success(error?.label),
+        Failed(:final failure) => Result<String?>.failure(failure),
+      };
+    },
+    onDone: () {
+      if (approve) ref.invalidate(clubMembersProvider);
+    },
+  );
+
+  /// Sends one decision; [send] answers with the message of a refusal, or null when it went through.
+  ///
+  /// A decision that did not go through throws [DecisionNotDone], so its button shows no check. An approval returns
+  /// as soon as it is accepted, for the button to draw the check before the item leaves the list.
+  Future<void> _runDecision({
+    required bool approve,
+    required Future<Result<String?>> Function() send,
+    required VoidCallback onDone,
+  }) async {
+    if (_busy) throw const DecisionNotDone();
+    setState(() => _busy = true);
     final before = ref.read(pendingApprovalsProvider).value;
+    var isAccepted = false;
     try {
       final result = await send();
       if (!mounted) return;
 
       switch (result) {
         case Success(value: null):
-          ref.invalidate(clubRankingProvider);
-          await _reloadAfterDecision(before);
-        case Success(value: final error?):
-          showProblem(context, error.label);
+          isAccepted = true;
+          onDone();
+        case Success(value: final refusal?):
+          showProblem(context, refusal);
           ref.invalidate(pendingApprovalsProvider);
+          throw const DecisionNotDone();
         case Failed(:final failure):
           showProblem(context, failure.message);
+          throw const DecisionNotDone();
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _actingKey = null;
-        });
-      }
+      if (!isAccepted) _unlock();
+    }
+
+    if (approve) {
+      unawaited(_finishDecision(before, holdCheck: true));
+    } else {
+      await _finishDecision(before, holdCheck: false);
     }
   }
 
-  // REQ-037: approving or rejecting takes the request out of the pending list.
-  Future<void> _decide(MembershipRequest request, {required bool approve}) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final before = ref.read(pendingApprovalsProvider).value;
+  Future<void> _finishDecision(PendingApprovals? before, {required bool holdCheck}) async {
     try {
-      final result = approve
-          ? await ref.read(approveMembershipRequestProvider)(request)
-          : await ref.read(rejectMembershipRequestProvider)(request);
-      if (!mounted) return;
-
-      switch (result) {
-        case Success(value: null):
-          if (approve) ref.invalidate(clubMembersProvider);
-          await _reloadAfterDecision(before);
-        case Success(value: final error?):
-          showProblem(context, error.label);
-          ref.invalidate(pendingApprovalsProvider);
-        case Failed(:final failure):
-          showProblem(context, failure.message);
+      if (holdCheck && !context.reduceMotion) {
+        _checkHold.duration = context.motion.slow * 2;
+        await _checkHold.forward(from: 0);
       }
+      if (mounted) await _reloadAfterDecision(before);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _unlock();
     }
+  }
+
+  void _unlock() {
+    if (mounted) setState(() => _busy = false);
   }
 
   /// Reads the list again after a decision of this person and celebrates when it was the last pending approval.
@@ -195,15 +233,22 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
   }
 
   // REQ-034: the attendance groups come before the membership requests, both in the order received.
-  Widget _buildApprovals(PendingApprovals approvals) => AnimatedSwitcher(
+  Widget _buildApprovals(PendingApprovals approvals) {
+    final state = switch (approvals.isEmpty) {
+      true when _cleared => _QueueState.cleared,
+      true => _QueueState.empty,
+      false => _QueueState.list,
+    };
     // The empty message, or "Tudo em dia!" after the last decision here, fades in.
-    duration: context.duration((motion) => motion.medium),
-    child: switch (approvals.isEmpty) {
-      true when _cleared => const QueueClearedCelebration(),
-      true => const EmptyView(icon: Icons.task_alt, title: S.noPendingApprovals),
-      false => _buildList(approvals),
-    },
-  );
+    return StateSwitcher(
+      state: state,
+      child: switch (state) {
+        _QueueState.cleared => const QueueClearedCelebration(),
+        _QueueState.empty => EmptyView(icon: AppIcons.success.regular, title: S.noPendingApprovals),
+        _QueueState.list => _buildList(approvals),
+      },
+    );
+  }
 
   Widget _buildList(PendingApprovals approvals) {
     final groups = approvals.attendanceGroups;
@@ -219,7 +264,6 @@ class _PendingApprovalsPageState extends ConsumerState<PendingApprovalsPage> {
             child: PendingAttendanceGroupCard(
               group: group,
               enabled: !_busy,
-              actingKey: _actingKey,
               onApprove: _approveAttendance,
               onReject: _rejectAttendance,
               onApproveAll: () => _approveAll(group),

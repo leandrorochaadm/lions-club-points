@@ -24,7 +24,7 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/pages/pending_approvals_page.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, SuccessCheck;
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
@@ -33,6 +33,7 @@ import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/pump_ambient.dart';
 
 const _clubName = 'Lions Clube de Ji-Paraná';
 
@@ -80,11 +81,11 @@ Future<void> _pumpPage(
       ],
     ),
   );
-  if (settle) await tester.pumpAndSettle();
+  if (settle) await pumpAmbient(tester);
 }
 
 /// Tall enough for the list to build every card of the large scenarios, below the count card on top.
-const _tallScreen = Size(360, 4400);
+const _tallScreen = Size(360, 6400);
 
 FakeAttendanceApprovalRepository _attendancesWith(List<PendingAttendance> pending) =>
     FakeAttendanceApprovalRepository()..pendingAttendances = pending;
@@ -167,7 +168,7 @@ void main() {
 
       repository.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.reject('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(repository.rejected, ['r1']);
       expect(repository.approved, isEmpty);
@@ -184,7 +185,7 @@ void main() {
 
       repository.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r2')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(repository.approved, ['r2']);
       expect(repository.rejected, isEmpty);
@@ -214,7 +215,7 @@ void main() {
 
       expect(find.byKey(AsyncViewKeys.loading), findsOneWidget);
 
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     testWidgets('should show error with retry when loading fails', (tester) async {
@@ -227,7 +228,7 @@ void main() {
 
       repository.pendingResult = Result.success([_carlos]);
       await tester.tap(find.byKey(StateViewsKeys.retry));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsOneWidget);
     });
@@ -245,7 +246,7 @@ void main() {
       expect(_isEnabled(tester, PendingApprovalsKeys.reject('r2')), isFalse);
 
       held.complete(const Result.success(MembershipDecisionOutcome.decided));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(repository.approved, ['r2']);
       expect(_isEnabled(tester, PendingApprovalsKeys.approve('r2')), isTrue);
@@ -268,7 +269,7 @@ void main() {
       expect(_isEnabled(tester, PendingApprovalsKeys.reject('r2')), isFalse);
 
       held.complete(const Result.success(MembershipDecisionOutcome.decided));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     testWidgets('should show already decided message and reload when decision was already made', (tester) async {
@@ -278,7 +279,7 @@ void main() {
 
       repository.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(S.membershipRequestAlreadyDecided), findsOneWidget);
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsNothing);
@@ -290,7 +291,7 @@ void main() {
       await _pumpPage(tester, repository);
 
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(const NetworkFailure().message), findsOneWidget);
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsOneWidget);
@@ -303,7 +304,7 @@ void main() {
       await _pumpPage(tester, repository);
 
       await tester.tap(find.byKey(PendingApprovalsKeys.reject('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('Você não tem permissão para fazer isso.'), findsOneWidget);
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsOneWidget);
@@ -314,7 +315,7 @@ void main() {
       await _pumpPage(tester, repository);
 
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text('Este clube está bloqueado. Fale com o administrador da plataforma.'), findsOneWidget);
       expect(find.byKey(PendingApprovalsKeys.request('r1')), findsOneWidget);
@@ -416,7 +417,7 @@ void main() {
       expect(find.byKey(AsyncViewKeys.loading), findsOneWidget);
 
       held.complete(const Result.success(<PendingAttendance>[]));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     testWidgets('should show error with retry when pending attendances fail to load', (tester) async {
@@ -431,7 +432,7 @@ void main() {
         ..pendingResult = null
         ..pendingAttendances = pendingAttendancesOf(meeting, 1);
       await tester.tap(find.byKey(StateViewsKeys.retry));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.pendingCalls, 2);
       expect(find.byKey(PendingApprovalsKeys.attendanceGroup(meeting.id)), findsOneWidget);
@@ -445,7 +446,7 @@ void main() {
 
       repository.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r2')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.pendingCalls, 2);
       expect(find.byKey(PendingApprovalsKeys.request('r2')), findsNothing);
@@ -482,7 +483,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(campaign, 8);
       await tester.tap(find.byKey(_approveAllMeeting));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedActivityIds, [meeting.id]);
       expect(attendances.approveCalls, 0);
@@ -499,7 +500,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
       await tester.tap(find.byKey(_approveJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedIds, [_joaoAttendanceId]);
       expect(attendances.approveAllCalls, 0);
@@ -531,18 +532,18 @@ void main() {
         ],
       );
       await pumpApp(tester, const PendingApprovalsPage(), size: _tallScreen, container: container);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       final subscription = container.listen(clubRankingProvider('club-a', year), (_, _) {});
       addTearDown(subscription.close);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       expect(rankingReads, 1);
 
       await tester.tap(find.byKey(_approveJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       expect(rankingReads, 2);
 
       await tester.tap(find.byKey(_approveAllMeeting));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       expect(rankingReads, 3);
     });
 
@@ -554,7 +555,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
       await tester.tap(find.byKey(_approveJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(S.attendanceAlreadyDecided), findsOneWidget);
       expect(S.attendanceAlreadyDecided, 'Esta presença já foi decidida. A lista foi atualizada.');
@@ -572,7 +573,7 @@ void main() {
 
       for (final key in [_approveJoao, _approveAllMeeting]) {
         await tester.tap(find.byKey(key));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         expect(find.text(const NetworkFailure().message), findsOneWidget);
         expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsOneWidget);
@@ -581,10 +582,38 @@ void main() {
 
         // Lets the message leave before the next attempt.
         await tester.pump(const Duration(seconds: 10));
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
       }
       expect(attendances.approveCalls, 1);
       expect(attendances.approveAllCalls, 1);
+    });
+
+    testWidgets('should draw the check on the approve button before the item leaves', (tester) async {
+      final attendances = _attendancesWith(_meetingWithJoao());
+      await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
+
+      attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
+      await _tapAndPump(tester, _approveJoao);
+
+      expect(find.descendant(of: find.byKey(_approveJoao), matching: find.byType(SuccessCheck)), findsOneWidget);
+      await pumpAmbient(tester);
+      expect(find.byKey(_approveJoao), findsNothing);
+    });
+
+    testWidgets('should show no check when approving fails', (tester) async {
+      final attendances = _attendancesWith(_meetingWithJoao())
+        ..approveResult = const Result<AttendanceApprovalError?>.failure(NetworkFailure())
+        ..approveAllResult = const Result<void>.failure(NetworkFailure());
+      final repository = _repositoryWith([_carlos])..decisionResult = const Result.failure(NetworkFailure());
+      await _pumpPage(tester, repository, attendances: attendances, size: _tallScreen);
+
+      for (final key in [_approveJoao, _approveAllMeeting, PendingApprovalsKeys.approve('r1')]) {
+        await _tapAndPump(tester, key);
+
+        expect(find.byType(SuccessCheck), findsNothing, reason: '$key');
+        await pumpAmbient(tester);
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('should call approve all once on double tap', (tester) async {
@@ -602,7 +631,7 @@ void main() {
       );
 
       held.complete(const Result<void>.success(null));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approveAllCalls, 1);
     });
@@ -622,7 +651,7 @@ void main() {
       );
 
       held.complete(const Result<AttendanceApprovalError?>.success(null));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approveCalls, 1);
     });
@@ -657,7 +686,7 @@ void main() {
 
       held.complete(const Result<AttendanceApprovalError?>.success(null));
       await _pumpFrames(tester);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       for (final key in others) {
         expect(_isEnabled(tester, key), isTrue, reason: '$key');
@@ -676,7 +705,7 @@ void main() {
       expect(_isEnabled(tester, _approveAllMeeting), isFalse);
 
       held.complete(const Result.success(MembershipDecisionOutcome.decided));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     testWidgets('should remove an approved attendance without animation when motion is reduced', (tester) async {
@@ -693,7 +722,7 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     // REQ-036: the board rejects João's attendance of 05/08, worth 10 points: 0 points for it, "recusada" for João
@@ -705,7 +734,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
       await tester.tap(find.byKey(_rejectJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.rejectedIds, [_joaoAttendanceId]);
       expect(attendances.approveCalls, 0);
@@ -727,7 +756,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_rejectJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.rejectedIds, [_joaoAttendanceId]);
       expect(find.byKey(PendingApprovalsKeys.attendanceGroup(meeting.id)), findsNothing);
@@ -753,14 +782,14 @@ void main() {
         ],
       );
       await pumpApp(tester, const PendingApprovalsPage(), size: _tallScreen, container: container);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       final subscription = container.listen(clubRankingProvider('club-a', year), (_, _) {});
       addTearDown(subscription.close);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       expect(rankingReads, 1);
 
       await tester.tap(find.byKey(_rejectJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(rankingReads, 2);
     });
@@ -773,7 +802,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(meeting, 24);
       await tester.tap(find.byKey(_rejectJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(S.attendanceAlreadyDecided), findsOneWidget);
       expect(attendances.pendingCalls, 2);
@@ -787,7 +816,7 @@ void main() {
       await _pumpPage(tester, FakeMembershipDecisionRepository(), attendances: attendances, size: _tallScreen);
 
       await tester.tap(find.byKey(_rejectJoao));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(const NetworkFailure().message), findsOneWidget);
       expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsOneWidget);
@@ -814,7 +843,7 @@ void main() {
       );
 
       held.complete(const Result<AttendanceApprovalError?>.success(null));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.rejectCalls, 1);
     });
@@ -858,7 +887,7 @@ void main() {
 
       held.complete(const Result<AttendanceApprovalError?>.success(null));
       await _pumpFrames(tester);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       for (final key in others) {
         expect(_isEnabled(tester, key), isTrue, reason: '$key');
@@ -881,7 +910,7 @@ void main() {
 
       held.complete(const Result<AttendanceApprovalError?>.success(null));
       await _pumpFrames(tester);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(_isEnabled(tester, _rejectJoao), isTrue);
     });
@@ -901,7 +930,7 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(PendingApprovalsKeys.attendance(_joaoAttendanceId)), findsNothing);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
     });
 
     // REQ-054: meeting of 08/12 with 5 pending, 30 pending in total, and the board cancels it: 0 of 08/12, 25 pending
@@ -916,7 +945,7 @@ void main() {
 
       attendances.pendingAttendances = [...pendingAttendancesOf(canceled, 5), ...pendingAttendancesOf(meeting, 25)];
       ProviderScope.containerOf(tester.element(find.byType(PendingApprovalsPage))).invalidate(pendingApprovalsProvider);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.byKey(PendingApprovalsKeys.attendanceGroup('act-1208')), findsNothing);
       expect(find.text(S.pendingAttendanceGroup('Reunião de 12 de agosto', 5)), findsNothing);

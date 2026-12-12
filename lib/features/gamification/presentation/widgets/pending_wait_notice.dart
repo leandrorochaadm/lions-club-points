@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/providers/url_opener_provider.dart';
@@ -108,7 +107,6 @@ class PendingWaitNotice extends ConsumerWidget {
   /// One person: the chat opens right away. Two or more: the member picks one in a sheet.
   // REQ-086
   Future<void> _talkToBoard(BuildContext context, WidgetRef ref, List<BoardContact> contacts) async {
-    unawaited(HapticFeedback.lightImpact());
     if (contacts.length == 1) return _openChat(context, ref, contacts.single);
     // Not awaited: the button would keep its spinner while the sheet is open.
     unawaited(

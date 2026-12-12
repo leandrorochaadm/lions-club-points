@@ -27,6 +27,7 @@ import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/pump_ambient.dart';
 
 /// Tall enough for the list to build every card of the large scenarios.
 const _tallScreen = Size(360, 4000);
@@ -87,7 +88,7 @@ Future<void> _pumpPage(
       requests ?? FakeMembershipDecisionRepository(),
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 /// Turns "reduce motion" on for the rest of the test.
@@ -155,7 +156,7 @@ Future<void> _pumpTwoBoardMembers(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 Finder _inPane(Key pane, Finder finder) => find.descendant(of: find.byKey(pane), matching: finder);
@@ -174,7 +175,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_approveLast));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedIds, [_lastAttendanceId]);
       _expectCelebratedOnce();
@@ -187,7 +188,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_approveAllMeeting));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedActivityIds, [meeting.id]);
       _expectCelebratedOnce();
@@ -200,7 +201,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_rejectLast));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.rejectedIds, [_lastAttendanceId]);
       _expectCelebratedOnce();
@@ -213,7 +214,7 @@ void main() {
 
       requests.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.approve('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(requests.approved, ['r1']);
       _expectCelebratedOnce();
@@ -226,7 +227,7 @@ void main() {
 
       requests.pendingResult = const Result.success(<MembershipRequest>[]);
       await tester.tap(find.byKey(PendingApprovalsKeys.reject('r1')));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(requests.rejected, ['r1']);
       _expectCelebratedOnce();
@@ -240,7 +241,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_approveLast));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedIds, [_lastAttendanceId]);
       _expectNoCelebration();
@@ -269,7 +270,7 @@ void main() {
 
       attendances.pendingAttendances = pendingAttendancesOf(canceled, 5);
       ProviderScope.containerOf(tester.element(find.byType(PendingApprovalsPage))).invalidate(pendingApprovalsProvider);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.byKey(PendingApprovalsKeys.attendanceGroup(open.id)), findsNothing);
       _expectNoCelebration();
@@ -288,10 +289,10 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(_inPane(_presidentPane, find.byKey(_approveLast)));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
       // The secretary's list is read again (pull to refresh, reopening the screen).
       secretary.invalidate(pendingApprovalsProvider);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(attendances.approvedIds, [_lastAttendanceId]);
       expect(_inPane(_presidentPane, find.text(S.allCaughtUp)), findsOneWidget);
@@ -309,7 +310,7 @@ void main() {
 
       attendances.pendingAttendances = [];
       await tester.tap(find.byKey(_approveLast));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(find.text(S.attendanceAlreadyDecided), findsOneWidget);
       _expectNoCelebration();
@@ -323,7 +324,7 @@ void main() {
       await _pumpPage(tester, attendances: attendances);
 
       await tester.tap(find.byKey(_approveLast));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       _expectNoCelebration();
       expect(find.byKey(PendingApprovalsKeys.attendance(_lastAttendanceId)), findsOneWidget);
@@ -344,7 +345,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         expect(celebrationParticles, findsNothing);
       }
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       _expectCelebratedOnce();
       expect(find.descendant(of: _allCaughtUp, matching: find.byType(SuccessCheck)), findsOneWidget);
@@ -377,7 +378,7 @@ void main() {
       expect(vibrations() - beforeCelebration, 0);
       expect(find.descendant(of: _allCaughtUp, matching: find.byType(CelebrationBurst)), findsOneWidget);
 
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       _expectCelebratedOnce();
       expect(find.byType(SuccessCheck), findsOneWidget);

@@ -24,6 +24,7 @@ import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/pump_ambient.dart';
 
 final _day20 = DateTime(2026, 12, 20);
 final _day21 = DateTime(2026, 12, 21);
@@ -86,7 +87,7 @@ Future<void> _pumpPage(
       ],
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 Finder _hintOf(String attendanceId) => find.byKey(PendingApprovalsKeys.pollHint(attendanceId));
@@ -226,6 +227,11 @@ void main() {
     // REQ-085: pending approvals with 1 "Disse que ia" and 1 "Disse que não ia": 1 hint in the success tone, 1 in the
     // warning tone, 0 effects
     testWidgets('should show one hint in the success tone and one in the warning tone, still', (tester) async {
+      // Reduced motion stops the pulse of the count card, which loops forever and is not part of the hints.
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await _pumpPage(
         tester,
         pending: [

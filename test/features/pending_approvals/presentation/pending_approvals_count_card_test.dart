@@ -17,7 +17,7 @@ import 'package:lions_club_points/features/membership_request/domain/entities/me
 import 'package:lions_club_points/features/membership_request/presentation/providers/membership_decision_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/widgets/pending_approvals_count_card.dart';
-import 'package:tekton_core/tekton_core.dart' show AnimatedCount, ExpandReveal, StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show AnimatedCount, ExpandReveal, StaggeredEntrance, ValueSwitcher;
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
@@ -26,6 +26,7 @@ import '../../../helpers/attendance_approval_fakes.dart';
 import '../../../helpers/membership_decision_fakes.dart';
 import '../../../helpers/pending_attendance_fixtures.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/pump_ambient.dart';
 
 final _twoRequests = [
   requestCreatedAt('r1', DateTime(2026, 12, 3, 20)),
@@ -100,7 +101,7 @@ Future<ProviderContainer> _pumpCard(
     container: container,
     destinations: const [Routes.pendingApprovals],
   );
-  if (settle) await tester.pumpAndSettle();
+  if (settle) await pumpAmbient(tester);
   return container;
 }
 
@@ -216,7 +217,7 @@ void main() {
       await _pumpCard(tester, _attendances(25), _requests(_twoRequests));
 
       expect(find.ancestor(of: _card, matching: find.byType(StaggeredEntrance)), findsOneWidget);
-      expect(find.descendant(of: _card, matching: find.byType(AnimatedSwitcher)), findsOneWidget);
+      expect(find.descendant(of: _card, matching: find.byType(ValueSwitcher)), findsOneWidget);
     });
   });
 
@@ -310,7 +311,8 @@ void main() {
 
       final seen = <int>[_waitingNumber(tester)];
       expect(tester.hasRunningAnimations, isTrue);
-      while (tester.hasRunningAnimations) {
+      // The pulse of the card loops forever, so the count is followed for a fixed time.
+      for (var frame = 0; frame < 120; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
         seen.add(_waitingNumber(tester));
       }
@@ -361,7 +363,7 @@ void main() {
       expect(reveals.single.expanded, isFalse);
       expect(tester.hasRunningAnimations, isTrue);
 
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       _expectCardText('2 cadastros para aprovar');
       _expectNoWaitingPhrases();
