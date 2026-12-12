@@ -19,6 +19,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/pump_app.dart';
 
+/// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
+const _loginPath = '/entrar-teste';
+
 /// Tela de entrada — o primeiro contato de quem lança presença ou pontos.
 class _FakeAuth implements AuthRepository {
   Completer<Result<void>>? pendingPassword;
@@ -204,7 +207,8 @@ void main() {
       tester,
       const LoginPage(),
       container: _container(auth),
-      destinations: const ['/clube'],
+      path: _loginPath,
+      destinations: const [Routes.home],
     );
     await tester.pumpAndSettle();
 
@@ -336,7 +340,8 @@ void main() {
       tester,
       const LoginPage(),
       container: _container(auth),
-      destinations: const ['/clube'],
+      path: _loginPath,
+      destinations: const [Routes.home],
     );
     await tester.pumpAndSettle();
 
@@ -348,7 +353,7 @@ void main() {
     auth.pendingPassword!.complete(const Result<void>.success(null));
     await tester.pumpAndSettle();
 
-    expect(find.text('destino: /clube'), findsOneWidget);
+    expect(find.text('destino: ${Routes.home}'), findsOneWidget);
   });
 
   testWidgets('should show the create membership request button', (tester) async {
@@ -387,7 +392,13 @@ void main() {
   // reaches that account. Marking attendance waits for the `attendance` module.
   testWidgets('should sign in to the approved account with the WhatsApp and password of the request', (tester) async {
     final auth = _FakeAuth();
-    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      path: _loginPath,
+      destinations: const [Routes.home],
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
@@ -398,13 +409,19 @@ void main() {
     expect(auth.senhaChamadas, 1);
     expect(AuthRepository.emailFor(auth.usuario!), '69999990001@clube.invalid');
     expect(auth.senha, 'abcdefgh');
-    expect(find.text('destino: /clube'), findsOneWidget);
+    expect(find.text('destino: ${Routes.home}'), findsOneWidget);
   });
 
   // REQ-004: João, WhatsApp (69) 99999-0001 and wrong password: 0 sign-ins, "WhatsApp ou senha não conferem" notice
   testWidgets('should show the REQ-004 notice and stay when WhatsApp or password do not match', (tester) async {
     final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
-    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      path: _loginPath,
+      destinations: const [Routes.home],
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
@@ -425,7 +442,7 @@ void main() {
     );
     expect(find.text(const AuthFailure().message), findsNothing);
     expect(find.byKey(LoginKeys.username), findsOneWidget);
-    expect(find.text('destino: /clube'), findsNothing);
+    expect(find.text('destino: ${Routes.home}'), findsNothing);
     expect(_autofillResets(tester), [false]);
   });
 
@@ -483,7 +500,13 @@ void main() {
 
   testWidgets('should sign in after a rejected attempt when the password is corrected', (tester) async {
     final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
-    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      path: _loginPath,
+      destinations: const [Routes.home],
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
@@ -506,12 +529,18 @@ void main() {
 
     expect(auth.senhaChamadas, 2);
     expect(auth.senha, 'abcdefgh');
-    expect(find.text('destino: /clube'), findsOneWidget);
+    expect(find.text('destino: ${Routes.home}'), findsOneWidget);
   });
 
   testWidgets('should call sign in once when Entrar is tapped twice while sending', (tester) async {
     final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
-    await pumpAppWithRouter(tester, const LoginPage(), container: _container(auth), destinations: const ['/clube']);
+    await pumpAppWithRouter(
+      tester,
+      const LoginPage(),
+      container: _container(auth),
+      path: _loginPath,
+      destinations: const [Routes.home],
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');

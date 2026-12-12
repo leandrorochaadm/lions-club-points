@@ -13,12 +13,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
 import '../../../helpers/pump_app.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+
+/// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
+const _loginPath = '/entrar-teste';
 
 const _username = 'secretario.jp';
 const _password = 'senhaantiga';
 const _rejectedCredentialsNotice = 'WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.';
 
-final _club = find.text('destino: /clube');
+final _club = find.text('destino: ${Routes.home}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -46,7 +50,13 @@ Future<void> _signIn(WidgetTester tester, _FakeAuth auth, FakeMembershipRequestS
       membershipRequestSignInRepositoryProvider.overrideWithValue(requests),
     ],
   );
-  await pumpAppWithRouter(tester, const LoginPage(), container: container, destinations: const ['/clube']);
+  await pumpAppWithRouter(
+    tester,
+    const LoginPage(),
+    container: container,
+    path: _loginPath,
+    destinations: const [Routes.home],
+  );
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(LoginKeys.username), _username);
   await tester.enterText(find.byKey(LoginKeys.password), _password);

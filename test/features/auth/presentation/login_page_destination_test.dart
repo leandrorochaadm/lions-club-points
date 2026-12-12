@@ -18,6 +18,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 import '../../../helpers/membership_request_sign_in_fakes.dart';
 import '../../../helpers/pump_app.dart';
 
+/// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
+const _loginPath = '/entrar-teste';
+
 const _whatsApp = '69999990001';
 // The page hands the repository the field text, already masked.
 const _maskedWhatsApp = '(69) 99999-0001';
@@ -26,7 +29,7 @@ const _pollLink = '/associado/eventos/a1/enquete';
 const _rejectedCredentialsNotice = 'WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.';
 
 final _poll = find.text('destino: $_pollLink');
-final _club = find.text('destino: /clube');
+final _club = find.text('destino: ${Routes.home}');
 
 class _FakeAuth implements AuthRepository {
   final List<({String username, String password})> calls = [];
@@ -68,7 +71,8 @@ Future<void> _signInFrom(WidgetTester tester, _FakeAuth auth, {required String d
     tester,
     LoginPage(destination: destination),
     container: _container(auth),
-    destinations: const ['/clube', Routes.memberActivityPoll],
+    path: _loginPath,
+    destinations: const [Routes.home, Routes.memberActivityPoll],
   );
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(LoginKeys.username), _whatsApp);

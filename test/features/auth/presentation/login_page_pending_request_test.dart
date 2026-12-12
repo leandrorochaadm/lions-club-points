@@ -17,6 +17,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
 import '../../../helpers/pump_app.dart';
+import 'package:lions_club_points/core/routing/app_routes.dart';
+
+/// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
+const _loginPath = '/entrar-teste';
 
 const _pendingNotice = 'Seu cadastro ainda está aguardando a aprovação da diretoria.';
 const _rejectedCredentialsNotice = 'WhatsApp ou senha não conferem. Esqueceu a senha? Fale com a diretoria.';
@@ -47,7 +51,13 @@ Future<void> _pumpLogin(WidgetTester tester, _FakeAuth auth, FakeMembershipReque
       membershipRequestSignInRepositoryProvider.overrideWithValue(requests),
     ],
   );
-  await pumpAppWithRouter(tester, const LoginPage(), container: container, destinations: const ['/clube']);
+  await pumpAppWithRouter(
+    tester,
+    const LoginPage(),
+    container: container,
+    path: _loginPath,
+    destinations: const [Routes.home],
+  );
   await tester.pumpAndSettle();
 }
 
@@ -87,7 +97,7 @@ void main() {
       expect(_inBanner(_pendingNotice), findsOneWidget);
       expect(find.text(S.signInRejected), findsNothing);
       expect(find.byKey(LoginKeys.username), findsOneWidget);
-      expect(find.text('destino: /clube'), findsNothing);
+      expect(find.text('destino: ${Routes.home}'), findsNothing);
       expect(_autofillResets(tester), [false]);
     });
 
@@ -102,7 +112,7 @@ void main() {
       expect(requests.calls, hasLength(1));
       expect(_inBanner(_rejectedCredentialsNotice), findsOneWidget);
       expect(find.text(_pendingNotice), findsNothing);
-      expect(find.text('destino: /clube'), findsNothing);
+      expect(find.text('destino: ${Routes.home}'), findsNothing);
     });
 
     // REQ-002: the request check fails (no internet, server error): the REQ-004 notice stays
@@ -116,7 +126,7 @@ void main() {
       expect(requests.calls, hasLength(1));
       expect(_inBanner(_rejectedCredentialsNotice), findsOneWidget);
       expect(find.text(const NetworkFailure().message), findsNothing);
-      expect(find.text('destino: /clube'), findsNothing);
+      expect(find.text('destino: ${Routes.home}'), findsNothing);
     });
 
     // REQ-002: an accepted sign in does not check the request
@@ -128,7 +138,7 @@ void main() {
       await _signIn(tester);
 
       expect(requests.calls, isEmpty);
-      expect(find.text('destino: /clube'), findsOneWidget);
+      expect(find.text('destino: ${Routes.home}'), findsOneWidget);
     });
 
     // REQ-002: a network failure on sign in does not check the request
@@ -174,7 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_inBanner(_pendingNotice), findsOneWidget);
-      expect(find.text('destino: /clube'), findsNothing);
+      expect(find.text('destino: ${Routes.home}'), findsNothing);
     });
   });
 }
