@@ -26,6 +26,10 @@ Future<void> pumpAppWithRouter(
   List<String> destinations = const [],
   Size size = const Size(360, 780),
   String path = '/',
+  Brightness brightness = Brightness.light,
+  double textScale = 1,
+  bool reduceMotion = false,
+  TargetPlatform? platform,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -50,7 +54,14 @@ Future<void> pumpAppWithRouter(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
-        theme: AppTheme.light(),
+        theme: _themeFor(brightness, platform),
+        builder: (context, child) => _withMedia(
+          context,
+          child,
+          brightness: brightness,
+          textScale: textScale,
+          reduceMotion: reduceMotion,
+        ),
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
         localizationsDelegates: const [
@@ -69,6 +80,10 @@ Future<void> pumpApp(
   Widget child, {
   required ProviderContainer container,
   Size size = const Size(360, 780),
+  Brightness brightness = Brightness.light,
+  double textScale = 1,
+  bool reduceMotion = false,
+  TargetPlatform? platform,
 }) async {
   // 360 px é a largura de referência do projeto: se a tela não funciona aí,
   // não funciona no celular do secretário.
@@ -81,7 +96,14 @@ Future<void> pumpApp(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: AppTheme.light(),
+        theme: _themeFor(brightness, platform),
+        builder: (context, child) => _withMedia(
+          context,
+          child,
+          brightness: brightness,
+          textScale: textScale,
+          reduceMotion: reduceMotion,
+        ),
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
         localizationsDelegates: const [
@@ -92,5 +114,30 @@ Future<void> pumpApp(
         home: child,
       ),
     ),
+  );
+}
+
+ThemeData _themeFor(Brightness brightness, TargetPlatform? platform) {
+  final theme = brightness == Brightness.dark ? LionsTheme.dark : LionsTheme.light;
+  return platform == null ? theme : theme.copyWith(platform: platform);
+}
+
+// Simulates the device settings. A parameter left at its default keeps what the platform reports, so tests that
+// fake it through `platformDispatcher` still work.
+Widget _withMedia(
+  BuildContext context,
+  Widget? child, {
+  required Brightness brightness,
+  required double textScale,
+  required bool reduceMotion,
+}) {
+  final media = MediaQuery.of(context);
+  return MediaQuery(
+    data: media.copyWith(
+      textScaler: textScale == 1 ? null : TextScaler.linear(textScale),
+      disableAnimations: reduceMotion ? true : null,
+      platformBrightness: brightness == Brightness.dark ? brightness : null,
+    ),
+    child: child!,
   );
 }

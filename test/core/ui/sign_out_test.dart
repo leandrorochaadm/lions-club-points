@@ -87,7 +87,7 @@ Future<void> _pumpSignedIn(WidgetTester tester, ProviderContainer container) asy
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+      child: MaterialApp.router(theme: LionsTheme.light, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();

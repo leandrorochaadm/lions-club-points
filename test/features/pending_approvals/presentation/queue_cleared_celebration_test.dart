@@ -128,7 +128,7 @@ Future<void> _pumpTwoBoardMembers(
 
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: LionsTheme.light,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: const [

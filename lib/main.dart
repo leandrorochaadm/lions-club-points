@@ -107,7 +107,9 @@ class LionsClubPointsApp extends ConsumerWidget {
     return MaterialApp.router(
       title: S.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
+      theme: LionsTheme.light,
+      darkTheme: LionsTheme.dark,
+      themeMode: ThemeMode.system,
       routerConfig: ref.watch(appRouterProvider),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],

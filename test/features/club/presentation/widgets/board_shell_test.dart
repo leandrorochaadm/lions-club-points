@@ -69,7 +69,7 @@ Future<GoRouter> _pumpShell(
       child: MediaQuery(
         data: MediaQueryData(size: Size(width, 780), disableAnimations: reduceMotion),
         child: MaterialApp.router(
-          theme: AppTheme.light(),
+          theme: LionsTheme.light,
           routerConfig: router,
           locale: const Locale('pt', 'BR'),
           supportedLocales: const [Locale('pt', 'BR')],

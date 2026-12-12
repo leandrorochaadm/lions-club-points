@@ -133,7 +133,7 @@ Future<void> _pumpApp(WidgetTester tester, ProviderContainer container) async {
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
-        theme: AppTheme.light(),
+        theme: LionsTheme.light,
         routerConfig: container.read(appRouterProvider),
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],

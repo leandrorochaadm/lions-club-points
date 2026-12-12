@@ -165,7 +165,7 @@ Future<void> _pumpApp(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
-        theme: AppTheme.light(),
+        theme: LionsTheme.light,
         routerConfig: container.read(appRouterProvider),
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],

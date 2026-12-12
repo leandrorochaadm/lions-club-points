@@ -167,7 +167,7 @@ Future<GoRouter> _pumpApp(WidgetTester tester, ProviderContainer container, {Str
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
-        theme: AppTheme.light(),
+        theme: LionsTheme.light,
         routerConfig: router,
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
