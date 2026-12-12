@@ -1047,10 +1047,10 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: "834a60b6802f0f52df653c738fe73cfed5a9917d"
+      resolved-ref: "8dff40bdea357a3102708e398123fc74c5e7eb14"
       url: "https://github.com/leandrorochaadm/tekton_core.git"
     source: git
-    version: "0.8.0"
+    version: "0.9.0"
   term_glyph:
     dependency: transitive
     description:
