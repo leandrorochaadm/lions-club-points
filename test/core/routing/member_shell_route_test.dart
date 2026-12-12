@@ -21,9 +21,11 @@ import 'package:lions_club_points/features/gamification/presentation/providers/m
 import 'package:lions_club_points/features/member_access/domain/entities/member_access.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/member_score.dart';
+import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
+import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session, User;
 
 import '../../helpers/meeting_streak_fakes.dart';
@@ -113,7 +115,9 @@ class _FakeAuth implements AuthRepository {
       throw UnimplementedError('${invocation.memberName} is not used in this test');
 }
 
-/// João signed in as a member, with the dinner of 20/12 and its poll.
+final _lastYear = LionsYear(_year.startYear - 1);
+
+/// João signed in as a member, with the dinner of 20/12 and its poll, and the ranking of this year and the last.
 ProviderContainer _memberContainer() => ProviderContainer(
   retry: (_, _) => null,
   overrides: [
@@ -122,9 +126,14 @@ ProviderContainer _memberContainer() => ProviderContainer(
     nowProvider.overrideWithValue(_now),
     myMemberAccessProvider.overrideWith((ref) async => _access),
     publicMemberStatementProvider(_slug, _year, 'm1').overrideWith((ref) async => _statement),
+    publicMemberStatementProvider(_slug, _lastYear, 'm1').overrideWith((ref) async => _statement),
     publicClubProvider(_slug).overrideWith((ref) async => _club),
-    publicClubYearsProvider(_slug).overrideWith((ref) async => [_year]),
+    publicClubYearsProvider(_slug).overrideWith((ref) async => [_year, _lastYear]),
     publicRankingProvider(_slug, _year).overrideWith((ref) async => _ranking),
+    publicRankingProvider(_slug, _lastYear).overrideWith((ref) async => _ranking),
+    publicPointsTableProvider(_slug).overrideWith(
+      (ref) async => PointsTable.from(const [PointsTableRow(name: 'Reunião ordinária', points: 10)]),
+    ),
     meetingStreakRepositoryProvider.overrideWithValue(FakeMeetingStreakRepository()),
     memberTodayProvider.overrideWith((ref) async => _now),
     memberActivityRepositoryProvider.overrideWithValue(
@@ -239,6 +248,60 @@ void main() {
       expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
     });
 
+    // REQ-088: a statement opened from the Ranking tab keeps the bar, with Ranking marked and a back arrow
+    testWidgets('should keep the bar when opening a statement from the ranking', (tester) async {
+      final router = await _pumpApp(tester, _memberContainer(), '/associado/ranking');
+
+      await tester.tap(find.descendant(of: find.byType(RankingList), matching: find.text('João Silva')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(_path(router), '/associado/ranking/m1');
+      expect(find.byKey(RankingKeys.statementTotal), findsOneWidget);
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+      expect(_markedTab(tester), 0);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
+    // REQ-088: the points table opened from the Ranking tab keeps the bar, with Ranking marked and a back arrow
+    testWidgets('should keep the bar when opening the points table from the ranking', (tester) async {
+      final router = await _pumpApp(tester, _memberContainer(), '/associado/ranking');
+
+      await tester.tap(find.byKey(RankingKeys.pointsTableButton));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(_path(router), '/associado/ranking/tabela-de-pontos');
+      expect(find.text('Reunião ordinária'), findsOneWidget);
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+      expect(_markedTab(tester), 0);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
+    // REQ-088: choosing another year stays on the Ranking tab, and the statement opens in that year
+    testWidgets('should keep the bar and the chosen year when switching the ranking year', (tester) async {
+      final router = await _pumpApp(tester, _memberContainer(), '/associado/ranking');
+
+      await tester.tap(find.byKey(RankingKeys.yearSelector));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_lastYear.label).last);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.uri.toString(), '/associado/ranking?ano=${_lastYear.label}');
+      expect(find.textContaining(_lastYear.label), findsWidgets);
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+      expect(_markedTab(tester), 0);
+
+      await tester.tap(find.descendant(of: find.byType(RankingList), matching: find.text('João Silva')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.uri.toString(), '/associado/ranking/m1?ano=${_lastYear.label}');
+      expect(find.byKey(RankingKeys.statementTotal), findsOneWidget);
+      expect(find.byKey(MemberShellKeys.bar), findsOneWidget);
+    });
+
     // REQ-088: the ranking tab is a root address, without back arrow
     testWidgets('should declare the ranking tab as a root without back arrow', (tester) async {
       expect(Routes.memberRanking, '/associado/ranking');
@@ -249,6 +312,8 @@ void main() {
 
       expect(find.byKey(MemberRankingKeys.page), findsOneWidget);
       expect(find.byType(BackButton), findsNothing);
+      // The member is signed in: the public ranking of the tab has no sign in button.
+      expect(find.byKey(RankingKeys.signInButton), findsNothing);
     });
 
     // REQ-088: inside the bar, the statement drops the home icons the bar replaces

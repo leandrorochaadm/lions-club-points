@@ -34,6 +34,8 @@ import 'package:lions_club_points/features/club/presentation/widgets/board_shell
 import 'package:lions_club_points/features/member_access/presentation/pages/member_home_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_profile_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_points_table_page.dart';
+import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_statement_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/my_access_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/widgets/member_shell.dart';
 import 'package:lions_club_points/features/members/presentation/pages/members_page.dart';
@@ -175,7 +177,23 @@ GoRouter appRouter(Ref ref) {
       // REQ-088: declared before `memberHome`, so the literal path matches before the parent with children.
       GoRoute(
         path: Routes.memberRanking,
-        pageBuilder: (context, state) => NoTransitionPage(child: _memberShell(state, const MemberRankingPage())),
+        pageBuilder: (context, state) =>
+            NoTransitionPage(child: _memberShell(state, MemberRankingPage(year: _yearQuery(state)))),
+        routes: [
+          // REQ-088: the points table and the statement opened from the ranking keep the bar.
+          // Declared before `:id`: the literal segment has to win over the parameter.
+          GoRoute(
+            path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingPointsTable),
+            builder: (context, state) => _memberShell(state, const MemberRankingPointsTablePage()),
+          ),
+          GoRoute(
+            path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingStatement),
+            builder: (context, state) => _memberShell(
+              state,
+              MemberRankingStatementPage(memberId: state.pathParameters['id']!, year: _yearQuery(state)),
+            ),
+          ),
+        ],
       ),
       // REQ-089
       GoRoute(
@@ -395,4 +413,7 @@ class NotFoundPage extends StatelessWidget {
 Widget _boardShell(GoRouterState state, Widget page) => BoardShell(location: state.uri.path, child: page);
 
 // REQ-088
+/// Lions year of the `?ano=` query; `null` when missing or not a year.
+LionsYear? _yearQuery(GoRouterState state) => LionsYear.tryParse(state.uri.queryParameters[Routes.yearQuery] ?? '');
+
 Widget _memberShell(GoRouterState state, Widget page) => MemberShell(location: state.uri.path, child: page);

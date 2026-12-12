@@ -31,7 +31,17 @@ import 'package:lions_club_points/features/ranking/presentation/widgets/officer_
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_header.dart';
 import 'package:lions_club_points/features/ranking/presentation/widgets/ranking_list.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppChip, AppFab, AppIconPair, AppIcons, AppSizes, StateSwitcher, ThemeContext;
+    show
+        AppButton,
+        AppButtonSize,
+        AppButtonVariant,
+        AppChip,
+        AppFab,
+        AppIconPair,
+        AppIcons,
+        AppSizes,
+        StateSwitcher,
+        ThemeContext;
 
 /// Height kept for the ranking list, however tall the cards above it are.
 const double _minListHeight = AppTheme.listRowHeight * 2;
@@ -42,14 +52,18 @@ const double _minListHeight = AppTheme.listRowHeight * 2;
 /// clube, e as ações aparecem em volta dele. O visitante vê a mesma tela sem o
 /// menu, sem copiar, sem planilha e sem "nova reunião".
 class PublicRankingPage extends ConsumerWidget {
-  const PublicRankingPage({required this.slug, required this.year, super.key});
+  const PublicRankingPage({required this.slug, required this.year, this.links, super.key});
 
   final String slug;
   final LionsYear year;
 
+  /// Addresses the ranking opens; without them, the public addresses of [slug].
+  final RankingLinks? links;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final club = ref.watch(publicClubProvider(slug));
+    final links = this.links ?? RankingLinks.public(slug);
 
     return AsyncView(
       value: club,
@@ -60,16 +74,40 @@ class PublicRankingPage extends ConsumerWidget {
         years: ref.watch(publicClubYearsProvider(slug)),
         ranking: ref.watch(publicRankingProvider(slug, year)),
         onRetry: () => ref.invalidate(publicRankingProvider(slug, year)),
-        onSelectYear: (selected) => context.go(Routes.toPublicRanking(slug, selected.label)),
-        onOpenPointsTable: () => context.go(Routes.toPublicPointsTable(slug, year.label)),
-        onTapMember: (entry) => context.go(
-          Routes.toPublicStatement(slug, year.label, entry.memberId),
-        ),
+        onSelectYear: (selected) => context.go(links.ranking(selected.label)),
+        onOpenPointsTable: () => context.go(links.pointsTable(year.label)),
+        onTapMember: (entry) => context.go(links.statement(year.label, entry.memberId)),
+        // Whoever opened the public link without signing in gets the way to the sign in screen.
+        onSignIn: ref.watch(isSignedInProvider) ? null : () => context.go(Routes.home),
         youSlug: slug,
       ),
       loading: const _RankingLoading(),
     );
   }
+}
+
+/// Addresses the ranking of [PublicRankingPage] opens, each from the label of the Lions year.
+///
+/// The visitor gets the public ones; the Ranking tab of the member gets its own, so the bar stays (REQ-088).
+class RankingLinks {
+  const RankingLinks({required this.ranking, required this.pointsTable, required this.statement});
+
+  /// Public addresses of the club [slug].
+  RankingLinks.public(String slug)
+    : ranking = ((year) => Routes.toPublicRanking(slug, year)),
+      pointsTable = ((year) => Routes.toPublicPointsTable(slug, year)),
+      statement = ((year, memberId) => Routes.toPublicStatement(slug, year, memberId));
+
+  /// Addresses inside the Ranking tab of the member.
+  // REQ-088
+  const RankingLinks.member()
+    : ranking = Routes.toMemberRanking,
+      pointsTable = Routes.toMemberRankingPointsTable,
+      statement = Routes.toMemberRankingStatement;
+
+  final String Function(String year) ranking;
+  final String Function(String year) pointsTable;
+  final String Function(String year, String memberId) statement;
 }
 
 /// Mesma tela, com as ações de quem lança.
@@ -120,6 +158,7 @@ class _RankingScaffold extends ConsumerStatefulWidget {
     required this.onTapMember,
     this.club,
     this.youSlug,
+    this.onSignIn,
   });
 
   final String clubName;
@@ -137,6 +176,9 @@ class _RankingScaffold extends ConsumerStatefulWidget {
   /// Club of the public ranking, where the signed-in member may see the You
   /// card. Absent on the board's ranking.
   final String? youSlug;
+
+  /// Opens the sign in screen; present only to a visitor of the public ranking.
+  final VoidCallback? onSignIn;
 
   @override
   ConsumerState<_RankingScaffold> createState() => _RankingScaffoldState();
@@ -270,6 +312,18 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
             onChanged: onSelectYear,
           ),
           if (_isSignedIn) _actionsMenu(),
+          if (widget.onSignIn case final onSignIn?)
+            Padding(
+              padding: const EdgeInsets.only(right: AppTheme.space8),
+              child: AppButton(
+                key: RankingKeys.signInButton,
+                variant: AppButtonVariant.text,
+                size: AppButtonSize.small,
+                leadingIcon: AppIcons.signIn.regular,
+                label: S.signIn,
+                onPressed: onSignIn,
+              ),
+            ),
         ],
       ),
       floatingActionButton: _isSignedIn ? _newMeetingFab() : null,

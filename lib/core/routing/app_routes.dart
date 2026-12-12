@@ -60,6 +60,17 @@ abstract final class Routes {
   /// Ranking tab of the member bar. A root: the bar is the way around.
   static const String memberRanking = '/associado/ranking';
 
+  // REQ-088
+  /// Points table opened from the Ranking tab of the member, so the bar stays on it.
+  static const String memberRankingPointsTable = '/associado/ranking/tabela-de-pontos';
+
+  // REQ-088
+  /// Statement opened from the Ranking tab of the member, so the bar stays on it.
+  static const String memberRankingStatement = '/associado/ranking/:id';
+
+  /// Query parameter with the Lions year chosen in a ranking, as in `?ano=2025-2026`.
+  static const String yearQuery = 'ano';
+
   // REQ-089
   /// Profile tab of the member bar. A root: the bar is the way around.
   static const String memberProfile = '/associado/perfil';
@@ -137,6 +148,15 @@ abstract final class Routes {
   static String toPublicPointsTable(String slug, String year) => '/c/$slug/$year/pontos';
 
   static String toPublicStatement(String slug, String year, String memberId) => '/c/$slug/$year/associado/$memberId';
+
+  // REQ-088: the chosen year rides along, so going back lands on the same year.
+  static String toMemberRanking(String year) => '$memberRanking?$yearQuery=$year';
+
+  // REQ-088
+  static String toMemberRankingPointsTable(String year) => '$memberRankingPointsTable?$yearQuery=$year';
+
+  // REQ-088
+  static String toMemberRankingStatement(String year, String memberId) => '$memberRanking/$memberId?$yearQuery=$year';
 
   static String toMemberStatement(String memberId) => '/clube/associados/$memberId';
 
@@ -227,6 +247,8 @@ abstract final class Routes {
     publicClub,
     publicPointsTable,
     publicStatement,
+    memberRankingPointsTable,
+    memberRankingStatement,
     myAccess,
     memberActivities,
     memberActivityPoll,

@@ -625,6 +625,28 @@ void main() {
     expect(find.text('destino: /c/$_slug/2026-2027/pontos'), findsOneWidget);
   });
 
+  testWidgets('no acesso público, quem não entrou vê o botão Entrar na barra de cima, que leva ao login', (
+    tester,
+  ) async {
+    await pumpAppWithRouter(
+      tester,
+      const PublicRankingPage(slug: _slug, year: _year),
+      container: _container(),
+      path: '/c/$_slug/2026-2027',
+      destinations: const ['/'],
+    );
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(RankingKeys.signInButton);
+    expect(find.descendant(of: find.byType(AppBar), matching: button), findsOneWidget);
+    expect(find.descendant(of: button, matching: find.textContaining('Entrar', findRichText: true)), findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.text('destino: /'), findsOneWidget);
+  });
+
   testWidgets('no acesso público, tocar em um associado abre o extrato dele', (
     tester,
   ) async {

@@ -20,6 +20,9 @@ abstract final class RankingKeys {
   /// Botão de ano oferecido quando o ano aberto não tem participação.
   static Key yearChip(String yearLabel) => Key('ranking-year-chip-$yearLabel');
 
+  /// Button of the app bar that opens the sign in screen, only to a visitor of the public ranking.
+  static const Key signInButton = Key('ranking-sign-in-button');
+
   /// Menu "⋮" of the app bar, only on the board ranking.
   static const Key actionsMenu = Key('ranking-actions-menu');
 

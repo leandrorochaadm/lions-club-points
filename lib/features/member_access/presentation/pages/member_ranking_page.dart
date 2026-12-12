@@ -1,44 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/strings.dart';
-import 'package:lions_club_points/core/ui/app_scaffold.dart';
-import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
+import 'package:lions_club_points/features/member_access/presentation/widgets/member_club_view.dart';
 import 'package:lions_club_points/features/ranking/presentation/pages/ranking_page.dart';
 
-/// Ranking tab of the member: the current year ranking of their club, with the You card.
+/// Ranking tab of the member: the ranking of their club, with the You card.
 // REQ-088
 class MemberRankingPage extends ConsumerWidget {
-  const MemberRankingPage({super.key});
+  const MemberRankingPage({this.year, super.key});
+
+  /// Year chosen in the year filter. Without it, the current year.
+  final LionsYear? year;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final access = ref.watch(myMemberAccessProvider);
-    final year = ref.watch(currentLionsYearProvider);
-    final slug = access.value?.clubSlug;
-
-    if (slug != null) {
-      return KeyedSubtree(
-        key: MemberRankingKeys.page,
-        child: PublicRankingPage(slug: slug, year: year),
-      );
-    }
-
-    return AppScaffold(
+    final LionsYear selectedYear = year ?? ref.watch(currentLionsYearProvider);
+    return MemberClubView(
       title: S.memberTabRanking,
       showBack: false,
-      body: AsyncView(
-        value: access,
-        onRetry: () => ref.invalidate(myMemberAccessProvider),
-        data: (_) => const EmptyView(
-          key: MemberRankingKeys.noAccess,
-          icon: Icons.person_off_outlined, // ui-lint: ignore UI029 same icon as the member home
-          title: S.memberHomeNoAccessTitle,
-          hint: S.memberHomeNoAccessHint,
-        ),
+      builder: (slug) => KeyedSubtree(
+        key: MemberRankingKeys.page,
+        // REQ-088: the year filter, the points table and the statement stay inside the tab, with the bar.
+        child: PublicRankingPage(slug: slug, year: selectedYear, links: const RankingLinks.member()),
       ),
     );
   }
