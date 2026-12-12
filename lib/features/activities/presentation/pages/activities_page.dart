@@ -7,7 +7,6 @@ import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
-import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -16,11 +15,28 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activities/presentation/widgets/menu_entry.dart';
+import 'package:lions_club_points/features/activities/presentation/widgets/tappable_row.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSpacing, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppFab,
+        AppIcons,
+        AppSizes,
+        AppSpacing,
+        HairlineDivider,
+        Reveal,
+        Skeleton,
+        SkeletonBox,
+        StaggeredEntrance,
+        ThemeContext,
+        ValueSwitcher,
+        showAppBottomSheet;
 
 /// Participações do ano leonístico.
 class ActivitiesPage extends ConsumerWidget {
@@ -55,7 +71,7 @@ class ActivitiesPage extends ConsumerWidget {
             data: (activities) => activities.isEmpty
                 ? EmptyView(
                     key: ActivitiesKeys.emptyAddAction,
-                    icon: Icons.event_outlined,
+                    icon: AppIcons.calendar.regular,
                     title: S.activitiesEmptyTitle,
                     hint: S.activitiesEmptyHint,
                     actionLabel: S.newActivity,
@@ -65,26 +81,35 @@ class ActivitiesPage extends ConsumerWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(AppSpacing.s16),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '${year.label} · '
-                            '${S.activitiesCount(activities.length)}',
-                            style: Theme.of(context).textTheme.bodySmall,
+                        child: Reveal(
+                          id: 'activities-header',
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ValueSwitcher(
+                              valueKey: activities.length,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${year.label} · '
+                                '${S.activitiesCount(activities.length)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      const Divider(),
+                      const HairlineDivider(),
                       Expanded(
                         child: ListView.separated(
                           key: ActivitiesKeys.list,
                           // Keeps the last row clear of the floating button.
                           padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                           itemCount: activities.length,
-                          separatorBuilder: (_, _) => const Divider(),
-                          itemBuilder: (context, index) => _ActivityRow(
-                            clubId: club.id,
-                            activity: activities[index],
+                          separatorBuilder: (_, _) => const HairlineDivider(),
+                          itemBuilder: (context, index) => StaggeredEntrance(
+                            key: ValueKey(activities[index].id),
+                            index: index,
+                            enabled: true,
+                            child: _ActivityRow(clubId: club.id, activity: activities[index]),
                           ),
                         ),
                       ),
@@ -150,8 +175,8 @@ class _ActivityRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    return ListTile(
-      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo de 24 px, e a
+    return TappableRow(
+      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo pequeno, e a
       // observação aqui vem cortada em uma linha — a ficha é onde ela cabe.
       onTap: () => _showDetails(
         context,
@@ -161,22 +186,16 @@ class _ActivityRow extends ConsumerWidget {
         onSeePoll: () => context.go(Routes.toActivityPollResult(activity.id)), // REQ-067
         onCancel: () => _cancel(context, ref),
       ),
-      contentPadding: const EdgeInsets.only(
-        left: AppSpacing.s16,
-        right: AppSpacing.s4,
-      ),
-      // Sempre três linhas: a segunda do subtítulo traz o tipo, que existe em
-      // toda participação. A altura padrão do `ListTile` não as comportaria.
-      isThreeLine: true,
-      title: Text(
-        activity.name,
-        style: theme.textTheme.titleMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
+      content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
+          Text(
+            activity.name,
+            style: theme.textTheme.titleMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           Text(
             // Cancelada aparece **em palavra**, nunca só em cor.
             activity.isCanceled
@@ -201,6 +220,7 @@ class _ActivityRow extends ConsumerWidget {
       ),
       trailing: PopupMenuButton<String>(
         key: ActivitiesKeys.menu(activity.id),
+        icon: Icon(AppIcons.moreVertical.regular),
         // Sem item de presença: marcar presença **é** editar a participação, no
         // mesmo formulário em que ela foi lançada. Dois itens de menu levando à
         // mesma tela só fariam o secretário escolher entre sinônimos.
@@ -212,13 +232,13 @@ class _ActivityRow extends ConsumerWidget {
           PopupMenuItem(
             key: ActivitiesKeys.menuEdit(activity.id),
             value: 'edit',
-            child: const Text(S.edit),
+            child: MenuEntry(icon: AppIcons.edit.regular, label: S.edit),
           ),
           if (activity.canBeCanceled)
             PopupMenuItem(
               key: ActivitiesKeys.menuCancel(activity.id),
               value: 'cancel',
-              child: const Text(S.cancelActivity),
+              child: MenuEntry(icon: AppIcons.close.regular, label: S.cancelActivity),
             ),
         ],
       ),
@@ -249,25 +269,20 @@ Future<void> _showDetails(
   required VoidCallback onSeePoll,
   required VoidCallback onCancel,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    // Sem isto a folha pararia em meia tela: é o que permite ao teto abaixo
-    // valer 85% da altura, e não 50%.
-    isScrollControlled: true,
-    showDragHandle: true,
-    constraints: BoxConstraints(
-      maxWidth: LionsSizes.maxContentWidth,
+  return showAppBottomSheet<void>(
+    context,
+    builder: (sheetContext) => ConstrainedBox(
       // **Teto, não altura.** `maxHeight` deixa a folha encolher até o tamanho
       // do conteúdo — clube de dois presentes não abre uma folha de tela cheia
       // com o rodapé lá embaixo. Acima do teto, quem rola é só o miolo.
-      maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-    ),
-    builder: (sheetContext) => _DetailsSheet(
-      clubId: clubId,
-      activity: activity,
-      onEdit: onEdit,
-      onSeePoll: onSeePoll,
-      onCancel: onCancel,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85),
+      child: _DetailsSheet(
+        clubId: clubId,
+        activity: activity,
+        onEdit: onEdit,
+        onSeePoll: onSeePoll,
+        onCancel: onCancel,
+      ),
     ),
   );
 }
@@ -312,33 +327,35 @@ class _DetailsSheet extends ConsumerWidget {
               AppSpacing.s16,
               AppSpacing.s12,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(activity.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.s12),
-                _DetailLine(label: S.activityType, value: activity.typeName),
-                // Data **completa** aqui: a lista mostra `05/08` porque o ano
-                // está no cabeçalho dela, e a ficha se abre sem esse contexto.
-                _DetailLine(label: S.date, value: _dateLabel(activity, Fmt.date)),
-                _DetailLine(label: S.activityPoints, value: S.pointsLabel(activity.points)),
-                // Pergunta ao domínio se há causa; não compara o nome com nulo.
-                if (activity.hasGlobalCause)
+            child: Reveal(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(activity.name, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.s12),
+                  _DetailLine(label: S.activityType, value: activity.typeName),
+                  // Data **completa** aqui: a lista mostra `05/08` porque o ano
+                  // está no cabeçalho dela, e a ficha se abre sem esse contexto.
+                  _DetailLine(label: S.date, value: _dateLabel(activity, Fmt.date)),
+                  _DetailLine(label: S.activityPoints, value: S.pointsLabel(activity.points)),
+                  // Pergunta ao domínio se há causa; não compara o nome com nulo.
+                  if (activity.hasGlobalCause)
+                    _DetailLine(
+                      label: S.globalCause,
+                      value: activity.globalCauseName ?? S.globalCauseNone,
+                    ),
                   _DetailLine(
-                    label: S.globalCause,
-                    value: activity.globalCauseName ?? S.globalCauseNone,
+                    label: S.activityStatus,
+                    // Também pergunta ao domínio: quem sabe dizer se está
+                    // cancelada é `isCanceled`, não um `canceledAt != null` aqui.
+                    value: activity.isCanceled ? S.activityStatusCanceled : S.activityStatusActive,
                   ),
-                _DetailLine(
-                  label: S.activityStatus,
-                  // Também pergunta ao domínio: quem sabe dizer se está
-                  // cancelada é `isCanceled`, não um `canceledAt != null` aqui.
-                  value: activity.isCanceled ? S.activityStatusCanceled : S.activityStatusActive,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const Divider(height: 1),
+          const HairlineDivider(),
           // ── Miolo rolável ─────────────────────────────────────────────────
           //
           // `Flexible`, não `Expanded`: com pouco conteúdo ele fica do tamanho
@@ -391,7 +408,17 @@ class _DetailsSheet extends ConsumerWidget {
                     // altura que sobrou aqui dentro.
                     loading: const Padding(
                       padding: EdgeInsets.all(AppSpacing.s16),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Skeleton(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SkeletonBox(width: double.infinity, height: AppSpacing.s16),
+                            SizedBox(height: AppSpacing.s12),
+                            SkeletonBox(width: double.infinity, height: AppSpacing.s16),
+                          ],
+                        ),
+                      ),
                     ),
                     data: (members) => members.isEmpty
                         ? const Padding(
@@ -442,7 +469,7 @@ class _DetailsSheet extends ConsumerWidget {
               ),
             ),
           ),
-          const Divider(height: 1),
+          const HairlineDivider(),
           // REQ-067: the poll answer arrives after the sheet opens, so the button grows in instead of jumping
           AnimatedSize(
             duration: context.duration((motion) => motion.fast),
@@ -455,12 +482,11 @@ class _DetailsSheet extends ConsumerWidget {
                       AppSpacing.s16,
                       0,
                     ),
-                    // dart format off
-                    child: OutlinedButton.icon( // ui-lint: ignore UI028 matches the Material buttons below
-                    // dart format on
+                    child: AppButton(
                       key: ActivitiesKeys.detailsPoll,
-                      icon: Icon(AppIcons.users.regular),
-                      label: const Text(S.seePoll),
+                      label: S.seePoll,
+                      variant: AppButtonVariant.outline,
+                      expand: true,
                       onPressed: () {
                         Navigator.of(context).pop();
                         onSeePoll();
@@ -483,15 +509,17 @@ class _DetailsSheet extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: AppButton(
                       key: ActivitiesKeys.detailsEdit,
+                      label: S.edit,
+                      variant: AppButtonVariant.outline,
+                      expand: true,
                       // Fecha antes de agir: as duas ações navegam ou abrem
                       // diálogo atrás da folha.
                       onPressed: () {
                         Navigator.of(context).pop();
                         onEdit();
                       },
-                      child: const Text(S.edit),
                     ),
                   ),
                   // Cancelar só aparece enquanto a participação vale — a mesma
@@ -500,22 +528,15 @@ class _DetailsSheet extends ConsumerWidget {
                   if (activity.canBeCanceled) ...[
                     const SizedBox(width: AppSpacing.s16),
                     Expanded(
-                      child: FilledButton(
+                      child: AppButton(
                         key: ActivitiesKeys.detailsCancel,
-                        // Rótulo longo em meia folha de 360 px: o padding padrão
-                        // do botão o espremeria em duas linhas desalinhadas.
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s8,
-                            vertical: AppSpacing.s12,
-                          ),
-                          alignment: Alignment.center,
-                        ),
+                        label: S.cancelActivity,
+                        variant: AppButtonVariant.danger,
+                        expand: true,
                         onPressed: () {
                           Navigator.of(context).pop();
                           onCancel();
                         },
-                        child: const Text(S.cancelActivity, textAlign: TextAlign.center),
                       ),
                     ),
                   ],

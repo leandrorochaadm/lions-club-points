@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/strings.dart';
@@ -18,7 +15,8 @@ import 'package:lions_club_points/features/attendance/presentation/widgets/atten
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSizes, AppSpacing, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppButton, AppButtonVariant, AppSelectableTile, AppSpacing, ThemeContext;
 
 /// The participants section of the activity form: counter, mark/unmark all and the list of members.
 ///
@@ -60,17 +58,12 @@ class ActivityParticipants extends ConsumerStatefulWidget {
 class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
   // Locks every decision, so that two never run at once.
   bool _busy = false;
-  Key? _actingKey;
 
   // REQ-044: the board approves or rejects an attendance in the activity list
   // REQ-046: approving also fixes a rejection made by mistake
-  Future<void> _decide(Key actingKey, Attendance attendance, {required bool approve}) async {
+  Future<void> _decide(Attendance attendance, {required bool approve}) async {
     if (_busy || !widget.enabled) return;
-    unawaited(HapticFeedback.lightImpact());
-    setState(() {
-      _busy = true;
-      _actingKey = actingKey;
-    });
+    setState(() => _busy = true);
     try {
       final result = approve
           ? await ref.read(approveAttendanceProvider)(attendance)
@@ -91,12 +84,7 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
           showProblem(context, failure.message);
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _actingKey = null;
-        });
-      }
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -131,8 +119,10 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: AppButton(
                   key: ActivityFormKeys.markAllButton,
+                  label: S.markAll,
+                  variant: AppButtonVariant.outline,
                   // REQ-045
                   onPressed: () => widget.onMarkAll(
                     BoardAttendanceLaunch.markAllIds(
@@ -140,15 +130,15 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
                       dayAttendances: attendances,
                     ),
                   ),
-                  child: const Text(S.markAll),
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
               Expanded(
-                child: OutlinedButton(
+                child: AppButton(
                   key: ActivityFormKeys.unmarkAllButton,
+                  label: S.unmarkAll,
+                  variant: AppButtonVariant.outline,
                   onPressed: widget.onUnmarkAll,
-                  child: const Text(S.unmarkAll),
                 ),
               ),
             ],
@@ -168,26 +158,20 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
     final Widget content;
     // REQ-044: only a member without attendance, or with an approved one, keeps the checkbox
     if (attendance == null || BoardAttendanceLaunch.keepsCheckbox(attendance)) {
-      content = CheckboxListTile(
+      content = AppSelectableTile(
         key: ActivityFormKeys.participantTile(member.id),
-        value: widget.marked.contains(member.id),
+        title: member.fullName,
+        selected: widget.marked.contains(member.id),
         onChanged: (_) => widget.onToggle(member.id),
-        title: Text(member.fullName),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
       );
     } else {
-      final approveKey = ActivityFormKeys.participantApprove(attendance.id);
-      final rejectKey = ActivityFormKeys.participantReject(attendance.id);
       final canDecide = widget.enabled && !_busy;
       content = _DecisionRow(
         key: ActivityFormKeys.participantDecision(member.id),
         member: member,
         attendance: attendance,
-        actingApprove: _actingKey == approveKey,
-        actingReject: _actingKey == rejectKey,
-        onApprove: canDecide ? () => _decide(approveKey, attendance, approve: true) : null,
-        onReject: canDecide ? () => _decide(rejectKey, attendance, approve: false) : null,
+        onApprove: canDecide ? () => _decide(attendance, approve: true) : null,
+        onReject: canDecide ? () => _decide(attendance, approve: false) : null,
       );
     }
     // The row fades when the member's attendance changes status.
@@ -206,27 +190,19 @@ class _DecisionRow extends StatelessWidget {
   const _DecisionRow({
     required this.member,
     required this.attendance,
-    required this.actingApprove,
-    required this.actingReject,
     required this.onApprove,
     required this.onReject,
     super.key,
   });
 
-  /// Material's default button height.
-  static const double _buttonHeight = 40;
-
   final Member member;
   final Attendance attendance;
-  final bool actingApprove;
-  final bool actingReject;
-  final VoidCallback? onApprove;
-  final VoidCallback? onReject;
+  final Future<void> Function()? onApprove;
+  final Future<void> Function()? onReject;
 
   @override
   Widget build(BuildContext context) {
     final status = attendance.status;
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.s12);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: Column(
@@ -258,24 +234,18 @@ class _DecisionRow extends StatelessWidget {
               children: [
                 // REQ-046
                 if (status.canBeApproved)
-                  FilledButton.tonal(
+                  AppButton(
                     key: ActivityFormKeys.participantApprove(attendance.id),
+                    label: S.approve,
+                    variant: AppButtonVariant.secondary,
                     onPressed: onApprove,
-                    style: FilledButton.styleFrom(
-                      padding: buttonPadding,
-                    ),
-                    child: _ActionLabel(S.approve, acting: actingApprove),
                   ),
                 if (status.canBeRejected)
-                  OutlinedButton(
+                  AppButton(
                     key: ActivityFormKeys.participantReject(attendance.id),
+                    label: S.reject,
+                    variant: AppButtonVariant.outline,
                     onPressed: onReject,
-                    // The theme asks outlined buttons for the full width, which an OverflowBar does not limit.
-                    style: OutlinedButton.styleFrom(
-                      padding: buttonPadding,
-                      minimumSize: const Size(AppSizes.touchTarget, _buttonHeight),
-                    ),
-                    child: _ActionLabel(S.reject, acting: actingReject),
                   ),
               ],
             ),
@@ -283,32 +253,4 @@ class _DecisionRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A button label that fades into a progress indicator, without changing the size of the button.
-class _ActionLabel extends StatelessWidget {
-  const _ActionLabel(this.text, {required this.acting});
-
-  static const double _progressStroke = 2;
-
-  final String text;
-  final bool acting;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    children: [
-      AnimatedOpacity(
-        opacity: acting ? 0 : 1,
-        duration: context.duration((motion) => motion.fast),
-        alwaysIncludeSemantics: true,
-        child: Text(text, textAlign: TextAlign.center),
-      ),
-      if (acting)
-        const SizedBox.square(
-          dimension: AppSpacing.s16,
-          child: CircularProgressIndicator.adaptive(strokeWidth: _progressStroke),
-        ),
-    ],
-  );
 }

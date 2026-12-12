@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_result.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSelectableTile;
 
 import '../../../../helpers/attendance_approval_fakes.dart';
 import '../../../../helpers/pending_attendance_fixtures.dart';
@@ -150,7 +151,7 @@ final _mariaTile = ActivityFormKeys.participantTile('m-maria');
 
 Finder _inStatus(String text) => find.descendant(of: find.byKey(_status), matching: find.text(text));
 
-CheckboxListTile _tile(WidgetTester tester, Key key) => tester.widget<CheckboxListTile>(find.byKey(key));
+AppSelectableTile _tile(WidgetTester tester, Key key) => tester.widget<AppSelectableTile>(find.byKey(key));
 
 bool _isEnabled(WidgetTester tester, Key key) {
   final button = find.descendant(
@@ -213,7 +214,7 @@ void main() {
       expect(screen.rankingReads, rankingReads + 1);
       expect(screen.approved, ['m-joao']);
       expect(find.byKey(_decision), findsNothing);
-      expect(_tile(tester, _joaoTile).value, isTrue);
+      expect(_tile(tester, _joaoTile).selected, isTrue);
       expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
     });
 
@@ -313,8 +314,8 @@ void main() {
         await _pump(tester, repository, marked: {'m-maria'}, settle: false);
 
         expect(repository.ofActivityCalls, 1);
-        expect(_tile(tester, _joaoTile).value, isFalse);
-        expect(_tile(tester, _mariaTile).value, isTrue);
+        expect(_tile(tester, _joaoTile).selected, isFalse);
+        expect(_tile(tester, _mariaTile).selected, isTrue);
         expect(find.byKey(_decision), findsNothing);
         expect(find.byKey(StateViewsKeys.errorView), findsNothing);
 
@@ -339,8 +340,8 @@ void main() {
     testWidgets('should show a checkbox for approved and absent members', (tester) async {
       await _pump(tester, _repositoryWith(AttendanceStatus.approved), marked: {'m-joao'});
 
-      expect(_tile(tester, _joaoTile).value, isTrue);
-      expect(_tile(tester, _mariaTile).value, isFalse);
+      expect(_tile(tester, _joaoTile).selected, isTrue);
+      expect(_tile(tester, _mariaTile).selected, isFalse);
       expect(find.byKey(_decision), findsNothing);
       expect(find.byKey(_approve), findsNothing);
       expect(find.byKey(_reject), findsNothing);
@@ -372,7 +373,7 @@ void main() {
       expect(screen.rankingReads, rankingReads + 1);
       expect(screen.approved, ['m-joao']);
       expect(find.byKey(_decision), findsNothing);
-      expect(_tile(tester, _joaoTile).value, isTrue);
+      expect(_tile(tester, _joaoTile).selected, isTrue);
       expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
     });
 
@@ -431,7 +432,7 @@ void main() {
 
       await _tap(tester, ActivityFormKeys.markAllButton);
 
-      expect(_tile(tester, _mariaTile).value, isTrue);
+      expect(_tile(tester, _mariaTile).selected, isTrue);
       expect(find.text(S.participantsCounter(1, 2)), findsOneWidget);
       _expectPendingRow(tester);
     });
@@ -449,8 +450,8 @@ void main() {
         await tester.tap(find.byKey(ActivityFormKeys.markAllButton));
         await _pumpFrames(tester);
 
-        expect(_tile(tester, _joaoTile).value, isTrue);
-        expect(_tile(tester, _mariaTile).value, isTrue);
+        expect(_tile(tester, _joaoTile).selected, isTrue);
+        expect(_tile(tester, _mariaTile).selected, isTrue);
         expect(find.text(S.participantsCounter(2, 2)), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());

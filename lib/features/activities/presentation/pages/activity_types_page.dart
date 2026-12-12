@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/observability/app_event.dart';
 import 'package:lions_club_points/core/observability/telemetry_providers.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/theme/app_theme.dart';
-import 'package:lions_club_points/core/theme/lions_sizes.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/async_view.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
@@ -13,9 +13,27 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity_type.dart';
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
+import 'package:lions_club_points/features/activities/presentation/widgets/menu_entry.dart';
+import 'package:lions_club_points/features/activities/presentation/widgets/tappable_row.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppSizes, AppSpacing, AppSwitchTile, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show
+        AppButton,
+        AppButtonVariant,
+        AppFab,
+        AppFilterChip,
+        AppIcons,
+        AppSheetHeader,
+        AppSizes,
+        AppSpacing,
+        AppSwitchTile,
+        AppTextField,
+        HairlineDivider,
+        Reveal,
+        StaggeredEntrance,
+        ThemeContext,
+        showAppBottomSheet;
 
 /// Manutenção do catálogo de tipos de participação do clube.
 ///
@@ -176,18 +194,21 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                           AppSpacing.s16,
                           AppSpacing.s8,
                         ),
-                        child: FilterChip(
-                          key: ActivityTypesKeys.toggleArchived,
-                          selected: _showArchived,
-                          label: Text(S.showArchivedCount(archivedCount)),
-                          onSelected: (value) => setState(() => _showArchived = value),
+                        child: Reveal(
+                          id: 'activity-types-filter',
+                          child: AppFilterChip(
+                            key: ActivityTypesKeys.toggleArchived,
+                            selected: _showArchived,
+                            label: S.showArchivedCount(archivedCount),
+                            onSelected: (value) => setState(() => _showArchived = value),
+                          ),
                         ),
                       ),
                     ),
                   Expanded(
                     child: visible.isEmpty
                         ? EmptyView(
-                            icon: Icons.label_outline,
+                            icon: AppIcons.tag.regular,
                             title: S.catalogEmptyTitle,
                             // Catálogo vazio de verdade e catálogo só com
                             // desativados são situações diferentes: na segunda, a
@@ -200,30 +221,35 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                             // Keeps the last row clear of the floating button.
                             padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                             itemCount: visible.length,
-                            separatorBuilder: (_, _) => const Divider(),
-                            itemBuilder: (context, index) => _Row(
-                              key: ActivityTypesKeys.row(visible[index].id),
-                              type: visible[index],
-                              onDetails: () => _showDetails(
-                                context,
+                            separatorBuilder: (_, _) => const HairlineDivider(),
+                            itemBuilder: (context, index) => StaggeredEntrance(
+                              key: ValueKey(visible[index].id),
+                              index: index,
+                              enabled: true,
+                              child: _Row(
+                                key: ActivityTypesKeys.row(visible[index].id),
                                 type: visible[index],
+                                onDetails: () => _showDetails(
+                                  context,
+                                  type: visible[index],
+                                  onEdit: () => edit(type: visible[index]),
+                                  onToggle: () => visible[index].isOffered
+                                      ? run(repository.archive(visible[index].id))
+                                      : restore(restoreType(clubId: club.id, id: visible[index].id)),
+                                ),
                                 onEdit: () => edit(type: visible[index]),
-                                onToggle: () => visible[index].isOffered
-                                    ? run(repository.archive(visible[index].id))
-                                    : restore(restoreType(clubId: club.id, id: visible[index].id)),
-                              ),
-                              onEdit: () => edit(type: visible[index]),
-                              // Desativar é repasse puro — libera vaga, não decide
-                              // nada. Ativar consome vaga, e por isso passa pelo
-                              // usecase, que confere o teto antes.
-                              onArchive: () => run(repository.archive(visible[index].id)),
-                              onRestore: () => restore(
-                                restoreType(clubId: club.id, id: visible[index].id),
+                                // Desativar é repasse puro — libera vaga, não decide
+                                // nada. Ativar consome vaga, e por isso passa pelo
+                                // usecase, que confere o teto antes.
+                                onArchive: () => run(repository.archive(visible[index].id)),
+                                onRestore: () => restore(
+                                  restoreType(clubId: club.id, id: visible[index].id),
+                                ),
                               ),
                             ),
                           ),
                   ),
-                  const Divider(),
+                  const HairlineDivider(),
                   // O aviso do teto **ocupa o lugar** da nota de rodapé, e não se
                   // soma a ela: quem alcançou o teto precisa saber por que o `+`
                   // está cinza, e duas notas empilhadas em 360 px empurram a
@@ -274,22 +300,23 @@ class _Row extends StatelessWidget {
     final atenuado = theme.colorScheme.onSurface.withValues(alpha: 0.55);
     final color = type.isOffered ? null : atenuado;
 
-    return ListTile(
-      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo de 24 px, e a
-      // descrição aqui vem cortada em duas linhas — a ficha é onde ela cabe.
+    final secondary = color ?? theme.colorScheme.onSurfaceVariant;
+
+    return TappableRow(
+      // A linha inteira abre a ficha: em 360 px o `⋮` é um alvo pequeno, e a
+      // descrição aqui vem cortada — a ficha é onde ela cabe.
       onTap: onDetails,
-      contentPadding: const EdgeInsets.only(
-        left: AppSpacing.s16,
-        right: AppSpacing.s4,
-      ),
-      title: Text(
-        type.isOffered ? type.name : '${type.name} (${S.archived})',
-        style: theme.textTheme.bodyLarge?.copyWith(color: color),
-      ),
-      // Sem descrição não há subtítulo — e não há espaço reservado para ele.
-      subtitle: description == null
-          ? null
-          : Text(
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            type.isOffered ? type.name : '${type.name} (${S.archived})',
+            style: theme.textTheme.bodyLarge?.copyWith(color: color),
+          ),
+          // Sem descrição não há subtítulo — e não há espaço reservado para ele.
+          if (description != null)
+            Text(
               description,
               // **Sem teto de linhas: a linha cresce com o texto.** Havia
               // `maxLines: 2`, e em 360 px isso cortava a maioria das descrições
@@ -297,10 +324,10 @@ class _Row extends StatelessWidget {
               // O texto é limitado na origem (128 caracteres no formulário), que
               // é o lugar certo de limitar: cabe em quatro linhas de celular
               // pequeno, e a lista continua legível.
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: color ?? theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: secondary),
             ),
+        ],
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -318,7 +345,7 @@ class _Row extends StatelessWidget {
                     AppIcons.repeat.regular,
                     key: ActivityTypesKeys.countsForStreakMark(type.id),
                     size: theme.iconTheme.size,
-                    color: color ?? theme.colorScheme.onSurfaceVariant,
+                    color: secondary,
                   ),
                 ),
               ),
@@ -331,6 +358,7 @@ class _Row extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             key: ActivityTypesKeys.rowMenu(type.id),
+            icon: Icon(AppIcons.moreVertical.regular),
             onSelected: (value) => switch (value) {
               'edit' => onEdit(),
               'archive' => onArchive(),
@@ -339,18 +367,21 @@ class _Row extends StatelessWidget {
             // A tela **pergunta** ao domínio em que estado o tipo está: um item
             // ou o outro, nunca os dois — as duas ações são opostas.
             itemBuilder: (context) => [
-              const PopupMenuItem(value: 'edit', child: Text(S.edit)),
+              PopupMenuItem(
+                value: 'edit',
+                child: MenuEntry(icon: AppIcons.edit.regular, label: S.edit),
+              ),
               if (type.isOffered)
-                const PopupMenuItem(
+                PopupMenuItem(
                   key: ActivityTypesKeys.menuArchive,
                   value: 'archive',
-                  child: Text(S.archive),
+                  child: MenuEntry(icon: AppIcons.archive.regular, label: S.archive),
                 )
               else
-                const PopupMenuItem(
+                PopupMenuItem(
                   key: ActivityTypesKeys.menuRestore,
                   value: 'restore',
-                  child: Text(S.restore),
+                  child: MenuEntry(icon: AppIcons.refresh.regular, label: S.restore),
                 ),
             ],
           ),
@@ -371,21 +402,15 @@ Future<void> _showDetails(
   required VoidCallback onEdit,
   required VoidCallback onToggle,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    // Descrição longa em tela pequena pode passar de meia tela; sem isto a folha
-    // pararia na metade e voltaria a cortar o texto — o defeito que ela existe
-    // para resolver.
-    isScrollControlled: true,
-    showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: LionsSizes.maxContentWidth),
+  return showAppBottomSheet<void>(
+    context,
     builder: (sheetContext) {
       final theme = Theme.of(sheetContext);
       final description = type.description;
 
-      return SafeArea(
+      return SingleChildScrollView(
         key: ActivityTypesKeys.detailsSheet,
-        child: SingleChildScrollView(
+        child: Reveal(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.s16,
@@ -422,26 +447,29 @@ Future<void> _showDetails(
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
+                      child: AppButton(
                         key: ActivityTypesKeys.detailsEdit,
+                        label: S.edit,
+                        variant: AppButtonVariant.outline,
+                        expand: true,
                         // Fecha antes de agir: as duas ações abrem diálogo ou
                         // recarregam a lista atrás da folha.
                         onPressed: () {
                           Navigator.of(sheetContext).pop();
                           onEdit();
                         },
-                        child: const Text(S.edit),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s16),
                     Expanded(
-                      child: FilledButton(
+                      child: AppButton(
                         key: ActivityTypesKeys.detailsToggle,
+                        label: type.isOffered ? S.archive : S.restore,
+                        expand: true,
                         onPressed: () {
                           Navigator.of(sheetContext).pop();
                           onToggle();
                         },
-                        child: Text(type.isOffered ? S.archive : S.restore),
                       ),
                     ),
                   ],
@@ -556,84 +584,132 @@ class _DetailLine extends StatelessWidget {
 Future<({String name, String? description, int points})?> _askType(
   BuildContext context, {
   ActivityType? type,
-}) {
-  final name = TextEditingController(text: type?.name ?? '');
-  final description = TextEditingController(text: type?.description ?? '');
-  final points = TextEditingController(text: type?.defaultPoints.toString() ?? '');
-  final formKey = GlobalKey<FormState>();
+}) => showAppBottomSheet<({String name, String? description, int points})>(
+  context,
+  builder: (_) => _TypeForm(type: type),
+);
 
-  return showDialog<({String name, String? description, int points})>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(type == null ? S.newActivityType : S.edit),
-      content: Form(
-        key: formKey,
-        // Três campos com o teclado aberto passam da altura útil de um celular
-        // pequeno: sem a rolagem, o diálogo estoura e o botão de salvar fica
-        // inalcançável — que é o defeito que o campo novo introduziria.
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                key: ActivityTypesKeys.dialogName,
-                controller: name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: S.name),
-                validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
+/// The name, description and default points of a type.
+class _TypeForm extends StatefulWidget {
+  const _TypeForm({this.type});
+
+  final ActivityType? type;
+
+  @override
+  State<_TypeForm> createState() => _TypeFormState();
+}
+
+class _TypeFormState extends State<_TypeForm> {
+  /// The description stays readable in the list row.
+  static const _descriptionMaxLength = 128;
+
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.type?.name ?? '');
+  late final _description = TextEditingController(text: widget.type?.description ?? '');
+  late final _points = TextEditingController(text: widget.type?.defaultPoints.toString() ?? '');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _points.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final typed = _description.text.trim();
+    Navigator.of(context).pop((
+      name: _name.text.trim(),
+      // Vazio vira nulo: ausência, não string vazia disfarçada de conteúdo — que
+      // o `check` do banco recusaria de todo modo.
+      description: typed.isEmpty ? null : typed,
+      points: int.parse(_points.text.trim()),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // Keeps the fields and the buttons above the keyboard.
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetHeader(title: widget.type == null ? S.newActivityType : S.edit),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s24, AppSpacing.s8, AppSpacing.s24, AppSpacing.s16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppTextField(
+                    key: ActivityTypesKeys.dialogName,
+                    controller: _name,
+                    autofocus: true,
+                    textInputAction: TextInputAction.next,
+                    labelText: S.name,
+                    validator: (value) => (value ?? '').trim().isEmpty ? S.requiredField : null,
+                  ),
+                  const SizedBox(height: AppSpacing.s16),
+                  AppTextField(
+                    key: ActivityTypesKeys.dialogDescription,
+                    controller: _description,
+                    maxLines: 2,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [LengthLimitingTextInputFormatter(_descriptionMaxLength)],
+                    decoration: const InputDecoration(
+                      labelText: '${S.typeDescription} ${S.optionalField}',
+                      helperText: S.typeDescriptionHint,
+                      helperMaxLines: 2,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s16),
+                  AppTextField(
+                    key: ActivityTypesKeys.dialogPoints,
+                    controller: _points,
+                    keyboardType: TextInputType.number,
+                    labelText: S.defaultPoints,
+                    validator: (value) {
+                      final parsed = int.tryParse((value ?? '').trim());
+                      if (parsed == null) return S.requiredField;
+                      // Pergunta ao domínio: quem define o mínimo é `ActivityType`.
+                      if (!ActivityType.isValidPoints(parsed)) return S.pointsMustBePositive;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.s24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton(
+                          key: ActivityTypesKeys.dialogBack,
+                          label: S.back,
+                          variant: AppButtonVariant.text,
+                          expand: true,
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s16),
+                      Expanded(
+                        child: AppButton(
+                          key: ActivityTypesKeys.dialogSave,
+                          label: S.save,
+                          expand: true,
+                          onPressed: _save,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.s16),
-              TextFormField(
-                key: ActivityTypesKeys.dialogDescription,
-                controller: description,
-                maxLines: 2,
-                maxLength: 128,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: '${S.typeDescription} ${S.optionalField}',
-                  helperText: S.typeDescriptionHint,
-                  helperMaxLines: 2,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              TextFormField(
-                key: ActivityTypesKeys.dialogPoints,
-                controller: points,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: S.defaultPoints),
-                validator: (value) {
-                  final parsed = int.tryParse((value ?? '').trim());
-                  if (parsed == null) return S.requiredField;
-                  // Pergunta ao domínio: quem define o mínimo é `ActivityType`.
-                  if (!ActivityType.isValidPoints(parsed)) return S.pointsMustBePositive;
-                  return null;
-                },
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          key: ActivityTypesKeys.dialogBack,
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(S.back),
-        ),
-        ElevatedButton(
-          key: ActivityTypesKeys.dialogSave,
-          onPressed: () {
-            if (!(formKey.currentState?.validate() ?? false)) return;
-            final typed = description.text.trim();
-            Navigator.of(context).pop((
-              name: name.text.trim(),
-              // Vazio vira nulo: ausência, não string vazia disfarçada de
-              // conteúdo — que o `check` do banco recusaria de todo modo.
-              description: typed.isEmpty ? null : typed,
-              points: int.parse(points.text.trim()),
-            ));
-          },
-          child: const Text(S.save),
         ),
       ],
     ),

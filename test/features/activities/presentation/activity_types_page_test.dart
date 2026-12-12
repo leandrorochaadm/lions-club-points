@@ -249,6 +249,9 @@ List<ActivityType> _fill(int offered, {int archived = 0}) => [
     ),
 ];
 
+/// The form field inside the `AppTextField` with [key].
+Finder _fieldOf(Key key) => find.descendant(of: find.byKey(key), matching: find.byType(TextFormField));
+
 void main() {
   group('listagem', () {
     testWidgets('lista os tipos com o valor padrão', (tester) async {
@@ -271,7 +274,11 @@ void main() {
       // A linha existe; o subtítulo, não. Sem isto, um `Text('')` deixaria um
       // espaço vazio abaixo de cada nome.
       expect(find.text('Evento'), findsOneWidget);
-      expect(tester.widget<ListTile>(find.byType(ListTile)).subtitle, isNull);
+      // Only the name and the points.
+      expect(
+        find.descendant(of: find.byKey(ActivityTypesKeys.row(_evento.id)), matching: find.byType(Text)),
+        findsNWidgets(2),
+      );
     });
 
     testWidgets('desativado aparece em palavra, não só em cor', (tester) async {
@@ -624,11 +631,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<TextFormField>(find.byKey(ActivityTypesKeys.dialogName)).controller?.text,
+        tester.widget<TextFormField>(_fieldOf(ActivityTypesKeys.dialogName)).controller?.text,
         'Reunião ordinária',
       );
       expect(
-        tester.widget<TextFormField>(find.byKey(ActivityTypesKeys.dialogDescription)).controller?.text,
+        tester.widget<TextFormField>(_fieldOf(ActivityTypesKeys.dialogDescription)).controller?.text,
         'Reunião regular do clube.',
       );
 
@@ -924,7 +931,7 @@ void main() {
       expect(find.byKey(ActivityTypesKeys.dialogSave), findsOneWidget);
       // Pelo campo, não pelo texto na tela: o nome também está na linha atrás do
       // diálogo, e `find.text` acharia os dois.
-      final campo = tester.widget<TextFormField>(find.byKey(ActivityTypesKeys.dialogName));
+      final campo = tester.widget<TextFormField>(_fieldOf(ActivityTypesKeys.dialogName));
       expect(campo.controller?.text, _reuniao.name);
     });
   });

@@ -21,6 +21,7 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
+import 'package:tekton_core/tekton_core.dart' show AppSelectableTile;
 
 import '../../../helpers/pump_app.dart';
 
@@ -393,11 +394,11 @@ void main() {
 
       expect(find.text(S.participantsCounter(2, 3)), findsOneWidget);
       expect(
-        tester.widget<CheckboxListTile>(find.byKey(ActivityFormKeys.participantTile('m1'))).value,
+        tester.widget<AppSelectableTile>(find.byKey(ActivityFormKeys.participantTile('m1'))).selected,
         isTrue,
       );
       expect(
-        tester.widget<CheckboxListTile>(find.byKey(ActivityFormKeys.participantTile('m2'))).value,
+        tester.widget<AppSelectableTile>(find.byKey(ActivityFormKeys.participantTile('m2'))).selected,
         isFalse,
       );
     });
