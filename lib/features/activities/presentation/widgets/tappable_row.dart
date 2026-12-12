@@ -12,32 +12,22 @@ class TappableRow extends StatelessWidget {
   final Widget trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final reduceMotion = context.reduceMotion;
-    return PressScale(
-      // Half of the button scale: a whole row shrinking as much as a button reads as a jump.
-      scale: 1 - (1 - context.motion.pressScale) / 2,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          splashFactory: context.isCupertino || reduceMotion ? NoSplash.splashFactory : null,
-          highlightColor: reduceMotion ? Colors.transparent : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.listTile),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s4, AppSpacing.s12),
-              child: Row(
-                children: [
-                  Expanded(child: content),
-                  const SizedBox(width: AppSpacing.s8),
-                  trailing,
-                ],
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => PressScale(
+    onTap: onTap,
+    // Half of the button scale: a whole row shrinking as much as a button reads as a jump.
+    scale: 1 - (1 - context.motion.pressScale) / 2,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.listTile),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s4, AppSpacing.s12),
+        child: Row(
+          children: [
+            Expanded(child: content),
+            const SizedBox(width: AppSpacing.s8),
+            trailing,
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

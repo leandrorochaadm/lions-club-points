@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +10,7 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppCard, AppIconPair, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
+    show AppButton, AppButtonVariant, AppCard, AppIconPair, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
 
 /// Profile tab of the board: the club settings, "Sair" and the version of the app.
 // REQ-106
@@ -78,24 +80,14 @@ class _BoardProfilePageState extends ConsumerState<BoardProfilePage> {
           StaggeredEntrance(
             index: 3,
             enabled: true,
-            child: SizedBox(
-              width: double.infinity,
-              // AppButton hides its label while busy, and "Saindo..." must stay readable.
-              // dart format off
-              child: OutlinedButton.icon( // ui-lint: ignore UI028 AppButton hides the label while busy
-              // dart format on
-                key: BoardProfileKeys.signOut,
-                onPressed: _signingOut ? null : _signOut,
-                icon: Icon(AppIcons.logout.regular),
-                label: AnimatedSwitcher(
-                  duration: context.duration((motion) => motion.fast),
-                  child: Text(
-                    _signingOut ? S.signingOut : S.signOut,
-                    key: ValueKey(_signingOut),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
+            // A sync callback keeps the button out of its own busy state, so "Saindo..." stays readable.
+            child: AppButton(
+              key: BoardProfileKeys.signOut,
+              label: _signingOut ? S.signingOut : S.signOut,
+              leadingIcon: AppIcons.logout.regular,
+              variant: AppButtonVariant.outline,
+              expand: true,
+              onPressed: _signingOut ? null : () => unawaited(_signOut()),
             ),
           ),
           const SizedBox(height: AppSpacing.s32),

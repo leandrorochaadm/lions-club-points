@@ -30,6 +30,7 @@ import 'package:tekton_core/tekton_core.dart'
         HairlineDivider,
         Reveal,
         ThemeContext,
+        ValueSwitcher,
         showAppBottomSheet;
 
 /// Um clube, como o administrador da plataforma o vê.
@@ -174,10 +175,9 @@ class _Situation extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Em palavra, nunca só em cor.
-              AnimatedSwitcher(
-                duration: context.duration((motion) => motion.medium),
+              ValueSwitcher(
+                valueKey: blocked,
                 child: Row(
-                  key: ValueKey(blocked),
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.s8,
                   children: [

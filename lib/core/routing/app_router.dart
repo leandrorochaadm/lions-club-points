@@ -47,7 +47,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/ranking_pa
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:tekton_core/tekton_core.dart' show AppMotion, appFadeThroughTransition;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppMotion, appFadeThroughTransition;
 
 part 'app_router.g.dart';
 
@@ -400,11 +400,11 @@ class NotFoundPage extends StatelessWidget {
   const NotFoundPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const AppScaffold(
+  Widget build(BuildContext context) => AppScaffold(
     title: S.clubNotFoundTitle,
     showBack: false,
     body: EmptyView(
-      icon: Icons.search_off,
+      icon: AppIcons.search.regular,
       title: S.clubNotFoundTitle,
       hint: S.clubNotFoundHint,
     ),

@@ -27,7 +27,7 @@ import 'package:tekton_core/tekton_core.dart'
         AppSpacing,
         HairlineDivider,
         StaggeredEntrance,
-        ThemeContext;
+        StateSwitcher;
 
 /// Every attendance of the signed-in member, newest first, one page at a time.
 // REQ-027
@@ -62,24 +62,18 @@ class _MyAttendancesPageState extends ConsumerState<MyAttendancesPage> {
           const AttendanceTabBar(selected: AttendanceTab.mine),
           _FilterBar(selected: _filter, onSelected: _choose),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: context.duration((motion) => motion.medium),
-              child: KeyedSubtree(
-                key: ValueKey(_filter),
-                child: AsyncView(
-                  value: ref.watch(provider),
-                  onRetry: () => ref.invalidate(provider),
-                  // REQ-030: undoing the last item fades the list into the empty notice.
-                  data: (page) => AnimatedSwitcher(
-                    duration: context.duration((motion) => motion.medium),
-                    child: KeyedSubtree(
-                      key: ValueKey(page.items.isEmpty),
-                      child: page.items.isEmpty
-                          ? _emptyView()
-                          // Keyed by the page object so the list starts over when the provider reloads.
-                          : _MyAttendanceList(key: ObjectKey(page), firstPage: page, status: _filter.status),
-                    ),
-                  ),
+            child: StateSwitcher(
+              state: _filter,
+              child: AsyncView(
+                value: ref.watch(provider),
+                onRetry: () => ref.invalidate(provider),
+                // REQ-030: undoing the last item fades the list into the empty notice.
+                data: (page) => StateSwitcher(
+                  state: page.items.isEmpty,
+                  child: page.items.isEmpty
+                      ? _emptyView()
+                      // Keyed by the page object so the list starts over when the provider reloads.
+                      : _MyAttendanceList(key: ObjectKey(page), firstPage: page, status: _filter.status),
                 ),
               ),
             ),

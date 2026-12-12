@@ -16,7 +16,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/pending_approvals/presentation/providers/pending_approvals_providers.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppSelectableTile, AppSpacing, ThemeContext;
+    show AppButton, AppButtonVariant, AppSelectableTile, AppSpacing, StateSwitcher;
 
 /// The participants section of the activity form: counter, mark/unmark all and the list of members.
 ///
@@ -175,12 +175,10 @@ class _ActivityParticipantsState extends ConsumerState<ActivityParticipants> {
       );
     }
     // The row fades when the member's attendance changes status.
-    return AnimatedSwitcher(
+    return StateSwitcher(
       key: ValueKey(member.id),
-      duration: context.duration((motion) => motion.medium),
-      layoutBuilder: (current, previous) =>
-          Stack(alignment: Alignment.topCenter, fit: StackFit.passthrough, children: [...previous, ?current]),
-      child: KeyedSubtree(key: ValueKey(attendance?.status), child: content),
+      state: (attendance?.status,),
+      child: content,
     );
   }
 }

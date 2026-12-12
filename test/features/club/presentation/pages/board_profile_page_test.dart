@@ -135,7 +135,7 @@ void main() {
       expect(S.accessTitle, 'Quem tem acesso');
       expect(S.closeYear, 'Encerrar o ano');
       expect(find.byKey(BoardProfileKeys.signOut), findsOneWidget);
-      expect(find.text(S.signOut), findsOneWidget);
+      expect(find.textContaining(S.signOut), findsOneWidget);
       // The same version line of the member profile (REQ-089).
       expect(find.byType(ProfileVersionText), findsOneWidget);
       expect(find.text(_versionLine), findsOneWidget);
@@ -188,8 +188,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(auth.signOuts, 1);
-      expect(find.text(S.signingOut), findsOneWidget);
-      expect(tester.widget<ButtonStyleButton>(find.byKey(BoardProfileKeys.signOut)).enabled, isFalse);
+      expect(find.textContaining(S.signingOut), findsOneWidget);
+      expect(
+        tester
+            .widget<ButtonStyleButton>(
+              find.descendant(
+                of: find.byKey(BoardProfileKeys.signOut),
+                matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+              ),
+            )
+            .enabled,
+        isFalse,
+      );
 
       auth.held!.complete(const Result<void>.success(null));
       await tester.pumpAndSettle();
@@ -202,7 +212,7 @@ void main() {
       await _pumpPage(tester, auth, reduceMotion: true);
 
       expect(find.text(S.activityTypesTitle), findsOneWidget);
-      expect(find.text(S.signOut), findsOneWidget);
+      expect(find.textContaining(S.signOut), findsOneWidget);
       expect(find.text(_versionLine), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
     });
