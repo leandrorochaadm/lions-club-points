@@ -16,6 +16,7 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
+import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 
@@ -58,7 +59,7 @@ Future<void> _pumpLogin(WidgetTester tester, _FakeAuth auth, FakeMembershipReque
     path: _loginPath,
     destinations: const [Routes.home],
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 Future<void> _fillCredentials(WidgetTester tester) async {
@@ -69,7 +70,7 @@ Future<void> _fillCredentials(WidgetTester tester) async {
 Future<void> _signIn(WidgetTester tester) async {
   await _fillCredentials(tester);
   await tester.tap(find.byKey(SubmitBarKeys.submit));
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 Finder _inBanner(String text) => find.descendant(of: find.byKey(SubmitBarKeys.errorBanner), matching: find.text(text));
@@ -181,7 +182,7 @@ void main() {
       );
 
       requests.held!.complete(const Result.success(MembershipRequestStatus.pending));
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(_inBanner(_pendingNotice), findsOneWidget);
       expect(find.text('destino: ${Routes.home}'), findsNothing);

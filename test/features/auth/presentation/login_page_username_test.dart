@@ -12,6 +12,7 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
+import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
 
@@ -57,10 +58,10 @@ Future<void> _signIn(WidgetTester tester, _FakeAuth auth, FakeMembershipRequestS
     path: _loginPath,
     destinations: const [Routes.home],
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
   await tester.enterText(find.byKey(LoginKeys.username), _username);
   await tester.enterText(find.byKey(LoginKeys.password), _password);
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
   await tester.ensureVisible(find.byKey(SubmitBarKeys.submit));
   await tester.tap(find.byKey(SubmitBarKeys.submit));
 }
@@ -81,7 +82,7 @@ void main() {
 
       expect(_typedUsername(tester), _username);
 
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(auth.calls, [(username: _username, password: _password)]);
       expect(_club, findsOneWidget);
@@ -93,7 +94,7 @@ void main() {
       final auth = _FakeAuth()..result = const Result<void>.failure(AuthFailure());
       final requests = FakeMembershipRequestSignInRepository();
       await _signIn(tester, auth, requests);
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(auth.calls, [(username: _username, password: _password)]);
       expect(

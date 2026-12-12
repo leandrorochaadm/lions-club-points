@@ -22,6 +22,8 @@ import 'package:lions_club_points/features/club/domain/usecases/accept_invite.da
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../helpers/pump_ambient.dart';
+
 /// O roteador precisa sobreviver à entrada e à saída.
 ///
 /// **O bug que estes casos travam.** O `appRouterProvider` observava
@@ -177,7 +179,7 @@ Future<void> _pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 String _location(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
@@ -257,7 +259,7 @@ void main() {
       expect(_location(router), Routes.home);
 
       auth.entrar();
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       // O redirecionamento reagiu — que é o que o `refreshListenable` faz…
       // REQ-001: a Diretoria entra em Aprovações pendentes.
@@ -273,7 +275,7 @@ void main() {
 
       final router = container.read(appRouterProvider);
       auth.entrar();
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(_location(router), Routes.admin);
     });
@@ -291,7 +293,7 @@ void main() {
 
         final router = container.read(appRouterProvider);
         router.go('${Routes.invite}?convite=LIONS-7K2MPX');
-        await tester.pumpAndSettle();
+        await pumpAmbient(tester);
 
         await _preencherConvite(tester);
         await tester.ensureVisible(find.byKey(SubmitBarKeys.submit));

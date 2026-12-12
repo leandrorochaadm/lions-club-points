@@ -16,6 +16,7 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
+import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
 
 /// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
@@ -74,13 +75,13 @@ Future<void> _signInFrom(WidgetTester tester, _FakeAuth auth, {required String d
     path: _loginPath,
     destinations: const [Routes.home, Routes.memberActivityPoll],
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
   await tester.enterText(find.byKey(LoginKeys.username), _whatsApp);
   await tester.enterText(find.byKey(LoginKeys.password), _password);
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
   await tester.ensureVisible(find.byKey(SubmitBarKeys.submit));
   await tester.tap(find.byKey(SubmitBarKeys.submit));
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 void main() {
@@ -112,7 +113,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       expect(tester.widget<LoginPage>(find.byType(LoginPage)).destination, _pollLink);
     });

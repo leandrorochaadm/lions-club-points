@@ -14,6 +14,7 @@ import 'package:lions_club_points/features/membership_request/presentation/provi
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 
 import '../../../helpers/membership_request_sign_in_fakes.dart';
+import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
 
 const _loginPath = '/entrar-teste';
@@ -52,10 +53,10 @@ Future<void> _tapDemo(WidgetTester tester, _FakeAuth auth) async {
     path: _loginPath,
     destinations: const [Routes.home],
   );
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
   await tester.ensureVisible(find.byKey(LoginKeys.demo));
   await tester.tap(find.byKey(LoginKeys.demo));
-  await tester.pumpAndSettle();
+  await pumpAmbient(tester);
 }
 
 void main() {
@@ -63,7 +64,8 @@ void main() {
     testWidgets('should show the demo button', (tester) async {
       await _tapDemo(tester, _FakeAuth()..result = const Result<void>.failure(AuthFailure()));
 
-      expect(find.text(S.demoSignIn), findsOneWidget);
+      // The icon sits in the same rich text as the label.
+      expect(find.textContaining(S.demoSignIn), findsOneWidget);
     });
 
     testWidgets('should sign in with the demo account, with the fields empty, and open the home', (tester) async {

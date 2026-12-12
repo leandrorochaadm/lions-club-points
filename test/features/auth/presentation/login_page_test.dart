@@ -16,7 +16,9 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tekton_core/tekton_core.dart' show AppAuthScaffold, AppButton, AppButtonVariant;
 
+import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
 
 /// The login screen sits off `/`, so that signing in to [Routes.home] (REQ-001) is told apart from it.
@@ -61,7 +63,13 @@ List<Object?> _autofillResets(WidgetTester tester) => tester.testTextInput.log
     .map((call) => call.arguments)
     .toList();
 
-String _texto(WidgetTester tester) => tester.widget<TextFormField>(find.byKey(LoginKeys.username)).controller!.text;
+String _texto(WidgetTester tester) => tester
+    .widget<TextField>(find.descendant(of: find.byKey(LoginKeys.username), matching: find.byType(TextField)))
+    .controller!
+    .text;
+
+Finder _scroll() =>
+    find.descendant(of: find.byType(AppAuthScaffold), matching: find.byType(SingleChildScrollView)).first;
 
 void main() {
   testWidgets('mostra a entrada por senha, e nenhuma outra porta', (
@@ -72,7 +80,7 @@ void main() {
       const LoginPage(),
       container: _container(_FakeAuth()),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.byKey(LoginKeys.username), findsOneWidget);
     expect(find.byKey(LoginKeys.password), findsOneWidget);
@@ -81,8 +89,8 @@ void main() {
     // O convite chega pronto pelo WhatsApp, com o link. Não há botão para
     // quem já está com o link na mão — e quem não está não teria o que fazer
     // na tela de aceite.
-    // O único botão é o de entrar, que por dentro é um [TextButton].
-    expect(find.byType(TextButton), findsOneWidget);
+    // The only buttons: sign in, create membership request and demo.
+    expect(find.byType(AppButton), findsNWidgets(3));
     expect(find.descendant(of: find.byKey(SubmitBarKeys.submit), matching: find.byType(TextButton)), findsOneWidget);
   });
 
@@ -96,7 +104,7 @@ void main() {
         container: _container(_FakeAuth()),
         size: tela,
       );
-      await tester.pumpAndSettle();
+      await pumpAmbient(tester);
 
       return tester.widget<Image>(find.byType(Image)).height!;
     }
@@ -119,12 +127,13 @@ void main() {
       const LoginPage(),
       container: _container(_FakeAuth()),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     // Centrado na vertical: a folga acima da logo é parecida com a folga
     // abaixo do último elemento. Colado no topo, a de cima seria ~0.
-    final corpo = tester.getRect(find.byType(SingleChildScrollView));
-    final logo = tester.getRect(find.byType(Image));
+    final corpo = tester.getRect(_scroll());
+    // The box the scaffold gives to the logo: the image has no width until decoded.
+    final logo = tester.getRect(find.ancestor(of: find.byType(Image), matching: find.byType(AnimatedContainer)).first);
     final rodape = tester.getRect(find.byKey(LoginKeys.version));
 
     final folgaAcima = logo.top - corpo.top;
@@ -148,15 +157,13 @@ void main() {
       container: _container(_FakeAuth()),
       size: const Size(360, 400),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
-    final scroll = tester.widget<SingleChildScrollView>(
-      find.byType(SingleChildScrollView),
-    );
+    final scroll = tester.widget<SingleChildScrollView>(_scroll());
     expect(scroll.physics, isNot(isA<NeverScrollableScrollPhysics>()));
 
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -80));
-    await tester.pumpAndSettle();
+    await tester.drag(_scroll(), const Offset(0, -80));
+    await pumpAmbient(tester);
 
     expect(find.byKey(LoginKeys.password), findsOneWidget);
   });
@@ -169,7 +176,7 @@ void main() {
       const LoginPage(),
       container: _container(_FakeAuth()),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     // Aqui se confere que a tela **mostra** o rótulo; o formato dele tem teste
     // próprio, sem widget, em `test/core/version_label_test.dart`.
@@ -192,10 +199,10 @@ void main() {
   ) async {
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text(S.requiredField), findsWidgets);
     expect(auth.senhaChamadas, 0);
@@ -212,12 +219,12 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
     await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(auth.senhaChamadas, 1);
     // O que sobe é o texto **mascarado**: quem normaliza é
@@ -242,17 +249,17 @@ void main() {
     // quem digitou vê. Sem máscara, os treze dígitos passavam sem sinal algum.
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '+55 69 99999-0001');
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('(55) 69999-9900'), findsOneWidget);
     expect(Fmt.digits(_texto(tester)), hasLength(11));
 
     // E o caminho certo continua chegando ao endereço de sempre.
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
     expect(AuthRepository.emailFor(_texto(tester)), '69999990001@clube.invalid');
   });
 
@@ -266,18 +273,18 @@ void main() {
       const LoginPage(),
       container: _container(_FakeAuth()),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     TextField campoSenha() => tester.widget<TextField>(find.byType(TextField).last);
 
     expect(campoSenha().obscureText, isTrue);
 
     await tester.tap(find.byKey(LoginKeys.togglePassword));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
     expect(campoSenha().obscureText, isFalse);
 
     await tester.tap(find.byKey(LoginKeys.togglePassword));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
     expect(campoSenha().obscureText, isTrue);
     // No web, sem isso o Chrome trava o campo com a senha antiga.
     expect(_autofillResets(tester), [false, false]);
@@ -286,7 +293,7 @@ void main() {
   testWidgets('a única porta é usuário e senha', (tester) async {
     // Não há alternativa a oferecer, então não há o "ou" que separava duas.
     await pumpApp(tester, const LoginPage(), container: _container(_FakeAuth()));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text(S.or), findsNothing);
     expect(find.byKey(LoginKeys.username), findsOneWidget);
@@ -298,7 +305,7 @@ void main() {
   ) async {
     final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
@@ -308,7 +315,7 @@ void main() {
     auth.pendingPassword!.complete(
       const Result<void>.failure(NetworkFailure()),
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text(const NetworkFailure().message), findsOneWidget);
     // Mascarado, porque é o que ficou na tela — e continuar lá é o ponto do
@@ -325,13 +332,13 @@ void main() {
     // isso, precisaria achar o botão lá embaixo com o teclado ocupando a tela.
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.showKeyboard(find.byKey(LoginKeys.password));
     await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(auth.senhaChamadas, 1);
   });
@@ -345,7 +352,7 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'reuniao2026');
@@ -353,18 +360,18 @@ void main() {
     await tester.pump();
 
     auth.pendingPassword!.complete(const Result<void>.success(null));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: ${Routes.home}'), findsOneWidget);
   });
 
   testWidgets('should show the create membership request button', (tester) async {
     await pumpApp(tester, const LoginPage(), container: _container(_FakeAuth()));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     final button = find.byKey(LoginKeys.membershipRequest);
     expect(button, findsOneWidget);
-    expect(tester.widget(button), isA<OutlinedButton>());
+    expect(tester.widget(button), isA<AppButton>().having((b) => b.variant, 'variant', AppButtonVariant.outline));
     expect(find.descendant(of: button, matching: find.text('Criar cadastro')), findsOneWidget);
   });
 
@@ -376,12 +383,12 @@ void main() {
       container: _container(auth),
       destinations: const [Routes.membershipRequest],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.ensureVisible(find.byKey(LoginKeys.membershipRequest));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
     await tester.tap(find.byKey(LoginKeys.membershipRequest));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text('destino: /criar-cadastro'), findsOneWidget);
     expect(auth.senhaChamadas, 0);
@@ -401,12 +408,12 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
     await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
     await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(auth.senhaChamadas, 1);
     expect(AuthRepository.emailFor(auth.usuario!), '69999990001@clube.invalid');
@@ -424,7 +431,7 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
     await tester.enterText(find.byKey(LoginKeys.password), 'senhaerrada');
@@ -432,7 +439,7 @@ void main() {
     await tester.pump();
 
     auth.pendingPassword!.complete(const Result<void>.failure(AuthFailure()));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(auth.senhaChamadas, 1);
     expect(
@@ -452,12 +459,12 @@ void main() {
   testWidgets('should ask for the area code and not sign in when the WhatsApp has no area code', (tester) async {
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
     await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(
       find.descendant(of: find.byKey(LoginKeys.username), matching: find.text('Informe o seu WhatsApp com DDD.')),
@@ -470,11 +477,11 @@ void main() {
   testWidgets('should ask for the password and not sign in when it is empty', (tester) async {
     final auth = _FakeAuth();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '(69) 99999-0001');
     await tester.tap(find.byKey(SubmitBarKeys.submit));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(
       find.descendant(of: find.byKey(LoginKeys.password), matching: find.text('Informe a sua senha.')),
@@ -486,7 +493,7 @@ void main() {
   testWidgets('should not show the REQ-004 notice on network failure', (tester) async {
     final auth = _FakeAuth()..pendingPassword = Completer<Result<void>>();
     await pumpApp(tester, const LoginPage(), container: _container(auth));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
@@ -494,7 +501,7 @@ void main() {
     await tester.pump();
 
     auth.pendingPassword!.complete(const Result<void>.failure(NetworkFailure()));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text(const NetworkFailure().message), findsOneWidget);
     expect(find.text(S.signInRejected), findsNothing);
@@ -509,7 +516,7 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'senhaerrada');
@@ -517,7 +524,7 @@ void main() {
     await tester.pump();
 
     auth.pendingPassword!.complete(const Result<void>.failure(AuthFailure()));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(find.text(S.signInRejected), findsOneWidget);
 
@@ -527,7 +534,7 @@ void main() {
     await tester.pump();
 
     auth.pendingPassword!.complete(const Result<void>.success(null));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     expect(auth.senhaChamadas, 2);
     expect(auth.senha, 'abcdefgh');
@@ -543,7 +550,7 @@ void main() {
       path: _loginPath,
       destinations: const [Routes.home],
     );
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
 
     await tester.enterText(find.byKey(LoginKeys.username), '69999990001');
     await tester.enterText(find.byKey(LoginKeys.password), 'abcdefgh');
@@ -564,6 +571,6 @@ void main() {
     );
 
     auth.pendingPassword!.complete(const Result<void>.success(null));
-    await tester.pumpAndSettle();
+    await pumpAmbient(tester);
   });
 }
