@@ -140,6 +140,7 @@ class _ActivityRow extends ConsumerWidget {
           '${S.cancelActivityImpact(activity.attendanceCount, activity.points)}'
           '\n\n${S.cancelActivityConfirmation}',
       confirmLabel: S.confirmCancelActivity,
+      holdLabel: S.holdToCancelActivity,
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
@@ -566,7 +567,7 @@ class _DetailLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text('$label: ', style: theme.textTheme.labelLarge),
           Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
         ],
       ),

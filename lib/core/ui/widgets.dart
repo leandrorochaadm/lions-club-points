@@ -56,11 +56,13 @@ class InfoBanner extends StatelessWidget {
 ///
 /// Devolve `true` apenas quando o usuário confirma.
 /// Com [onConfirm], a ação roda dentro do diálogo, que mostra o carregando e o erro e só fecha no sucesso.
+/// With [holdLabel] the button shows it and confirms only when held; screen readers read [confirmLabel].
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
+  String? holdLabel,
   bool destructive = false,
   AppAsyncCallback? onConfirm,
   String? doneLabel,
@@ -69,6 +71,7 @@ Future<bool> confirmAction(
   title: title,
   message: message,
   confirmLabel: confirmLabel,
+  holdLabel: holdLabel,
   cancelLabel: S.back,
   destructive: destructive,
   onConfirm: onConfirm,

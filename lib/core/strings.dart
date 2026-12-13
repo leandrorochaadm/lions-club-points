@@ -362,6 +362,7 @@ abstract final class S {
   static const String deleteMyAccessConfirmMessage =
       'Seu WhatsApp e sua senha serão apagados, e você não vai mais conseguir entrar. Seus pontos continuam no ranking.';
   static const String deleteMyAccessConfirm = 'Apagar';
+  static const String holdToDeleteMyAccess = 'Segure para apagar';
 
   // ── Tela — Perfil do associado ──
   static const String memberProfileTitle = 'Perfil'; // REQ-089
@@ -647,6 +648,7 @@ abstract final class S {
   static const String activitiesEmptyTitle = 'Nenhum evento neste ano';
   static const String activitiesEmptyHint = 'Lance as reuniões que já aconteceram para o ranking ficar completo.';
   static const String confirmCancelActivity = 'Sim, cancelar';
+  static const String holdToCancelActivity = 'Segure para cancelar';
   // REQ-074
   static const String cancelActivityConfirmation = 'O cancelamento não pode ser desfeito. Cancelar o evento?';
 

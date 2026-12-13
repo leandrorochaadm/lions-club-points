@@ -256,6 +256,38 @@ void main() {
     expect(resultado, isNull);
     expect(calls, 1);
   });
+
+  testWidgets('confirmAction com holdLabel mostra o rótulo de segurar e só confirma segurando', (tester) async {
+    bool? resultado;
+    await pumpButton(tester, (context) async {
+      resultado = await confirmAction(
+        context,
+        title: 'Apagar meu acesso?',
+        message: 'Não dá para desfazer.',
+        confirmLabel: 'Apagar',
+        holdLabel: 'Segure para apagar',
+        destructive: true,
+      );
+    });
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(inConfirmDialog(find.text('Segure para apagar')), findsOneWidget);
+    expect(find.text('Apagar'), findsNothing);
+
+    await tester.tap(inConfirmDialog(find.text('Segure para apagar')));
+    await tester.pumpAndSettle();
+
+    expect(confirmDialogFinder, findsOneWidget);
+    expect(resultado, isNull);
+
+    await holdToConfirm(tester, inConfirmDialog(find.text('Segure para apagar')));
+    await tester.pumpAndSettle();
+
+    expect(resultado, isTrue);
+    expect(confirmDialogFinder, findsNothing);
+  });
 }
 
 Future<void> pumpButton(WidgetTester tester, void Function(BuildContext context) onPressed) => pumpApp(

@@ -107,7 +107,7 @@ Future<void> _tapDelete(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder _confirmButton() => inConfirmDialog(find.text(S.deleteMyAccessConfirm));
+Finder _confirmButton() => inConfirmDialog(find.text(S.holdToDeleteMyAccess));
 
 String _label(WidgetTester tester, Key key) => tester.widget<AppButton>(find.byKey(key)).label;
 
@@ -141,7 +141,7 @@ void main() {
       expect(S.deleteMyAccessConfirmMessage, _confirmationMessage);
       expect(repository.calls, 0);
 
-      await tester.tap(_confirmButton());
+      await holdToConfirm(tester, _confirmButton());
       await _finishDelete(tester);
 
       expect(repository.calls, 1);
@@ -163,6 +163,19 @@ void main() {
       expect(_isEnabled(tester, MyAccessKeys.delete), isTrue);
     });
 
+    // REQ-033: a single tap on the confirm button is not a confirmation
+    testWidgets('should keep the access when the confirm button is only tapped', (tester) async {
+      await _pumpPage(tester, repository, auth);
+      await _tapDelete(tester);
+
+      await tester.tap(_confirmButton());
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, 0);
+      expect(confirmDialogFinder, findsOneWidget);
+      expect(auth.signOuts, 0);
+    });
+
     // REQ-033: João taps "Sair": he returns to sign in and the access is not deleted
     testWidgets('should sign out without deleting the access', (tester) async {
       await _pumpPage(tester, repository, auth);
@@ -180,15 +193,15 @@ void main() {
       repository.held = Completer<Result<MemberAccessDeletionOutcome>>();
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
-      await tester.tap(_confirmButton());
+      await holdToConfirm(tester, _confirmButton());
       await pumpAmbient(tester);
 
       expect(_label(tester, MyAccessKeys.delete), S.deletingMyAccess);
       expect(_isEnabled(tester, MyAccessKeys.delete), isFalse);
       expect(_isEnabled(tester, MyAccessKeys.signOut), isFalse);
 
-      await tester.tap(_confirmButton(), warnIfMissed: false);
-      await tester.pump();
+      // The hold button gave way to the spinner: a second hold there must not ask again.
+      await holdToConfirm(tester, inConfirmDialog(find.byType(CircularProgressIndicator)));
 
       expect(confirmDialogFinder, findsOneWidget);
       expect(repository.calls, 1);
@@ -206,7 +219,7 @@ void main() {
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
 
-      await tester.tap(_confirmButton());
+      await holdToConfirm(tester, _confirmButton());
       await tester.pumpAndSettle();
 
       expect(find.text(const NetworkFailure().message), findsOneWidget);
@@ -222,7 +235,7 @@ void main() {
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
 
-      await tester.tap(_confirmButton());
+      await holdToConfirm(tester, _confirmButton());
       await tester.pumpAndSettle();
 
       expect(confirmDialogFinder, findsOneWidget);
@@ -241,7 +254,7 @@ void main() {
       await _pumpPage(tester, repository, auth);
       await _tapDelete(tester);
 
-      await tester.tap(_confirmButton());
+      await holdToConfirm(tester, _confirmButton());
       await _finishDelete(tester);
 
       expect(auth.signOuts, 1);

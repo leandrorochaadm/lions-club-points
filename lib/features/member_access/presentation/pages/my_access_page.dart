@@ -29,7 +29,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
   bool _deleted = false;
   bool _awaitingDialog = false;
 
-  // REQ-033: the access is deleted only after the member confirms.
+  // REQ-033: the access is deleted only after the member confirms, confirmed by holding the button.
   Future<void> _delete() async {
     if (_deleting) return;
     _awaitingDialog = true;
@@ -38,6 +38,7 @@ class _MyAccessPageState extends ConsumerState<MyAccessPage> {
       title: S.deleteMyAccessConfirmTitle,
       message: S.deleteMyAccessConfirmMessage,
       confirmLabel: S.deleteMyAccessConfirm,
+      holdLabel: S.holdToDeleteMyAccess,
       destructive: true,
       onConfirm: _runDelete,
       doneLabel: S.deletedMyAccess,

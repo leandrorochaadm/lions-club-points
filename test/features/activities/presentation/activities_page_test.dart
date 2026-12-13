@@ -310,7 +310,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sim, cancelar'));
+    await holdToConfirm(tester, find.text(S.holdToCancelActivity));
     await tester.pumpAndSettle();
 
     expect(repository.cancelCount, 1);
@@ -333,7 +333,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ActivitiesKeys.menuCancel('a1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sim, cancelar'));
+    await holdToConfirm(tester, find.text(S.holdToCancelActivity));
     await tester.pumpAndSettle();
 
     expect(repository.cancelCount, 1);
@@ -392,11 +392,34 @@ void main() {
       expect(find.textContaining('continua no histórico'), findsNothing);
       expect(repository.cancelCount, 0);
 
-      await tester.tap(find.text('Sim, cancelar'));
+      await holdToConfirm(tester, find.text(S.holdToCancelActivity));
       await tester.pumpAndSettle();
 
       expect(repository.cancelCount, 1);
       expect(repository.canceledIds, ['a3']);
+    });
+
+    // REQ-074: a single tap on the confirm button is not a confirmation
+    testWidgets('REQ-074: só tocar no botão de confirmar não cancela o evento', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208]);
+      await pumpMeeting(tester, repository);
+      await openCancelDialog(tester);
+
+      await tester.tap(inConfirmDialog(find.text(S.holdToCancelActivity)));
+      await tester.pumpAndSettle();
+
+      expect(repository.cancelCount, 0);
+      expect(confirmDialogFinder, findsOneWidget);
+    });
+
+    // REQ-074: the confirm button asks to be held
+    testWidgets('REQ-074: o botão do diálogo pede para segurar', (tester) async {
+      final repository = _SpyActivityRepository(activities: [_meeting1208]);
+      await pumpMeeting(tester, repository);
+      await openCancelDialog(tester);
+
+      expect(S.holdToCancelActivity, 'Segure para cancelar');
+      expect(inConfirmDialog(find.text(S.holdToCancelActivity)), findsOneWidget);
     });
 
     // REQ-054: the board cancels the 12/08 meeting: the pending approvals are read again
@@ -410,7 +433,7 @@ void main() {
       expect(attendances.pendingCalls, 1);
 
       await openCancelDialog(tester);
-      await tester.tap(find.text('Sim, cancelar'));
+      await holdToConfirm(tester, find.text(S.holdToCancelActivity));
       await tester.pumpAndSettle();
 
       expect(repository.canceledIds, ['a3']);
@@ -589,7 +612,7 @@ void main() {
       expect(find.textContaining(_confirmationText), findsOneWidget);
       expect(repository.cancelCount, 0);
 
-      await tester.tap(find.text('Sim, cancelar'));
+      await holdToConfirm(tester, find.text(S.holdToCancelActivity));
       await tester.pumpAndSettle();
 
       expect(repository.cancelCount, 1);
