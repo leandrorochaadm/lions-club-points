@@ -25,6 +25,7 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AppButton,
         AppButtonVariant,
+        AppListView,
         AppFab,
         AppIcons,
         AppSizes,
@@ -33,7 +34,6 @@ import 'package:tekton_core/tekton_core.dart'
         Reveal,
         Skeleton,
         SkeletonBox,
-        StaggeredEntrance,
         ThemeContext,
         ValueSwitcher,
         showAppBottomSheet;
@@ -99,17 +99,16 @@ class ActivitiesPage extends ConsumerWidget {
                       ),
                       const HairlineDivider(),
                       Expanded(
-                        child: ListView.separated(
+                        child: AppListView.separated(
                           key: ActivitiesKeys.list,
                           // Keeps the last row clear of the floating button.
                           padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                           itemCount: activities.length,
                           separatorBuilder: (_, _) => const HairlineDivider(),
-                          itemBuilder: (context, index) => StaggeredEntrance(
+                          itemBuilder: (context, index) => _ActivityRow(
                             key: ValueKey(activities[index].id),
-                            index: index,
-                            enabled: true,
-                            child: _ActivityRow(clubId: club.id, activity: activities[index]),
+                            clubId: club.id,
+                            activity: activities[index],
                           ),
                         ),
                       ),
@@ -123,7 +122,7 @@ class ActivitiesPage extends ConsumerWidget {
 }
 
 class _ActivityRow extends ConsumerWidget {
-  const _ActivityRow({required this.clubId, required this.activity});
+  const _ActivityRow({super.key, required this.clubId, required this.activity});
 
   /// Necessário para ler os presentes na ficha: a busca é por clube, e a
   /// participação sozinha não diz de qual.

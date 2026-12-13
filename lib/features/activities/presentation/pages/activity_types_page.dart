@@ -21,6 +21,7 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AppButton,
         AppButtonVariant,
+        AppListView,
         AppFab,
         AppFilterChip,
         AppIcons,
@@ -31,7 +32,6 @@ import 'package:tekton_core/tekton_core.dart'
         AppTextField,
         HairlineDivider,
         Reveal,
-        StaggeredEntrance,
         ThemeContext,
         showAppBottomSheet;
 
@@ -217,15 +217,15 @@ class _ActivityTypesPageState extends ConsumerState<ActivityTypesPage> {
                             actionLabel: S.add,
                             onAction: () => edit(),
                           )
-                        : ListView.separated(
+                        : AppListView.separated(
                             // Keeps the last row clear of the floating button.
                             padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
                             itemCount: visible.length,
                             separatorBuilder: (_, _) => const HairlineDivider(),
-                            itemBuilder: (context, index) => StaggeredEntrance(
+                            // AppListView copies the key of the top widget to its entrance wrapper, so the row test key stays one level
+                            // below the item key.
+                            itemBuilder: (context, index) => KeyedSubtree(
                               key: ValueKey(visible[index].id),
-                              index: index,
-                              enabled: true,
                               child: _Row(
                                 key: ActivityTypesKeys.row(visible[index].id),
                                 type: visible[index],

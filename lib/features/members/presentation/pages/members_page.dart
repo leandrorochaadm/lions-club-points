@@ -13,18 +13,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show
-        AppButton,
-        AppButtonVariant,
-        AppFab,
-        AppIcons,
-        AppListTile,
-        AppSizes,
-        AppSpacing,
-        HairlineDivider,
-        Reveal,
-        StaggeredEntrance,
-        ThemeContext;
+    show AppButton, AppButtonVariant, AppListView, AppFab, AppIcons, AppListTile, AppSizes, AppSpacing, HairlineDivider;
 
 /// Lista de associados: quem está na disputa e quem saiu.
 class MembersPage extends ConsumerWidget {
@@ -94,57 +83,43 @@ class _MembersList extends StatelessWidget {
 
     final active = members.where((member) => member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
     final out = members.where((member) => !member.active).toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-    var index = 0;
+    final items = <Widget>[
+      Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Text(S.membersSummary(active.length, out.length), style: Theme.of(context).textTheme.bodySmall),
+      ),
+      const HairlineDivider(),
+      for (final member in active) _MemberRow(key: ValueKey(member.id), member: member),
+      if (out.isNotEmpty) ...[
+        const SectionHeader(S.outOfDisputeGroup),
+        for (final member in out) _MemberRow(key: ValueKey(member.id), member: member),
+      ],
+    ];
 
-    return ListView(
+    return AppListView.builder(
       key: MembersPageKeys.list,
       // Keeps the last member clear of the floating button.
       padding: const EdgeInsets.only(bottom: AppSizes.fab + AppSpacing.s16),
-      children: [
-        Reveal(
-          id: 'members-summary',
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            child: Text(
-              S.membersSummary(active.length, out.length),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ),
-        const HairlineDivider(),
-        for (final member in active) _MemberRow(member: member, index: index++),
-        if (out.isNotEmpty) ...[
-          Reveal(
-            id: 'members-out',
-            delay: context.motion.staggerInterval,
-            child: const SectionHeader(S.outOfDisputeGroup),
-          ),
-          for (final member in out) _MemberRow(member: member, index: index++),
-        ],
-      ],
+      itemCount: items.length,
+      itemBuilder: (_, index) => items[index],
     );
   }
 }
 
 /// One member: the name and an arrow; the actions on the member are on the member screen.
 class _MemberRow extends StatelessWidget {
-  const _MemberRow({required this.member, required this.index});
+  const _MemberRow({super.key, required this.member});
 
   final Member member;
-  final int index;
 
   @override
-  Widget build(BuildContext context) => StaggeredEntrance(
-    index: index,
-    enabled: true,
-    child: AppListTile(
-      key: MembersPageKeys.tile(member.id),
-      // Quem saiu leva a palavra ao lado do nome: a informação não pode
-      // depender só da seção em que a linha está.
-      title: member.active ? member.fullName : '${member.fullName} ${S.leftClub}',
-      trailing: Icon(AppIcons.chevronRight.regular),
-      // `push`, not `go`: the back arrow of the member screen returns to this list.
-      onTap: () => context.push(Routes.toMemberStatement(member.id)),
-    ),
+  Widget build(BuildContext context) => AppListTile(
+    key: MembersPageKeys.tile(member.id),
+    // Quem saiu leva a palavra ao lado do nome: a informação não pode
+    // depender só da seção em que a linha está.
+    title: member.active ? member.fullName : '${member.fullName} ${S.leftClub}',
+    trailing: Icon(AppIcons.chevronRight.regular),
+    // `push`, not `go`: the back arrow of the member screen returns to this list.
+    onTap: () => context.push(Routes.toMemberStatement(member.id)),
   );
 }

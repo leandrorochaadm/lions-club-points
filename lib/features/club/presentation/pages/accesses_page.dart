@@ -20,6 +20,7 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AppIconPair,
         AppIconView,
+        AppListView,
         AppIcons,
         AppListTile,
         AppSheetHeader,
@@ -256,17 +257,19 @@ Future<Member?> _pickMember(BuildContext context, List<Member> members) {
       children: [
         const AppSheetHeader(title: S.changePerson),
         Flexible(
-          child: ListView(
+          child: AppListView.builder(
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-            children: [
-              for (final member in sorted)
-                AppListTile(
-                  key: AccessesKeys.memberOption(member.id),
-                  title: member.fullName,
-                  onTap: () => Navigator.of(context).pop(member),
-                ),
-            ],
+            itemCount: sorted.length,
+            // The item key keeps the option test key from being copied to the entrance wrapper.
+            itemBuilder: (_, index) => KeyedSubtree(
+              key: ValueKey(sorted[index].id),
+              child: AppListTile(
+                key: AccessesKeys.memberOption(sorted[index].id),
+                title: sorted[index].fullName,
+                onTap: () => Navigator.of(context).pop(sorted[index]),
+              ),
+            ),
           ),
         ),
       ],

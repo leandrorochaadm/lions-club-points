@@ -34,6 +34,7 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AppBanner,
         AppIcon,
+        AppListView,
         AppIconSize,
         AppIcons,
         AppNavigationTile,
@@ -568,18 +569,15 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           children: [
             AppSheetHeader(title: title),
             Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final option in options)
-                      AppSelectableTile(
-                        mode: AppSelectionMode.radio,
-                        title: option.name,
-                        selected: option.id == selected,
-                        onChanged: (_) => Navigator.of(sheetContext).pop(option),
-                      ),
-                  ],
+              child: AppListView.builder(
+                shrinkWrap: true,
+                itemCount: options.length,
+                itemBuilder: (_, index) => AppSelectableTile(
+                  key: ValueKey(options[index].id),
+                  mode: AppSelectionMode.radio,
+                  title: options[index].name,
+                  selected: options[index].id == selected,
+                  onChanged: (_) => Navigator.of(sheetContext).pop(options[index]),
                 ),
               ),
             ),
@@ -663,22 +661,16 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
       // o erro só apareceria no ranking, meses depois, sem rastro do
       // porquê. Cadastrar o valor uma vez, no tipo, é o que mantém o
       // critério igual para todo mundo.
-      // The value fades in again on every change, to show that it follows the activity type. The animation wraps the
-      // decorator so that the decorator keeps a plain `Text` as its value.
-      TweenAnimationBuilder<double>(
-        key: ValueKey(_points),
-        tween: Tween(begin: 0, end: 1),
-        duration: context.duration((motion) => motion.medium),
-        curve: context.motion.enter,
-        builder: (context, opacity, _) => InputDecorator(
+      // The value switches with an animation on every change of activity type. The switcher wraps the decorator so that
+      // the decorator keeps a plain `Text` as its value.
+      ValueSwitcher(
+        valueKey: _points,
+        child: InputDecorator(
           key: ActivityFormKeys.pointsField,
           decoration: const InputDecoration(labelText: S.activityPoints, helperText: S.activityPointsFromType),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-            child: Text(
-              _points?.toString() ?? '—',
-              style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: opacity)),
-            ),
+            child: Text(_points?.toString() ?? '—', style: theme.textTheme.bodyLarge),
           ),
         ),
       ),

@@ -9,7 +9,7 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppListTile;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppIcons, AppListTile, AppListView, StaggeredEntrance;
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/domain/repositories/club_repository.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
@@ -93,6 +93,25 @@ void main() {
       expect(find.text('Pedro Lima (saiu)'), findsOneWidget);
       expect(find.byKey(MembersPageKeys.tile('m1')), findsOneWidget);
       expect(find.byKey(MembersPageKeys.tile('m3')), findsOneWidget);
+    });
+
+    testWidgets('should list members with AppListView without double entrance', (tester) async {
+      await pumpApp(tester, const MembersPage(), container: container());
+      await tester.pumpAndSettle();
+
+      expect(tester.widget(find.byKey(MembersPageKeys.list)), isA<AppListView>());
+      for (final member in _members) {
+        expect(
+          find.ancestor(of: find.byKey(MembersPageKeys.tile(member.id)), matching: find.byType(StaggeredEntrance)),
+          findsOneWidget,
+        );
+      }
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      expect(top(find.text('2 ativos · 1 fora da disputa')), lessThan(top(find.byKey(MembersPageKeys.tile('m1')))));
+      expect(
+        top(find.text(S.outOfDisputeGroup.toUpperCase())),
+        lessThan(top(find.byKey(MembersPageKeys.tile('m3')))),
+      );
     });
 
     testWidgets('clube sem associados oferece colar a lista', (tester) async {

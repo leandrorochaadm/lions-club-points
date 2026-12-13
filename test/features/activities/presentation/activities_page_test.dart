@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppListView, StaggeredEntrance;
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -359,6 +359,19 @@ void main() {
     // Editar continua oferecido: cancelada continua no histórico, e corrigir a
     // data ou o nome dela é legítimo.
     expect(find.byKey(ActivitiesKeys.menuEdit('a2')), findsOneWidget);
+  });
+
+  testWidgets('should list activities with AppListView', (tester) async {
+    await pumpApp(tester, const ActivitiesPage(), container: _container(_SpyActivityRepository()));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget(find.byKey(ActivitiesKeys.list)), isA<AppListView>());
+    for (final activity in _activities) {
+      expect(
+        find.ancestor(of: find.text(activity.name).first, matching: find.byType(StaggeredEntrance)),
+        findsOneWidget,
+      );
+    }
   });
 
   group('confirmação do cancelamento do evento', () {

@@ -16,7 +16,7 @@ import 'package:lions_club_points/features/activities/presentation/pages/activit
 import 'package:lions_club_points/features/activities/presentation/providers/activity_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppFab, AppSwitchTile;
+import 'package:tekton_core/tekton_core.dart' show AppFab, AppListView, AppSwitchTile, StaggeredEntrance;
 
 import '../../../helpers/pump_app.dart';
 
@@ -355,6 +355,15 @@ void main() {
 
       expect(find.text(S.activityTypesFootnote), findsOneWidget);
     });
+  });
+
+  testWidgets('should list types with AppListView and one row per key', (tester) async {
+    await _pump(tester, _SpyActivityTypeRepository(types: [_reuniao]));
+
+    final row = find.byKey(ActivityTypesKeys.row(_reuniao.id));
+    expect(find.byType(AppListView), findsOneWidget);
+    expect(row, findsOneWidget);
+    expect(find.ancestor(of: row, matching: find.byType(StaggeredEntrance)), findsOneWidget);
   });
 
   group('criar', () {

@@ -19,7 +19,7 @@ import 'package:lions_club_points/features/club/domain/entities/year_status.dart
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, ValueSwitcher;
 
 import '../../../helpers/pump_app.dart';
 
@@ -263,5 +263,14 @@ void main() {
       );
       expect(fades.every((fade) => fade.opacity.value == 1), isTrue, reason: '$key should be fully opaque');
     }
+  });
+
+  testWidgets('should switch the points with ValueSwitcher', (tester) async {
+    await _openForm(tester, _container(_FieldsActivityRepository()), size: _tallScreen);
+    await tester.pumpAndSettle();
+
+    final points = find.byKey(ActivityFormKeys.pointsField);
+    expect(find.ancestor(of: points, matching: find.byType(ValueSwitcher)), findsOneWidget);
+    expect(find.descendant(of: points, matching: find.text('10')), findsOneWidget);
   });
 }
