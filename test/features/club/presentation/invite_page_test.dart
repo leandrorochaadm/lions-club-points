@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -17,7 +18,7 @@ import 'package:lions_club_points/features/club/domain/repositories/club_reposit
 import 'package:lions_club_points/features/club/domain/usecases/accept_invite.dart';
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant;
+import 'package:tekton_core/tekton_core.dart' show AppButton, AppButtonVariant, ShakeOnError;
 
 import '../../../helpers/pump_app.dart';
 
@@ -160,6 +161,17 @@ Future<void> _enviar(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(SubmitBarKeys.submit));
   await tester.tap(find.byKey(SubmitBarKeys.submit));
   await tester.pumpAndSettle();
+}
+
+/// Counts only the error vibrations, leaving out the one of the button tap.
+int Function() _recordErrorVibrations(WidgetTester tester) {
+  var vibrations = 0;
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate' && call.arguments == 'HapticFeedbackType.heavyImpact') vibrations++;
+    return null;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  return () => vibrations;
 }
 
 void main() {
@@ -509,6 +521,23 @@ void main() {
         const Result<AcceptedInvite>.success(AcceptedInvite(needsClub: false)),
       );
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('nome já usado treme o campo e vibra uma vez', (tester) async {
+      final aceite = _SpyAccept()..falha = const Duplicate(S.inviteNameTaken, field: InviteSignUpFields.fullName);
+      await _pump(tester, _container(aceite: aceite));
+      final errorVibrations = _recordErrorVibrations(tester);
+
+      await _preencher(tester);
+      await _enviar(tester);
+
+      final shake = tester.widget<ShakeOnError>(
+        find.ancestor(of: find.byKey(InviteKeys.nameField), matching: find.byType(ShakeOnError)).first,
+      );
+      expect(shake.trigger, S.inviteNameTaken);
+      expect(shake.haptic, isNull);
+      expect(errorVibrations(), 1);
+      expect(find.text(S.inviteNameTaken), findsOneWidget);
     });
   });
 }

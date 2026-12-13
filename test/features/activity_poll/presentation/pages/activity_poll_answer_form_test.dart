@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/failures.dart';
 import 'package:lions_club_points/core/error/result.dart';
@@ -9,7 +10,7 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_an
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_choice.dart';
 import 'package:lions_club_points/features/activity_poll/domain/entities/poll_response.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/pages/activity_poll_answer_page.dart';
-import 'package:tekton_core/tekton_core.dart' show StaggeredEntrance, SuccessCheck;
+import 'package:tekton_core/tekton_core.dart' show ShakeOnError, StaggeredEntrance, SuccessCheck;
 
 import '../../../../helpers/feedback_finders.dart';
 import '../../../../helpers/member_activity_fakes.dart';
@@ -99,6 +100,17 @@ Future<void> _answerGoing(WidgetTester tester, int guests) async {
   await tester.pump(const Duration(milliseconds: 1300));
   await tester.pumpAndSettle();
   expect(_isSendEnabled(tester), isTrue);
+}
+
+/// Counts only the error vibrations, leaving out the one of the button tap.
+int Function() _recordErrorVibrations(WidgetTester tester) {
+  var vibrations = 0;
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate' && call.arguments == 'HapticFeedbackType.heavyImpact') vibrations++;
+    return null;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  return () => vibrations;
 }
 
 void main() {
@@ -386,5 +398,36 @@ void main() {
 
     expect(_form, findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  // REQ-062
+  testWidgets('should shake and vibrate once when sending without a choice', (tester) async {
+    final responses = FakePollResponseRepository();
+    await _pumpPage(tester, responses);
+    final errorVibrations = _recordErrorVibrations(tester);
+
+    await _tap(tester, _sendButton);
+
+    final shake = tester.widget<ShakeOnError>(
+      find.ancestor(of: _choiceError, matching: find.byType(ShakeOnError)).first,
+    );
+    expect(shake.trigger, _choiceMissingMessage);
+    expect(shake.haptic, isNull);
+    expect(errorVibrations(), 1);
+    expect(responses.answered, isEmpty);
+    expect(_within(_choiceError, find.text(_choiceMissingMessage)), findsOneWidget);
+  });
+
+  // REQ-062
+  testWidgets('should shake the guest count when going without it', (tester) async {
+    await _pumpPage(tester, FakePollResponseRepository());
+
+    await _tap(tester, _choice(PollChoice.going));
+    await _tap(tester, _sendButton);
+
+    final shake = tester.widget<ShakeOnError>(
+      find.ancestor(of: _guestCount, matching: find.byType(ShakeOnError)).first,
+    );
+    expect(shake.trigger, _guestCountMissingMessage);
   });
 }

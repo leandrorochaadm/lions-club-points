@@ -20,7 +20,8 @@ import 'package:lions_club_points/features/club/domain/entities/club_draft.dart'
 import 'package:lions_club_points/features/club/domain/entities/club_registration.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/invite_created_dialog.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, AppTextField, Reveal, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppIcons, AppSpacing, AppTextField, Reveal, ShakeOnError, ThemeContext;
 
 /// Cadastro do clube.
 ///
@@ -182,21 +183,24 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                   validator: Validators.required,
                 ),
                 const SizedBox(height: AppSpacing.s16),
-                AppTextField(
-                  key: RegisterClubKeys.cnpjField,
-                  controller: _cnpj,
-                  labelText: S.cnpj,
-                  hintText: S.cnpjHint,
-                  errorText: _cnpjError,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  inputFormatters: [Masks.cnpj],
-                  // O aviso sai assim que a pessoa mexe no número. Preso até o
-                  // próximo envio, ele acusa de errado o que já foi corrigido.
-                  onChanged: (_) {
-                    if (_cnpjError != null) setState(() => _cnpjError = null);
-                  },
-                  validator: Validators.cnpj,
+                ShakeOnError(
+                  trigger: _cnpjError,
+                  child: AppTextField(
+                    key: RegisterClubKeys.cnpjField,
+                    controller: _cnpj,
+                    labelText: S.cnpj,
+                    hintText: S.cnpjHint,
+                    errorText: _cnpjError,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [Masks.cnpj],
+                    // O aviso sai assim que a pessoa mexe no número. Preso até o
+                    // próximo envio, ele acusa de errado o que já foi corrigido.
+                    onChanged: (_) {
+                      if (_cnpjError != null) setState(() => _cnpjError = null);
+                    },
+                    validator: Validators.cnpj,
+                  ),
                 ),
               ],
             ),
@@ -223,21 +227,24 @@ class _RegisterClubPageState extends ConsumerState<RegisterClubPage> {
                     ),
                     const SizedBox(width: AppSpacing.s12),
                     Expanded(
-                      child: AppTextField(
-                        key: RegisterClubKeys.stateField,
-                        controller: _state,
-                        labelText: S.state,
-                        errorText: _stateError,
-                        inputFormatters: [LengthLimitingTextInputFormatter(_stateLength)],
-                        showClearButton: false,
-                        textCapitalization: TextCapitalization.characters,
-                        textInputAction: TextInputAction.next,
-                        onChanged: (_) {
-                          if (_stateError != null) {
-                            setState(() => _stateError = null);
-                          }
-                        },
-                        validator: Validators.required,
+                      child: ShakeOnError(
+                        trigger: _stateError,
+                        child: AppTextField(
+                          key: RegisterClubKeys.stateField,
+                          controller: _state,
+                          labelText: S.state,
+                          errorText: _stateError,
+                          inputFormatters: [LengthLimitingTextInputFormatter(_stateLength)],
+                          showClearButton: false,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) {
+                            if (_stateError != null) {
+                              setState(() => _stateError = null);
+                            }
+                          },
+                          validator: Validators.required,
+                        ),
                       ),
                     ),
                   ],

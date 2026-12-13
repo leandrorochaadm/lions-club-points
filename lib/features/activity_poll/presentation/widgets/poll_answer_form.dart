@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/poll_answe
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_label.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppSpacing, AppTextField, ChoicePicker, ExpandReveal, ThemeContext, ValueSwitcher;
+    show AppButton, AppSpacing, AppTextField, ChoicePicker, ExpandReveal, ShakeOnError, ThemeContext, ValueSwitcher;
 
 typedef PollAnswerSubmit =
     Future<Result<PollAnswerError?>> Function({required Map<DateTime, PollChoice?> choices, int? guestCount});
@@ -129,29 +129,38 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
             onChanged: (choice) => _choose(day, choice),
           ),
         ],
-        _FormError(areaKey: ActivityPollAnswerKeys.choiceError, message: choiceError),
+        ShakeOnError(
+          trigger: choiceError,
+          child: _FormError(areaKey: ActivityPollAnswerKeys.choiceError, message: choiceError),
+        ),
         ExpandReveal(
           expanded: _isGoing,
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpacing.s16),
-            child: AppTextField(
-              key: ActivityPollAnswerKeys.guestCount,
-              controller: _guestCount,
-              labelText: S.pollGuestCount,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              errorText: guestCountError,
-              onChanged: (_) => _clearGuestCountError(),
+            child: ShakeOnError(
+              trigger: guestCountError,
+              child: AppTextField(
+                key: ActivityPollAnswerKeys.guestCount,
+                controller: _guestCount,
+                labelText: S.pollGuestCount,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                errorText: guestCountError,
+                onChanged: (_) => _clearGuestCountError(),
+              ),
             ),
           ),
         ),
-        _FormError(areaKey: ActivityPollAnswerKeys.formError, message: formError),
+        ShakeOnError(
+          trigger: formError,
+          child: _FormError(areaKey: ActivityPollAnswerKeys.formError, message: formError),
+        ),
         const SizedBox(height: AppSpacing.s16),
         AppButton(
           key: ActivityPollAnswerKeys.sendButton,
           label: S.sendPollAnswer,
           expand: true,
-          errorTrigger: refusal ?? _failureMessage,
+          // No errorTrigger: the failed send already shakes and vibrates the button, and both would vibrate twice.
           showSuccess: true,
           successLabel: S.submitDone,
           onSuccessDone: widget.onDone,

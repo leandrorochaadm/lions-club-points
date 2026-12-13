@@ -31,6 +31,7 @@ import 'package:tekton_core/tekton_core.dart'
         AppSpacing,
         AppTextField,
         Reveal,
+        ShakeOnError,
         ThemeContext;
 
 /// Aceite do convite: `/criar-conta?convite=LIONS-7K2MPX`.
@@ -293,35 +294,41 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                       // digitar qualquer coisa.
                       if (clubName != null) Text('${S.inviteForClub}$clubName', style: theme.textTheme.titleMedium),
                       const SizedBox(height: AppSpacing.s16),
-                      AppTextField(
-                        key: InviteKeys.nameField,
-                        controller: _name,
-                        labelText: S.name,
-                        hintText: S.fullNameHint,
-                        errorText: _nameError,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        onChanged: (_) {
-                          if (_nameError != null) setState(() => _nameError = null);
-                        },
-                        validator: Validators.fullName,
+                      ShakeOnError(
+                        trigger: _nameError,
+                        child: AppTextField(
+                          key: InviteKeys.nameField,
+                          controller: _name,
+                          labelText: S.name,
+                          hintText: S.fullNameHint,
+                          errorText: _nameError,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) {
+                            if (_nameError != null) setState(() => _nameError = null);
+                          },
+                          validator: Validators.fullName,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.s16),
-                      AppTextField(
-                        key: InviteKeys.phoneField,
-                        controller: _phone,
-                        labelText: S.whatsApp,
-                        hintText: S.whatsAppHint,
-                        errorText: _phoneError,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        // A pessoa digita `69999990102` e vê `(69) 99999-0102`; só os
-                        // dígitos seguem para o domínio.
-                        inputFormatters: [Masks.phone],
-                        onChanged: (_) {
-                          if (_phoneError != null) setState(() => _phoneError = null);
-                        },
-                        validator: Validators.whatsApp,
+                      ShakeOnError(
+                        trigger: _phoneError,
+                        child: AppTextField(
+                          key: InviteKeys.phoneField,
+                          controller: _phone,
+                          labelText: S.whatsApp,
+                          hintText: S.whatsAppHint,
+                          errorText: _phoneError,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          // A pessoa digita `69999990102` e vê `(69) 99999-0102`; só os
+                          // dígitos seguem para o domínio.
+                          inputFormatters: [Masks.phone],
+                          onChanged: (_) {
+                            if (_phoneError != null) setState(() => _phoneError = null);
+                          },
+                          validator: Validators.whatsApp,
+                        ),
                       ),
                     ],
                   ),
@@ -335,36 +342,42 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
                     children: [
                       Text(S.invitePasswordHint, style: theme.textTheme.bodySmall),
                       const SizedBox(height: AppSpacing.s8),
-                      AppPasswordField(
-                        key: InviteKeys.passwordField,
-                        toggleKey: InviteKeys.togglePassword,
-                        controller: _password,
-                        labelText: S.password,
-                        autofillHints: null,
-                        errorText: _passwordError,
-                        onChanged: (_) {
-                          if (_passwordError != null) {
-                            setState(() => _passwordError = null);
-                          }
-                        },
-                        validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
+                      ShakeOnError(
+                        trigger: _passwordError,
+                        child: AppPasswordField(
+                          key: InviteKeys.passwordField,
+                          toggleKey: InviteKeys.togglePassword,
+                          controller: _password,
+                          labelText: S.password,
+                          autofillHints: null,
+                          errorText: _passwordError,
+                          onChanged: (_) {
+                            if (_passwordError != null) {
+                              setState(() => _passwordError = null);
+                            }
+                          },
+                          validator: (value) => PasswordPolicy.validate(value ?? '', login: _login),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.s16),
-                      AppPasswordField(
-                        key: InviteKeys.confirmationField,
-                        toggleKey: InviteKeys.toggleConfirmation,
-                        controller: _confirmation,
-                        labelText: S.confirmNewPassword,
-                        autofillHints: null,
-                        errorText: _confirmationError,
-                        onChanged: (_) {
-                          if (_confirmationError != null) {
-                            setState(() => _confirmationError = null);
-                          }
-                        },
-                        // Digitada às cegas: errar aqui trancaria a pessoa para fora,
-                        // e não há recuperação por e-mail neste sistema.
-                        validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
+                      ShakeOnError(
+                        trigger: _confirmationError,
+                        child: AppPasswordField(
+                          key: InviteKeys.confirmationField,
+                          toggleKey: InviteKeys.toggleConfirmation,
+                          controller: _confirmation,
+                          labelText: S.confirmNewPassword,
+                          autofillHints: null,
+                          errorText: _confirmationError,
+                          onChanged: (_) {
+                            if (_confirmationError != null) {
+                              setState(() => _confirmationError = null);
+                            }
+                          },
+                          // Digitada às cegas: errar aqui trancaria a pessoa para fora,
+                          // e não há recuperação por e-mail neste sistema.
+                          validator: (value) => PasswordPolicy.confirm(_password.text, value ?? ''),
+                        ),
                       ),
                     ],
                   ),

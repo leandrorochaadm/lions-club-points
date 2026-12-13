@@ -33,6 +33,8 @@ import 'package:lions_club_points/features/ranking/domain/entities/member_score.
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
+import 'package:tekton_core/tekton_core.dart' show ShakeOnError;
+
 import '../../../helpers/pump_app.dart';
 
 const _year = LionsYear(2026);
@@ -199,6 +201,17 @@ Future<void> _fillClubForm(
 
 /// Localiza o botão de envio dentro de uma `SubmitBar` pela sua [key].
 Finder _submitButtonOf(Key key) => find.descendant(of: find.byKey(key), matching: find.byType(TextButton));
+
+/// Counts only the error vibrations, leaving out the one of the button tap.
+int Function() _recordErrorVibrations(WidgetTester tester) {
+  var vibrations = 0;
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate' && call.arguments == 'HapticFeedbackType.heavyImpact') vibrations++;
+    return null;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  return () => vibrations;
+}
 
 void main() {
   group('validação de forma dos campos', () {
@@ -494,6 +507,62 @@ void main() {
 
       expect(find.text(S.invalidState), findsOneWidget);
       // Nada foi enviado.
+      expect(repo.calls, 0);
+    });
+
+    testWidgets('CNPJ já cadastrado treme o campo e vibra uma vez', (tester) async {
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            founderInviteProvider.overrideWith((ref) async => const FounderInvite(pending: true)),
+            registerClubProvider.overrideWithValue(RegisterClub(_DuplicateRegisterClub(), SlugGenerator())),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+      final errorVibrations = _recordErrorVibrations(tester);
+
+      await _fillClubForm(tester);
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      final shake = tester.widget<ShakeOnError>(
+        find.ancestor(of: find.byKey(RegisterClubKeys.cnpjField), matching: find.byType(ShakeOnError)).first,
+      );
+      expect(
+        shake.trigger,
+        'Este clube já está na plataforma. Procure quem tem o acesso dentro do próprio clube.',
+      );
+      expect(shake.haptic, isNull);
+      expect(errorVibrations(), 1);
+    });
+
+    testWidgets('UF que não existe treme o campo dela', (tester) async {
+      final repo = _DuplicateRegisterClub();
+      await pumpApp(
+        tester,
+        const RegisterClubPage(),
+        container: ProviderContainer(
+          overrides: [
+            founderInviteProvider.overrideWith((ref) async => const FounderInvite(pending: true)),
+            registerClubProvider.overrideWithValue(RegisterClub(repo, SlugGenerator())),
+          ],
+        ),
+        size: const Size(360, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await _fillClubForm(tester, trocas: {RegisterClubKeys.stateField: 'XX'});
+      await tester.tap(_submitButtonOf(RegisterClubKeys.submitBar));
+      await tester.pumpAndSettle();
+
+      final shake = tester.widget<ShakeOnError>(
+        find.ancestor(of: find.byKey(RegisterClubKeys.stateField), matching: find.byType(ShakeOnError)).first,
+      );
+      expect(shake.trigger, S.invalidState);
       expect(repo.calls, 0);
     });
 
