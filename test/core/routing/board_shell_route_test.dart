@@ -239,6 +239,26 @@ void main() {
       });
     }
 
+    // REQ-105: switching tabs keeps one bar, fully visible, and only the content cross-fades
+    testWidgets('should keep the bar still while switching tabs', (tester) async {
+      await _pumpApp(tester, _container(_FakeAuth()), Routes.club);
+
+      await tester.tap(find.byKey(BoardShellKeys.members));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      _ignoreDataErrors(tester);
+
+      expect(find.byKey(BoardShellKeys.bar), findsOneWidget);
+      final fades = tester.widgetList<FadeTransition>(
+        find.ancestor(of: find.byKey(BoardShellKeys.bar), matching: find.byType(FadeTransition)),
+      );
+      expect(fades.every((fade) => fade.opacity.value == 1), isTrue);
+      expect(_markedTab(tester), BoardTab.members.index);
+
+      await tester.pumpAndSettle();
+      _ignoreDataErrors(tester);
+    });
+
     // REQ-105: the president in Eventos taps back on the phone: the ranking opens, with the Ranking tab marked
     testWidgets('should go back to the ranking from a board tab', (tester) async {
       final router = await _pumpApp(tester, _container(_FakeAuth()), Routes.activities);

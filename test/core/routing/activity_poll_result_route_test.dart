@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_router.dart';
@@ -8,6 +7,8 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
+
+import '../../helpers/route_matches.dart';
 
 const _address = '/clube/eventos/a1/enquete';
 
@@ -61,8 +62,8 @@ void main() {
       final found = router.configuration.findMatch(Uri.parse(_address));
 
       expect(
-        [for (final match in found.matches) (match.route as GoRoute).path],
-        ['/clube', 'eventos', ':id/enquete'],
+        [for (final match in pageMatches(router, _address)) match.route.path],
+        ['/clube/eventos', ':id/enquete'],
       );
       expect(found.pathParameters['id'], 'a1');
     });

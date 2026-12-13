@@ -8,6 +8,8 @@ import 'package:lions_club_points/core/routing/app_routes.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 
+import '../../helpers/route_matches.dart';
+
 /// Toda tela interna precisa ter como voltar.
 ///
 /// No iPhone o app roda instalado, em tela cheia: **não há** botão de voltar do
@@ -208,13 +210,13 @@ void main() {
         final router = container.read(appRouterProvider);
         addTearDown(router.dispose);
 
-        final matches = router.configuration.findMatch(Uri.parse(endereco)).matches;
-
         // Mais de uma página casada é o que torna `Navigator.canPop()`
-        // verdadeiro — sem isso a seta de voltar não tem o que fazer.
+        // verdadeiro — sem isso a seta de voltar não tem o que fazer. A raiz de
+        // uma aba da barra de baixo é a exceção: o voltar do sistema abre a aba
+        // inicial e a seta usa `Routes.parentOf`.
         expect(
-          matches.length,
-          greaterThan(1),
+          pageMatches(router, endereco).length > 1 || isTabRoot(router, endereco),
+          isTrue,
           reason: '$endereco caiu como rota solta, sem $pai abaixo na pilha',
         );
       });

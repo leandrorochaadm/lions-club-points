@@ -8,6 +8,8 @@ import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 
+import '../../helpers/route_matches.dart';
+
 /// No session: only the shape of the route tree is measured.
 class _FakeAuth implements AuthRepository {
   @override
@@ -47,16 +49,14 @@ void main() {
       expect(Routes.parentOf(Routes.memberActivities), Routes.memberHome);
     });
 
-    // REQ-018: opening the activities stacks them over the member home
-    test('should stack the activities over the member home', () {
+    // REQ-018: the activities are the root of the Presença tab of the member bar
+    test('should open the activities as a tab root of the member bar', () {
       final container = ProviderContainer(overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())]);
       addTearDown(container.dispose);
       final router = container.read(appRouterProvider);
       addTearDown(router.dispose);
 
-      final matches = router.configuration.findMatch(Uri.parse('/associado/eventos')).matches;
-
-      expect(matches.length, greaterThan(1));
+      expect(isTabRoot(router, '/associado/eventos'), isTrue);
     });
 
     // REQ-018: only the signed-in member opens the activities screen

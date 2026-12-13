@@ -12,6 +12,7 @@ import 'package:lions_club_points/core/routing/route_guard.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/app_scaffold.dart';
 import 'package:lions_club_points/core/ui/state_views.dart';
+import 'package:lions_club_points/core/ui/tab_switcher.dart';
 import 'package:lions_club_points/features/access_link/presentation/pages/access_link_page.dart';
 import 'package:lions_club_points/features/access_link/presentation/pages/access_link_redeem_page.dart';
 import 'package:lions_club_points/features/activities/presentation/pages/activities_page.dart';
@@ -30,7 +31,9 @@ import 'package:lions_club_points/features/club/presentation/pages/board_profile
 import 'package:lions_club_points/features/club/presentation/pages/close_year_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/invite_page.dart';
 import 'package:lions_club_points/features/club/presentation/pages/register_club_page.dart';
+import 'package:lions_club_points/features/club/presentation/board_tab.dart';
 import 'package:lions_club_points/features/club/presentation/widgets/board_shell.dart';
+import 'package:lions_club_points/features/member_access/presentation/member_tab.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_home_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_profile_page.dart';
 import 'package:lions_club_points/features/member_access/presentation/pages/member_ranking_page.dart';
@@ -47,7 +50,7 @@ import 'package:lions_club_points/features/ranking/presentation/pages/ranking_pa
 import 'package:lions_club_points/features/ranking/presentation/pages/statement_page.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppMotion, appFadeThroughTransition;
+import 'package:tekton_core/tekton_core.dart' show AppIcons;
 
 part 'app_router.g.dart';
 
@@ -175,154 +178,189 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
 
-      // REQ-088: declared before `memberHome`, so the literal path matches before the parent with children.
-      GoRoute(
-        path: Routes.memberRanking,
-        pageBuilder: (context, state) =>
-            _tabPage(state, _memberShell(state, MemberRankingPage(year: _yearQuery(state)))),
-        routes: [
-          // REQ-088: the points table and the statement opened from the ranking keep the bar.
-          // Declared before `:id`: the literal segment has to win over the parameter.
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingPointsTable),
-            builder: (context, state) => _memberShell(state, const MemberRankingPointsTablePage()),
-          ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingStatement),
-            builder: (context, state) => _memberShell(
-              state,
-              MemberRankingStatementPage(memberId: state.pathParameters['id']!, year: _yearQuery(state)),
-            ),
-          ),
-        ],
-      ),
-      // REQ-089
-      GoRoute(
-        path: Routes.memberProfile,
-        pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberProfilePage())),
-        routes: [
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberProfile, Routes.myAccess),
-            builder: (context, state) => _memberShell(state, const MyAccessPage()),
-          ),
-        ],
-      ),
-      // REQ-088: every member screen is wrapped in the bar. No `ShellRoute`: the route tree stays as it is.
-      GoRoute(
-        path: Routes.memberHome,
-        pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberHomePage())),
-        routes: [
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberHome, Routes.memberActivities),
-            // REQ-088: switching parts of the Presença tab fades, without sliding.
-            pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MemberActivitiesPage())),
-            routes: [
-              // REQ-052
-              GoRoute(
-                path: Routes.relativeTo(Routes.memberActivities, Routes.memberActivityPoll),
-                builder: (context, state) =>
-                    _memberShell(state, ActivityPollAnswerPage(activityId: state.pathParameters['id']!)),
-              ),
-            ],
-          ),
-          // REQ-027
-          GoRoute(
-            path: Routes.relativeTo(Routes.memberHome, Routes.myAttendances),
-            // REQ-088: switching parts of the Presença tab fades, without sliding.
-            pageBuilder: (context, state) => _tabPage(state, _memberShell(state, const MyAttendancesPage())),
-          ),
-        ],
-      ),
-
-      // ── Logado ────────────────────────────────────────────────────────────
-      // As telas internas são **sub-rotas** de `/clube`, não rotas irmãs: é o
-      // que faz `go('/clube/eventos/novo')` empilhar ranking → eventos →
-      // novo, em vez de trocar a pilha por uma única página. Sem isso
-      // `Navigator.canPop()` é sempre `false` e a seta de voltar nunca aparece
-      // — que no iPhone instalado deixa a tela sem saída nenhuma.
-      GoRoute(
-        path: Routes.club,
-        // REQ-105: every board screen in `/clube` is wrapped in the bar; the tabs switch with a fade, without sliding.
-        pageBuilder: (context, state) => _tabPage(
-          state,
-          _boardShell(state, ClubRankingPage(year: LionsYear.tryParse(state.uri.queryParameters['ano'] ?? ''))),
+      // REQ-088: the member bar. One branch per tab, in the order of `MemberTab`: every tab stays alive, and
+      // `TabSwitcher` cross-fades between them while the bar stays still.
+      StatefulShellRoute(
+        builder: (context, state, shell) => _BackToHomeTab(
+          shell: shell,
+          homeIndex: MemberTab.statement.index,
+          child: MemberShell(location: state.uri.path, onTabSelected: (index) => _goTab(shell, index), child: shell),
         ),
-        routes: [
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.members),
-            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const MembersPage())),
+        navigatorContainerBuilder: _tabSwitcher,
+        branches: [
+          StatefulShellBranch(
             routes: [
-              // Declarado antes de `:id` — trecho literal precisa ganhar do
-              // parâmetro na hora de casar o endereço.
               GoRoute(
-                path: Routes.relativeTo(Routes.members, Routes.pasteMembers),
-                builder: (context, state) => _boardShell(state, const PasteMembersPage()),
-              ),
-              GoRoute(
-                path: Routes.relativeTo(Routes.members, Routes.memberStatement),
-                builder: (context, state) => _boardShell(
-                  state,
-                  StatementPage.private(
-                    memberId: state.pathParameters['id']!,
-                    year: _yearOrCurrent(state.uri.queryParameters['ano']),
-                  ),
+                path: Routes.memberRanking,
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: state.pageKey,
+                  child: MemberRankingPage(year: _yearQuery(state)),
                 ),
                 routes: [
-                  // REQ-047
+                  // REQ-088: the points table and the statement opened from the ranking keep the bar.
+                  // Declared before `:id`: the literal segment has to win over the parameter.
                   GoRoute(
-                    path: Routes.relativeTo(Routes.memberStatement, Routes.memberAccessLink),
+                    path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingPointsTable),
+                    builder: (context, state) => const MemberRankingPointsTablePage(),
+                  ),
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.memberRanking, Routes.memberRankingStatement),
                     builder: (context, state) =>
-                        _boardShell(state, AccessLinkPage(memberId: state.pathParameters['id']!)),
+                        MemberRankingStatementPage(memberId: state.pathParameters['id']!, year: _yearQuery(state)),
                   ),
                 ],
               ),
             ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.activities),
-            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const ActivitiesPage())),
+          StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.relativeTo(Routes.activities, Routes.newActivity),
-                builder: (context, state) => _boardShell(state, const ActivityFormPage()),
+                path: Routes.memberActivities,
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(key: state.pageKey, child: const MemberActivitiesPage()),
+                routes: [
+                  // REQ-052
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.memberActivities, Routes.memberActivityPoll),
+                    builder: (context, state) => ActivityPollAnswerPage(activityId: state.pathParameters['id']!),
+                  ),
+                ],
               ),
+              // REQ-027
               GoRoute(
-                path: Routes.relativeTo(Routes.activities, Routes.editActivity),
-                builder: (context, state) =>
-                    _boardShell(state, ActivityFormPage(activityId: state.pathParameters['id'])),
-              ),
-              // REQ-067
-              GoRoute(
-                path: Routes.relativeTo(Routes.activities, Routes.activityPollResult),
-                builder: (context, state) =>
-                    _boardShell(state, ActivityPollResultPage(activityId: state.pathParameters['id']!)),
+                path: Routes.myAttendances,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const MyAttendancesPage()),
               ),
             ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.activityTypes),
-            builder: (context, state) => _boardShell(state, const ActivityTypesPage()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.memberHome,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const MemberHomePage()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.pointsTable),
-            builder: (context, state) => _boardShell(state, const PointsTablePage.private()),
+          // REQ-089
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.memberProfile,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const MemberProfilePage()),
+                routes: [
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.memberProfile, Routes.myAccess),
+                    builder: (context, state) => const MyAccessPage(),
+                  ),
+                ],
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.accesses),
-            builder: (context, state) => _boardShell(state, const AccessesPage()),
+        ],
+      ),
+
+      // ── Logado ────────────────────────────────────────────────────────────
+      // REQ-105: the board bar. One branch per tab, in the order of `BoardTab`. Inside a branch the screens are
+      // sub-routes, so `go('/clube/eventos/novo')` stacks Eventos → Novo and the back arrow has somewhere to go —
+      // without it, the installed iPhone app had a screen with no way out.
+      StatefulShellRoute(
+        builder: (context, state, shell) => _BackToHomeTab(
+          shell: shell,
+          homeIndex: BoardTab.ranking.index,
+          child: BoardShell(location: state.uri.path, onTabSelected: (index) => _goTab(shell, index), child: shell),
+        ),
+        navigatorContainerBuilder: _tabSwitcher,
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.pendingApprovals,
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(key: state.pageKey, child: const PendingApprovalsPage()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.closeYear),
-            builder: (context, state) => _boardShell(state, const CloseYearPage()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.activities,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const ActivitiesPage()),
+                routes: [
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.activities, Routes.newActivity),
+                    builder: (context, state) => const ActivityFormPage(),
+                  ),
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.activities, Routes.editActivity),
+                    builder: (context, state) => ActivityFormPage(activityId: state.pathParameters['id']),
+                  ),
+                  // REQ-067
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.activities, Routes.activityPollResult),
+                    builder: (context, state) => ActivityPollResultPage(activityId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.pendingApprovals),
-            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const PendingApprovalsPage())),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.members,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const MembersPage()),
+                routes: [
+                  // Declarado antes de `:id` — trecho literal precisa ganhar do
+                  // parâmetro na hora de casar o endereço.
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.members, Routes.pasteMembers),
+                    builder: (context, state) => const PasteMembersPage(),
+                  ),
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.members, Routes.memberStatement),
+                    builder: (context, state) => StatementPage.private(
+                      memberId: state.pathParameters['id']!,
+                      year: _yearOrCurrent(state.uri.queryParameters['ano']),
+                    ),
+                    routes: [
+                      // REQ-047
+                      GoRoute(
+                        path: Routes.relativeTo(Routes.memberStatement, Routes.memberAccessLink),
+                        builder: (context, state) => AccessLinkPage(memberId: state.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
-          // REQ-106
-          GoRoute(
-            path: Routes.relativeTo(Routes.club, Routes.boardProfile),
-            pageBuilder: (context, state) => _tabPage(state, _boardShell(state, const BoardProfilePage())),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.club,
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: state.pageKey,
+                  child: ClubRankingPage(year: LionsYear.tryParse(state.uri.queryParameters['ano'] ?? '')),
+                ),
+                routes: [
+                  GoRoute(
+                    path: Routes.relativeTo(Routes.club, Routes.pointsTable),
+                    builder: (context, state) => const PointsTablePage.private(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          // REQ-106: the screens of the profile items are pushed over the profile, in its branch.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.boardProfile,
+                pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const BoardProfilePage()),
+              ),
+              GoRoute(path: Routes.activityTypes, builder: (context, state) => const ActivityTypesPage()),
+              GoRoute(path: Routes.accesses, builder: (context, state) => const AccessesPage()),
+              GoRoute(path: Routes.closeYear, builder: (context, state) => const CloseYearPage()),
+            ],
           ),
         ],
       ),
@@ -411,21 +449,32 @@ class NotFoundPage extends StatelessWidget {
   );
 }
 
-// REQ-105
-Widget _boardShell(GoRouterState state, Widget page) => BoardShell(location: state.uri.path, child: page);
-
 // REQ-088
 /// Lions year of the `?ano=` query; `null` when missing or not a year.
 LionsYear? _yearQuery(GoRouterState state) => LionsYear.tryParse(state.uri.queryParameters[Routes.yearQuery] ?? '');
 
-Widget _memberShell(GoRouterState state, Widget page) => MemberShell(location: state.uri.path, child: page);
+/// Tapping a tab opens it where it was left; tapping the marked tab goes back to its root.
+void _goTab(StatefulNavigationShell shell, int index) =>
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
 
-/// Root of a tab of one of the bottom bars: fade through, no slide.
-Page<void> _tabPage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
-  // Tab roots have no back gesture, so a per-route transition is safe here.
-  key: state.pageKey,
-  transitionsBuilder: appFadeThroughTransition,
-  transitionDuration: const AppMotion().medium,
-  reverseTransitionDuration: const AppMotion().exit,
-  child: child,
-);
+Widget _tabSwitcher(BuildContext context, StatefulNavigationShell shell, List<Widget> children) =>
+    TabSwitcher(currentIndex: shell.currentIndex, children: children);
+
+/// The system back on the root of a tab opens the home tab, as the stacked routes did before the branches;
+/// on the home tab it leaves the app.
+class _BackToHomeTab extends StatelessWidget {
+  const _BackToHomeTab({required this.shell, required this.homeIndex, required this.child});
+
+  final StatefulNavigationShell shell;
+  final int homeIndex;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: shell.currentIndex == homeIndex,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) shell.goBranch(homeIndex);
+    },
+    child: child,
+  );
+}

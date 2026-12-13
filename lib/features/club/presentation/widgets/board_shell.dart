@@ -11,11 +11,16 @@ import 'package:tekton_core/tekton_core.dart' show AppIcons, AppNavDestination, 
 /// Bottom bar around every screen of the board in `/clube/...`.
 // REQ-105
 class BoardShell extends ConsumerWidget {
-  const BoardShell({required this.location, required this.child, super.key});
+  const BoardShell({required this.location, required this.child, this.onTabSelected, super.key});
 
   /// Path of the screen in [child]; it decides the marked tab.
   final String location;
   final Widget child;
+
+  /// Called with the index of the tapped tab; without it, the tap goes to the root of the tab.
+  ///
+  /// The router passes `StatefulNavigationShell.goBranch`, which keeps each tab alive.
+  final ValueChanged<int>? onTabSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +44,7 @@ class BoardShell extends ConsumerWidget {
   Widget _bar(BuildContext context, int pendingTotal) => AppNavigationBar(
     key: BoardShellKeys.bar,
     selectedIndex: BoardTab.fromLocation(location).index,
-    onSelected: (index) => context.go(BoardTab.values[index].location),
+    onSelected: onTabSelected ?? (index) => context.go(BoardTab.values[index].location),
     destinations: [for (final tab in BoardTab.values) _destination(tab, pendingTotal)],
   );
 
