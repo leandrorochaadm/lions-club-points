@@ -572,7 +572,7 @@ class _DetailLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text('$label: ', style: theme.textTheme.labelLarge),
           Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
         ],
       ),
