@@ -1,6 +1,6 @@
 # Gamificação
 
-Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
+Origem: docs/member-login/requirements.md, v1.9, hash 4b602983fc40
 
 ## REQ-076 Cartão Você no ranking [pronto]
 
@@ -136,8 +136,7 @@ Quando o Associado entrar pela primeira vez naquele aparelho, o sistema deve mar
 aprovadas dele, sem comemorar.
 
 Enquanto o aparelho estiver com "reduzir movimento" ligado, o sistema deve mostrar "+X pontos" sem confete e sem
-deslocamento na tela, com os Pontos subindo no lugar numa contagem curta, de 150 ms (`AppMotion.fast`); a vibração
-continua.
+deslocamento na tela, já com o valor final, sem contagem; a vibração continua e vem quando o valor aparece.
 
 Se a Presença estiver recusada, cancelada ou pendente, então o sistema não deve comemorá-la.
 
@@ -152,9 +151,9 @@ Cenários:
 - João sai e Maria entra no mesmo aparelho, com Presença do João de 10 pontos aprovada e não vista: 0 comemorações com
   "+10 pontos"
 - Presença recusada: 0 comemorações
-- "reduzir movimento" ligado, Presença de 10 pontos aprovada: "+10 pontos" com contagem curta, 0 confetes, 1 vibração
+- "reduzir movimento" ligado, Presença de 10 pontos aprovada: "+10 pontos" direto, 0 contagens, 0 confetes, 1 vibração
 - "+10 pontos": 1 contagem de 0 até 10, 1 vibração ao fim da contagem
-- "reduzir movimento" ligado, "+10 pontos": 1 contagem de 150 ms, 0 confetes
+- "reduzir movimento" ligado, "+10 pontos": "+10 pontos" na hora, 0 contagens, 0 confetes
 
 ## REQ-081 Sequência de reuniões [pronto]
 

@@ -1,6 +1,6 @@
 # Presença marcada pelo associado
 
-Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
+Origem: docs/member-login/requirements.md, v1.9, hash 4b602983fc40
 
 ## REQ-018 Eventos do Clube para o Associado [pronto]
 

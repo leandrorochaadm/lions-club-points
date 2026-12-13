@@ -1,6 +1,6 @@
 # Requisitos — Lions Pontos: login do associado
 
-Versão: 1.8 | Data: 11/12/2026
+Versão: 1.9 | Data: 13/12/2026
 Status: [ ] Rascunho  [ ] Em revisão  [x] Aprovado
 Quem aprova: Leandro — dono do produto
 
@@ -1077,7 +1077,7 @@ ranking, comemorar a presença aprovada e manter a sequência de reuniões.
 - **R80** — Quando o associado abrir o aplicativo, ou voltar a ele, com presenças aprovadas que ainda não viu
   naquele aparelho, o aplicativo deve comemorar uma vez: confete leve, "+X pontos" subindo
   e uma vibração curta. Na primeira vez que a pessoa entra no aparelho, não comemora as antigas. Com
-  "reduzir movimento" ligado, mostra "+X pontos" sem confete, com a contagem curta.
+  "reduzir movimento" ligado, mostra "+X pontos" direto, sem confete e sem contagem.
   - Exemplo: presenças de 10 e 5 pontos aprovadas → uma comemoração com "+15 pontos".
 - **R81** — O Cartão Você deve mostrar "X reuniões seguidas": eventos seguidos, de tipo que
   conta na sequência, com presença aprovada em ao menos um dia. Evento cancelado, presença pendente e prazo
@@ -1148,7 +1148,7 @@ movimento.
     ponto e você passa." → a frase nova entra deslizando.
 - **R80** — O confete é o `CelebrationBurst` (a criar no tekton_core), "+X pontos" conta
   de 0 até X (`AnimatedCount`) e a vibração vem no fim da contagem. Com "reduzir
-  movimento", a contagem curta dura 150 ms.
+  movimento", o valor final aparece na hora, sem contagem, e a vibração vem junto.
 - **R81** — Quando a sequência aumenta, o número conta do valor antigo até o novo
   (`AnimatedCount`). Quando a sequência quebra, a frase sai do cartão sem comemoração.
   - Exemplo: "2 reuniões seguidas" passa a "3 reuniões seguidas" → o número conta de 2 até 3.
@@ -1401,8 +1401,8 @@ basta registrar a versão e a data da aprovação.
 
 | Campo | Conteúdo |
 |---|---|
-| Versão aprovada | 1.8 |
-| Data da aprovação | 11/12/2026 |
+| Versão aprovada | 1.9 |
+| Data da aprovação | 13/12/2026 |
 | Aprovado por | Leandro |
 
 Histórico de versões:
@@ -1439,6 +1439,8 @@ Histórico de versões:
   "evento" nos textos de tela (pendências 23 a 25); "Nova reunião" abre o Cadastro de
   evento com a data de hoje, no lugar de cadastrar direto pelo tipo (R60), e fica
   desligado em ano encerrado (R107).
+- 1.9 (13/12/2026) — com "reduzir movimento", a comemoração mostra "+X pontos" direto, sem
+  a contagem curta de 150 ms (R80), como no quanto falta para subir (R77).
 
 ---
 

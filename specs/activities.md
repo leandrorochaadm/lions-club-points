@@ -1,6 +1,6 @@
 # Cadastro de evento
 
-Origem: docs/member-login/requirements.md, v1.8, hash 25e98bb20c44
+Origem: docs/member-login/requirements.md, v1.9, hash 4b602983fc40
 
 ## REQ-073 Horário do clube nos prazos [pronto]
 
