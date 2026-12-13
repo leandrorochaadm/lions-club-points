@@ -72,7 +72,8 @@ class _QueueClearedCelebrationState extends State<QueueClearedCelebration> with 
               right: -AppSpacing.s48,
               top: -AppSpacing.s48,
               bottom: -AppSpacing.s48 * 2,
-              child: CelebrationBurst(particlesKey: CelebrationBurstKeys.particles),
+              // The screen vibrates once on its own, when the count or the check ends (REQ-080, REQ-084).
+              child: CelebrationBurst(particlesKey: CelebrationBurstKeys.particles, haptic: null),
             ),
             Semantics(
               liveRegion: true,
