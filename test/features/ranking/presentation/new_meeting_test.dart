@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tekton_core/tekton_core.dart' show AppFab;
+import 'package:tekton_core/tekton_core.dart' show NudgeHint;
 import 'package:lions_club_points/core/domain/lions_year.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
 import 'package:lions_club_points/core/routing/app_routes.dart';
@@ -66,6 +67,24 @@ ProviderContainer _clubContainer({YearStatus? status}) => ProviderContainer(
   ],
 );
 
+ProviderContainer _containerWithActivity({required bool hasActivity, YearStatus? status}) => ProviderContainer(
+  overrides: [
+    authRepositoryProvider.overrideWithValue(_FakeAuth()),
+    myClubAccessProvider(_club.id).overrideWith((ref) async => null),
+    nowProvider.overrideWithValue(DateTime.utc(2026, 8, 5, 15)),
+    currentClubProvider.overrideWith((ref) async => _club),
+    clubYearsProvider(_club.id).overrideWith((ref) async => const [_year]),
+    clubRankingProvider(_club.id, _year).overrideWith(
+      (ref) async => Ranking.from(
+        year: _year,
+        scores: const [MemberScore(memberId: 'm1', fullName: 'Maria Silva', points: 120, participations: 12)],
+        status: status ?? YearStatus.open(_year),
+        hasActivity: hasActivity,
+      ),
+    ),
+  ],
+);
+
 /// Same nesting as the app router: the activity form is a sub-route of the activities list, which is a sub-route
 /// of the home screen. Placeholders stand in for the two inner screens.
 Future<void> _openHome(WidgetTester tester, ProviderContainer container) async {
@@ -120,6 +139,9 @@ final _button = find.byKey(RankingKeys.newMeetingButton);
 
 // Rule 16: "Nova reunião" is the floating button of the board ranking.
 bool _isButtonEnabled(WidgetTester tester) => tester.widget<AppFab>(_button).onPressed != null;
+
+NudgeHint _nudgeOf(WidgetTester tester) =>
+    tester.widget<NudgeHint>(find.ancestor(of: _button, matching: find.byType(NudgeHint)));
 
 void main() {
   // REQ-060 C1: "Nova reunião" opens the activity form, where the board picks the type and the dates
@@ -190,5 +212,41 @@ void main() {
     await _openHome(tester, _clubContainer());
 
     expect(find.descendant(of: _button, matching: find.text('Nova reunião')), findsOneWidget);
+  });
+
+  testWidgets('should nudge new meeting when the year has no activity', (tester) async {
+    await _openHome(tester, _containerWithActivity(hasActivity: false));
+
+    expect(_nudgeOf(tester).active, isTrue);
+    expect(_isButtonEnabled(tester), isTrue);
+    expect(find.descendant(of: _button, matching: find.text(S.newMeeting)), findsOneWidget);
+
+    await tester.pump(NudgeHint.total);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('should not nudge when the year has activity or is closed', (tester) async {
+    await _openHome(tester, _containerWithActivity(hasActivity: true));
+
+    expect(_nudgeOf(tester).active, isFalse);
+
+    // Unmounts the tree so Riverpod's zero-length dispose timer fires before the next step.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+
+    await _openHome(
+      tester,
+      _containerWithActivity(
+        hasActivity: false,
+        status: YearStatus(year: _year, closedAt: DateTime(2027, 6, 30)),
+      ),
+    );
+
+    expect(_nudgeOf(tester).active, isFalse);
+    expect(find.descendant(of: _button, matching: find.text(S.yearClosedShort)), findsOneWidget);
+
+    // Unmounts the tree so Riverpod's zero-length dispose timer fires before the next step.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
   });
 }

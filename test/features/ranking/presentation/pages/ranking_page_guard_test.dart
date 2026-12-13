@@ -89,6 +89,21 @@ ProviderContainer _boardContainer() => ProviderContainer(
   ],
 );
 
+ProviderContainer _boardWithoutActivityContainer() => ProviderContainer(
+  overrides: [
+    authRepositoryProvider.overrideWithValue(_FakeAuth()),
+    myClubAccessProvider(_club.id).overrideWith((ref) => _myAccess),
+    nowProvider.overrideWithValue(DateTime(2026, 9, 10, 21, 14)),
+    currentClubProvider.overrideWith((ref) => _club),
+    clubYearsProvider(_club.id).overrideWith((ref) => [_year]),
+    clubRankingProvider(_club.id, _year).overrideWith(
+      (ref) => Ranking.from(year: _year, scores: _scores, status: YearStatus.open(_year), hasActivity: false),
+    ),
+    activityTypeRepositoryProvider.overrideWithValue(_FakeActivityTypeRepository()),
+    activityRepositoryProvider.overrideWithValue(_UnreachableActivityRepository()),
+  ],
+);
+
 class _FakeActivityTypeRepository implements ActivityTypeRepository {
   @override
   Future<Result<List<ActivityType>>> list(
@@ -125,5 +140,9 @@ void main() {
 
   testWidgets('board ranking screen guards', (tester) async {
     await expectScreenGuards(tester, build: () => const ClubRankingPage(), container: _boardContainer);
+  });
+
+  testWidgets('board ranking screen guards with the new meeting nudge', (tester) async {
+    await expectScreenGuards(tester, build: () => const ClubRankingPage(), container: _boardWithoutActivityContainer);
   });
 }

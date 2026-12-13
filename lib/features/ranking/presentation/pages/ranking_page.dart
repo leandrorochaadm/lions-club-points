@@ -44,7 +44,9 @@ import 'package:tekton_core/tekton_core.dart'
         AppIcons,
         AppSizes,
         AppSpacing,
+        DelayedReveal,
         HairlineDivider,
+        NudgeHint,
         Reveal,
         StateSwitcher,
         ThemeContext,
@@ -290,13 +292,18 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
   Widget _newMeetingFab() {
     // REQ-107: a closed year disables it before the touch, with the reason in the label.
     final closed = ranking.value?.status.isClosed ?? false;
+    // Hint only, REQ-060 and REQ-107 unchanged.
+    final nudge = !closed && ranking.value?.hasActivity == false;
     return ValueSwitcher(
       valueKey: closed,
-      child: AppFab.extended(
-        key: RankingKeys.newMeetingButton,
-        icon: AppIcons.add.regular,
-        label: closed ? S.yearClosedShort : S.newMeeting,
-        onPressed: closed ? null : _newMeeting,
+      child: NudgeHint(
+        active: nudge,
+        child: AppFab.extended(
+          key: RankingKeys.newMeetingButton,
+          icon: AppIcons.add.regular,
+          label: closed ? S.yearClosedShort : S.newMeeting,
+          onPressed: closed ? null : _newMeeting,
+        ),
       ),
     );
   }
@@ -622,5 +629,5 @@ class _RankingLoading extends StatelessWidget {
   const _RankingLoading();
 
   @override
-  Widget build(BuildContext context) => const ListSkeleton(rows: 10);
+  Widget build(BuildContext context) => const DelayedReveal(child: ListSkeleton(rows: 10));
 }
