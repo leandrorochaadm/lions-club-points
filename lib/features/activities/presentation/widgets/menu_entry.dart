@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing;
+import 'package:tekton_core/tekton_core.dart' show AppIcon, AppIconRole, AppSpacing;
 
 /// The content of a popup menu item: icon and full text.
 class MenuEntry extends StatelessWidget {
@@ -12,7 +12,7 @@ class MenuEntry extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon),
+      AppIcon(icon, role: AppIconRole.primary),
       const SizedBox(width: AppSpacing.s12),
       Flexible(child: Text(label)),
     ],

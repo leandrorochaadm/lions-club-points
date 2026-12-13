@@ -10,6 +10,8 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AnimatedCount,
         AppCard,
+        AppIcon,
+        AppIconRole,
         AppIcons,
         AppSizes,
         AppSpacing,
@@ -57,7 +59,7 @@ class PendingApprovalsCountCard extends ConsumerWidget {
             constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
             child: Row(
               children: [
-                Icon(AppIcons.pending.regular, color: colors.primary),
+                AppIcon(AppIcons.pending.regular, role: AppIconRole.accent),
                 const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(

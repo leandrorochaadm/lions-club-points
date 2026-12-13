@@ -19,7 +19,16 @@ import 'package:lions_club_points/features/club/domain/entities/partner_invite.d
 import 'package:lions_club_points/features/club/domain/usecases/build_invite_message.dart';
 import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppIcons, AppListTile, AppSheetHeader, AppSpacing, showAppBottomSheet;
+    show
+        AppButton,
+        AppButtonVariant,
+        AppIcon,
+        AppIconRole,
+        AppIcons,
+        AppListTile,
+        AppSheetHeader,
+        AppSpacing,
+        showAppBottomSheet;
 
 /// Ações do menu de um cargo ocupado.
 enum _AccessAction { restore, revoke }
@@ -178,7 +187,7 @@ class AdminAccessSection extends ConsumerWidget {
     child: Row(
       spacing: AppSpacing.s12,
       children: [
-        Icon(icon),
+        AppIcon(icon, role: AppIconRole.primary),
         Flexible(child: Text(label)),
       ],
     ),

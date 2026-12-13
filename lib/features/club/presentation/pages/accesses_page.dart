@@ -19,14 +19,15 @@ import 'package:lions_club_points/features/ranking/presentation/providers/rankin
 import 'package:tekton_core/tekton_core.dart'
     show
         AppIconPair,
+        AppIconView,
         AppIcons,
         AppListTile,
         AppSheetHeader,
         AppSpacing,
         HairlineDivider,
         Reveal,
-        showAppBottomSheet,
-        ThemeContext;
+        ThemeContext,
+        showAppBottomSheet;
 
 /// Actions on the person who holds a role.
 enum _AccessAction { change, reset }
@@ -236,7 +237,7 @@ class _RoleSection extends ConsumerWidget {
     value: action,
     child: Row(
       children: [
-        Icon(icon.regular),
+        AppIconView(icon),
         const SizedBox(width: AppSpacing.s12),
         Flexible(child: Text(label)),
       ],

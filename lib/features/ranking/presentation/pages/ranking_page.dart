@@ -37,7 +37,10 @@ import 'package:tekton_core/tekton_core.dart'
         AppButtonVariant,
         AppChip,
         AppFab,
+        AppIcon,
         AppIconPair,
+        AppIconSize,
+        AppIconView,
         AppIcons,
         AppSizes,
         AppSpacing,
@@ -276,7 +279,7 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
     enabled: enabled,
     child: Row(
       children: [
-        Icon(icon.regular),
+        AppIconView(icon),
         const SizedBox(width: AppSpacing.s12),
         Flexible(child: Text(label)),
       ],
@@ -574,11 +577,7 @@ class _YearWithoutActivity extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              AppIcons.calendar.regular,
-              size: AppSizes.iconXLarge,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            AppIcon(AppIcons.calendar.regular, size: AppIconSize.xlarge),
             const SizedBox(height: AppSpacing.s16),
             Text(
               S.yearWithoutActivity(year.label),

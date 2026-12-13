@@ -8,6 +8,8 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AnimatedCount,
         AppCard,
+        AppIcon,
+        AppIconRole,
         AppIcons,
         AppSpacing,
         Reveal,
@@ -86,7 +88,7 @@ class _RankingYouCardState extends ConsumerState<RankingYouCard> {
           glowColor: theme.colorScheme.primary,
           child: Row(
             children: [
-              Icon(AppIcons.ranking.fill, color: theme.colorScheme.primary),
+              AppIcon(AppIcons.ranking.fill, role: AppIconRole.accent),
               const SizedBox(width: AppSpacing.s16),
               Expanded(
                 child: Column(

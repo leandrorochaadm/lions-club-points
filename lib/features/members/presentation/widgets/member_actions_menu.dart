@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/members/domain/entities/member.dart';
 import 'package:lions_club_points/features/members/presentation/providers/member_providers.dart';
 import 'package:lions_club_points/features/members/presentation/widgets/member_name_dialog.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIconPair, AppIcons, AppSpacing, ValueSwitcher;
+import 'package:tekton_core/tekton_core.dart' show AppIconPair, AppIconView, AppIcons, AppSpacing, ValueSwitcher;
 
 /// Actions of the menu, in the order they are shown.
 enum _MemberAction { accessLink, rename, dispute }
@@ -123,7 +123,7 @@ class _MemberActionsMenuState extends ConsumerState<MemberActionsMenu> {
     enabled: enabled,
     child: Row(
       children: [
-        Icon(icon.regular),
+        AppIconView(icon),
         const SizedBox(width: AppSpacing.s12),
         Flexible(child: label),
       ],
