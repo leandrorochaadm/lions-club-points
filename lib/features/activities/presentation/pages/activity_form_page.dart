@@ -32,16 +32,18 @@ import 'package:lions_club_points/features/members/presentation/providers/member
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
     show
+        AppBanner,
+        AppIcon,
+        AppIconSize,
         AppIcons,
         AppNavigationTile,
-        AppRadius,
         AppSelectableTile,
         AppSelectionMode,
         AppSheetHeader,
         AppSpacing,
         AppSwitchTile,
         AppTextField,
-        IconSwap,
+        AppTone,
         PressScale,
         StaggeredEntrance,
         ThemeContext,
@@ -744,7 +746,14 @@ class _ActivityFormState extends ConsumerState<_ActivityForm> {
           onPickTime: _pickPollDeadlineTime,
         ),
       // REQ-075
-      if (_datesLocked) const _DatesLockedNotice(),
+      if (_datesLocked)
+        AppBanner(
+          key: ActivityFormKeys.datesLockedNotice,
+          message: S.activityDatesLocked,
+          tone: AppTone.neutral,
+          icon: AppIcons.lock.regular,
+          announce: false,
+        ),
     ];
 
     return AppScaffold(
@@ -833,7 +842,6 @@ class _DateField extends StatelessWidget {
     this.icon,
   });
 
-  static const double _iconSize = 20;
   static const int _errorMaxLines = 3;
 
   final Key tapKey;
@@ -869,9 +877,7 @@ class _DateField extends StatelessWidget {
               Expanded(
                 child: ValueSwitcher(valueKey: value, child: Text(value)),
               ),
-              IconSwap(
-                child: Icon(shownIcon, key: ValueKey(shownIcon), size: _iconSize),
-              ),
+              AppIcon(shownIcon, size: AppIconSize.medium),
             ],
           ),
         ),
@@ -1012,8 +1018,6 @@ class _PollRestartSection extends StatelessWidget {
     required this.onPickTime,
   }) : super(key: ActivityFormKeys.pollRestartSection);
 
-  static const double _iconSize = 20;
-
   final DateTime? deadlineDate;
   final TimeOfDay? deadlineTime;
   final String? errorText;
@@ -1022,24 +1026,17 @@ class _PollRestartSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
-
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.s8,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(AppIcons.refresh.regular, size: _iconSize, color: color),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: Text(S.pollRestartHint, style: theme.textTheme.bodySmall?.copyWith(color: color)),
-              ),
-            ],
+          AppBanner(
+            message: S.pollRestartHint,
+            tone: AppTone.neutral,
+            icon: AppIcons.refresh.regular,
+            announce: false,
           ),
           _PollDeadlineFields(
             deadlineDate: deadlineDate,
@@ -1049,40 +1046,6 @@ class _PollRestartSection extends StatelessWidget {
             onPickTime: onPickTime,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Explains why the date fields are locked.
-// REQ-075
-class _DatesLockedNotice extends StatelessWidget {
-  const _DatesLockedNotice() : super(key: ActivityFormKeys.datesLockedNotice);
-
-  static const double _iconSize = 20;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.standard),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(AppIcons.lock.regular, size: _iconSize, color: color),
-            const SizedBox(width: AppSpacing.s8),
-            Expanded(
-              child: Text(S.activityDatesLocked, style: theme.textTheme.bodySmall?.copyWith(color: color)),
-            ),
-          ],
-        ),
       ),
     );
   }

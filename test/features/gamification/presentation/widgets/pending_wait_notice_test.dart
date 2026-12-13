@@ -158,6 +158,22 @@ void main() {
       expect(harness.board.calls, 0);
     });
 
+    // REQ-086: the notice is part of the card, so opening the screen does not read it out loud
+    testWidgets('should not be a live region', (tester) async {
+      final harness = _Harness(contacts: [_carlos, _ana]);
+      await _pump(tester, harness, now: _onAugust8th);
+
+      expect(_notice, findsOneWidget);
+      expect(
+        find.descendant(
+          of: _notice,
+          matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.liveRegion == true),
+          matchRoot: true,
+        ),
+        findsNothing,
+      );
+    });
+
     // REQ-086: João taps "Falar com a Diretoria", president Carlos and secretary Ana with WhatsApp: 2 options; he picks
     // Carlos and the chat opens with "Oi, Carlos! Aqui é o João Silva. Marquei presença em Reunião ordinária de 05/08 e
     // ela ainda está esperando aprovação. Quando puder, dá uma olhadinha? Obrigado!"

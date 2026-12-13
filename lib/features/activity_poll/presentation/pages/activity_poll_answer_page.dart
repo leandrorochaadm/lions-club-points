@@ -18,7 +18,7 @@ import 'package:lions_club_points/features/attendance/presentation/providers/mem
 import 'package:lions_club_points/features/attendance/presentation/providers/member_attendance_providers.dart';
 import 'package:lions_club_points/features/club/domain/entities/club_time_zone.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppIcons, AppRadius, AppSpacing, StaggeredEntrance, StateSwitcher, ThemeContext;
+    show AppBanner, AppFeedbackType, AppIcons, AppSpacing, AppTone, StaggeredEntrance, StateSwitcher, ThemeContext;
 
 /// Poll of one activity, as the signed-in member sees it.
 // REQ-052
@@ -110,12 +110,12 @@ class _PollContent extends ConsumerWidget {
             _PollView.canceled => StaggeredEntrance(
               index: 1,
               enabled: true,
-              child: _DeadlineBanner(
+              child: AppBanner(
                 key: ActivityPollAnswerKeys.canceled,
-                icon: AppIcons.cancelled.regular,
                 message: S.pollActivityCanceled,
-                background: context.colors.errorContainer,
-                foreground: context.colors.onErrorContainer,
+                type: AppFeedbackType.error,
+                icon: AppIcons.cancelled.regular,
+                announce: false,
               ),
             ),
             _PollView.open => _OpenPoll(
@@ -140,12 +140,12 @@ class _PollContent extends ConsumerWidget {
             _PollView.closed => StaggeredEntrance(
               index: 1,
               enabled: true,
-              child: _DeadlineBanner(
+              child: AppBanner(
                 key: ActivityPollAnswerKeys.closed,
-                icon: AppIcons.lock.regular,
                 message: S.pollClosed,
-                background: context.colors.surfaceContainerHighest,
-                foreground: context.colors.onSurfaceVariant,
+                tone: AppTone.neutral,
+                icon: AppIcons.lock.regular,
+                announce: false,
               ),
             ),
           },
@@ -176,12 +176,12 @@ class _OpenPoll extends ConsumerWidget {
       StaggeredEntrance(
         index: 1,
         enabled: true,
-        child: _DeadlineBanner(
+        child: AppBanner(
           key: ActivityPollAnswerKeys.deadline,
-          icon: AppIcons.clock.regular,
           message: deadlineText,
-          background: context.colors.primaryContainer,
-          foreground: context.colors.onPrimaryContainer,
+          type: AppFeedbackType.info,
+          icon: AppIcons.clock.regular,
+          announce: false,
         ),
       ),
       const SizedBox(height: AppSpacing.s16),
@@ -206,35 +206,5 @@ class _OpenPoll extends ConsumerWidget {
         ),
       ),
     ],
-  );
-}
-
-class _DeadlineBanner extends StatelessWidget {
-  const _DeadlineBanner({
-    super.key,
-    required this.icon,
-    required this.message,
-    required this.background,
-    required this.foreground,
-  });
-
-  final IconData icon;
-  final String message;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.s16),
-    decoration: BoxDecoration(color: background, borderRadius: AppRadius.all),
-    child: Row(
-      children: [
-        Icon(icon, color: foreground),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          child: Text(message, style: context.text.titleMedium?.copyWith(color: foreground)),
-        ),
-      ],
-    ),
   );
 }

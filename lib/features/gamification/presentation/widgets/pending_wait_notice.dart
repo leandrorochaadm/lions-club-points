@@ -18,19 +18,7 @@ import 'package:lions_club_points/features/gamification/domain/entities/pending_
 import 'package:lions_club_points/features/gamification/presentation/providers/board_contact_providers.dart';
 import 'package:lions_club_points/features/member_access/presentation/providers/member_access_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show
-        AppButton,
-        AppButtonSize,
-        AppButtonVariant,
-        AppIcons,
-        AppListTile,
-        AppRadius,
-        AppSheetHeader,
-        AppSpacing,
-        AppTone,
-        AppToneContext,
-        ThemeContext,
-        showAppBottomSheet;
+    show AppBanner, AppFeedbackType, AppIcons, AppListTile, AppSheetHeader, showAppBottomSheet;
 
 /// Next to a pending attendance of the member: how long it waits for the approval and, when someone of the board has
 /// a WhatsApp, the button that opens the chat with them. Nothing while the wait is shorter than
@@ -56,51 +44,15 @@ class PendingWaitNotice extends ConsumerWidget {
 
     // REQ-086: nobody of the board with WhatsApp shows only the notice, without the button
     final contacts = ref.watch(boardContactsProvider).value ?? const <BoardContact>[];
-    final tone = context.tone(AppTone.warning);
-    return Container(
+    return AppBanner(
       key: GamificationKeys.pendingWait(attendance.id),
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(color: tone.container, borderRadius: BorderRadius.circular(AppRadius.small)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(AppIcons.hourglass.regular, size: AppSpacing.s16, color: tone.onContainer),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: Text(S.pendingWait(days), style: context.text.bodyMedium?.copyWith(color: tone.onContainer)),
-              ),
-            ],
-          ),
-          // The button grows in once the board is known, instead of popping in. `AnimatedSize` does not accept a
-          // zero duration, so reduced motion skips it.
-          if (context.reduceMotion)
-            _talkButton(context, ref, contacts)
-          else
-            AnimatedSize(
-              duration: context.motion.medium,
-              alignment: Alignment.topLeft,
-              child: _talkButton(context, ref, contacts),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _talkButton(BuildContext context, WidgetRef ref, List<BoardContact> contacts) {
-    if (contacts.isEmpty) return const SizedBox(width: double.infinity);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s8),
-      child: AppButton(
-        key: GamificationKeys.talkToBoard(attendance.id),
-        label: S.talkToBoard,
-        variant: AppButtonVariant.outline,
-        size: AppButtonSize.small,
-        onPressed: () => _talkToBoard(context, ref, contacts),
-      ),
+      type: AppFeedbackType.warning,
+      icon: AppIcons.hourglass.regular,
+      message: S.pendingWait(days),
+      actionLabel: contacts.isEmpty ? null : S.talkToBoard,
+      onAction: contacts.isEmpty ? null : () => unawaited(_talkToBoard(context, ref, contacts)),
+      actionKey: GamificationKeys.talkToBoard(attendance.id),
+      announce: false,
     );
   }
 
