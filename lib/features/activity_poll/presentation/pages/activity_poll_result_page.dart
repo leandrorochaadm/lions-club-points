@@ -27,6 +27,9 @@ import 'package:tekton_core/tekton_core.dart'
         AppButton,
         AppButtonSize,
         AppButtonVariant,
+        AppIcon,
+        AppIconRole,
+        AppIconView,
         AppIcons,
         AppRadius,
         AppSheetHeader,
@@ -113,7 +116,7 @@ class _TotalBanner extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(AppIcons.users.regular, color: context.colors.onPrimaryContainer),
+            AppIconView(AppIcons.users, color: context.colors.onPrimaryContainer),
             const SizedBox(width: AppSpacing.s12),
             Expanded(
               // REQ-069: the total changes when the board marks an answer, so the number counts to the new one
@@ -223,7 +226,7 @@ class _DaySection extends StatelessWidget {
             activityId: activityId,
             entry: entry,
             icon: AppIcons.check.regular,
-            color: context.colors.primary,
+            role: AppIconRole.accent,
             text: S.pollMemberGoing(entry.fullName),
             style: context.text.bodyLarge,
           ),
@@ -232,7 +235,7 @@ class _DaySection extends StatelessWidget {
             activityId: activityId,
             entry: entry,
             icon: AppIcons.close.regular,
-            color: context.colors.onSurfaceVariant,
+            role: AppIconRole.secondary,
             text: S.pollMemberNotGoing(entry.fullName),
             style: muted,
           ),
@@ -246,7 +249,7 @@ class _MemberLine extends StatelessWidget {
     required this.activityId,
     required this.entry,
     required this.icon,
-    required this.color,
+    required this.role,
     required this.text,
     required this.style,
   });
@@ -254,7 +257,7 @@ class _MemberLine extends StatelessWidget {
   final String activityId;
   final PollResultEntry entry;
   final IconData icon;
-  final Color color;
+  final AppIconRole role;
   final String text;
   final TextStyle? style;
 
@@ -266,7 +269,7 @@ class _MemberLine extends StatelessWidget {
       spacing: AppSpacing.s8,
       main: Row(
         children: [
-          Icon(icon, color: color),
+          AppIcon(icon, role: role),
           const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(text, style: style)),
         ],
@@ -294,7 +297,7 @@ class _NoResponseSection extends StatelessWidget {
         Row(
           key: ActivityPollResultKeys.allResponded,
           children: [
-            Icon(AppIcons.check.regular, color: context.colors.primary),
+            AppIcon(AppIcons.check.regular, role: AppIconRole.accent),
             const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(S.pollAllResponded, style: context.text.bodyLarge?.copyWith(color: context.colors.primary)),

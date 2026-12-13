@@ -6,7 +6,17 @@ import 'package:lions_club_points/features/access_link/domain/entities/access_li
 import 'package:lions_club_points/features/access_link/domain/entities/access_link_status.dart';
 import 'package:lions_club_points/features/access_link/presentation/access_link_status_label.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppCard, AppIcons, AppSpacing, Reveal, StaggeredEntrance, ThemeContext;
+    show
+        AppButton,
+        AppButtonVariant,
+        AppCard,
+        AppIcon,
+        AppIconRole,
+        AppIcons,
+        AppSpacing,
+        Reveal,
+        StaggeredEntrance,
+        ThemeContext;
 
 /// The previous links of a member, in the order received. Display only.
 class AccessLinkHistorySection extends StatelessWidget {
@@ -74,7 +84,7 @@ class AccessLinkHistorySection extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_icon(status), color: _iconColor(context, status)),
+              AppIcon(_icon(status), role: _iconRole(status)),
               const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
@@ -116,8 +126,8 @@ class AccessLinkHistorySection extends StatelessWidget {
     AccessLinkStatus.active => AppIcons.link.regular,
   };
 
-  Color _iconColor(BuildContext context, AccessLinkStatus status) => switch (status) {
-    AccessLinkStatus.used || AccessLinkStatus.active => context.colors.primary,
-    AccessLinkStatus.revoked || AccessLinkStatus.expired => context.colors.onSurfaceVariant,
+  AppIconRole _iconRole(AccessLinkStatus status) => switch (status) {
+    AccessLinkStatus.used || AccessLinkStatus.active => AppIconRole.accent,
+    AccessLinkStatus.revoked || AccessLinkStatus.expired => AppIconRole.secondary,
   };
 }

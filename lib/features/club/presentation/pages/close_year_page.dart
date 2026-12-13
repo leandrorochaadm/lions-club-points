@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/club/presentation/providers/club_prov
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AnimatedCount, AppIcons, AppSpacing, HairlineDivider, Reveal, ThemeContext;
+    show AnimatedCount, AppIconView, AppIcons, AppSpacing, HairlineDivider, Reveal, ThemeContext;
 
 /// Encerrar o ano leonístico.
 ///
@@ -158,7 +158,7 @@ class _TopMember extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(AppIcons.trophy.fill, color: context.colors.secondary),
+              AppIconView(AppIcons.trophy, active: true, color: context.colors.secondary),
               const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(

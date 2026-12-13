@@ -4,7 +4,8 @@ import 'package:lions_club_points/features/activity_poll/domain/entities/poll_ch
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_hint_label.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/activity_poll_providers.dart';
 import 'package:lions_club_points/features/activity_poll/presentation/providers/poll_result_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, AppTone, AppToneContext, ThemeContext;
+import 'package:tekton_core/tekton_core.dart'
+    show AppIconSize, AppIcons, AppSpacing, AppTone, AppToneContext, ThemeContext;
 
 /// What a member answered in the poll for one day, beside their pending attendance. Still, without effect: it is
 /// only information for the board and does not count attendance (REQ-065).
@@ -24,7 +25,8 @@ class PollAnswerHint extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: AppSpacing.s16, color: color),
+        // REQ-085: a plain Icon on purpose. AppIcon animates icon swaps, and this mark must stay still.
+        Icon(icon, size: AppIconSize.small.value, color: color),
         const SizedBox(width: AppSpacing.s4),
         Flexible(
           child: Text(choice.hintLabel, style: context.text.bodyMedium?.copyWith(color: color)),

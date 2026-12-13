@@ -23,10 +23,13 @@ import 'package:tekton_core/tekton_core.dart'
     show
         AppButton,
         AppButtonVariant,
+        AppIcon,
+        AppIconRole,
         AppIcons,
         AppListTile,
         AppSheetHeader,
         AppSpacing,
+        AppTone,
         HairlineDivider,
         Reveal,
         ThemeContext,
@@ -181,9 +184,10 @@ class _Situation extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.s8,
                   children: [
-                    Icon(
+                    AppIcon(
                       blocked ? AppIcons.lock.regular : AppIcons.lockOpen.regular,
-                      color: blocked ? theme.colorScheme.error : theme.colorScheme.primary,
+                      tone: blocked ? AppTone.danger : null,
+                      role: AppIconRole.accent,
                     ),
                     Flexible(child: Text(blocked ? S.blocked : S.active, style: theme.textTheme.bodyLarge)),
                   ],

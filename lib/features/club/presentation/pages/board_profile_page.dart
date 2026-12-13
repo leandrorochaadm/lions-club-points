@@ -10,7 +10,17 @@ import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:lions_club_points/core/ui/sign_out.dart';
 import 'package:lions_club_points/core/ui/version_label.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppButtonVariant, AppCard, AppIconPair, AppIcons, AppSpacing, StaggeredEntrance, ThemeContext;
+    show
+        AppButton,
+        AppButtonVariant,
+        AppCard,
+        AppIcon,
+        AppIconPair,
+        AppIconView,
+        AppIcons,
+        AppSpacing,
+        StaggeredEntrance,
+        ThemeContext;
 
 /// Profile tab of the board: the club settings, "Sair" and the version of the app.
 // REQ-106
@@ -115,10 +125,10 @@ class _ProfileItem extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: _minHeight),
       child: Row(
         children: [
-          Icon(icon.regular, color: context.colors.primary),
+          AppIconView(icon, color: context.colors.primary),
           const SizedBox(width: AppSpacing.s16),
           Expanded(child: Text(label, style: context.text.titleMedium)),
-          Icon(AppIcons.chevronRight.regular),
+          AppIcon(AppIcons.chevronRight.regular),
         ],
       ),
     ),
