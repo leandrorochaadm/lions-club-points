@@ -10,7 +10,7 @@ import 'package:lions_club_points/features/attendance/presentation/attendance_ta
 import 'package:lions_club_points/features/attendance/presentation/providers/member_activity_providers.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/attendance_tab_bar.dart';
 import 'package:lions_club_points/features/attendance/presentation/widgets/member_activity_card.dart';
-import 'package:tekton_core/tekton_core.dart' show AppIcons, AppSpacing, StaggeredEntrance;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppListView, AppSpacing, StaggeredEntrance;
 
 /// Activities of the signed-in member's club. The member only marks their own attendance in them.
 // REQ-018
@@ -48,41 +48,23 @@ class MemberActivitiesPage extends ConsumerWidget {
   );
 }
 
-class _MemberActivityList extends StatefulWidget {
+class _MemberActivityList extends StatelessWidget {
   const _MemberActivityList({required this.items});
 
   final List<MemberActivity> items;
 
   @override
-  State<_MemberActivityList> createState() => _MemberActivityListState();
-}
-
-class _MemberActivityListState extends State<_MemberActivityList> {
-  /// Rows recreated by scrolling after the first frame must not enter again.
-  bool _firstLoad = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _firstLoad = false);
-  }
-
-  @override
-  Widget build(BuildContext context) => ListView.builder(
+  Widget build(BuildContext context) => AppListView.builder(
     key: MemberActivitiesKeys.list,
     padding: const EdgeInsets.all(AppSpacing.s16),
-    itemCount: widget.items.length,
+    itemCount: items.length,
     itemBuilder: (context, index) {
-      final item = widget.items[index];
-      return StaggeredEntrance(
+      final item = items[index];
+      // REQ-091
+      return Padding(
         key: ValueKey(item.activity.id),
-        index: index,
-        enabled: _firstLoad,
-        // REQ-091
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-          child: MemberActivityCard(item: item),
-        ),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+        child: MemberActivityCard(item: item),
       );
     },
   );

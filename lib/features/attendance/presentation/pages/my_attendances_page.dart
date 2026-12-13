@@ -24,6 +24,7 @@ import 'package:tekton_core/tekton_core.dart'
         AppButtonVariant,
         AppFilterChip,
         AppIcons,
+        AppListView,
         AppSpacing,
         HairlineDivider,
         StaggeredEntrance,
@@ -142,17 +143,8 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
   late bool _hasMore = widget.firstPage.hasMore;
   bool _loadingMore = false;
 
-  /// Rows recreated by scrolling after the first frame must not enter again.
-  bool _firstLoad = true;
-
   /// Index of the first row of the last appended page; null until a page is appended.
   int? _appendedFrom;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _firstLoad = false);
-  }
 
   // REQ-027
   Future<void> _loadMore() async {
@@ -178,7 +170,7 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView.separated(
+  Widget build(BuildContext context) => AppListView.separated(
     key: MyAttendancesKeys.list,
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     // REQ-027: one extra row for "see more" while there are other pages
@@ -186,37 +178,32 @@ class _MyAttendanceListState extends ConsumerState<_MyAttendanceList> {
     separatorBuilder: (_, _) => const HairlineDivider(),
     // Keeps the "see more" row alive when it moves down, so it keeps its state after a page is appended.
     findItemIndexCallback: (key) => key == _seeMoreRowKey && _hasMore ? _items.length : null,
+    appendedFrom: _appendedFrom,
     itemBuilder: (context, index) {
       if (index == _items.length) return _seeMoreRow(context);
       final attendance = _items[index];
-      final appendedFrom = _appendedFrom;
-      final appended = appendedFrom != null && index >= appendedFrom;
-      return StaggeredEntrance(
+      return Column(
         key: ValueKey(attendance.id),
-        index: appended ? index - appendedFrom : index,
-        enabled: _firstLoad || appended,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            MyAttendanceTile(attendance: attendance),
-            // REQ-086: a long wait for the approval shows a notice and the way to talk to the board.
-            // Outside the tile, whose semantics would hide the button from a screen reader.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MyAttendanceTile(attendance: attendance),
+          // REQ-086: a long wait for the approval shows a notice and the way to talk to the board.
+          // Outside the tile, whose semantics would hide the button from a screen reader.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: PendingWaitNotice(attendance: attendance, activityName: attendance.activityName ?? ''),
+          ),
+          // REQ-030: only a pending attendance gets the undo button
+          if (attendance.canBeUndone)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-              child: PendingWaitNotice(attendance: attendance, activityName: attendance.activityName ?? ''),
-            ),
-            // REQ-030: only a pending attendance gets the undo button
-            if (attendance.canBeUndone)
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.s16, bottom: AppSpacing.s8),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: MyAttendanceUndoButton(attendance: attendance),
-                ),
+              padding: const EdgeInsets.only(right: AppSpacing.s16, bottom: AppSpacing.s8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: MyAttendanceUndoButton(attendance: attendance),
               ),
-          ],
-        ),
+            ),
+        ],
       );
     },
   );
