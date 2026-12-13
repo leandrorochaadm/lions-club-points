@@ -34,8 +34,12 @@ Finder _choice(PollChoice choice) => find.byKey(ActivityPollAnswerKeys.choice(di
 /// The key may sit on the widget itself or on a widget around it.
 Finder _within(Finder of, Finder matching) => find.descendant(of: of, matching: matching, matchRoot: true);
 
-bool _isSelected(WidgetTester tester, PollChoice choice) =>
-    tester.widget<RawChip>(_within(_choice(choice), find.byType(RawChip))).selected;
+bool _isSelected(WidgetTester tester, PollChoice choice) => tester
+    .widget<SegmentedButton<PollChoice>>(
+      find.ancestor(of: _choice(choice), matching: find.byType(SegmentedButton<PollChoice>)),
+    )
+    .selected
+    .contains(choice);
 
 String _guestCountText(WidgetTester tester) =>
     tester.widget<EditableText>(_within(_guestCount, find.byType(EditableText))).controller.text;

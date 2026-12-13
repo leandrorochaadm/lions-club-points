@@ -13,7 +13,7 @@ import 'package:lions_club_points/features/activity_poll/presentation/poll_answe
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_label.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppFilterChip, AppSpacing, AppTextField, ExpandReveal, ThemeContext, ValueSwitcher;
+    show AppButton, AppSpacing, AppTextField, ChoicePicker, ExpandReveal, ThemeContext, ValueSwitcher;
 
 typedef PollAnswerSubmit =
     Future<Result<PollAnswerError?>> Function({required Map<DateTime, PollChoice?> choices, int? guestCount});
@@ -121,17 +121,12 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
               padding: const EdgeInsets.only(bottom: AppSpacing.s4),
               child: Text(Fmt.dayMonth(day), key: ActivityPollAnswerKeys.day(day), style: context.text.titleSmall),
             ),
-          Wrap(
-            spacing: AppSpacing.s8,
-            children: [
-              for (final choice in PollChoice.values)
-                AppFilterChip(
-                  key: ActivityPollAnswerKeys.choice(day, choice.apiValue),
-                  label: choice.label,
-                  selected: _choices[day] == choice,
-                  onSelected: (_) => _choose(day, choice),
-                ),
-            ],
+          ChoicePicker<PollChoice>(
+            options: PollChoice.values,
+            selected: _choices[day],
+            labelOf: (choice) => choice.label,
+            keyOf: (choice) => ActivityPollAnswerKeys.choice(day, choice.apiValue),
+            onChanged: (choice) => _choose(day, choice),
           ),
         ],
         _FormError(areaKey: ActivityPollAnswerKeys.choiceError, message: choiceError),

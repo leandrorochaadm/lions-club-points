@@ -35,8 +35,12 @@ Finder _choice(DateTime day, PollChoice choice) => find.byKey(ActivityPollAnswer
 /// The key may sit on the widget itself or on a widget around it.
 Finder _within(Finder of, Finder matching) => find.descendant(of: of, matching: matching, matchRoot: true);
 
-bool _isSelected(WidgetTester tester, DateTime day, PollChoice choice) =>
-    tester.widget<RawChip>(_within(_choice(day, choice), find.byType(RawChip))).selected;
+bool _isSelected(WidgetTester tester, DateTime day, PollChoice choice) => tester
+    .widget<SegmentedButton<PollChoice>>(
+      find.ancestor(of: _choice(day, choice), matching: find.byType(SegmentedButton<PollChoice>)),
+    )
+    .selected
+    .contains(choice);
 
 String _guestCountText(WidgetTester tester) =>
     tester.widget<EditableText>(_within(_guestCount, find.byType(EditableText))).controller.text;
@@ -85,7 +89,7 @@ void main() {
       expect(_within(_choice(day, PollChoice.going), find.text('Vou')), findsOneWidget);
       expect(_within(_choice(day, PollChoice.notGoing), find.text('Não vou')), findsOneWidget);
     }
-    expect(_within(_form, find.byType(RawChip)), findsNWidgets(6));
+    expect(_within(_form, find.byType(SegmentedButton<PollChoice>)), findsNWidgets(3));
     expect(_guestCount, findsNothing);
   });
 

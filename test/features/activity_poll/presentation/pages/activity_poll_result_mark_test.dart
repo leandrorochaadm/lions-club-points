@@ -80,8 +80,12 @@ const _allMembers = ['joao', 'antonio', 'carlos', 'paulo'];
 bool _isSendEnabled(WidgetTester tester) =>
     tester.widget<TextButton>(_within(_inSheet(_sendButton), find.byType(TextButton))).onPressed != null;
 
-bool _isSelected(WidgetTester tester, PollChoice choice) =>
-    tester.widget<RawChip>(_within(_choice(choice), find.byType(RawChip))).selected;
+bool _isSelected(WidgetTester tester, PollChoice choice) => tester
+    .widget<SegmentedButton<PollChoice>>(
+      find.ancestor(of: _choice(choice), matching: find.byType(SegmentedButton<PollChoice>)),
+    )
+    .selected
+    .contains(choice);
 
 String _guestCountText(WidgetTester tester) =>
     tester.widget<EditableText>(_within(_inSheet(_guestCount), find.byType(EditableText))).controller.text;
