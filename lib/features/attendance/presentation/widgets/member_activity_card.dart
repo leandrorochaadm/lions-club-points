@@ -30,10 +30,13 @@ import 'package:tekton_core/tekton_core.dart'
         AppButton,
         AppButtonVariant,
         AppCard,
+        AppIcon,
+        AppIconSize,
         AppIcons,
         AppListTile,
-        AppRadius,
         AppSpacing,
+        AppStatusPill,
+        AppTone,
         ThemeContext,
         ValueSwitcher;
 
@@ -95,32 +98,11 @@ class _CanceledBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     child: Align(
       alignment: Alignment.centerLeft,
-      child: DecoratedBox(
+      child: AppStatusPill(
         key: MemberActivitiesKeys.canceledBadge(activityId),
-        decoration: BoxDecoration(
-          color: context.colors.errorContainer,
-          borderRadius: BorderRadius.circular(AppRadius.small),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                AppIcons.cancelled.regular,
-                size: context.text.labelLarge?.fontSize,
-                color: context.colors.onErrorContainer,
-              ),
-              const SizedBox(width: AppSpacing.s4),
-              Flexible(
-                child: Text(
-                  S.memberActivityCanceled,
-                  style: context.text.labelLarge?.copyWith(color: context.colors.onErrorContainer),
-                ),
-              ),
-            ],
-          ),
-        ),
+        label: S.memberActivityCanceled,
+        tone: AppTone.danger,
+        icon: AppIcons.cancelled.regular,
       ),
     ),
   );
@@ -389,7 +371,7 @@ class _OpensOnDayNotice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     child: Row(
       children: [
-        Icon(AppIcons.clock.regular, color: context.colors.onSurfaceVariant),
+        AppIcon(AppIcons.clock.regular, size: AppIconSize.large),
         const SizedBox(width: AppSpacing.s8),
         Flexible(
           child: Text(

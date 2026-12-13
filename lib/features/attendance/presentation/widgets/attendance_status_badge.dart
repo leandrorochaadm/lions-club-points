@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lions_club_points/features/attendance/domain/entities/attendance_status.dart';
 import 'package:lions_club_points/features/attendance/presentation/attendance_status_label.dart';
-import 'package:tekton_core/tekton_core.dart'
-    show AppIcons, AppRadius, AppSpacing, AppStatusDot, AppTone, AppToneContext, ThemeContext, ValueSwitcher;
+import 'package:tekton_core/tekton_core.dart' show AppIcons, AppStatusPill, AppTone;
 
-/// Icon and label of an attendance status on a background of the matching tone. A pending one pulses: it is still
-/// waiting for an answer.
+/// Attendance status as a pill of the matching tone; a pending one pulses, and a change of status pops without
+/// vibrating.
 class AttendanceStatusBadge extends StatelessWidget {
   const AttendanceStatusBadge({super.key, required this.status});
 
@@ -20,27 +19,6 @@ class AttendanceStatusBadge extends StatelessWidget {
       AttendanceStatus.rejected => (AppTone.danger, AppIcons.close.regular),
       AttendanceStatus.canceled => (AppTone.neutral, AppIcons.cancelled.regular),
     };
-    final colors = context.tone(tone);
-    final style = context.text.labelLarge?.copyWith(color: colors.onContainer);
-    return ValueSwitcher(
-      valueKey: status,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: colors.container, borderRadius: BorderRadius.circular(AppRadius.small)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon == null)
-                AppStatusDot(tone: tone, live: true)
-              else
-                Icon(icon, size: style?.fontSize, color: colors.onContainer),
-              const SizedBox(width: AppSpacing.s4),
-              Flexible(child: Text(status.label, style: style)),
-            ],
-          ),
-        ),
-      ),
-    );
+    return AppStatusPill(label: status.label, tone: tone, icon: icon, live: status == AttendanceStatus.pending);
   }
 }
