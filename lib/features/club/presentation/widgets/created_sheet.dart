@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSheetHeader, AppSpacing, SuccessCheck;
+import 'package:tekton_core/tekton_core.dart' show AppHaptic, AppSheetHeader, AppSpacing, SuccessCheck;
 
 /// Body of the sheet that confirms a record was just created: animated check, title, content and actions.
 class CreatedSheet extends StatefulWidget {
@@ -18,7 +19,7 @@ class _CreatedSheetState extends State<CreatedSheet> {
   @override
   void initState() {
     super.initState();
-    HapticFeedback.mediumImpact();
+    unawaited(AppHaptic.success.play());
   }
 
   @override

@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, CelebrationBurst, SuccessCheck, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppHaptic, AppSpacing, CelebrationBurst, SuccessCheck, ThemeContext;
 
 /// "Tudo em dia!" with the check mark drawn beside it, a light confetti behind them and one vibration when the check
 /// is fully drawn. It takes the place of the empty message once the board decided the last pending approval.
@@ -48,7 +47,7 @@ class _QueueClearedCelebrationState extends State<QueueClearedCelebration> with 
     );
   }
 
-  void _vibrate() => unawaited(HapticFeedback.mediumImpact());
+  void _vibrate() => unawaited(AppHaptic.success.play());
 
   @override
   void dispose() {

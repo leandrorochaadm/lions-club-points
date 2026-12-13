@@ -147,6 +147,7 @@ class _Card extends ConsumerWidget {
                       label: S.copyInvite,
                       leadingIcon: AppIcons.copy.regular,
                       expand: false,
+                      showSuccess: true,
                       onPressed: () => _copy(context, ref),
                     ),
                     AppButton(

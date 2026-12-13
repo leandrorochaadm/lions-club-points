@@ -33,7 +33,7 @@ import 'package:lions_club_points/features/ranking/domain/entities/member_score.
 import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
 
-import 'package:tekton_core/tekton_core.dart' show ShakeOnError;
+import 'package:tekton_core/tekton_core.dart' show AppButton, ShakeOnError, SuccessCheck;
 
 import '../../../helpers/pump_app.dart';
 
@@ -965,6 +965,28 @@ void main() {
       expect(copiado.single, contains('criar-conta'));
       // **Nenhuma credencial na mensagem**: quem aceita escolhe a senha dele.
       expect(copiado.single.toLowerCase(), isNot(contains('senha:')));
+    });
+
+    testWidgets('should draw the check on the copy button after copying the invite', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      await pumpApp(
+        tester,
+        const AccessesPage(),
+        container: container(_SpyAccessRepository(), invite: _partnerInvite.copyWith(expiresAt: DateTime(2026, 8, 7))),
+      );
+      await tester.pumpAndSettle();
+
+      final copyButton = find.byKey(PartnerInviteKeys.copyButton);
+      expect(tester.widget<AppButton>(copyButton).showSuccess, isTrue);
+
+      await tester.tap(copyButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.descendant(of: copyButton, matching: find.byType(SuccessCheck)), findsOneWidget);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('emitir chama o repositório e recarrega o cartão', (

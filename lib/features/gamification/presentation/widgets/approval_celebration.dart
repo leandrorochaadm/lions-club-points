@@ -1,18 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/core/ui/keys.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppRadius, AppSpacing, CelebrationBurst, Reveal, TabularText, ThemeContext;
+    show
+        AnimatedCount,
+        AppHaptic,
+        AppRadius,
+        AppSpacing,
+        CelebratePop,
+        CelebrationBurst,
+        Reveal,
+        TabularText,
+        ThemeContext;
 
 /// The celebration of the approved attendances: a band over the screen with "+X pontos" counting from 0 to X, a
 /// light confetti behind it and a short vibration when the count ends. It leaves on its own after [visibleFor], or
 /// when touched, and then calls [onDismissed] once.
 ///
-/// With "reduce motion" on, the band shows up in place, with no confetti, and the points count in place in a short
-/// count (`AppMotion.fast`); the vibration stays.
+/// With "reduce motion" on, the band shows up in place with the final value, no count and no confetti; the
+/// vibration stays.
 // REQ-080
 class ApprovalCelebration extends StatefulWidget {
   const ApprovalCelebration({required this.points, this.onDismissed, super.key});
@@ -29,14 +37,11 @@ class ApprovalCelebration extends StatefulWidget {
   State<ApprovalCelebration> createState() => _ApprovalCelebrationState();
 }
 
-class _ApprovalCelebrationState extends State<ApprovalCelebration> with TickerProviderStateMixin {
-  late final AnimationController _count = AnimationController(vsync: this)..addListener(_vibrateAtTheEnd);
+class _ApprovalCelebrationState extends State<ApprovalCelebration> with SingleTickerProviderStateMixin {
   late final AnimationController _exit = AnimationController(vsync: this);
-  late Animation<double> _countCurve;
   Timer? _leaveTimer;
-  bool _started = false;
   bool _reduceMotion = false;
-  bool _vibrated = false;
+  bool _counted = false;
   bool _leaving = false;
   bool _gone = false;
 
@@ -49,34 +54,22 @@ class _ApprovalCelebrationState extends State<ApprovalCelebration> with TickerPr
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The count starts once, on insertion.
-    if (_started) return;
-    _started = true;
-    final motion = context.motion;
     _reduceMotion = context.reduceMotion;
-    // Under "reduce motion" the digits still rise in place, but in the short count, at an even pace; a digit
-    // changing in place does not move anything across the screen.
-    _count.duration = _reduceMotion ? motion.fast : motion.slow;
-    _countCurve = _reduceMotion ? _count : CurvedAnimation(parent: _count, curve: motion.emphasized);
     _exit.duration = context.duration((m) => m.exit);
-    unawaited(_count.forward());
   }
 
   @override
   void dispose() {
     _leaveTimer?.cancel();
-    _count.dispose();
     _exit.dispose();
     super.dispose();
   }
 
-  int get _shown => (_countCurve.value * widget.points).round();
-
-  /// One short vibration, on the frame the count reaches the total.
-  void _vibrateAtTheEnd() {
-    if (_vibrated || _shown != widget.points) return;
-    _vibrated = true;
-    unawaited(HapticFeedback.mediumImpact());
+  /// The count reached the total: the phrase pops and the device vibrates once.
+  void _onCounted() {
+    if (!mounted || _counted) return;
+    setState(() => _counted = true);
+    unawaited(AppHaptic.success.play());
   }
 
   void _leave() {
@@ -138,12 +131,20 @@ class _ApprovalCelebrationState extends State<ApprovalCelebration> with TickerPr
                   // grow ("+9" to "+10").
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: _finalPhraseWidth(context, style)),
-                    child: AnimatedBuilder(
-                      animation: _count,
-                      builder: (context, _) => Text(
-                        S.approvalCelebration(widget.points, shown: _shown),
-                        style: style,
-                        textAlign: TextAlign.center,
+                    child: Align(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: CelebratePop(
+                        trigger: _counted,
+                        haptic: null,
+                        child: AnimatedCount(
+                          value: widget.points.toDouble(),
+                          from: 0,
+                          // A double, so that the count is not rounded: the total only shows on the last frame, when `onDone` fires.
+                          format: (v) => S.approvalCelebration(widget.points, shown: v.floor()),
+                          style: style,
+                          onDone: _onCounted,
+                        ),
                       ),
                     ),
                   ),

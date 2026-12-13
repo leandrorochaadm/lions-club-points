@@ -13,7 +13,16 @@ import 'package:lions_club_points/features/activity_poll/presentation/poll_answe
 import 'package:lions_club_points/features/activity_poll/presentation/poll_choice_label.dart';
 import 'package:lions_club_points/features/activities/domain/entities/activity.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AppButton, AppSpacing, AppTextField, ChoicePicker, ExpandReveal, ShakeOnError, ThemeContext, ValueSwitcher;
+    show
+        AppButton,
+        AppHaptic,
+        AppSpacing,
+        AppTextField,
+        ChoicePicker,
+        ExpandReveal,
+        ShakeOnError,
+        ThemeContext,
+        ValueSwitcher;
 
 typedef PollAnswerSubmit =
     Future<Result<PollAnswerError?>> Function({required Map<DateTime, PollChoice?> choices, int? guestCount});
@@ -84,7 +93,7 @@ class _PollAnswerFormState extends State<PollAnswerForm> {
     if (!mounted) return;
     switch (result) {
       case Success(value: null):
-        unawaited(HapticFeedback.mediumImpact());
+        unawaited(AppHaptic.success.play());
         widget.onAnswered?.call();
       case Success(value: final refusal?):
         setState(() => _refusal = refusal);

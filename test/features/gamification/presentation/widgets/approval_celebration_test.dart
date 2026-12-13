@@ -3,13 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/strings.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/approval_celebration.dart';
-import 'package:tekton_core/tekton_core.dart' show CelebrationBurst, Reveal;
+import 'package:tekton_core/tekton_core.dart' show CelebratePop, CelebrationBurst, Reveal;
 
 import '../../../../helpers/approval_celebration_helpers.dart';
 import '../../../../helpers/pump_app.dart';
-
-/// The short count of "reduce motion" (`AppMotion.fast`).
-const _reducedCount = Duration(milliseconds: 150);
 
 /// Hosts the celebration of [points] over a screen.
 Future<void> _pumpCelebration(
@@ -97,19 +94,46 @@ void main() {
       expect(vibrations(), 1);
     });
 
-    // REQ-080: "reduce motion" on, "+10 pontos": 1 count of 150 ms, 0 confetti
-    testWidgets('should count in 150 ms without confetti with reduce motion on', (tester) async {
+    // REQ-080: "+10 pontos": 1 count, the phrase pops once at the end
+    testWidgets('should pop the phrase when the count ends', (tester) async {
+      await _pumpCelebration(tester);
+      // `CelebratePop` rotates and scales: the scale is the length of the first column of the combined matrices.
+      double popScale() => tester
+          .widgetList<Transform>(find.descendant(of: find.byType(CelebratePop), matching: find.byType(Transform)))
+          .fold(1, (scale, t) => scale * t.transform.getColumn(0).xyz.length);
+
+      var elapsed = Duration.zero;
+      while (celebrationNumber(tester) != 10 && elapsed < const Duration(seconds: 3)) {
+        expect(popScale(), closeTo(1, 0.001));
+        await tester.pump(const Duration(milliseconds: 16));
+        elapsed += const Duration(milliseconds: 16);
+      }
+      expect(celebrationNumber(tester), 10);
+
+      var peak = popScale();
+      for (var i = 0; i < 38; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (popScale() > peak) peak = popScale();
+      }
+      expect(peak, greaterThan(1.05));
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(popScale(), closeTo(1, 0.001));
+
+      await _finish(tester);
+    });
+
+    // REQ-080: "reduce motion" on, "+10 pontos": "+10 pontos" at once, 0 counts, 0 confetti
+    testWidgets('should show the final value at once without confetti with reduce motion on', (tester) async {
       await _pumpCelebration(tester, reduceMotion: true);
+      await tester.pump();
 
-      final count = await countUntil(tester, 10);
-
-      expect(count.seen.first, 0);
-      expect(count.seen.last, 10);
-      expect(count.seen.any((n) => n > 0 && n < 10), isTrue);
-      expect(count.elapsed, greaterThanOrEqualTo(_reducedCount - const Duration(milliseconds: 10)));
-      expect(count.elapsed, lessThanOrEqualTo(_reducedCount + const Duration(milliseconds: 30)));
       expect(celebrationPhrase(tester), '+10 pontos');
-      expect(celebrationParticles, findsNothing);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(celebrationNumber(tester), 10);
+        expect(celebrationParticles, findsNothing);
+      }
 
       await _finish(tester);
     });
