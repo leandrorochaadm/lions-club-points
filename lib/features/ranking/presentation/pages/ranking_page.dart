@@ -391,40 +391,44 @@ class _RankingScaffoldState extends ConsumerState<_RankingScaffold> {
                             // domínio e escolhe o widget. A única escolha que sobra aqui
                             // é de apresentação: qual das duas dicas do ranking vazio
                             // serve a quem está olhando.
-                            child: Reveal(
-                              id: 'ranking-list',
-                              delay: context.motion.staggerInterval,
-                              child: switch (ranking.blank) {
-                                RankingBlank.noMembers => EmptyView(
+                            child: switch (ranking.blank) {
+                              RankingBlank.noMembers => Reveal(
+                                id: 'ranking-list',
+                                delay: context.motion.staggerInterval,
+                                child: EmptyView(
                                   icon: AppIcons.trophy.regular,
                                   title: S.rankingEmptyTitle,
                                   hint: _isSignedIn ? S.rankingEmptyHintForClub : S.rankingEmptyHintPublic,
                                 ),
-                                RankingBlank.yearWithoutActivity => _YearWithoutActivity(
+                              ),
+                              RankingBlank.yearWithoutActivity => Reveal(
+                                id: 'ranking-list',
+                                delay: context.motion.staggerInterval,
+                                child: _YearWithoutActivity(
                                   year: year,
                                   years: years.value ?? const [],
                                   onSelectYear: onSelectYear,
                                 ),
-                                RankingBlank.none => RankingList(
-                                  key: RankingKeys.list,
-                                  ranking: ranking,
-                                  onTapMember: onTapMember,
-                                  footer: Padding(
-                                    // The board ranking keeps the last row and this line clear of the floating button.
-                                    padding: EdgeInsets.fromLTRB(
-                                      AppSpacing.s16,
-                                      AppSpacing.s16,
-                                      AppSpacing.s16,
-                                      AppSpacing.s16 + (_isSignedIn ? AppSizes.fab + AppSpacing.s16 : 0),
-                                    ),
-                                    child: Text(
-                                      S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                    ),
+                              ),
+                              RankingBlank.none => RankingList(
+                                key: RankingKeys.list,
+                                ranking: ranking,
+                                onTapMember: onTapMember,
+                                footer: Padding(
+                                  // The board ranking keeps the last row and this line clear of the floating button.
+                                  padding: EdgeInsets.fromLTRB(
+                                    AppSpacing.s16,
+                                    AppSpacing.s16,
+                                    AppSpacing.s16,
+                                    AppSpacing.s16 + (_isSignedIn ? AppSizes.fab + AppSpacing.s16 : 0),
+                                  ),
+                                  child: Text(
+                                    S.updatedAt(Fmt.dateTime(ref.watch(nowProvider))),
+                                    style: Theme.of(context).textTheme.bodySmall,
                                   ),
                                 ),
-                              },
-                            ),
+                              ),
+                            },
                           ),
                         ],
                       ),

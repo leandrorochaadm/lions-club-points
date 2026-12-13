@@ -8,11 +8,14 @@ import 'package:lions_club_points/features/ranking/domain/entities/ranking.dart'
 import 'package:tekton_core/tekton_core.dart'
     show
         AnimatedCount,
+        AppIconView,
+        AppListView,
         AppIcons,
         AppSizes,
         AppSpacing,
         HairlineDivider,
         HeroScope,
+        PopIn,
         PressScale,
         Reveal,
         TabularText,
@@ -48,7 +51,7 @@ class RankingList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = ranking.entries;
-    return ListView.separated(
+    return AppListView.separated(
       // O último item precisa passar da barra inferior fixa.
       padding: const EdgeInsets.only(bottom: AppSpacing.s32),
       itemCount: entries.length + (header == null ? 0 : 1) + (footer == null ? 0 : 1),
@@ -62,10 +65,14 @@ class RankingList extends StatelessWidget {
         if (position >= entries.length) return footer!;
 
         final entry = entries[position];
-        return RankingRow(
-          key: RankingKeys.row(entry.memberId),
-          entry: entry,
-          onTap: onTapMember == null ? null : () => onTapMember!(entry),
+        // AppListView copies the key of the item's top widget to its entrance wrapper; the Builder keeps
+        // the row key on the row alone, so it identifies a single widget.
+        return Builder(
+          builder: (context) => RankingRow(
+            key: RankingKeys.row(entry.memberId),
+            entry: entry,
+            onTap: onTapMember == null ? null : () => onTapMember!(entry),
+          ),
         );
       },
     );
@@ -168,7 +175,7 @@ class RankingRow extends StatelessWidget {
   }
 }
 
-/// The trophy of the first place: enters with the row and springs into size.
+/// The trophy of the first place: enters with the row and pops into size.
 class _FirstPlaceTrophy extends StatelessWidget {
   const _FirstPlaceTrophy({required this.memberId});
 
@@ -178,12 +185,8 @@ class _FirstPlaceTrophy extends StatelessWidget {
   Widget build(BuildContext context) {
     return Reveal(
       id: 'ranking-first-place-$memberId',
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: context.motion.pressScale, end: 1),
-        duration: context.duration((m) => m.slow),
-        curve: context.motion.pressRelease,
-        builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-        child: Icon(AppIcons.trophy.fill, color: Theme.of(context).colorScheme.secondary, size: AppSizes.iconSmall),
+      child: PopIn(
+        child: AppIconView(AppIcons.trophy, active: true, size: AppSizes.iconSmall, color: context.colors.secondary),
       ),
     );
   }

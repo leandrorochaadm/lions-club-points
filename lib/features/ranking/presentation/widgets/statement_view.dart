@@ -6,7 +6,16 @@ import 'package:lions_club_points/core/ui/state_views.dart';
 import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/statement.dart';
 import 'package:tekton_core/tekton_core.dart'
-    show AnimatedCount, AppIcons, AppSpacing, HairlineDivider, HeroScope, Reveal, TabularText, ThemeContext;
+    show
+        AnimatedCount,
+        AppIcons,
+        AppListView,
+        AppSpacing,
+        HairlineDivider,
+        HeroScope,
+        Reveal,
+        TabularText,
+        ThemeContext;
 
 /// Fixed width so the date column doesn't jitter between rows.
 const double _dateColumnWidth = 52;
@@ -28,22 +37,22 @@ class StatementView extends StatelessWidget {
         ),
         const HairlineDivider(),
         Expanded(
-          child: Reveal(
-            id: 'statement-entries',
-            delay: stagger,
-            child: statement.isEmpty
-                ? EmptyView(
+          child: statement.isEmpty
+              ? Reveal(
+                  id: 'statement-entries',
+                  delay: stagger,
+                  child: EmptyView(
                     icon: AppIcons.receipt.regular,
                     title: S.statementEmptyTitle,
                     hint: S.statementEmptyHint,
-                  )
-                : ListView.separated(
-                    key: RankingKeys.statementList,
-                    itemCount: statement.byDate.length,
-                    separatorBuilder: (_, _) => const HairlineDivider(),
-                    itemBuilder: (context, index) => _Entry(entry: statement.byDate[index]),
                   ),
-          ),
+                )
+              : AppListView.separated(
+                  key: RankingKeys.statementList,
+                  itemCount: statement.byDate.length,
+                  separatorBuilder: (_, _) => const HairlineDivider(),
+                  itemBuilder: (context, index) => _Entry(entry: statement.byDate[index]),
+                ),
         ),
         const HairlineDivider(),
         Reveal(

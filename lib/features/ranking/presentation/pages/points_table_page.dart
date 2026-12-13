@@ -9,7 +9,7 @@ import 'package:lions_club_points/core/ui/widgets.dart';
 import 'package:lions_club_points/features/club/presentation/providers/club_providers.dart';
 import 'package:lions_club_points/features/ranking/domain/entities/points_table.dart';
 import 'package:lions_club_points/features/ranking/presentation/providers/ranking_providers.dart';
-import 'package:tekton_core/tekton_core.dart' show AppSpacing, HairlineDivider, Reveal, ThemeContext;
+import 'package:tekton_core/tekton_core.dart' show AppListView, AppSpacing, HairlineDivider;
 
 /// Tabela de pontos: quanto vale cada tipo de participação.
 ///
@@ -84,20 +84,15 @@ class _Table extends StatelessWidget {
       // 'OUTRAS CONTRIBUIÇÕES' — separavam tipos de motivos, e o associado que
       // lê esta tela nunca precisou saber em qual metade um item estava: ele
       // precisa saber quanto vale.
-      data: (table) => Reveal(
-        id: 'points-table-list',
-        child: ListView(
-          key: RankingKeys.pointsTableList,
-          children: [
-            for (final row in table.rows) _Row(row: row),
-            const HairlineDivider(),
-            Reveal(
-              id: 'points-table-footnote',
-              delay: context.motion.staggerInterval,
-              child: const Footnote(S.pointsTableFootnote),
-            ),
-          ],
-        ),
+      data: (table) => AppListView.builder(
+        key: RankingKeys.pointsTableList,
+        itemCount: table.rows.length + 1,
+        itemBuilder: (context, index) => index < table.rows.length
+            ? _Row(row: table.rows[index])
+            : const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [HairlineDivider(), Footnote(S.pointsTableFootnote)],
+              ),
       ),
     );
   }
