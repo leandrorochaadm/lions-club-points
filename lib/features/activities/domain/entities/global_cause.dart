@@ -39,12 +39,6 @@ abstract class GlobalCause with _$GlobalCause {
   /// fora de ordem obriga a ler todas. Uma regra que continua verdadeira no papel
   /// e numa planilha é do domínio, e é o próprio critério do guia de convenções.
   ///
-  /// **Antes disto a mesma regra era aplicada em dois lugares diferentes**, e
-  /// nenhum era o domínio: o `order by name` do Postgres em produção, e "a ordem
-  /// em que a lista foi escrita" no `demo_store`. As duas telas concordavam por
-  /// coincidência — acrescentar uma causa no fim da lista do demo as faria
-  /// divergir, e nada acusaria.
-  ///
   /// `toLowerCase()` antes de comparar: sem ele, `compareTo` ordena por código de
   /// caractere e toda maiúscula vem antes de qualquer minúscula. Mesmo critério de
   /// `PointsTable.from`, pelo mesmo motivo.

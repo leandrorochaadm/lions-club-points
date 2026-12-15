@@ -106,23 +106,6 @@ void main() {
     });
   });
 
-  group('identifiesPeople', () {
-    test('the demo identifies nobody', () {
-      // Otherwise every visitor to the showcase collapses into a single person,
-      // with one acquisition and 100% retention, forever.
-      expect(identifiesPeople(AppEnvironments.demo), isFalse);
-    });
-
-    test('production and development do identify', () {
-      expect(identifiesPeople(AppEnvironments.production), isTrue);
-      expect(identifiesPeople(AppEnvironments.development), isTrue);
-    });
-
-    test('the app is not built as the demo — this suite would be lying if it were', () {
-      expect(identifiesPeople(AppConfig.environment), isTrue);
-    });
-  });
-
   group('telemetryIdentitySync', () {
     late FakeTelemetry telemetry;
     late StreamController<AuthState> auth;

@@ -298,13 +298,13 @@ String _$restoreActivityTypeHash() =>
     r'2a9c71ba7cb34b57edbc110d37f332288ad814b7';
 
 /// REQ-082: writes the flag Conta na sequência; built on the same data source
-/// as the catalog. The demo overrides it with its in-memory repository.
+/// as the catalog.
 
 @ProviderFor(activityTypeStreakWriter)
 final activityTypeStreakWriterProvider = ActivityTypeStreakWriterProvider._();
 
 /// REQ-082: writes the flag Conta na sequência; built on the same data source
-/// as the catalog. The demo overrides it with its in-memory repository.
+/// as the catalog.
 
 final class ActivityTypeStreakWriterProvider
     extends
@@ -315,7 +315,7 @@ final class ActivityTypeStreakWriterProvider
         >
     with $Provider<ActivityTypeStreakWriter> {
   /// REQ-082: writes the flag Conta na sequência; built on the same data source
-  /// as the catalog. The demo overrides it with its in-memory repository.
+  /// as the catalog.
   ActivityTypeStreakWriterProvider._()
     : super(
         from: null,

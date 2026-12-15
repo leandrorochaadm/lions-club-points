@@ -4,13 +4,10 @@ As seis imagens desta pasta aparecem na seção "🖥️ Telas" do `README.md` d
 
 ## Como regerar
 
-Os prints saem do **demo**, nunca de um clube real: ele roda com repositórios em
-memória e **massa fixa**, então a mesma tela produz sempre a mesma imagem — e não
-há risco de publicar o nome de um associado de verdade.
-
-```bash
-./tool/demo.sh
-```
+Os prints saem da **conta de demonstração** (botão "Entrar na demonstração" na tela de
+entrada), nunca de um clube real: o clube é fictício e o servidor o recria toda noite com
+**massa fixa**, então a mesma tela produz sempre a mesma imagem, sem risco de publicar o
+nome de um associado de verdade.
 
 Largura de referência **360 px**, como o app é usado no celular. No Chrome:
 DevTools (`F12`) → alternar dispositivo (`Ctrl+Shift+M`) → largura 360.

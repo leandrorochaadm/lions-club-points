@@ -140,10 +140,6 @@ jobs:
           EOF
 
       - name: Subir os source maps para o Sentry
-        # **Depois do build de produção e antes do build da demonstração**: o
-        # segundo `flutter build web` limpa `build/web`, e os `.map` iriam
-        # junto.
-        #
         # `SENTRY_RELEASE` e `SENTRY_DIST` precisam ser **byte a byte** os
         # mesmos que o SDK envia (`AppConfig.sentryRelease` e `commitSha`).
         # Diferindo em um caractere, o upload acontece, o painel não reclama, e
@@ -166,64 +162,9 @@ jobs:
           export SENTRY_DIST="$(git rev-parse --short HEAD)"
           dart run sentry_dart_plugin
 
-      - name: Compilar a demonstração
-        # Segundo build, de `lib/main_demo.dart`, servido em `/demo/`. É o app
-        # inteiro com repositórios em memória: telas, providers, usecases, tema
-        # e roteador são os de produção, e os dados são recriados a cada
-        # carregamento da página — quem abre o link não estraga a vitrine para
-        # quem abrir depois.
-        #
-        # **Depois do build de produção, nunca antes:** `flutter build web`
-        # limpa o diretório de saída, e `build/web/demo` mora dentro dele.
-        # Invertida a ordem, a demonstração seria apagada pelo build seguinte.
-        #
-        # `--base-href=/demo/` é o que faz o `main.dart.js`, os assets e o
-        # `usePathUrlStrategy()` resolverem sob o prefixo; sem ele o demo
-        # buscaria tudo na raiz e carregaria o aplicativo de produção.
-        #
-        # Sem `SUPABASE_URL` e sem `SUPABASE_ANON_KEY` de propósito: a
-        # demonstração não fala com o banco, e não há por que embutir chave num
-        # bundle que não a usa.
-        run: |
-          versao="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
-          flutter build web --release \
-            -t lib/main_demo.dart \
-            -o build/web/demo \
-            --base-href=/demo/ \
-            --dart-define=APP_VERSION="$versao" \
-            --dart-define=COMMIT_SHA="$(git rev-parse --short HEAD)" \
-            --dart-define=APP_ENV=demo
-
-      - name: Injetar a chave do PostHog (demonstração)
-        # **Projeto separado no painel**, e não um filtro por propriedade: sem
-        # isso a demonstração polui a série de produção, e ninguém lembra de
-        # excluí-la de toda consulta. Sem `POSTHOG_KEY_DEMO` cadastrado, a
-        # demonstração simplesmente não mede.
-        #
-        # Sem Sentry aqui de propósito: não há DSN no build da demonstração, e
-        # por isso também não há source map a subir.
-        env:
-          POSTHOG_KEY_DEMO: ${{ secrets.POSTHOG_KEY_DEMO }}
-        run: |
-          if [ -z "$POSTHOG_KEY_DEMO" ]; then
-            echo 'Sem POSTHOG_KEY_DEMO: a demonstração sobe sem métricas.'
-            exit 0
-          fi
-          python3 - "$POSTHOG_KEY_DEMO" <<'EOF'
-          import sys, pathlib
-          key = sys.argv[1]
-          page = pathlib.Path('build/web/demo/index.html')
-          html = page.read_text()
-          marker = '<!-- POSTHOG-KEY -->'
-          if marker not in html:
-              sys.exit('Marcador <!-- POSTHOG-KEY --> sumiu do index.html do demo.')
-          page.write_text(html.replace(marker, f"<script>window.POSTHOG_KEY={key!r}</script>"))
-          EOF
-
       - name: Publicar na Cloudflare
         # `wrangler deploy` cria o Worker na primeira execução e sobe os
-        # arquivos de `build/web` conforme `wrangler.jsonc` — os dois builds,
-        # já que a demonstração está numa subpasta dele.
+        # arquivos de `build/web` conforme `wrangler.jsonc`.
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

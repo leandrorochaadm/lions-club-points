@@ -42,7 +42,7 @@ CreateActivityType createActivityType(Ref ref) => CreateActivityType(ref.watch(a
 RestoreActivityType restoreActivityType(Ref ref) => RestoreActivityType(ref.watch(activityTypeRepositoryProvider));
 
 /// REQ-082: writes the flag Conta na sequência; built on the same data source
-/// as the catalog. The demo overrides it with its in-memory repository.
+/// as the catalog.
 @Riverpod(keepAlive: true)
 ActivityTypeStreakWriter activityTypeStreakWriter(Ref ref) =>
     ActivityTypeRepositoryImpl(ref.watch(activityRemoteDataSourceProvider));

@@ -6,8 +6,6 @@ import 'package:lions_club_points/core/observability/telemetry.dart';
 /// This is what `telemetryProvider` returns with no `SENTRY_DSN` and no
 /// posthog-js loaded — the situation of `flutter run`, `tool/run.sh` and
 /// `flutter test`. It is why no test needs an override to stay off the network.
-///
-/// **It is not the demo path**, which measures into a project of its own.
 class NoopTelemetry implements Telemetry {
   const NoopTelemetry();
 

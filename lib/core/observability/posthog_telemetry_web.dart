@@ -41,7 +41,7 @@ class PostHogTelemetry extends BaseTelemetry {
   }
 
   /// Properties every event carries: the screen (never the real URL) and the
-  /// environment, so the demo can be told apart even inside its own project.
+  /// environment, so builds can be told apart inside one project.
   Map<String, Object?> _payload(Map<String, Object?> props) => {
     ...withScreen(props),
     EventProps.environment: AppConfig.environment,

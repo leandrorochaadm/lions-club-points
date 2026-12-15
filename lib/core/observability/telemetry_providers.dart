@@ -50,19 +50,6 @@ Telemetry telemetry(Ref ref) {
 @Riverpod(keepAlive: true)
 FunnelTimer funnelTimer(Ref ref) => FunnelTimer();
 
-/// `false` in the demo, where **nobody is identified**.
-///
-/// It is a function, and not an `if` buried in the provider, so it can be
-/// tested: `AppConfig.environment` is a compile-time constant, and a rule
-/// reachable only through `--dart-define` is a rule with no test.
-///
-/// What it protects: `DemoAuthRepository.currentUserId` is a fixed string and
-/// the demo opens already signed in, so without this every visitor to the
-/// showcase would collapse into a single person — one acquisition and 100%
-/// retention, forever. Funnel E exists precisely to count how many different
-/// people the README link brings.
-bool identifiesPeople(String environment) => environment != AppEnvironments.demo;
-
 /// Keeps the person bound to their events across sign-in and sign-out.
 ///
 /// **Someone has to watch this provider or it does not exist.** In Riverpod a
@@ -72,14 +59,10 @@ bool identifiesPeople(String environment) => environment != AppEnvironments.demo
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
 ///
-/// In the demo it does nothing — see [identifiesPeople].
-///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
 @Riverpod(keepAlive: true)
 void telemetryIdentitySync(Ref ref) {
-  if (!identifiesPeople(AppConfig.environment)) return;
-
   final telemetry = ref.watch(telemetryProvider);
   ref.listen(authChangesProvider, (previous, next) {
     final userId = ref.read(authRepositoryProvider).currentUserId;

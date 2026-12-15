@@ -91,12 +91,11 @@ abstract final class AppConfig {
   static String get sentryRelease => 'lions_club_points@$appVersion';
 }
 
-/// Os três ambientes possíveis em [AppConfig.environment].
+/// Os ambientes possíveis em [AppConfig.environment].
 ///
-/// Existem como constantes para o `--dart-define` do CI e a guarda do demo não
+/// Existem como constantes para o `--dart-define` do CI e o código não
 /// se desencontrarem por um caractere.
 abstract final class AppEnvironments {
   static const String production = 'production';
-  static const String demo = 'demo';
   static const String development = 'development';
 }

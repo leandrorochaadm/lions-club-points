@@ -22,9 +22,8 @@
 # a partir dos segredos do GitHub e nunca chama este script; `.env.local` fica
 # fora do versionamento e não existe no runner.
 #
-# Para ver as telas **sem banco nenhum**, este script não é o caminho:
-#
-#   fvm flutter run -d chrome -t lib/main_demo.dart
+# A demonstração é uma conta real no Supabase, aberta pelo botão da tela de
+# entrada (`lib/features/auth/data/demo_account.dart`); não há modo sem banco.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

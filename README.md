@@ -171,7 +171,7 @@ sem banco.
 | **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case do Postgres. Classes sem Freezed usam `equatable` |
 | **[tekton_core](https://github.com/leandrorochaadm/tekton_core)** | tema, animações e widgets | Pacote próprio, por Git: o app só declara a paleta e as fontes da marca Lions, e os botões, listas, avisos e efeitos vêm prontos e iguais entre os apps |
 | **mocktail** | testes | Dublês sem geração de código |
-| **Cloudflare Workers** | hospedagem | Serve o build estático na borda. O único código ali é [`worker/index.js`](worker/index.js), poucas linhas que escolhem qual `index.html` (app ou demo) responde a um caminho sem arquivo |
+| **Cloudflare Workers** | hospedagem | Serve o build estático na borda. O único código ali é [`worker/index.js`](worker/index.js), poucas linhas que devolvem o `index.html` a um caminho sem arquivo |
 | **Supabase Edge Function** + `pg_cron` | aviso no celular | [`approval-reminders`](supabase/functions/approval-reminders/) manda por Web Push o lembrete de presença a aprovar, no horário agendado no banco |
 | **Sentry** + **PostHog** | falhas e uso | Ver [Privacidade e métricas](#privacidade-e-métricas) |
 
@@ -196,7 +196,6 @@ lib/
     ui/           AsyncView, SubmitBar, estados, andaime de tela
     utils/        formatação e validação de forma
     strings.dart  todos os textos da interface, num arquivo só
-  demo/           repositórios em memória do /demo
   features/
     access_link/        link de acesso que a diretoria manda ao associado
     activities/         tipos de participação e participações
@@ -247,15 +246,10 @@ A resposta volta já convertida em entidades de domínio. A seta pontilhada do `
 ao repositório é a leitura de repasse puro, que dispensa caso de uso (decisão 6). Quem
 amarra a interface à implementação é o Riverpod.
 
-**A prova está no ar.** Em [`/demo`](https://lionspontos.tektonsoftware.com.br/demo)
-roda **o app de produção** — telas, providers, casos de uso, tema e roteador são
-exatamente os mesmos arquivos. A única troca é nos repositórios, por implementações em
-memória ([`lib/main_demo.dart`](lib/main_demo.dart)), e os dados somem quando a aba
-fecha. Essa troca é a demonstração mais direta da arquitetura descrita aqui e na
-[decisão 3](#3-regra-de-negócio-só-em-domain--restrição-estrutural-não-estilo): o
-backend inteiro saiu de cena — Supabase, Postgres, RLS, rede — e nenhuma tela, nenhum
-caso de uso e nenhuma regra de negócio precisou ser tocada. Se houvesse regra em
-`presentation/` ou em `data/`, o demo não subiria.
+**A demonstração é o sistema de verdade.** O botão **Entrar na demonstração**, na tela de
+entrada, faz login numa conta real de um clube fictício, no mesmo app e no mesmo banco de
+produção ([`demo_account.dart`](lib/features/auth/data/demo_account.dart)). Nada é simulado:
+as regras de acesso e a RLS valem para ela como para qualquer clube.
 
 ## Decisões técnicas e trade-offs
 
@@ -397,8 +391,7 @@ remontar a regra.
 - **Fallback de rota em [`worker/index.js`](worker/index.js)**, com `not_found_handling: "none"`.
   Sem ele, o link que o associado abre no WhatsApp (`/c/modelo-7k2m`) cairia num 404,
   porque não existe arquivo nesse caminho. O modo `"single-page-application"` da
-  Cloudflare resolvia isso até o `/demo` entrar: ele sempre devolve o `index.html` da
-  raiz, e recarregar uma tela do `/demo` abria o app de produção.
+  Cloudflare também resolveria; o Worker foi mantido como fallback explícito.
 - **Cabeçalhos de cache** em `web/_headers`: revalidação a cada abertura, no lugar da
   hora padrão da Cloudflare — senão o associado vê o ranking da semana passada.
 - **Tela de abertura em `web/index.html`**, para encurtar a tela branca do primeiro
@@ -462,7 +455,6 @@ O caminho curto é o `Makefile` (`make help` lista os alvos):
 ```bash
 make setup      # cria o .env.local a partir do exemplo, baixa as dependências e liga os hooks
 make run        # app no Chrome, contra o Supabase do .env.local
-make run-demo   # app com dados em memória, sem backend
 make test-db    # testes de RLS; precisa de um Postgres descartável de pé (TEST_DATABASE_URL), pois apaga o schema public
 ```
 
@@ -473,10 +465,6 @@ fvm flutter pub get
 
 # Alvo principal: lê as chaves de .env.local e repassa como --dart-define.
 ./tool/run.sh
-
-# Ou sem Supabase nenhum: o app inteiro com repositórios em memória.
-# Telas, providers, casos de uso, tema e roteador são os de produção.
-./tool/demo.sh   # o mesmo que está publicado em /demo
 
 fvm flutter analyze
 fvm flutter test

@@ -53,14 +53,6 @@ void main() {
       expect(link.queryParameters['link'], 'tok-joao');
     });
 
-    // REQ-071: the demo build under /demo/ keeps its own scope and does not capture production links
-    test('should keep the demo scope under its base href', () {
-      final scope = _manifest()['scope'] as String?;
-
-      expect(scope, isNotNull, reason: 'web/manifest.json must declare `scope`');
-      expect(Uri.parse('https://example.com/demo/manifest.json').resolve(scope!).path, '/demo/');
-    });
-
     // REQ-071: the access link is an absolute https address of the app host, otherwise it opens in the browser
     test('should build an absolute https access link', () {
       final link = Uri.parse(_accessLink());

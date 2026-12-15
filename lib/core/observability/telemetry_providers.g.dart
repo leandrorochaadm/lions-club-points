@@ -136,8 +136,6 @@ String _$funnelTimerHash() => r'56d725ed9aa680ccf40d0ea4dc0d1e7b9736a0e5';
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
 ///
-/// In the demo it does nothing — see [identifiesPeople].
-///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
 
@@ -153,8 +151,6 @@ final telemetryIdentitySyncProvider = TelemetryIdentitySyncProvider._();
 /// keeps filling with anonymous events and looks healthy. Who watches it is
 /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
 ///
-/// In the demo it does nothing — see [identifiesPeople].
-///
 /// Without `reset` on sign-out, the two accounts sharing the club's computer —
 /// the president's and the secretary's — collapse the same way.
 
@@ -169,8 +165,6 @@ final class TelemetryIdentitySyncProvider
   /// at all* — the worst failure mode of this feature, because the dashboard
   /// keeps filling with anonymous events and looks healthy. Who watches it is
   /// `LionsClubPointsApp.build`, the one widget alive for the whole session.
-  ///
-  /// In the demo it does nothing — see [identifiesPeople].
   ///
   /// Without `reset` on sign-out, the two accounts sharing the club's computer —
   /// the president's and the secretary's — collapse the same way.
@@ -208,4 +202,4 @@ final class TelemetryIdentitySyncProvider
 }
 
 String _$telemetryIdentitySyncHash() =>
-    r'71ca7326d314466785749f3dab42f08b7db94531';
+    r'69f82ff474102ec77845d3937a55e224a4e95c8b';

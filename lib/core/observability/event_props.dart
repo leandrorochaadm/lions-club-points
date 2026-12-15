@@ -25,7 +25,7 @@ abstract final class EventProps {
   /// Where it came from: [EventSources.public] or [EventSources.signedIn].
   static const String source = 'source';
 
-  /// `production`, `demo` or `development`.
+  /// `production` or `development`.
   static const String environment = 'environment';
 
   /// Club identifier (uuid). **Never the slug, never the tax id.**

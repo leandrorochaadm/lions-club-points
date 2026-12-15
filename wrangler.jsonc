@@ -1,14 +1,12 @@
 {
   // Hospedagem do PWA na Cloudflare. O backend continua sendo o Supabase,
   // chamado direto do navegador sob RLS: o `main` abaixo **não** é backend —
-  // são seis linhas que só escolhem qual `index.html` responde a um caminho
-  // sem arquivo. Ver `worker/index.js`, que explica por que precisou existir.
+  // são poucas linhas que só devolvem o `index.html` a um caminho sem
+  // arquivo. Ver `worker/index.js`, que explica por que precisou existir.
   //
   // O que a Cloudflare serve é o resultado de `flutter build web`, e é por isso
   // que `directory` aponta para uma pasta que **não está versionada**: quem
-  // publica compila antes (ver `.github/workflows/deploy.yml`). São **dois**
-  // builds na mesma pasta: o aplicativo em `build/web` e a demonstração em
-  // `build/web/demo`, compilada de `lib/main_demo.dart`.
+  // publica compila antes (ver `.github/workflows/deploy.yml`).
   "name": "lions-pontos",
   "main": "./worker/index.js",
   "compatibility_date": "2026-07-22",
@@ -26,14 +24,11 @@
 
     // O go_router usa `usePathUrlStrategy()`, ou seja, URLs sem `#`:
     // `/c/modelo-7k2m` é um caminho de verdade, e no servidor não existe
-    // arquivo nenhum nesse caminho. Quem resolve isso agora é o Worker, e não
-    // `"single-page-application"` — aquele modo serve **sempre** o
-    // `/index.html` da raiz, o que devolveria o aplicativo de produção a quem
-    // recarregasse uma tela do `/demo/`.
+    // arquivo nenhum nesse caminho. Quem resolve isso é o Worker, que devolve o
+    // `/index.html`.
     //
-    // `"none"` é o que faz o caminho inexistente chegar ao Worker em vez de
-    // virar index sozinho. Arquivo que existe continua sendo servido pela
-    // camada de assets, sem passar pelo Worker.
+    // `"none"` é o que faz o caminho inexistente chegar ao Worker. Arquivo que
+    // existe continua sendo servido pela camada de assets, sem passar por ele.
     "not_found_handling": "none"
   },
 

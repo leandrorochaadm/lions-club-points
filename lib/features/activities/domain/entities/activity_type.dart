@@ -91,12 +91,6 @@ abstract class ActivityType with _$ActivityType {
   /// catálogo aparece: a tela de manutenção, o dropdown do formulário, a tabela de
   /// pontos pública e a logada.
   ///
-  /// **Estava garantida em três critérios diferentes**, e nenhum era o domínio: o
-  /// `order by` do Postgres na consulta pública, o `order('name')` do PostgREST na
-  /// leitura logada, e um `compareTo` **sem** `toLowerCase` no demo. O terceiro
-  /// divergia dos outros dois de verdade: um tipo escrito 'doação' aparecia depois
-  /// de todos os que começam com maiúscula, só no demo.
-  ///
   /// `toLowerCase()` antes de comparar, pelo mesmo motivo de
   /// `GlobalCause.sortedByName` e de `PointsTable.from`: sem ele, `compareTo`
   /// ordena por código de caractere e toda maiúscula vem antes de qualquer

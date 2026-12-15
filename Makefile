@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup run run-demo get analyze format test test-db db-migrate db-status db-verify clean
+.PHONY: help setup run get analyze format test test-db db-migrate db-status db-verify clean
 
 help: ## List the available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -15,9 +15,6 @@ setup: .env.local get ## First-time setup (env file, dependencies, git hooks)
 
 run: .env.local ## Run the app in Chrome against Supabase (keys from .env.local)
 	./tool/run.sh
-
-run-demo: ## Run the app with fake data, no backend
-	./tool/demo.sh
 
 get: ## Install Dart dependencies
 	fvm flutter pub get

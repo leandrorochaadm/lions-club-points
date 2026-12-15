@@ -494,7 +494,7 @@ class _YouCardSlot extends ConsumerWidget {
 ///
 /// Session-scoped, not widget-scoped: the ranking page is rebuilt every time
 /// the user comes back from another tab (Profile included). `sawOfficerNotice`
-/// may still read `false` then — the save failed, or the demo never saves —
+/// may still read `false` then, when the save failed,
 /// and a widget-level flag reopened the dialog on every return. Keyed by
 /// member so another officer signing in on the same device is still asked.
 ///

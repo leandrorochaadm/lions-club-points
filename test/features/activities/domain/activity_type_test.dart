@@ -153,8 +153,7 @@ void main() {
       });
 
       test('não altera a lista recebida', () {
-        // A lista do demo é uma constante compartilhada: ordenar no lugar a
-        // mutaria para todo mundo, e no `demoGlobalCauses` isso lançaria.
+        // A const list throws if sorted in place.
         const original = [
           GlobalCause(id: '1', name: 'Visão'),
           GlobalCause(id: '2', name: 'Diabetes'),
