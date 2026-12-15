@@ -15,11 +15,7 @@
 <img alt="PWA instalável" src="https://img.shields.io/badge/PWA-instal%C3%A1vel-5A0FC8">
 <img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
 
-<h3>
-  <a href="https://lionspontos.tektonsoftware.com.br">▶️ Abrir o sistema e tocar em "Entrar na demonstração"</a>
-</h3>
-
-<p><a href="https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m">ou veja só o ranking público, como o associado o recebe no WhatsApp</a></p>
+<h3><a href="#-demonstração">▶️ Experimente a demonstração, sem login nem senha</a></h3>
 
 </div>
 
@@ -41,10 +37,8 @@ Na ordem: **ranking** — posição compartilhada no empate, dois 2º e o próxi
 em lote · **extrato** — de onde veio cada ponto, com data, motivo e causa global ·
 **tabela de pontos** — cada clube define quanto vale cada tipo, e esta é pública ·
 **detalhe da participação** — cancelar aqui cancela os pontos junto, sem apagar o
-histórico · **menu** — encerrar o ano, acessos e tipos.
-
-> Telas do clube de demonstração (Modelo): o clube, o CNPJ e os associados são
-> fictícios.
+histórico · **menu** — encerrar o ano, acessos e tipos. Todas do
+[clube de demonstração](#-demonstração).
 
 ---
 
@@ -102,7 +96,7 @@ flowchart LR
 
 ---
 
-## 🔎 Experimente
+## 🔎 Demonstração
 
 ### ▶️ https://lionspontos.tektonsoftware.com.br
 
@@ -110,17 +104,35 @@ Na tela de entrada, toque em **Entrar na demonstração**. Você entra como secr
 clube Modelo, sem digitar login nem senha. Lance uma participação, marque presença em
 lote, veja o ranking mudar, abra o extrato de um associado.
 
-É o sistema de verdade, no banco de verdade, com um clube de mentira: o clube, o CNPJ e
-os associados são fictícios. O servidor recria o clube toda noite e não deixa trocar a
-senha nem apagar a conta de demonstração, então quem chegar depois também entra. Outros
-visitantes podem estar mexendo no mesmo clube ao mesmo tempo.
-
-O ranking público, como o associado o recebe no WhatsApp, sem login:
+O ranking público, como o associado o recebe no WhatsApp, abre sem login:
 https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m
 
-O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
-O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
+**É o sistema de verdade, com um clube de mentira.** O botão faz login numa conta real,
+no mesmo app e no mesmo banco de produção. Nada é simulado: as regras de acesso e a RLS
+valem para ela como para qualquer clube. Só o clube, o CNPJ e os associados são
+fictícios — e as telas deste README são desse clube.
+
+**O que esperar:**
+
+- outros visitantes podem estar mexendo no mesmo clube ao mesmo tempo;
+- todo dia às 3h de Brasília o clube volta ao estado inicial, e as contas de associado
+  criadas por visitantes são apagadas;
+- a senha, o e-mail e o acesso dos dirigentes do clube não mudam, nem pelo app nem
+  chamando a API direto — senão um visitante trancaria a porta para os próximos.
+
+**O link público é aberto de propósito**: ele é feito para circular no grupo do clube. O
+que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
 pública responde "não encontrado" para esses, e a garantia está no banco, não na tela.
+
+**Por dentro:**
+
+| Peça | Onde |
+|---|---|
+| Login e senha públicos, de propósito | [`demo_account.dart`](lib/features/auth/data/demo_account.dart) |
+| Travas das contas dos dirigentes e `reset_demo_club()` | [`0074_demo_account.sql`](supabase/migrations/0074_demo_account.sql) |
+| Agendamento da recriação noturna (`pg_cron`, aplicado à mão) | [`demo_reset.sql`](supabase/schedules/demo_reset.sql) |
+| Teste da recriação | [`demo_reset_test.sql`](supabase/test/demo_reset_test.sql) |
+| Teste do botão na tela de entrada | [`login_page_demo_test.dart`](test/features/auth/presentation/login_page_demo_test.dart) |
 
 ---
 
@@ -245,11 +257,6 @@ domínio, `data/` implementa a interface dele, e `domain/` não conhece nenhuma 
 A resposta volta já convertida em entidades de domínio. A seta pontilhada do `Notifier`
 ao repositório é a leitura de repasse puro, que dispensa caso de uso (decisão 6). Quem
 amarra a interface à implementação é o Riverpod.
-
-**A demonstração é o sistema de verdade.** O botão **Entrar na demonstração**, na tela de
-entrada, faz login numa conta real de um clube fictício, no mesmo app e no mesmo banco de
-produção ([`demo_account.dart`](lib/features/auth/data/demo_account.dart)). Nada é simulado:
-as regras de acesso e a RLS valem para ela como para qualquer clube.
 
 ## Decisões técnicas e trade-offs
 
