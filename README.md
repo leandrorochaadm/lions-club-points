@@ -16,7 +16,7 @@
 <img alt="Licença PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-lightgrey">
 
 <h3>
-  <a href="https://lionspontos.tektonsoftware.com.br/demo">▶️ Entrar na demonstração, sem login</a>
+  <a href="https://lionspontos.tektonsoftware.com.br">▶️ Abrir o sistema e tocar em "Entrar na demonstração"</a>
 </h3>
 
 <p><a href="https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m">ou veja só o ranking público, como o associado o recebe no WhatsApp</a></p>
@@ -43,8 +43,8 @@ em lote · **extrato** — de onde veio cada ponto, com data, motivo e causa glo
 **detalhe da participação** — cancelar aqui cancela os pontos junto, sem apagar o
 histórico · **menu** — encerrar o ano, acessos e tipos.
 
-> Telas do clube de demonstração, capturadas em `/demo` — o clube, o CNPJ e os 50
-> associados são fictícios.
+> Telas do clube de demonstração (Modelo): o clube, o CNPJ e os associados são
+> fictícios.
 
 ---
 
@@ -78,6 +78,17 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 | Planilha no computador de uma pessoa | Link público, aberto no celular de qualquer associado |
 | Um clube, um arquivo | Multi-clube, com dados isolados por clube |
 
+```mermaid
+flowchart LR
+    board["Diretoria lança a participação"] -->|"já entra aprovada"| points
+    member["Associado marca a própria presença"] --> approval{"Diretoria aprova?"}
+    reminder["Aviso no celular da diretoria"] -.->|"lembra o que falta"| approval
+    approval -->|sim| points["Pontos do tipo de participação"]
+    approval -->|não| rejected["Recusada: não pontua"]
+    points --> ranking["Ranking e extrato"]
+    ranking --> link["Link público no grupo de WhatsApp"]
+```
+
 ### O que o sistema faz
 
 - **Ranking público** por link permanente e não-enumerável, sem exigir login
@@ -93,27 +104,19 @@ de WhatsApp do clube — e cada lançamento carrega autoria e data.
 
 ## 🔎 Experimente
 
-### ▶️ https://lionspontos.tektonsoftware.com.br/demo
+### ▶️ https://lionspontos.tektonsoftware.com.br
 
-**O sistema inteiro, já autenticado, sem pedir senha.** Lance uma participação, marque
-presença em lote, veja o ranking mudar, abra o extrato de um associado, encerre o ano.
-Nada do que você fizer lá toca o banco: o clube, o CNPJ e os 50 associados são
-fictícios, e some quando você fecha a aba.
+Na tela de entrada, toque em **Entrar na demonstração**. Você entra como secretário do
+clube Modelo, sem digitar login nem senha. Lance uma participação, marque presença em
+lote, veja o ranking mudar, abra o extrato de um associado.
 
-O que roda em `/demo` é **o app de produção** — telas, providers, casos de uso, tema e
-roteador são exatamente os mesmos arquivos. A única troca é nos repositórios, por
-implementações em memória. Essa troca é a demonstração mais direta da arquitetura
-descrita [mais abaixo](#3-regra-de-negócio-só-em-domain--restrição-estrutural-não-estilo):
-o backend inteiro saiu de cena — Supabase, Postgres, RLS, rede — e nenhuma tela, nenhum
-caso de uso e nenhuma regra de negócio precisou ser tocada. Se houvesse regra em
-`presentation/` ou em `data/`, o demo não subiria.
+É o sistema de verdade, no banco de verdade, com um clube de mentira: o clube, o CNPJ e
+os associados são fictícios. O servidor recria o clube toda noite e não deixa trocar a
+senha nem apagar a conta de demonstração, então quem chegar depois também entra. Outros
+visitantes podem estar mexendo no mesmo clube ao mesmo tempo.
 
-Os outros dois endereços:
-
-| | |
-|---|---|
-| **Ranking público** (sem login) | https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m |
-| **Entrar no sistema** (conta real) | https://lionspontos.tektonsoftware.com.br |
+O ranking público, como o associado o recebe no WhatsApp, sem login:
+https://lionspontos.tektonsoftware.com.br/c/modelo-7k2m
 
 O link público é intencionalmente aberto: ele é feito para circular no grupo do clube.
 O que ele **não** revela é o extrato de dirigentes nem de quem saiu do clube — a rota
@@ -125,13 +128,13 @@ pública responde "não encontrado" para esses, e a garantia está no banco, nã
 
 | | |
 |---|---|
-| Testes automatizados | **3283**, em 468 arquivos |
+| Testes automatizados | **3283**, em 470 arquivos |
 | Cobertura de linhas | **95,8%** (8.432 / 8.802) — o CI barra abaixo de 80% |
-| Código de produção | 460 arquivos Dart (fora o gerado) |
+| Código de produção | 461 arquivos Dart (fora o gerado) |
 | Telas | 32 |
 | Migrations versionadas | 74 |
 | Módulos de funcionalidade | 16 |
-| Linhas de código | 34.079 de produção e 69.315 de teste (fora o gerado) |
+| Linhas de código | 34.115 de produção e 70.086 de teste (fora o gerado) |
 | Banco de dados | 21 tabelas e 100 funções |
 | Requisitos entregues | 81 de 98, na [situação dos requisitos](docs/requirements-status.md) |
 
@@ -165,9 +168,12 @@ sem banco.
 | **Supabase (Postgres + Auth)** | backend | Substitui um backend próprio inteiro. Ver a decisão abaixo |
 | **Riverpod 3** + `riverpod_generator` | estado e injeção | O grafo de providers **é** a injeção de dependência: sem service locator global, e todo teste sobrescreve com `overrideWith` |
 | **go_router** | rotas | URLs reais, sem `#`, porque o link público precisa ser colável no WhatsApp |
-| **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case do Postgres |
+| **Freezed** + `json_serializable` | entidades e DTOs | Imutabilidade e igualdade estrutural de graça; `FieldRename.snake` faz a ponte camelCase ↔ snake_case do Postgres. Classes sem Freezed usam `equatable` |
+| **[tekton_core](https://github.com/leandrorochaadm/tekton_core)** | tema, animações e widgets | Pacote próprio, por Git: o app só declara a paleta e as fontes da marca Lions, e os botões, listas, avisos e efeitos vêm prontos e iguais entre os apps |
 | **mocktail** | testes | Dublês sem geração de código |
-| **Cloudflare Workers** | hospedagem | Serve o build estático na borda; sem servidor de aplicação porque não há um |
+| **Cloudflare Workers** | hospedagem | Serve o build estático na borda. O único código ali é [`worker/index.js`](worker/index.js), poucas linhas que escolhem qual `index.html` (app ou demo) responde a um caminho sem arquivo |
+| **Supabase Edge Function** + `pg_cron` | aviso no celular | [`approval-reminders`](supabase/functions/approval-reminders/) manda por Web Push o lembrete de presença a aprovar, no horário agendado no banco |
+| **Sentry** + **PostHog** | falhas e uso | Ver [Privacidade e métricas](#privacidade-e-métricas) |
 
 Dependências travadas de propósito (`riverpod_annotation` em `4.0.3`, `intl` em
 `0.20.2`): não é descuido, é conflito de resolução documentado no `pubspec.yaml`.
@@ -183,57 +189,82 @@ lib/
     data/         base dos datasources
     domain/       ano leonístico
     error/        exceções, falhas, Result e as peças de fronteira
+    observability/ Sentry, PostHog e a escolha de não ser medido
     providers/    cliente do Supabase e relógio
     routing/      endereços e roteador
-    theme/        o único arquivo que declara cor, raio e tamanho de fonte
+    theme/        paleta, fontes e tamanhos da marca Lions sobre o tema do tekton_core
     ui/           AsyncView, SubmitBar, estados, andaime de tela
     utils/        formatação e validação de forma
     strings.dart  todos os textos da interface, num arquivo só
+  demo/           repositórios em memória do /demo
   features/
-    activities/   tipos de participação, participações e presença
-    admin/        as ações excepcionais do administrador da plataforma
-    auth/         entrada no sistema
-    club/         cadastro, acessos, mandatos e encerramento do ano
-    members/      associados
-    ranking/      ranking, extrato, tabela de pontos, compartilhamento e planilha
-supabase/         esquema versionado, RLS, gatilhos e massa de dados
+    access_link/        link de acesso que a diretoria manda ao associado
+    activities/         tipos de participação e participações
+    activity_poll/      enquete "vou participar?" e o resultado
+    admin/              as ações excepcionais do administrador da plataforma
+    approval_notices/   aviso no celular de presença esperando aprovação
+    attendance/         presença marcada pelo associado e aprovada pela diretoria
+    auth/               entrada no sistema
+    club/               cadastro, acessos, mandatos e encerramento do ano
+    club_lookup/        busca do clube por cidade
+    gamification/       sequência de participações e comemorações
+    location/           listas de CEP e cidades
+    member_access/      a área do associado: início, perfil e ranking
+    members/            associados
+    membership_request/ pedido de entrada no clube
+    pending_approvals/  fila de aprovações da diretoria
+    ranking/            ranking, extrato, tabela de pontos, compartilhamento e planilha
+supabase/         esquema versionado, RLS, gatilhos, massa de dados, função de aviso e agendamentos
+worker/           fallback de rota do Worker da Cloudflare
 tool/             scripts de build, hooks de Git e conferência de cobertura
 ```
 
 Cada feature tem `domain/` (entidades, contratos, casos de uso), `data/` (datasource
 Supabase, models, implementação) e `presentation/` (providers, páginas, widgets).
 
-O caminho de uma leitura, da tela ao banco — e a volta, já convertida em entidades
-de domínio:
+O caminho de uma leitura, da tela ao banco:
 
-```text
-  presentation │ domain                       │ data
- ──────────────┼──────────────────────────────┼─────────────────────────────
-               │                              │
-   Page        │                              │
-     ↓         │                              │
-   Notifier ──────→ UseCase ──→ Repository    │
-     ↑         │                (interface)   │
-     │         │                     ╎        │
-     │         │                     ╎ implementado por
-     │         │                     ╎        │
-     │         │                     └──→ RepositoryImpl
-     │         │                              │      ↓
-     │         │                              │  RemoteDataSource
-     │         │                              │      ↓
-     └─── entidades de domínio ───────────────┴── Supabase (Postgres + RLS)
+```mermaid
+flowchart LR
+    subgraph presentation
+        page["Page"] --> notifier["Notifier"]
+    end
+    subgraph domain
+        usecase["UseCase"] --> repo["Repository (interface)"]
+    end
+    subgraph data
+        impl["RepositoryImpl"] --> source["RemoteDataSource"]
+    end
+    notifier --> usecase
+    notifier -.->|"leitura de repasse"| repo
+    repo <-.-|"implementada por"| impl
+    source --> db[("Supabase: Postgres + RLS")]
 ```
 
-As dependências apontam **só para a esquerda**: `domain/` não conhece `data/` nem
-`presentation/`. A seta que atravessa a fronteira é a interface do repositório — quem
-a implementa fica do outro lado, e é o Riverpod que amarra as duas pontas.
+As dependências apontam **para dentro**, rumo a `domain/`: `presentation/` usa o
+domínio, `data/` implementa a interface dele, e `domain/` não conhece nenhuma das duas.
+A resposta volta já convertida em entidades de domínio. A seta pontilhada do `Notifier`
+ao repositório é a leitura de repasse puro, que dispensa caso de uso (decisão 6). Quem
+amarra a interface à implementação é o Riverpod.
+
+**A prova está no ar.** Em [`/demo`](https://lionspontos.tektonsoftware.com.br/demo)
+roda **o app de produção** — telas, providers, casos de uso, tema e roteador são
+exatamente os mesmos arquivos. A única troca é nos repositórios, por implementações em
+memória ([`lib/main_demo.dart`](lib/main_demo.dart)), e os dados somem quando a aba
+fecha. Essa troca é a demonstração mais direta da arquitetura descrita aqui e na
+[decisão 3](#3-regra-de-negócio-só-em-domain--restrição-estrutural-não-estilo): o
+backend inteiro saiu de cena — Supabase, Postgres, RLS, rede — e nenhuma tela, nenhum
+caso de uso e nenhuma regra de negócio precisou ser tocada. Se houvesse regra em
+`presentation/` ou em `data/`, o demo não subiria.
 
 ## Decisões técnicas e trade-offs
 
 ### 1. Sem backend próprio — o cliente fala direto com o Postgres, sob RLS
 
-**Decisão.** Não existe camada de servidor. O app chama o Supabase direto do
-navegador, e a autorização é **Row Level Security** no Postgres.
+**Decisão.** Não existe camada de servidor entre o app e os dados. O app chama o
+Supabase direto do navegador, e a autorização é **Row Level Security** no Postgres.
+A única função no servidor, `approval-reminders`, não atende o app: ela só envia o
+lembrete agendado no celular da diretoria.
 
 **Por quê.** Um backend intermediário aqui seria, em quase toda rota, um repasse de
 CRUD — e mais uma superfície para manter, testar e publicar. Um clube de serviço não
@@ -363,9 +394,11 @@ remontar a regra.
 
 ### 9. Detalhes que só aparecem em produção
 
-- **`not_found_handling: "single-page-application"`** no Worker. Sem isso, o link que o
-  associado abre no WhatsApp (`/c/modelo-7k2m`) cairia num 404 da Cloudflare, porque
-  não existe arquivo nesse caminho.
+- **Fallback de rota em [`worker/index.js`](worker/index.js)**, com `not_found_handling: "none"`.
+  Sem ele, o link que o associado abre no WhatsApp (`/c/modelo-7k2m`) cairia num 404,
+  porque não existe arquivo nesse caminho. O modo `"single-page-application"` da
+  Cloudflare resolvia isso até o `/demo` entrar: ele sempre devolve o `index.html` da
+  raiz, e recarregar uma tela do `/demo` abria o app de produção.
 - **Cabeçalhos de cache** em `web/_headers`: revalidação a cada abertura, no lugar da
   hora padrão da Cloudflare — senão o associado vê o ranking da semana passada.
 - **Tela de abertura em `web/index.html`**, para encurtar a tela branca do primeiro
@@ -421,8 +454,19 @@ Não é um filtro no envio; as duas ferramentas simplesmente não começam.
 
 ## Rodar localmente
 
-Tudo por **fvm** — a versão do Flutter está fixada em `.fvmrc` (3.44.8). Nunca rode
-`flutter upgrade` global: a resolução de dependências depende dessa versão exata.
+Tudo por **fvm** — a versão do Flutter está fixada em `.fvmrc` (3.44.8), a mesma do CI.
+Nunca rode `flutter upgrade` global: a resolução de dependências depende dessa versão exata.
+
+O caminho curto é o `Makefile` (`make help` lista os alvos):
+
+```bash
+make setup      # cria o .env.local a partir do exemplo, baixa as dependências e liga os hooks
+make run        # app no Chrome, contra o Supabase do .env.local
+make run-demo   # app com dados em memória, sem backend
+make test-db    # testes de RLS; precisa de um Postgres descartável de pé (TEST_DATABASE_URL), pois apaga o schema public
+```
+
+Os mesmos passos, um a um:
 
 ```bash
 fvm flutter pub get
