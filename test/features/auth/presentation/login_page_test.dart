@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/failures.dart';
@@ -106,7 +107,7 @@ void main() {
       );
       await pumpAmbient(tester);
 
-      return tester.widget<Image>(find.byType(Image)).height!;
+      return tester.widget<SvgPicture>(find.byType(SvgPicture)).height!;
     }
 
     // Aparelho de referência do projeto (360x780).
@@ -133,7 +134,9 @@ void main() {
     // abaixo do último elemento. Colado no topo, a de cima seria ~0.
     final corpo = tester.getRect(_scroll());
     // The box the scaffold gives to the logo: the image has no width until decoded.
-    final logo = tester.getRect(find.ancestor(of: find.byType(Image), matching: find.byType(AnimatedContainer)).first);
+    final logo = tester.getRect(
+      find.ancestor(of: find.byType(SvgPicture), matching: find.byType(AnimatedContainer)).first,
+    );
     final rodape = tester.getRect(find.byKey(LoginKeys.version));
 
     final folgaAcima = logo.top - corpo.top;

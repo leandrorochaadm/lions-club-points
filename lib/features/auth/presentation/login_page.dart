@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lions_club_points/core/error/result_x.dart';
@@ -160,8 +161,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     // AppAuthScaffold centers the form, scrolls it when it does not fit and shrinks the logo with the keyboard.
     return AppAuthScaffold(
-      logo: Image.asset(
-        'assets/images/logo.png',
+      logo: SvgPicture.asset(
+        'assets/images/logo.svg',
         // Proporcional à **altura** da tela, não à largura: o que
         // aperta aqui é a vertical — celular baixo, ou teclado
         // aberto. Preso entre 108 e 240 para não sumir no
@@ -175,7 +176,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           108.0,
           240.0,
         ),
-        semanticLabel: 'Lions Clube',
+        semanticsLabel: 'Lions Clube',
       ),
       background: MeshGradient(
         colors: [scheme.primary, scheme.secondary, scheme.primaryContainer],

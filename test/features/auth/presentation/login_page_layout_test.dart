@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lions_club_points/core/error/result.dart';
 import 'package:lions_club_points/core/providers/supabase_providers.dart';
@@ -89,4 +90,4 @@ void main() {
 }
 
 // The box the scaffold gives to the logo: the image keeps its own size and is scaled to fit it.
-Finder _logoBox() => find.ancestor(of: find.byType(Image), matching: find.byType(AnimatedContainer)).first;
+Finder _logoBox() => find.ancestor(of: find.byType(SvgPicture), matching: find.byType(AnimatedContainer)).first;
