@@ -33,10 +33,8 @@ import 'package:tekton_core/tekton_core.dart'
         AppPasswordField,
         AppSpacing,
         AppTextField,
-        MeshGradient,
         Reveal,
         ShakeOnError,
-        ThemeContext,
         resetAutofillForm;
 
 /// Tela de entrada.
@@ -157,7 +155,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = context.colors;
 
     // AppAuthScaffold centers the form, scrolls it when it does not fit and shrinks the logo with the keyboard.
     return AppAuthScaffold(
@@ -177,10 +174,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           240.0,
         ),
         semanticsLabel: 'Lions Clube',
-      ),
-      background: MeshGradient(
-        colors: [scheme.primary, scheme.secondary, scheme.primaryContainer],
-        animate: !context.reduceMotion,
       ),
       title: S.appName,
       body: Form(
@@ -228,6 +221,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 // whole body.
                 SubmitBar(
                   label: S.signIn,
+                  plain: true,
                   state: _submitting,
                   onSubmit: _signIn,
                   // REQ-061

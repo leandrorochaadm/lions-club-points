@@ -47,3 +47,5 @@
     ficam num menu na app bar, com ícone e texto completo em cada item. Exceção à regra 15,
     pedido do dono: o menu de ícone vale só para ações secundárias; a ação principal da
     tela fica grande (botão flutuante ou faixa).
+17. Largura: coluna 480 px (PWA de celular/tablet). `AppWidthFrame` do `tekton_core` no
+    `MaterialApp.builder` (`lib/main.dart`); no web largo o app fica em coluna com degradê nas laterais.

@@ -19,6 +19,7 @@ import 'package:lions_club_points/core/utils/formatters.dart';
 import 'package:lions_club_points/features/gamification/presentation/widgets/approval_celebration_host.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tekton_core/tekton_core.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -125,10 +126,15 @@ class LionsClubPointsApp extends ConsumerWidget {
         final scale = MediaQuery.textScalerOf(
           context,
         ).clamp(minScaleFactor: 1, maxScaleFactor: 2);
-        return MediaQuery.withClampedTextScaling(
-          minScaleFactor: scale.scale(1),
-          maxScaleFactor: scale.scale(1),
-          child: ApprovalCelebrationHost(child: child ?? const SizedBox.shrink()),
+        // Na web larga, mantém o app em coluna de celular (480 px) com degradê
+        // nas laterais. Fica por fora de tudo, para a celebração também ficar
+        // dentro da coluna.
+        return AppWidthFrame(
+          child: MediaQuery.withClampedTextScaling(
+            minScaleFactor: scale.scale(1),
+            maxScaleFactor: scale.scale(1),
+            child: ApprovalCelebrationHost(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

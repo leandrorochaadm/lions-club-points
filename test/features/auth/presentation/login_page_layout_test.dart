@@ -9,7 +9,7 @@ import 'package:lions_club_points/core/ui/keys/core_keys.dart';
 import 'package:lions_club_points/features/auth/data/auth_repository.dart';
 import 'package:lions_club_points/features/auth/presentation/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:tekton_core/tekton_core.dart' show AppAuthScaffold, AppOpacity, MeshGradient;
+import 'package:tekton_core/tekton_core.dart' show AppAuthScaffold;
 
 import '../../../helpers/pump_ambient.dart';
 import '../../../helpers/pump_app.dart';
@@ -26,13 +26,12 @@ class _FakeAuth implements AuthRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-Future<void> _pumpLogin(WidgetTester tester, {Size size = const Size(360, 780), bool reduceMotion = false}) async {
+Future<void> _pumpLogin(WidgetTester tester, {Size size = const Size(360, 780)}) async {
   await pumpApp(
     tester,
     const LoginPage(),
     container: ProviderContainer(overrides: [authRepositoryProvider.overrideWithValue(_FakeAuth())]),
     size: size,
-    reduceMotion: reduceMotion,
   );
   await pumpAmbient(tester);
 }
@@ -64,28 +63,6 @@ void main() {
       expect(tester.getRect(find.byKey(key)).bottom, lessThanOrEqualTo(780 - 320), reason: '$key');
     }
     expect(tester.getSize(_logoBox()).height, lessThan(closedLogo));
-  });
-
-  testWidgets('should draw the package veil over the living background', (tester) async {
-    await _pumpLogin(tester);
-
-    final mesh = find.byType(MeshGradient);
-    expect(tester.widget<MeshGradient>(mesh).animate, isTrue);
-
-    final stack = tester.widget<Stack>(find.ancestor(of: mesh, matching: find.byType(Stack)).first);
-    int layerOf(Finder finder) => stack.children.indexWhere(
-      (layer) => find.descendant(of: find.byWidget(layer), matching: finder, matchRoot: true).evaluate().isNotEmpty,
-    );
-    final veil = find.byWidgetPredicate(
-      (widget) => widget is ColoredBox && (widget.color.a - AppOpacity.veil).abs() < 0.01,
-    );
-    expect(layerOf(veil), greaterThan(layerOf(mesh)));
-  });
-
-  testWidgets('should keep the background still with reduce motion', (tester) async {
-    await _pumpLogin(tester, reduceMotion: true);
-
-    expect(tester.widget<MeshGradient>(find.byType(MeshGradient)).animate, isFalse);
   });
 }
 

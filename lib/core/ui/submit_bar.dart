@@ -44,6 +44,7 @@ class SubmitBar extends ConsumerStatefulWidget {
     this.enabled = true,
     this.secondary,
     this.destructive = false,
+    this.plain = false,
     super.key,
   });
 
@@ -96,6 +97,10 @@ class SubmitBar extends ConsumerStatefulWidget {
 
   /// Ação destrutiva (cancelar participação, encerrar ano): botão na cor de erro.
   final bool destructive;
+
+  /// Sem fundo e sem sombra: o botão fica direto sobre o fundo da tela, em vez de numa barra
+  /// com cor de superfície. Para formulário no meio da tela, como o login.
+  final bool plain;
 
   @override
   ConsumerState<SubmitBar> createState() => _SubmitBarState();
@@ -321,8 +326,8 @@ class _SubmitBarState extends ConsumerState<SubmitBar> {
 
     return Material(
       // Elevação 1 é o permitido em barra fixa.
-      elevation: 1,
-      color: theme.colorScheme.surface,
+      elevation: widget.plain ? 0 : 1,
+      color: widget.plain ? Colors.transparent : theme.colorScheme.surface,
       child: SafeArea(
         top: false,
         child: Padding(
